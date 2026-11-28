@@ -96,7 +96,11 @@ async function loadFac(force){if(!C||!XON())return;if(force)facForce=true;if(fac
  try{do{facAgain=false;const need=!!facForce||!facFresh();facForce=false;
   await pubScore();await vfacEnsure(C.v);if(need)await vfacSync(C.v,false);await facPushMine();if(need)await tallyLoad();facNotice();
   if(need||!facAt||facVill!==C.v){facAt=Date.now();facVill=C.v}}while(facAgain)}finally{facBusy=false}}
-function hubFac(){const box=$("#hfa");if(!box||!C)return;box.innerHTML="";if(!XON()){box.appendChild(elT("p","hint","서버에 연결되어야 마을 시설을 지을 수 있다."));return}box.appendChild(wfTile());
+/* 허브 시설 칸이 접혀 있으면 마을 탭에서 vfac·tally 를 받지 않는다. 펼치거나 시설·제작·상점 탭에서 loadFac 한다. */
+function facHubOpen(){const box=$("#hfa");return !!(box&&!box.hidden)}
+function facFold(open){const b=$("#hfatog"),box=$("#hfa");if(!b||!box)return;box.hidden=!open;b.textContent=open?"접기 ▲":"펼치기 ▼";b.setAttribute("aria-expanded",open?"true":"false");try{localStorage.setItem("mgr_faopen",open?"1":"0")}catch(e){}
+ if(open)loadFac(true).then(()=>{if(!$("#v-hub").hidden&&facHubOpen())hubFac()})}
+function hubFac(){const box=$("#hfa");if(!box||!C||box.hidden)return;box.innerHTML="";if(!XON()){box.appendChild(elT("p","hint","서버에 연결되어야 마을 시설을 지을 수 있다."));return}box.appendChild(wfTile());
  const stopped=facQuake(),g=elT("div","fac-grid");FAC.forEach(([k,nm])=>{const pts=facPts(C.v,k),lv=facLvOf(pts),nx=FAC_LV[lv],pv=lv?FAC_LV[lv-1]:0,can=lv&&!facUsed(k)&&FAC_USE[k]&&!stopped,w=elT("button","fac-tile"+(can?" ready":""));w.type="button";
   const bar=elT("div","bar"),f=elT("i");f.style.width=(nx?Math.min(100,(pts-pv)/(nx-pv)*100):100)+"%";bar.appendChild(f);w.append(elT("b","",nm),elT("small","",lv+"단계"+(stopped&&lv?" · 지진으로 멈춤":can?" · 이용 가능":"")),bar);w.onclick=()=>facView();g.appendChild(w)});box.appendChild(g);
  const r=facReady();box.appendChild(elT("p","hint",(stopped?"지진이 마을을 흔드는 동안 시설 이용이 멈춘다. 진압되면 바로 다시 쓸 수 있다. ":"")+(r?"오늘 이용할 수 있는 시설 "+r+"곳 · ":"")+"누르면 기부하고 이용할 수 있다."));updNav()}
@@ -151,3 +155,4 @@ function wfLight(){if(!wfReady()||C.fall)return;const d=today(),y=new Date();y.s
  C.stats.wfLightDay=d;C.stats.wfLightStreak=streak;C.stats.wfLightMax=Math.max(Number(C.stats.wfLightMax)||0,streak);
  C.wfu=d;gain(0,-WF_LIGHT.dz);giveRw({m:WF_LIGHT.m});titleState();save();checkTitles();
  $("#fm2").style.color="var(--mu)";$("#fm2").textContent="등대의 따뜻한 빛을 받았다. 절망도 -"+WF_LIGHT.dz+", 마력석 +"+WF_LIGHT.m+".";facView(true)}
+if($("#hfatog")){$("#hfatog").onclick=()=>facFold($("#hfa").hidden);(()=>{let v="1";try{v=localStorage.getItem("mgr_faopen")||"1"}catch(e){}if(v==="0")facFold(false)})()}

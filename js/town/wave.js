@@ -98,7 +98,10 @@ function wvDraw(){if($("#v-wave").hidden||!C)return;const box=$("#wvb");box.inne
   const wvm=1+(typeof petEff==="function"?petEff("wave"):0),left=WV_CD-(now-(C.wva||0)),b=elT("button","btn",st.cleared>=WV_N?"모든 웨이브를 막아 냈다!":C.fall?"타락 중에는 싸울 수 없다":C.dz>=90?"절망도가 너무 높아 싸울 수 없다":wvAtkBusy?"공격하는 중...":left>0?"다시 공격까지 "+Math.ceil(left/1000)+"초":"공격한다 (예상 피해 "+Math.round(pw()*1.5*wvm)+"~"+Math.round(pw()*2.5*wvm)+")");
   b.type="button";b.disabled=st.cleared>=WV_N||!!C.fall||C.dz>=90||left>0||wvAtkBusy;b.onclick=wvAttack;c.appendChild(b);box.appendChild(c)}
  if(ready){const rank=list.slice().sort((a,b)=>(b.d||0)-(a.d||0));if(rank.length){const ol=elT("ol","boss-rank");rank.slice(0,10).forEach(v=>ol.appendChild(elT("li",v.u===UID?"me":"",cn(v.u,v.n)+" · 피해 "+(Number(v.d)||0)+" ("+(Number(v.c)||0)+"회)")));box.appendChild(ol)}}
- box.appendChild(elT("p","boss-info","30초에 한 번 공격(골드 +"+WV_HIT+"). 1웨이브 HP는 가장 강한 마법소녀의 전투력 ×"+WV_K+"(웨이브마다 "+WV_GROW+"배). 끝나면 참가자 모두 막아 낸 웨이브 1개당 골드 "+WV_RW.g+"·경험치 "+WV_RW.ex+", "+WV_RW.mEvery+"웨이브마다 마력석 1개. 피해 1위는 마력석 "+WV_RW.mvp+"개 추가. 10웨이브를 모두 막으면 칭호 '파도를 가른 자'."))}
+ box.appendChild(
+   elT("p","boss-info","30초에 한 번 공격(골드 +"+WV_HIT+"). 끝나면 참가자 모두 막아 낸 웨이브 1개당 골드 "+WV_RW.g+"·경험치 "+WV_RW.ex+", "+WV_RW.mEvery+"웨이브마다 마력석 1개. 피해 1위는 마력석 "+WV_RW.mvp+"개.")
+)
+}
 setInterval(()=>{if(!C||!XON())return;wvAlert();const on=!$("#v-wave").hidden,{cur}=wvAt(Date.now()),live=cur&&Date.now()<cur.T1;if(on&&live)wvWatchStart(cur);wvClaim();if(!on||!live)wvWatchStop();if(on)wvDraw();else if(!$("#v-hub").hidden)hubWave()},1000);
 $("#wvx").onclick=()=>hub();
 

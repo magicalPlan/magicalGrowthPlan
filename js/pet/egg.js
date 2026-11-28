@@ -78,4 +78,5 @@ function petHatch(){const e=C.egg;if(!e||petHatchBusy||Date.now()<e.t1||(Number(
  if(typeof saveNowRetry==="function"){void(async()=>{if(!await saveNowRetry(4,1500)){try{toast("사역마는 이 기기에 남겼다. 서버 저장을 계속 시도한다.")}catch(e){}try{if(typeof accSoftSync==="function")accSoftSync()}catch(e){}}})()}
  else try{eggSaveNow()}catch(e){}
 }
-setInterval(()=>{if(C&&C.egg&&!C.egg.nt&&Date.now()>=C.egg.t1){C.egg.nt=1;save();note("quest","사역마의 알이 흔들린다! 성장 기록에서 부화시키자.");toast("🥚 알이 흔들린다! 성장 기록에서 부화시키자.");try{ding()}catch(e){}}if(C&&C.egg&&!$("#v-growth").hidden)drawPets()},30000);
+setInterval(()=>{if(C&&C.egg&&!C.egg.nt&&Date.now()>=C.egg.t1){C.egg.nt=1;save();note("quest","사역마의 알이 흔들린다! 성장 기록에서 부화시키자.");toast("🥚 알이 흔들린다! 성장 기록에서 부화시키자.");try{ding()}catch(e){}}
+ if(C&&C.egg&&!$("#v-growth").hidden)drawPets();try{if(C&&typeof updNav==="function")updNav()}catch(e){}},30000);

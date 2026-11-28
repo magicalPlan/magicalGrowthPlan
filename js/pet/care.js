@@ -97,7 +97,7 @@ function drawPets(){const box=$("#bgpt");if(!box||!C)return;try{if(typeof eggFix
   const hd=elT("div","pet-hd"),tit=elT("div","pet-hd-t");
   tit.append(elT("b","pet-r"+P[3],P[1]+" '"+q.nm+"'"+(on?" · 함께하는 중":"")+(away?" · 출정 중":"")+(P[3]===4?" ❄한정":P[3]===3?" ★전설":P[3]===2?" ◆희귀":"")),elT("small","",P[4]));
   hd.append(tit,petMoreBtn(q));bd.appendChild(hd);
-  bd.append(elT("small","","효과: "+P[5](eL)+(L>effCap?+effCap+")":"")),elT("small","","친밀도 "+L+"/"+cap+"단계"+(nx!=null?" ("+(q.xp||0)+" / "+nx+")":" (상한)")));
+  bd.append(elT("small","","효과: "+P[5](eL)+(L>effCap?" ("+effCap+")":"")),elT("small","","친밀도 "+L+"/"+cap+"단계"+(nx!=null?" ("+(q.xp||0)+" / "+nx+")":" (상한)")));
   const bar=elT("div","bar"),f=elT("i");const pv=PET_LV[L-1]||0;f.style.width=(nx!=null?Math.min(100,((q.xp||0)-pv)/Math.max(1,nx-pv)*100):100)+"%";bar.appendChild(f);bd.appendChild(bar);
   const a=elT("div","pet-act"),mk=(t,fn,dis)=>{const b=elT("button","chip",t);b.type="button";b.disabled=!!dis;b.onclick=fn;a.appendChild(b)};
   if(away)mk("출정 중",()=>toast("무인 상점에서 돌아오는 것을 기다리자."),true);
