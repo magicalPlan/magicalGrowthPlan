@@ -31,7 +31,8 @@ function matGain(tables,times){if(!C)return "";C.inv=C.inv||{};const got={},bonu
  return "공방 재료: "+ks.map(id=>cfName(id)+" +"+got[id]).join(", ")}
 
 // 이 제작법으로 지금 몇 개까지 만들 수 있는지. 재료, 골드, 들고 있을 수 있는 수(계약의 촛불은 1개), 시즌 1회 제한을 모두 본다.
-const cfGold=r=>r[4]?pr(r[4]):0;
+/* 제작 골드: 표(RCP) 정가만. 상점 pr(A마을·시장·사역마 shop·재해)과 무관. */
+const cfGold=r=>Math.max(0,Math.floor(Number(r[4])||0));
 const cfSeason=r=>!!(typeof CRAFT_SEASON!=="undefined"&&CRAFT_SEASON[r[1]]);
 const cfSeasonDone=r=>cfSeason(r)&&!!((C.scf||{})[r[1]]);
 const cfCap=r=>{if(cfSeason(r))return cfSeasonDone(r)?0:1;return r[1]==="candle"?Math.max(0,1-cfHave("candle")):99};
@@ -44,7 +45,7 @@ const craftMatOpen=()=>{try{return localStorage.getItem("mgr_craft_mat")!=="0"}c
 function craftMatFold(open){const b=$("#cfmtog"),box=$("#cfmbox");if(!b||!box)return;box.hidden=!open;b.textContent=open?"접기 ▲":"펼치기 ▼";b.setAttribute("aria-expanded",open?"true":"false");try{localStorage.setItem("mgr_craft_mat",open?"1":"0")}catch(e){}}
 
 function craft(msg){if(!C)return;C.inv=C.inv||{};const fresh=$("#v-craft").hidden,again=!fresh,y=window.scrollY;show("craft");if(again)window.scrollTo(0,y);
- const lv=facLv("workshop"),vb={A:"A마을 주민은 제작 골드가 10% 싸다.",B:"B마을 주민은 치유의 약초를 1개 더 얻는다.",C:"C마을 주민은 제작할 때 "+Math.round(CRAFT_C_BONUS*100)+"% 확률로 하나를 더 만든다.",D:"D마을 주민은 절망의 재를 1개 더 얻는다."}[C.v]||"";
+ const lv=facLv("workshop"),vb={B:"B마을 주민은 치유의 약초를 1개 더 얻는다.",C:"C마을 주민은 제작할 때 "+Math.round(CRAFT_C_BONUS*100)+"% 확률로 하나를 더 만든다.",D:"D마을 주민은 절망의 재를 1개 더 얻는다."}[C.v]||"";
  $("#cfh").textContent=(VL[C.v]?VL[C.v].n+" ":"")+"공방 "+lv+"단계. 마을 사람들이 공방을 지을수록 만들 수 있는 것이 늘어난다. "+vb;
  const mm=$("#cfmsg");mm.style.color="var(--mu)";mm.textContent=msg||"";if(msg&&again)toast(msg);
  {const t=$("#cfmtog");if(t&&!t._cfMatFold){t._cfMatFold=1;t.onclick=()=>craftMatFold(!!$("#cfmbox")&&!!$("#cfmbox").hidden)}}
