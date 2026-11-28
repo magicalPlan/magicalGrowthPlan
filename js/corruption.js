@@ -55,7 +55,7 @@ function applyRaids(){if(!C)return;C.fr=C.fr||{};const rs=raidDocs.filter(r=>r&&
  if(raidReady&&C.wj)Object.keys(C.wj).forEach(key=>{if(rs.some(r=>r.u+"_"+r.rid===key))return;if(Date.now()-Number(C.wj[key]||0)<60000)return;
   delete C.wj[key];giveRw(WITCH_ALL);titleState();C.stats.witchSaves=(C.stats.witchSaves||0)+1;note("raid","함께 맞섰던 절망의 마인이 쓰러졌다! 토벌 보상: "+rwTxt(WITCH_ALL));toast("🜏 마인 토벌 성공! "+rwTxt(WITCH_ALL));save();checkTitles()});
  if($("#v-hub").hidden)return;const l=$("#rdl");if(!l)return;l.innerHTML="";
- if(!rs.length){l.innerHTML="<p class='hint'>타락한 친구가 없다.</p>";return}
+ if(!rs.length){l.innerHTML="";return}
  rs.forEach(r=>{const b=document.createElement("button");b.type="button";b.className="chip raid-chip";b.style.textAlign="left";
   if(r.w)b.classList.add("witch-chip");b.textContent=(r.w?"🜏 절망의 마인 ":"타락한 ")+cn(r.u,r.n);b.onclick=()=>openRaid(r.u);l.appendChild(b)})}
 function raidOpen(gen,take){if(gen!==raidGen||unRaid||!$("#v-hub")||$("#v-hub").hidden)return;unRaid=DB.doc("raid").live().onSnapshot(take,()=>{},POLL_HUB)}

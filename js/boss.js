@@ -236,5 +236,5 @@ function hubBoss () {
    
    ["d","w"].forEach(k => {
       const b = bossOf(k), cfg = BOSS[k], left = cfg.t - (C.wb[k] || 0), weak = (C.a || []).includes(b.def[2]),w=elT("div","dq"),cp=elT("div","dq-copy");
-  cp.append(elT("b","",(b.nm||cfg.nm)+" · "+b.def[0]),elT("small","",(b.until||cfg.until)+" · "+(k==="d"?"남은 공격 ":"오늘 공격 ")+Math.max(0,left)+" / "+cfg.t+"번"+(weak?" · 약점 속성!":"")+" · 들어가면 처치와 공격 기록을 본다"));
+  cp.append(elT("b","",(b.nm||cfg.nm)+" · "+b.def[0]),elT("small","",(b.until||cfg.until)+" · "+(k==="d"?"남은 공격 ":"오늘 공격 ")+Math.max(0,left)+" / "+cfg.t+(weak?" · 약점 속성!":"")));
   const bt=elT("button","chip","도전");bt.type="button";bt.onclick=bossView;w.append(cp,bt);box.appendChild(w)})}

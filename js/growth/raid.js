@@ -197,10 +197,13 @@ function pexNtLoad(){const k=pexNtKey();if(!k)return{};try{const o=JSON.parse(lo
 function pexNtSave(o){const k=pexNtKey();if(!k||!o)return;try{const ks=Object.keys(o);if(ks.length>40)ks.slice(0,ks.length-40).forEach(x=>delete o[x]);localStorage.setItem(k,JSON.stringify(o))}catch(e){}}
 function pexNtHad(sd){const k=String(sd||"");return!!(k&&pexNtLoad()[k])}
 function pexNtMark(sd){const k=String(sd||"");if(!k)return;const o=pexNtLoad();o[k]=1;pexNtSave(o)}
-setInterval(()=>{if(!C||!UID||pexNtBusy)return;const due=pexRuns().filter(r=>Date.now()>=r.t1&&!r.nt&&!pexNtHad(r.sd));if(!due.length)return;pexNtBusy=true;
- try{due.forEach(r=>{if(C.pex&&C.pex[r.id])C.pex[r.id].nt=1;pexNtMark(r.sd);const q=pexPetOf(r.petId),nm=q?q.nm:r.row[1];
-  try{note("quest",nm+"이(가) "+r.row[1]+"에서 돌아왔다! 무인 상점에서 보상을 받자.")}catch(e){}
-  try{toast("🐾 "+nm+" · "+r.row[1]+"에서 돌아왔다!")}catch(e){}
-  try{ding()}catch(e){}});
-  if(typeof drawPex==="function"&&$("#gsrbox")&&$("#v-growth")&&!$("#v-growth").hidden)drawPex()}
- finally{pexNtBusy=false}},30000);
+setInterval(()=>{if(!C||!UID){try{if(typeof updNav==="function")updNav()}catch(e){}return}
+ const due=pexRuns().filter(r=>Date.now()>=r.t1&&!r.nt&&!pexNtHad(r.sd));
+ if(due.length&&!pexNtBusy){pexNtBusy=true;
+  try{due.forEach(r=>{if(C.pex&&C.pex[r.id])C.pex[r.id].nt=1;pexNtMark(r.sd);const q=pexPetOf(r.petId),nm=q?q.nm:r.row[1];
+   try{note("quest",nm+"이(가) "+r.row[1]+"에서 돌아왔다! 무인 상점에서 보상을 받자.")}catch(e){}
+   try{toast("🐾 "+nm+" · "+r.row[1]+"에서 돌아왔다!")}catch(e){}
+   try{ding()}catch(e){}});
+   if(typeof drawPex==="function"&&$("#gsrbox")&&$("#v-growth")&&!$("#v-growth").hidden)drawPex()}
+  finally{pexNtBusy=false}}
+ try{if(typeof updNav==="function")updNav()}catch(e){}},30000);
