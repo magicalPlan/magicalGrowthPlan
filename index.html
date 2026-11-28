@@ -17,13 +17,14 @@
         <link rel="stylesheet" href="css/theme-light.css">
         <!-- UI 다듬기: 이 한 줄을 지우면 예전 모습으로 돌아간다 -->
         <link rel="stylesheet" href="css/polish.css?v=1.0.0.95">
+        <link rel="stylesheet" href="css/common/info-sheet.css?v=1.0.0.2">    <!-- 공용 인포 시트. html/common/info-sheet/ -->
         <!-- 장기 의뢰 시즌 테마. #v-ord[data-event] ← ordPaint · EVENT.key. HANDOFF.md -->
         <link rel="stylesheet" href="css/event/snow.css?v=1.0.0.1">
         <link rel="stylesheet" href="css/event/flanders.css?v=1.0.0.1">
     </head>
 
     <body>
-        <script src="js/common/include.js?v=1.0.2.17"></script> <!-- 화면 HTML을 붙인다. 화면을 고친 배포에서는 include.js 의 APP_VER 앱 버전 과 이 주소의 버전을 같이 올린다. -->
+        <script src="js/common/include.js?v=1.0.2.20"></script> <!-- 화면 HTML을 붙인다. 화면을 고친 배포에서는 include.js 의 APP_VER 앱 버전 과 이 주소의 버전을 같이 올린다. -->
 
 
         <script>includeHtml("html/home/main.html")</script>  <!-- 홈 화면 -->
@@ -57,6 +58,8 @@
         <script src="js/common/time.js?v=1.0.0.3"></script>
         <script src="js/common/rand.js"></script>
         <script src="js/common/formula.js?v=1.0.0.44"></script>
+        <script src="html/common/info-sheet/guidelines.js?v=1.0.0.2"></script>    <!-- 인포 시트 본문(채팅 가이드 등). js/common/info-sheet.js -->
+        <script src="js/common/info-sheet.js?v=1.0.0.1"></script>    <!-- 공용 인포 시트. html/common/info-sheet/ -->
         <script src="js/db/local.js?v=1.0.0.1"></script>
         <script src="js/db/remote.js?v=1.0.0.26"></script>
         <script src="js/db/players.js?v=1.0.0.42"></script>
