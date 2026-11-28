@@ -26,6 +26,7 @@ const {createResNtin} = require("./res-ntin");
 const {createGiftNtin} = require("./gift-ntin");
 const {createDmNtin} = require("./dm-ntin");
 const {createNoticeNtin, createNoticeDocNtin} = require("./notice-ntin");
+const {createGuardTally, createGuardTallyReconcile, createGuardSync} = require("./guard");
 
 initializeApp({databaseURL: "https://magical-growth-default-rtdb.asia-southeast1.firebasedatabase.app"});
 
@@ -79,6 +80,11 @@ exports.dmNtin = createDmNtin(getDatabase);
 /* 공지: players/{admin}/ntc · notice/{id} → who 전원 ntin. */
 exports.noticeNtin = createNoticeNtin(getDatabase);
 exports.noticeDocNtin = createNoticeDocNtin(getDatabase);
+
+/* 마을 경쟁: guard 쓰기 → guardt 증분. 매일 00:05 KST 재맞춤. 운영자 POST guardSync. */
+exports.guardTally = createGuardTally(getDatabase);
+exports.guardTallyReconcile = createGuardTallyReconcile(getDatabase);
+exports.guardSync = createGuardSync(getDatabase);
 
 const XS = 300000, XN = 10, X_DROP = 2 * 60 * 1000, X_HARD = 20 * 60 * 1000;
 /* T0 직후 empty 로 찍혀도 이 시간 안에는 xm 을 다시 읽어 파티를 살린다(늦은 자리 set). data/game.js X_EMPTY_RETRY 와 같게 둔다. */

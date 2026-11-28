@@ -1,33 +1,34 @@
 /* 마을 경쟁. main.js 다음에 불러야 한다. 주간 점수, 순위, 우승 보상.
    출정·보스·포탈·시설은 guardAdd 를, 마을 화면은 hubGuard 를 그대로 부른다.
-   허브는 마을별 합계만(guardt/{주}/{마을}={tot,n}) 읽고, 상세·보상은 개인 칸(guard/…)을 모은다.
-   합계는 ETag 트랜잭션이 아니라 ServerValue.increment(apiInc) 로 올려 동시 쓰기 때 교착·412 폭주를 피한다. */
+   권위: guard/{주}/{마을}/{uid}. 합계 뷰 guardt 는 Functions(guardTally)만 쓰고 클라는 읽기만.
+   허브는 guardt 4칸만 읽고, 상세·보상은 guard/ 를 모은다. 매일 00:05 KST 재집계. */
 let hgC=null,hgBusy=false,hgFail=false;
 function guardApplyMine(){if(!hgC||!C||!C.gp||C.gp.wk!==wkKey())return;const v=hgC[C.v];if(!v)return;
  const pt=Math.max(0,Math.min(1000,Number(C.gp.pt)||0)),agg=Math.max(0,Math.min(1000,Number(C.gp.agg)||0));
  if(v._my==null)v._my=agg;if(pt===v._my)return;v.tot=Math.max(0,(Number(v.tot)||0)+(pt-v._my));
  if(v._my<=0&&pt>0)v.n=(Number(v.n)||0)+1;v._my=pt}
-async function guardTallies(wk){const out={};await Promise.all("ABCD".split("").map(async v=>{let tot=0,n=0,miss=true;
- try{const s=await DB.doc("guardt/"+wk+"/"+v).get();if(s.exists){miss=false;const d=s.data()||{};tot=Math.max(0,Number(d.tot)||0);n=Math.max(0,Number(d.n)||0)}}catch(e){}
- out[v]={v,tot,n,miss}}));return out}
-/* 접혀 있으면 합계를 읽지 않는다. 합계 칸이 없거나 읽기 실패면 전체 guard/ 시드 없이 안내만 띄우고 멈춘다. */
+/* miss=문서 없음(새 주면 정상), err=읽기 거부·네트워크. 둘 다 miss 로만 보면 빈 주를 실패로 오인한다. */
+async function guardTallies(wk){const out={};await Promise.all("ABCD".split("").map(async v=>{let tot=0,n=0,miss=true,err=false;
+ try{const s=await DB.doc("guardt/"+wk+"/"+v).get();if(s.exists){miss=false;const d=s.data()||{};tot=Math.max(0,Number(d.tot)||0);n=Math.max(0,Number(d.n)||0)}}catch(e){err=true;miss=true}
+ out[v]={v,tot,n,miss,err}}));return out}
+/* 접혀 있으면 합계를 읽지 않는다. 없는 칸은 0점. 읽기 실패만 재시도 안내. */
 function guardFold(open){const b=$("#hgtog"),box=$("#hgu");if(!b||!box)return;box.hidden=!open;b.textContent=open?"접기 ▲":"펼치기 ▼";b.setAttribute("aria-expanded",open?"true":"false");try{localStorage.setItem("mgr_gopen",open?"1":"0")}catch(e){}if(open)hubGuard(true)}
 async function hubGuard(force){const box=$("#hgu");if(!box||!C||box.hidden)return;if(!XON()){box.innerHTML="<p class='hint'>서버에 연결되어야 마을 경쟁에 참여할 수 있다.</p>";return}
- if(hgFail){box.innerHTML="<p class='hint'>잠시 후 다시 시도해보자.</p>";return}
- if((force||!hgC)&&!hgBusy){hgBusy=true;try{const t=await guardTallies(wkKey()),miss=Object.keys(t).filter(v=>t[v].miss);
-  /* 네 마을 합계가 모두 없으면 전체 guard/ 시드 없이 안내만. 일부만 없으면 없는 칸은 0점으로 둔다. */
-  if(miss.length===4){hgFail=true;hgC=null;box.innerHTML="<p class='hint'>잠시 후 다시 시도해보자.</p>";return}
-  miss.forEach(v=>{t[v].miss=false;t[v].tot=0;t[v].n=0});hgC=t;guardApplyMine()}catch(e){hgFail=true;hgC=null;box.innerHTML="<p class='hint'>잠시 후 다시 시도해보자.</p>";return}finally{hgBusy=false}}
+ if(hgFail&&!force){box.innerHTML="<p class='hint'>잠시 후 다시 시도해보자.</p>";return}
+ if((force||!hgC||hgFail)&&!hgBusy){hgBusy=true;try{const t=await guardTallies(wkKey()),errs=Object.keys(t).filter(v=>t[v].err),miss=Object.keys(t).filter(v=>t[v].miss);
+  /* 네 마을 모두 읽기 실패일 때만 실패. 문서가 없는 빈 주·일부 누락은 0점으로 그린다. */
+  if(errs.length===4){hgFail=true;hgC=null;box.innerHTML="<p class='hint'>잠시 후 다시 시도해보자.</p>";return}
+  miss.forEach(v=>{t[v].miss=false;t[v].tot=t[v].err?0:(Number(t[v].tot)||0);t[v].n=t[v].err?0:(Number(t[v].n)||0)});hgFail=false;hgC=t;guardApplyMine()}catch(e){hgFail=true;hgC=null;box.innerHTML="<p class='hint'>잠시 후 다시 시도해보자.</p>";return}finally{hgBusy=false}}
  if(!hgC||hgFail||$("#v-hub").hidden)return;
  const rank=Object.values(hgC).sort((a,b)=>b.tot-a.tot),top=rank[0].tot||0,my=Math.max(0,C.gp&&C.gp.wk===wkKey()?C.gp.pt:0);box.innerHTML="";
  rank.forEach((r,i)=>{const w=elT("div","dq"+(r.v===C.v?" done":"")),cp=elT("div","dq-copy"),bar=elT("div","bar"),f=elT("i");f.style.width=(top?r.tot/top*100:0)+"%";bar.appendChild(f);
   cp.append(elT("b","",(i+1)+"위 "+VL[r.v].n+(r.v===C.v?" (우리 마을)":"")),elT("small","",r.tot+"점 · 참여 "+(Number(r.n)||0)+"명"),bar);w.appendChild(cp);w.onclick=guardView;w.style.cursor="pointer";box.appendChild(w)});
  const m=elT("p","hint","내 이번 주 점수 "+my+" / 1000 · 누르면 자세히 볼 수 있다.");m.style.margin="4px 0 0";box.appendChild(m)}
 const wkKey=(off=0)=>{const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7)-7*off);return ymd(d)};
-/* 점수를 더하기 전에 이번 주 서버에 올라가 있는 내 점수를 한 번 확인해서, 더 큰 쪽에서 이어 센다.
-   (예전에는 기록 복구·다른 창 때문에 이 기기의 점수가 서버보다 작으면, 작은 값으로 덮어써서 마을 점수가 오히려 줄거나 한동안 오르지 않았다.)
-   서버에 쓰지 못한 점수는 표시해 두었다가 30초마다 다시 올린다.
-   agg = 이미 guardt 합계에 반영된 내 점수. 새로 오른 분만 apiInc 로 더한다(공유 칸 ETag 트랜잭션 없음). */
+/* 점수를 더하기 전에 이번 주 서버 guard 를 한 번 확인해서, 더 큰 쪽에서 이어 센다.
+   서버에 쓰지 못한 점수는 dirty 로 두었다가 30초마다 다시 올린다.
+   클라는 guard 만 set. guardt 는 Functions 가 맞춘다.
+   agg = 마지막으로 guard 에 올린 내 점수(허브 낙관 표시·중복 set 줄이기). */
 const gSync={};let gPush=false;
 async function guardSyncMine(wk,v){if(gSync[wk+v])return;try{const sv=Number(((await DB.doc("guard/"+wk+"/"+v+"/"+UID).get()).data()||{}).pt)||0;gSync[wk+v]=1;
  if(C&&C.gp&&C.gp.wk===wk&&sv>C.gp.pt)C.gp.pt=Math.min(1000,sv);if(C&&C.gp&&C.gp.wk===wk&&C.gp.agg==null)C.gp.agg=sv}catch(e){}}
@@ -35,11 +36,12 @@ async function guardAdd(n){if(!C||!XON()||!n)return;const wk=wkKey();if(!C.gp||C
  await guardSyncMine(wk,C.v);if(!C.gp||C.gp.wk!==wk)return;const b=C.gp.pt;C.gp.pt=Math.min(1000,b+n);if(C.gp.pt===b)return;/* 최대(1000점)에 닿으면 조용히 넘어간다. 내 점수는 마을 경쟁 칸에서 볼 수 있다. */C.gp.dirty=1;save();guardPush();guardApplyMine();if(!$("#v-hub").hidden)hubGuard()}
 function guardPush(){if(gPush||!C||!C.gp||!C.gp.dirty||!XON()||C.gp.wk!==wkKey())return;const wk=C.gp.wk,v=C.v;gPush=true;
  (async()=>{try{await guardSyncMine(wk,v);if(!C||!C.gp||C.gp.wk!==wk||!C.gp.dirty)return;const cur=C.gp.pt;if(C.gp.agg==null)C.gp.agg=0;
+  if(cur===(Number(C.gp.agg)||0)){delete C.gp.dirty;save();return}
   await DB.doc("guard/"+wk+"/"+v+"/"+UID).set({u:UID,n:nmOf(),pt:cur});if(!C||!C.gp||C.gp.wk!==wk)return;
-  const old=Math.max(0,Number(C.gp.agg)||0),delta=Math.max(0,cur-old);if(!delta){delete C.gp.dirty;save();return}
-  const body={tot:apiInc(delta)};if(old===0)body.n=apiInc(1);
-  await DB.doc("guardt/"+wk+"/"+v).patch(body);if(C&&C.gp&&C.gp.wk===wk){C.gp.agg=cur;delete C.gp.dirty;save()}
-  if(hgFail){hgFail=false;hgC=null;if(!$("#v-hub").hidden)hubGuard(true)}}catch(e){/* dirty 유지 → 30초·다음 점수 때 재시도 */}
+  C.gp.agg=cur;delete C.gp.dirty;save();
+  /* guardt 는 Functions 가 맞추므로 여기서 바로 다시 읽지 않는다(지연·미반영). 허브는 guardApplyMine 낙관 표시. */
+  if(hgFail){hgFail=false;hgC=null;if(!$("#v-hub").hidden)hubGuard(true)}
+  else if(!$("#v-hub").hidden){guardApplyMine();hubGuard()}}catch(e){/* dirty 유지 → 30초·다음 점수 때 재시도 */}
   finally{gPush=false;if(C&&C.gp&&C.gp.dirty)guardPush()}})()}
 async function guardWeek(wk){const out={};await Promise.all("ABCD".split("").map(async v=>{let d={};try{const s=await DB.doc("guard/"+wk+"/"+v).get();d=(s.exists&&s.data())||{}}catch(e){}
  const ps=Object.keys(d).filter(u=>d[u]&&typeof d[u]==="object").map(u=>({u,n:d[u].n,pt:Math.max(0,Math.min(1000,Number(d[u].pt)||0))})).sort((a,b)=>b.pt-a.pt);out[v]={v,ps,tot:ps.reduce((a,p)=>a+p.pt,0)}}));return out}
