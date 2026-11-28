@@ -12,8 +12,6 @@ body:has(#nav:not([hidden])) main{padding-top:14px}
 body:has(#nav:not([hidden])) h1{font-size:1.55rem;letter-spacing:.18em;text-shadow:0 0 18px #9b233555}
 body:has(#nav:not([hidden])) h1::after{display:none}
 body:has(#nav:not([hidden])) .sub{margin:0 0 10px;font-size:.8rem;letter-spacing:.22em}
-#mode{font-size:.8rem;margin:-4px 0 12px!important}
-#mode .btn{font-size:.78rem!important;padding:4px 10px!important;margin:0 0 0 6px!important;vertical-align:middle}
 
 /* 3. 메뉴: 메인(nav-bar)은 진한 선택, 서브는 옅은 톤·얇은 테두리로 구분 */
 #nav{position:sticky;top:6px;left:auto;z-index:40;padding:4px;border:1px solid var(--ln);border-radius:14px;background:color-mix(in srgb,var(--pn2) 88%,transparent);backdrop-filter:blur(10px);box-shadow:var(--shadow)}
@@ -187,8 +185,7 @@ html[data-theme="light"] #nav .nav-sec[data-for=plaza].open>button:not([aria-pre
 /* 모바일 채팅 집중: 로고·연결 안내·멸망(회귀) 타이머를 잠시 가리고, 대화창을 세로로 넓게 */
 @media (max-width:600px){
  body:has(#v-chat:not([hidden])) > main > h1,
- body:has(#v-chat:not([hidden])) > main > .sub,
- body:has(#v-chat:not([hidden])) #mode{display:none!important}
+ body:has(#v-chat:not([hidden])) > main > .sub{display:none!important}
  body:has(#v-chat:not([hidden])) .site-foot{display:none!important}
  body:has(#v-chat:not([hidden])) main{max-width:100%;padding-top:8px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
  body:has(#nav:not([hidden])):has(#v-chat:not([hidden])) main{padding-top:8px}

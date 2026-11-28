@@ -1,0 +1,12 @@
+// 마을 경쟁 허브용 합계. guard/{주}/{마을}/{uid} 개인 점수와 별도.
+// 클라는 tot·n 을 ServerValue.increment 로만 올린다(공유 칸 ETag 트랜잭션 없음).
+// 허브는 이 4칸만 읽고, 상세·우승 보상은 기존 guard/ 트리를 쓴다.
+    "guardt": {
+      "$wk": {
+        "$v": {
+          ".read": "auth != null",
+          ".write": "auth != null && ($v === 'A' || $v === 'B' || $v === 'C' || $v === 'D')",
+          ".validate": "newData.hasChildren(['tot', 'n']) && newData.child('tot').isNumber() && newData.child('n').isNumber() && newData.child('tot').val() >= 0 && newData.child('n').val() >= 0 && newData.child('tot').val() <= 100000000 && newData.child('n').val() <= 100000 && (!data.exists() || (newData.child('tot').val() >= data.child('tot').val() && newData.child('tot').val() - data.child('tot').val() <= 1000 && newData.child('n').val() >= data.child('n').val() && newData.child('n').val() - data.child('n').val() <= 1))"
+        }
+      }
+    },
