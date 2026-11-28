@@ -206,6 +206,31 @@ async function rosterMirrorCall(mode,uids){const url=typeof FB_ROSTER_MIRROR_URL
  /* 207·500 등: 본문에 집계가 있으면 호출측이 문구로 보여 준다. */
  if(!r.ok||!(j&&j.ok)){const err=rosterMirrorErr(j,r.status);if(j)err.partial=j;throw err}
  return j}
+/* 마을 경쟁: guard 개인 점수 → guardt 합계 덮어쓰기 (운영자 Cloud Function). */
+async function guardSyncCall(off){const url=typeof FB_GUARD_SYNC_URL==="string"&&FB_GUARD_SYNC_URL;if(!url)throw new Error("GUARD_SYNC_URL");
+ if(!AUTH.tok)throw new Error("auth");
+ const body={};if(off!=null)body.off=off;
+ const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+AUTH.tok},body:JSON.stringify(body)});
+ let j=null;try{j=await r.json()}catch(e){j=null}
+ if(r.status===401||r.status===403)throw rosterMirrorErr(j||{why:String(r.status)},r.status);
+ if(!r.ok||!(j&&j.ok)){const err=rosterMirrorErr(j,r.status);if(j)err.partial=j;throw err}
+ return j}
+function guardSyncTxt(j){const weeks=Array.isArray(j&&j.weeks)?j.weeks:[];
+ return weeks.map(w=>{const vs=w.villages||{};return w.wk+": "+["A","B","C","D"].map(v=>{const r=vs[v]||{};return v+" "+(r.ok===0?"실패":(Number(r.tot)||0)+"점/"+((Number(r.n)||0)+"명"))}).join(" · ")}).join("\n")}
+async function guardSyncRun(btn,msg){if(!ADM[UID]||!XON())return;
+ const t=prompt("개인 점수(guard)를 읽어 마을 합계(guardt)를 다시 쓴다. 허브 순위가 어긋났을 때 쓴다.\n이번 주와 지난주를 맞춘다. 점수가 두 배로 쌓이지 않는다(덮어쓰기).\n\n계속하려면 '동기화'라고 입력해 줘.");
+ if((t||"").trim()!=="동기화"){msg.style.color="var(--mu)";msg.textContent="취소했다.";return}
+ btn.disabled=true;msg.style.color="var(--mu)";msg.textContent="마을 경쟁 합계를 맞추는 중...";
+ try{const j=await guardSyncCall([0,1]);
+  try{if(typeof hgFail!=="undefined")hgFail=false;if(typeof hgC!=="undefined")hgC=null;if(typeof hubGuard==="function"&&!$("#v-hub").hidden)hubGuard(true)}catch(e){}
+  const lines=guardSyncTxt(j);msg.style.color="var(--mu)";msg.textContent="동기화했다.";
+  alertBox("⚔ 마을 경쟁 합계 동기화",(lines||"결과 없음")+"\n\n마을 탭을 다시 열면 맞춘 순위가 보인다.")}
+ catch(e){const c=String(e&&e.why||e&&e.message||e),partial=e&&e.partial;
+  if(partial){try{if(typeof hgFail!=="undefined")hgFail=false;if(typeof hgC!=="undefined")hgC=null}catch(e2){}
+   msg.style.color="var(--bad)";msg.textContent="일부만 맞췄다. "+(guardSyncTxt(partial)||c);
+   alertBox("⚔ 마을 경쟁 합계 동기화",msg.textContent+"\n\n다시 눌러 보자.");btn.disabled=false;return}
+  msg.style.color="var(--bad)";msg.textContent=c==="403"||c==="401"?"운영자만 마을 경쟁 합계 동기화를 쓸 수 있다.":c==="GUARD_SYNC_URL"?"서버 주소를 찾지 못했다. 함수 배포·캐시를 확인해 보자.":"동기화를 끝내지 못했다. 인터넷과 함수 배포를 확인하고 다시 시도해 보자."}
+ btn.disabled=false}
 function accountRstFailTxt(j){const f=Number(j&&j.fail)||0,e=Number(j&&j.empty)||0,parts=[];
  if(f)parts.push("실패 "+f+"명");if(e)parts.push("기록 없음 "+e+"명");return parts.join(" · ")}
 /* 회귀 본선: 서버가 계정당 accounts 되돌림 → 그 UID players/who 반영. */
@@ -264,7 +289,7 @@ async function rstCheck(boot){if(!C||!XON())return;const R=await rstLoad(),one=a
 // 서버의 공용 데이터 지우기. 프로필 사진(wboss/pic·picm)과 시계 맞추기(wboss/clk)는 남긴다.
 async function rstWipe(){const done=[],fail=[];
  const del=async(p,label)=>{try{await DB.doc(p).delete();done.push(label)}catch(e){fail.push(label+" ("+String(e&&e.message||e)+")")}};
- for(const [p,l] of [["chat","단체·마을 채팅과 게시판"],["board","게시판 댓글"],["ntin","알림 벨"],["dm","1:1 채팅"],["dmn","1:1 새 메시지 표시"],["fmsg","친구 신청·소식"],["res","공명 요청"],["gift","선물"],["giftn","선물 도착 표시"],["ginbox","받은 선물함"],["guard","마을 경쟁"],["vfac","마을 시설 단계"],["vfactop","마을 시설 기여 순위"],["tally/wf","희망의 등대 합계"],["tally/dr","재해 진압 합계"],["tally/seed","등대·시설 시드 자물쇠"],["score","시설·등대·재해 기여 카드"],["raid","타락 레이드"],["raidhit","타락 레이드 기록"],["event_minigame/flanders","플랜더스 밑그림 랭킹·합계"]])await del(p,l);
+ for(const [p,l] of [["chat","단체·마을 채팅과 게시판"],["board","게시판 댓글"],["ntin","알림 벨"],["dm","1:1 채팅"],["dmn","1:1 새 메시지 표시"],["fmsg","친구 신청·소식"],["res","공명 요청"],["gift","선물"],["giftn","선물 도착 표시"],["ginbox","받은 선물함"],["guard","마을 경쟁 개인"],["guardt","마을 경쟁 합계"],["vfac","마을 시설 단계"],["vfactop","마을 시설 기여 순위"],["tally/wf","희망의 등대 합계"],["tally/dr","재해 진압 합계"],["tally/seed","등대·시설 시드 자물쇠"],["score","시설·등대·재해 기여 카드"],["raid","타락 레이드"],["raidhit","타락 레이드 기록"],["event_minigame/flanders","플랜더스 밑그림 랭킹·합계"]])await del(p,l);
  try{if(typeof WFD==="object"){WFD={sum:0,v:{},top:[]}}if(typeof FACD==="object")FACD={};if(typeof facSrv==="object")facSrv={};if(typeof facFly==="object")facFly={};if(typeof vfacReady==="object")vfacReady={};if(typeof DRP==="object"){for(const k of Object.keys(DRP))delete DRP[k]}if(typeof scoreSig!=="undefined")scoreSig="";if(typeof facAt!=="undefined")facAt=0}catch(e){}
  /* 1:1 방 목록은 rooms/xd{uid}. 대련은 xa(신청)·xb(대련)·xr(구인 게시판, 키 정확히 xr). 출정(xm·xv·xr{묶음}_{번호})은 남긴다. */
  try{const r=await fetch(FBU.replace(/\/+$/,"")+"/rooms.json?shallow=true"+(AUTH.tok?"&auth="+encodeURIComponent(AUTH.tok):""));if(!r.ok)throw new Error(r.status);
@@ -330,6 +355,10 @@ function drawRst(){const box=$("#rstbox");if(!box)return;if(box.querySelector(".
  sync.box.append(elT("p","hint","미러만 한다. 서버가 accounts 기준으로 등록자(players)·명부(who)를 다시 쓸 뿐, 캐릭터 본문·회귀는 하지 않는다. 계정은 맞는데 명부만 어긋날 때 쓴다."),
   elT("p","hint","이름·등급·특성·속성·레벨·토벌·전투력·칭호·사역마 요약을 맞춘다. 접속·휴면·사진(on/la/dm/im)은 건드리지 않는다. 상세 프로필·정밀 전투력은 각자 접속할 때 보정된다."));
  const sb=elT("button","btn","명부 강제 동기화"),sm=elT("p","msg","");sb.type="button";sb.onclick=()=>rosterForceRun(sb,sm);sync.box.append(sb,sm);box.appendChild(sync.c);
+ const gsync=rstFoldCard("⚔ 마을 경쟁 합계 동기화 (운영자 전용)","guard","",false);
+ gsync.box.append(elT("p","hint","개인 점수(guard/{주}/{마을}/{uid})를 읽어 허브용 합계(guardt/{주}/{마을}={tot,n})를 덮어쓴다. 규칙에 guardt 가 빠진 뒤·합계가 어긋났을 때 쓴다."),
+  elT("p","hint","이번 주와 지난주를 맞춘다. 점수가 두 배로 쌓이지 않는다."));
+ const gb=elT("button","btn","마을 경쟁 합계 동기화"),gm=elT("p","msg","");gb.type="button";gb.onclick=()=>guardSyncRun(gb,gm);gsync.box.append(gb,gm);box.appendChild(gsync.c);
  const ghost=rstFoldCard("☍ 유령 친구 정리 (운영자 전용)","ghost","",false);
  ghost.box.append(elT("p","hint","캐릭터 이름(c/n)이 없는 계정을 유령으로 본다. 다른 사람의 친구·신청 칸(fr·fq·fo)에서 빼고, 계약직 명부(who)·공개 카드(players)·대련 roster 고아 칸도 지운다. 탈퇴 누락분 정리용이다."),
   elT("p","hint","접속 중인 사람은 새로고침·재로그인 후 친구 목록이 맞춰진다. 캐시된 계약직 목록은 잠시 뒤·명부 다시 열면 갱신된다."));
