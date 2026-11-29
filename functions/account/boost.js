@@ -9,8 +9,17 @@ const WF_SHARE = .12;
 const WF_EXP = .05;
 const WF_GOLD = .05;
 const WF_CALM = .05;
-const WAND_EX = .08;
-const SCY_DZ = 2;
+/* 완드(wp===5). 출정 경험 +강화×WAND_EX. data/game.js 와 맞춤(옛 고정 8% 삭제). */
+const WAND_EX = .02;
+const SCY_DZ = 3; /* 낫 대가. data/game.js SCY_DZ 와 맞춤. */
+/* 총(wp===1). data/game.js GUN_* 와 맞춤. 알 +강화×GUN_EGG, 재료 줄마다 −GUN_ITM(rollMats pAdj). */
+const GUN_EGG = .005;
+const GUN_ITM = .05;
+/* 방패(wp===3). 파티 w===3 좌석 wu 합 × SHIELD_DZ 만큼 오르는 절망 ×(1−pct). 옛 실패 12 삭제. */
+const SHIELD_DZ = .01;
+/* 오브(wp===4). 재료 +강화×ORB_ITM, 출정 경험 ×(1−ORB_EX). 공명 −2 삭제. */
+const ORB_ITM = .02;
+const ORB_EX = .05;
 /* 클라 data/pets.js 와 동일: 다음 칸 +10×(i+2), 기본 상한 5, 밀크로 15. */
 const PET_LV = (() => { const a = [0]; for (let i = 0; i < 14; i++) a.push(a[i] + 10 * (i + 2)); return a; })();
 const PET_LV_DEF = 5, PET_LV_HARD = 15;
@@ -191,6 +200,15 @@ function marchSide(r, seat, c, boost, rand, now) {
   const gdGuard = Object.values((r && r.pl) || {}).some(p => p && p.t === "수호") ? 3 : 0;
   const wp = seat.w != null ? Number(seat.w) : Number(c.wp);
   const sc = wp === 2 ? SCY_DZ : 0;
+  /* 방패 파티: 좌석 w===3 의 wu 합. 자기 자리 wu 없으면 계정 wl.w3 로 보완. */
+  let shLv = 0;
+  Object.values((r && r.pl) || {}).forEach(p => {
+    if (p && Number(p.w) === 3) shLv += Math.max(0, Math.floor(Number(p.wu) || 0));
+  });
+  if (wp === 3 && (seat.wu == null || seat.wu === "")) {
+    shLv += Math.max(0, Math.floor(Number((c.wl && c.wl.w3) || 0) || 0));
+  }
+  const shPct = shLv * SHIELD_DZ;
   const msk = Array.isArray(seat.sk) ? seat.sk.filter(id => SK_NM[id]) : [];
   const dkz = msk.includes("dark") ? 6 : 0;
   const wtz = r && r.wsk ? 5 : 0;
@@ -205,8 +223,10 @@ function marchSide(r, seat, c, boost, rand, now) {
   if (r && r.ok) {
     raw = Math.max(0, (Number(r.ev) || 0) + vDz + (Number(r.total) || 0) * 3 - gdGuard + sc - wtz + dkz);
   } else {
-    raw = Math.max(0, (wp === 3 ? 12 : 25) - gdGuard + sc - wtz + dkz);
+    /* 방패 옛 실패 절망 12 삭제. 실패도 파티 방패 %만. */
+    raw = Math.max(0, 25 - gdGuard + sc - wtz + dkz);
   }
+  if (shPct > 0 && raw > 0) raw = Math.round(raw * (1 - Math.min(1, shPct)));
   if (charm && raw > 0) raw = raw * (water ? 2 / 3 : .5);
   /* 상처 입은 마음: 혼자 출정일 때만 오르는(양수) 절망 ×1.1. */
   const soloWound = title === "상처 입은 마음" && !!(r && r.solo);
@@ -236,8 +256,9 @@ function marchSide(r, seat, c, boost, rand, now) {
     const manaP = petEff(petCur(c), "mana");
     if (manaP && roll() < manaP) { mm++; crow = 1; }
     if (r.solo && roll() < SOLO_RW_MP) { mm++; soloM = 1; }
-    /* 알·이벤트 알: 기본 PET_DROP_X, 행운이면 +0.05(%p). 종류마다 독립 판정. 클라 petDrop 과 맞춤. */
-    const eggP = Math.min(1, PET_DROP_X + (title === "행운" ? 0.05 : 0));
+    /* 알·이벤트 알: 기본 PET_DROP_X, 행운 +0.05(%p), 총 장착 시 +강화×GUN_EGG. 종류마다 독립. 클라 petDrop 과 맞춤. */
+    const gunLv = wp === 1 ? Math.max(0, Number((c.wl && c.wl.w1) || 0) || 0) : 0;
+    const eggP = Math.min(1, PET_DROP_X + (title === "행운" ? 0.05 : 0) + gunLv * GUN_EGG);
     if (roll() < eggP) egg = 1;
     if (petEvOn(now) && roll() < eggP) eggEv = 1;
     if (petEv2On(now) && roll() < eggP) eggEv2 = 1;
@@ -323,6 +344,7 @@ function marchMuls(seat, c, shared) {
   const q = petCur(c);
   const wp = seat && seat.w != null ? Number(seat.w) : Number(c && c.wp);
   const wand = wp === 5;
+  const orb = wp === 4;
   const wfl = wfLvFrom(shared.wf, c && c.wfl);
   const title = (seat && seat.t) || (c && c.t) || "";
   const luck = rnLv(c && c.rn, "luck");
@@ -336,7 +358,13 @@ function marchMuls(seat, c, shared) {
   gMul *= 1 + petEff(q, "gd");
 
   let exMul = 1;
-  if (wand) exMul *= 1 + WAND_EX;
+  if (wand) {
+    const wandLv = Number(seat && seat.w) === 5 && seat.wu != null
+      ? Math.max(0, Math.floor(Number(seat.wu) || 0))
+      : Math.max(0, Math.floor(Number((c && c.wl && c.wl.w5) || 0) || 0));
+    exMul *= 1 + wandLv * WAND_EX;
+  }
+  if (orb) exMul *= 1 - ORB_EX;
   exMul *= 1 + .03 * drill;
   if (wfl >= 1) exMul *= 1 + WF_EXP;
   exMul *= 1 + petEff(q, "ex");
@@ -348,7 +376,7 @@ function marchMuls(seat, c, shared) {
   if (c && c.fall) exMul = 0;
   else if (c && Number(c.scar) > (shared.now || Date.now())) exMul *= .5;
 
-  return {gMul, exMul, dis, workshop, drill, wfl, wand};
+  return {gMul, exMul, dis, workshop, drill, wfl, wand, orb};
 }
 
 async function ensureShared(db, cache, now) {
@@ -407,7 +435,7 @@ async function loadMarchBoost(db, uid, seat, now, cache) {
 }
 
 module.exports = {
-  FAC_LV, WF_LV, WF_SHARE, WF_EXP, WF_GOLD, WF_CALM, WAND_EX, SCY_DZ, PET_LV, PET_LV_DEF, PET_LV_HARD, PET_EFF_LV, PET_XP_RUN, PET_DROP_X, PET_XP_CAP,
+  FAC_LV, WF_LV, WF_SHARE, WF_EXP, WF_GOLD, WF_CALM, WAND_EX, SCY_DZ, GUN_EGG, GUN_ITM, SHIELD_DZ, ORB_ITM, ORB_EX, PET_LV, PET_LV_DEF, PET_LV_HARD, PET_EFF_LV, PET_XP_RUN, PET_DROP_X, PET_XP_CAP,
   DIS_GOAL, VL_DZ, WP_PILE, SK_NM, SOLO_RW_MP, COLLECTOR_P,
   facLvOf, facLvFromRec, petLv, petLvCap, petXpCap, petEffLv, petCur, petEff, petEffSp, armedCharm, armedItem, hasAttr, todayStr, wpPile, gainDzMod, gainExMod, petEvOn, petEv2On,
   disSlot, disInfo, disLive, disMine, wfLvOf, wfPack, wfLvFrom, rnLv,
