@@ -17,8 +17,14 @@
         <button type="button" data-v="shop" aria-pressed="false">상점</button>
         <button type="button" data-v="bag" aria-pressed="false">가방</button>
         <button type="button" data-v="pact" aria-pressed="false">계약</button>
-        <button type="button" data-v="growth" aria-pressed="false">성장 기록</button>
-        <button type="button" data-v="craft" aria-pressed="false">제작</button>
+        <div class="nav-growth">
+            <button type="button" class="nav-growth-gate" data-v="growth" aria-pressed="false">사역마</button>
+            <div class="nav-sec" data-for="growth" hidden data-active="pet"></div>
+        </div>
+        <div class="nav-craft">
+            <button type="button" class="nav-craft-gate" data-v="craft" aria-pressed="false">제작</button>
+            <div class="nav-sec" data-for="craft" hidden data-active="build"></div>
+        </div>
     </div>
     <div class="nav-sub" data-for="act" hidden>
         <button type="button" data-v="rooms" aria-pressed="false">정기 출정</button>
@@ -67,6 +73,7 @@
 <script>includeHtml("html/bag/bag.html")</script>
 <script>includeHtml("html/pact/pact.html")</script>
 <script>includeHtml("html/create/craft.html")</script>
+<script>includeHtml("html/create/delivery.html")</script>
 <script>includeHtml("html/growth/growth.html")</script>
 <script>includeHtml("html/growth/shop.html")</script>
 <script>includeHtml("html/record/titles.html")</script>

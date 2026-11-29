@@ -23,17 +23,48 @@ body:has(#nav:not([hidden])) .sub{margin:0 0 10px;font-size:.8rem;letter-spacing
 /* 광장/화원: 현재 채널은 항상 ▼/▲ 로 토글 가능함을 표시(접힌 상태 포함) */
 #nav .nav-sec[data-for=plaza]>button[aria-pressed=true]::after{content:"▼"!important;display:inline!important;width:auto!important;height:auto!important;margin-left:5px;border:0!important;font-size:.62em;line-height:1;vertical-align:middle;opacity:.78}
 #nav .nav-sec[data-for=plaza]>button[aria-pressed=true][aria-expanded=true]::after{content:"▲"!important}
+#nav .nav-sec[data-for=growth]>button[aria-pressed=true]::after{content:"▼"!important;display:inline!important;width:auto!important;height:auto!important;margin-left:5px;border:0!important;font-size:.62em;line-height:1;vertical-align:middle;opacity:.78}
+#nav .nav-sec[data-for=growth]>button[aria-pressed=true][aria-expanded=true]::after{content:"▲"!important}
+#nav .nav-sec[data-for=craft]>button[aria-pressed=true]::after{content:"▼"!important;display:inline!important;width:auto!important;height:auto!important;margin-left:5px;border:0!important;font-size:.62em;line-height:1;vertical-align:middle;opacity:.78}
+#nav .nav-sec[data-for=craft]>button[aria-pressed=true][aria-expanded=true]::after{content:"▲"!important}
 /* 서브 막대: 메인보다 옅게. 강조는 채도 낮은 보라(--nav-vio) */
 #nav{--nav-vio:#7e7594}
 html[data-theme="light"] #nav{--nav-vio:#6a6280}
 #nav .nav-sub{background:color-mix(in srgb,var(--ink) 5%,transparent);border:0}
 #nav .nav-sec{background:transparent}
-#nav .nav-sub button,#nav .nav-plaza-gate,#nav .nav-sec[data-for=plaza]>button[aria-pressed=true]{border:0!important;background:transparent!important;color:color-mix(in srgb,var(--ink) 68%,var(--mu))!important;font-weight:500;box-shadow:none!important}
-#nav .nav-sub button:hover,#nav .nav-plaza-gate:hover{color:var(--ink)!important;background:color-mix(in srgb,var(--ink) 7%,transparent)!important}
-#nav .nav-sub button[aria-pressed=true],#nav .nav-plaza-gate[aria-pressed=true],#nav .nav-sec[data-for=plaza]>button[aria-pressed=true]{color:color-mix(in srgb,var(--nav-vio) 45%,var(--ink))!important;background:color-mix(in srgb,var(--nav-vio) 18%,transparent)!important;font-weight:600;box-shadow:none!important}
+#nav .nav-sub button,#nav .nav-plaza-gate,#nav .nav-sec[data-for=plaza]>button[aria-pressed=true],#nav .nav-sec[data-for=growth]>button[aria-pressed=true],#nav .nav-sec[data-for=craft]>button[aria-pressed=true]{border:0!important;background:transparent!important;color:color-mix(in srgb,var(--ink) 68%,var(--mu))!important;font-weight:500;box-shadow:none!important}
+#nav .nav-sub button:hover,#nav .nav-plaza-gate:hover,#nav .nav-sec[data-for=growth]>button[aria-pressed=true]:hover,#nav .nav-sec[data-for=craft]>button[aria-pressed=true]:hover{color:var(--ink)!important;background:color-mix(in srgb,var(--ink) 7%,transparent)!important}
+#nav .nav-sub button[aria-pressed=true],#nav .nav-plaza-gate[aria-pressed=true],#nav .nav-sec[data-for=plaza]>button[aria-pressed=true],#nav .nav-sec[data-for=growth]>button[aria-pressed=true],#nav .nav-sec[data-for=craft]>button[aria-pressed=true]{color:color-mix(in srgb,var(--nav-vio) 45%,var(--ink))!important;background:color-mix(in srgb,var(--nav-vio) 18%,transparent)!important;font-weight:600;box-shadow:none!important}
 html[data-theme="light"] #nav .nav-sub{background:color-mix(in srgb,#fff 55%,transparent)}
-html[data-theme="light"] #nav .nav-sub button[aria-pressed=true],html[data-theme="light"] #nav .nav-plaza-gate[aria-pressed=true],html[data-theme="light"] #nav .nav-sec[data-for=plaza]>button[aria-pressed=true]{color:color-mix(in srgb,var(--nav-vio) 35%,#2a1a3a)!important;background:color-mix(in srgb,var(--nav-vio) 12%,transparent)!important}
+html[data-theme="light"] #nav .nav-sub button[aria-pressed=true],html[data-theme="light"] #nav .nav-plaza-gate[aria-pressed=true],html[data-theme="light"] #nav .nav-sec[data-for=plaza]>button[aria-pressed=true],html[data-theme="light"] #nav .nav-sec[data-for=growth]>button[aria-pressed=true],html[data-theme="light"] #nav .nav-sec[data-for=craft]>button[aria-pressed=true]{color:color-mix(in srgb,var(--nav-vio) 35%,#2a1a3a)!important;background:color-mix(in srgb,var(--nav-vio) 12%,transparent)!important}
 @media (max-width:600px){#nav{top:4px;padding:3px}#nav button{padding:8px 2px!important}}
+
+/* 성장 기록: 상단 메뉴 안에서 광장/화원과 같은 토글 패턴 */
+#nav .nav-sub[data-for=town]{align-items:flex-start;flex-wrap:nowrap;overflow:visible;position:relative}
+#nav .nav-sub[data-for=town]>button,#nav .nav-growth,#nav .nav-craft{flex:1 1 0;min-width:0;max-width:none}
+#nav .nav-growth{display:flex;flex-direction:column;align-items:stretch;position:relative;overflow:visible;z-index:2}
+#nav .nav-growth-gate{flex:0 0 auto;width:100%;min-width:0}
+#nav .nav-sec[data-for=growth]{display:flex!important;flex-direction:column;width:100%;margin:0;padding:0;border:0;border-radius:0;background:transparent!important;box-shadow:none;overflow:visible;position:static}
+#nav .nav-sec[data-for=growth][hidden]{display:none!important}
+#nav .nav-sec[data-for=growth][data-active=pet] button[data-gr=pet],#nav .nav-sec[data-for=growth][data-active=shop] button[data-gr=shop]{order:1}
+#nav .nav-sec[data-for=growth][data-active=pet] button[data-gr=shop],#nav .nav-sec[data-for=growth][data-active=shop] button[data-gr=pet]{order:2}
+#nav .nav-sec[data-for=growth]:not(.open) button:not([aria-pressed=true]){display:none!important}
+#nav .nav-sec[data-for=growth]>button[aria-pressed=true]{flex:none!important;width:100%;min-width:0;padding:9px 6px}
+#nav .nav-sec[data-for=growth].open>button:not([aria-pressed=true]){position:absolute;left:0;top:calc(100% + 8px);z-index:46;width:100%;min-width:0;margin:0;padding:9px 6px;border:0!important;border-radius:12px!important;background:color-mix(in srgb,var(--pn2) 82%,transparent)!important;backdrop-filter:blur(12px);box-shadow:0 6px 18px #00000033;color:color-mix(in srgb,var(--ink) 68%,var(--mu))!important;font-weight:500}
+#nav .nav-sec[data-for=growth].open>button:not([aria-pressed=true]):hover{color:var(--ink)!important;background:color-mix(in srgb,var(--nav-vio) 14%,var(--pn2))!important}
+html[data-theme="light"] #nav .nav-sec[data-for=growth].open>button:not([aria-pressed=true]){background:color-mix(in srgb,#fff 88%,transparent)!important;box-shadow:0 6px 16px #3a2c1818}
+#nav .nav-craft{display:flex;flex-direction:column;align-items:stretch;position:relative;overflow:visible;z-index:2}
+#nav .nav-craft-gate{flex:0 0 auto;width:100%;min-width:0}
+#nav .nav-sec[data-for=craft]{display:flex!important;flex-direction:column;width:100%;margin:0;padding:0;border:0;border-radius:0;background:transparent!important;box-shadow:none;overflow:visible;position:static}
+#nav .nav-sec[data-for=craft][hidden]{display:none!important}
+#nav .nav-sec[data-for=craft][data-active=build] button[data-cf=build],#nav .nav-sec[data-for=craft][data-active=delivery] button[data-cf=delivery]{order:1}
+#nav .nav-sec[data-for=craft][data-active=build] button[data-cf=delivery],#nav .nav-sec[data-for=craft][data-active=delivery] button[data-cf=build]{order:2}
+#nav .nav-sec[data-for=craft]:not(.open) button:not([aria-pressed=true]){display:none!important}
+#nav .nav-sec[data-for=craft]>button[aria-pressed=true]{flex:none!important;width:100%;min-width:0;padding:9px 6px}
+#nav .nav-sec[data-for=craft].open>button:not([aria-pressed=true]){position:absolute;left:0;top:calc(100% + 8px);z-index:46;width:100%;min-width:0;margin:0;padding:9px 6px;border:0!important;border-radius:12px!important;background:color-mix(in srgb,var(--pn2) 82%,transparent)!important;backdrop-filter:blur(12px);box-shadow:0 6px 18px #00000033;color:color-mix(in srgb,var(--ink) 68%,var(--mu))!important;font-weight:500}
+#nav .nav-sec[data-for=craft].open>button:not([aria-pressed=true]):hover{color:var(--ink)!important;background:color-mix(in srgb,var(--nav-vio) 14%,var(--pn2))!important}
+html[data-theme="light"] #nav .nav-sec[data-for=craft].open>button:not([aria-pressed=true]){background:color-mix(in srgb,#fff 88%,transparent)!important;box-shadow:0 6px 16px #3a2c1818}
+@media (max-width:600px){#nav .nav-growth,#nav .nav-craft{flex:1 1 0;max-width:none}}
 
 /* 4. 제목 정리: 입력칸 이름표(lbl)와 접기 제목(fold-h) */
 h2.lbl{font-family:inherit;font-size:.85rem;font-weight:700;color:var(--mu)!important;letter-spacing:.02em;margin:14px 0 6px;border:0!important;padding:0}

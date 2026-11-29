@@ -1,5 +1,6 @@
 <!-- 제작(공방) 화면. 동작은 js/create/craft.js, 숫자는 data/craft.js. 마을 하위 탭은 html/home/main.html. 화면 전환은 js/main.js. 캐릭터 제작은 html/create/create.html 이다. -->
 <div id="v-craft" hidden>
+<div id="cf-build">
 <div class="card"><h2>공방 제작</h2><p class="hint" style="margin:0" id="cfh"></p></div>
 <h2 class="fold-h">재료<button class="chip fold-btn" id="cfmtog" type="button" aria-expanded="true" aria-controls="cfmbox">접기 ▲</button></h2>
 <div id="cfmbox">
@@ -9,5 +10,7 @@
 <h2>제작</h2>
 <div class="row shopq" id="cfq"></div>
 <div class="wgrid" id="cfl"></div>
+</div>
+<div id="cf-delivery" hidden></div>
 <p class="msg" id="cfmsg" role="alert"></p>
 </div>

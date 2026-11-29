@@ -2,6 +2,31 @@
    화면은 html/create/craft.html, 탭은 html/home/main.html, 전환은 js/main.js 의 show 와 navGroup.
    재료와 제작법 숫자는 data/craft.js 에 있다. 캐릭터 제작은 js/create.js 와 html/create/create.html 이다.
    출정(js/room.js 의 settle), 장기 토벌(js/main.js 의 lhClaim), 보스 레이드(js/boss.js)는 matGain 을 그대로 부른다. */
+let craftTab="build",craftOpen=false;
+const CRAFT_TABS=[["build","제작"],["delivery","납품"]];
+const craftTabKey=()=>craftTab==="delivery"?"delivery":"build";
+function craftOpenSave(){try{localStorage.setItem("mgr_cfopen",craftOpen?"1":"0")}catch(e){}}
+function craftOpenSet(v){craftOpen=!!v;craftOpenSave()}
+function craftSetTab(k){
+ if(!CRAFT_TABS.some(t=>t[0]===k))return;
+ if(craftTab===k){craftOpenSet(!craftOpen);drawCraftTabs();return}
+ craftTab=k;craftOpenSet(false);
+ try{localStorage.setItem("mgr_craft_tab",k)}catch(e){}
+ craft()
+}
+function drawCraftTabs(){
+ const row=document.querySelector('#nav .nav-sec[data-for="craft"]');if(!row)return;row.innerHTML="";
+ row.classList.toggle("open",craftOpen);row.setAttribute("data-open",craftOpen?"1":"0");row.dataset.active=craftTabKey();
+ CRAFT_TABS.forEach(([k,lab])=>{
+  const b=elT("button","",lab);b.type="button";b.dataset.cf=k;
+  b.setAttribute("role","tab");b.setAttribute("aria-pressed",craftTab===k?"true":"false");
+  b.setAttribute("aria-selected",craftTab===k?"true":"false");
+  b.setAttribute("aria-expanded",craftTab===k?(craftOpen?"true":"false"):"false");
+  b.onclick=()=>craftSetTab(k);
+  if(!craftOpen&&craftTab!==k){b.hidden=true;b.setAttribute("aria-hidden","true");b.tabIndex=-1}
+  row.appendChild(b)
+ })
+}
 let craftQ=1,craftBusy=false;
 
 // 이름표: 아이템이면 ITM, 재료면 MAT 에서 찾는다.
@@ -46,6 +71,11 @@ const craftMatOpen=()=>{try{return localStorage.getItem("mgr_craft_mat")!=="0"}c
 function craftMatFold(open){const b=$("#cfmtog"),box=$("#cfmbox");if(!b||!box)return;box.hidden=!open;b.textContent=open?"접기 ▲":"펼치기 ▼";b.setAttribute("aria-expanded",open?"true":"false");try{localStorage.setItem("mgr_craft_mat",open?"1":"0")}catch(e){}}
 
 function craft(msg){if(!C)return;C.inv=C.inv||{};const fresh=$("#v-craft").hidden,again=!fresh,y=window.scrollY;show("craft");if(again)window.scrollTo(0,y);
+ drawCraftTabs();
+ const build=$("#cf-build"),delivery=$("#cf-delivery");
+ if(build)build.hidden=craftTab!=="build";
+ if(delivery)delivery.hidden=craftTab!=="delivery";
+ if(craftTab==="delivery"){if(typeof drawCraftDelivery==="function")drawCraftDelivery(msg);const mm=$("#cfmsg");if(mm){mm.style.color="var(--mu)";mm.textContent=""}return}
  const lv=facLv("workshop"),vb={B:"B마을 주민은 치유의 약초를 1개 더 얻는다.",C:"C마을 주민은 제작할 때 "+Math.round(CRAFT_C_BONUS*100)+"% 확률로 하나를 더 만든다.",D:"D마을 주민은 절망의 재를 1개 더 얻는다."}[C.v]||"";
  $("#cfh").textContent=(VL[C.v]?VL[C.v].n+" ":"")+"공방 "+lv+"단계. 마을 사람들이 공방을 지을수록 만들 수 있는 것이 늘어난다. "+vb;
  const mm=$("#cfmsg");mm.style.color="var(--mu)";mm.textContent=msg||"";if(msg&&again)toast(msg);
@@ -137,3 +167,9 @@ async function vtownUse(){const to=vtownPick,from=C.v;if(vtownBusy||!to||!VL[to]
  alertBox("🏘 마을 이동권","잉크가 마르고 각오가 굳었다.\n\n"+(VL[from]?VL[from].n:from)+" → "+VL[to].n+"\n"+VL[to].d+moved+"\n\n당신은 떠났다.");
  if(typeof loadFac==="function")loadFac(true).catch(()=>{});
  if(typeof hub==="function")hub();else bag()}
+
+(()=>{try{
+ const s=localStorage.getItem("mgr_craft_tab"),o=localStorage.getItem("mgr_cfopen");
+ if(s==="build"||s==="delivery")craftTab=s;
+ if(o==="1")craftOpen=true;else if(o==="0")craftOpen=false;
+}catch(e){}})();
