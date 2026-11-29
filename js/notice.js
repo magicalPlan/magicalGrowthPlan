@@ -467,6 +467,7 @@ function admGrantApplyEv(ch,n){n=n|0;if(!(n>0)||!ch)return;const e=admGrantEvEgg
  ch.eggs=(Number(ch.eggs)||0)+n}
 function admGrantOnChar(ch,r){const prev=C;C=ch;try{
   if(typeof xpMigrate==="function")xpMigrate();
+  /* 경험은 그대로 더하고, 레벨만 lvOf(LV_MAX 상한). 넘친 경험은 자르지 않는다. */
   if(r.ex){C.ex=(Number(C.ex)||0)+r.ex;C.lv=typeof lvOf==="function"?lvOf(C.ex):(C.lv||1);C.xv=3}
   if(r.g){C.gd=(Number(C.gd)||0)+r.g;C.stats=C.stats||{};C.stats.maxGold=Math.max(Number(C.stats.maxGold)||0,Number(C.gd)||0)}
   C.inv=C.inv||{};if(r.m)C.inv.mana=(Number(C.inv.mana)||0)+r.m;
@@ -502,8 +503,10 @@ async function admGrantSave(uid,r){if(uid===UID&&C){admGrantOnChar(C,r);try{if(t
  const nm=await DB.doc("accounts/"+uid+"/c/n").get();if(!nm.exists||nm.data()==null||nm.data()==="")throw new Error("empty");
  const body=admGrantPatchBody(r);
  if(r.ex){let cur=0;try{const s=await DB.doc("accounts/"+uid+"/c/ex").get();cur=Number(s.exists?s.data():0)||0}catch(e){}
+  /* 경험은 increment, 레벨만 lvOf(만렙 상한). 넘친 경험 정리 없음. */
   const add=r.ex|0,next=Math.max(0,cur+add),lv=typeof lvOf==="function"?lvOf(next):1;
-  body["c/ex"]=admGrantInc(add);body["c/lv"]=lv;body["c/xv"]=3;body["prog/ex"]=admGrantInc(add);body["prog/lv"]=lv;body["prog/xv"]=3}
+  if(add>0){body["c/ex"]=admGrantInc(add);body["prog/ex"]=admGrantInc(add)}
+  body["c/lv"]=lv;body["c/xv"]=3;body["prog/lv"]=lv;body["prog/xv"]=3}
  const note={k:"gift",t:("운영자 보상: "+admGrantTxt(r)).slice(0,160),u:"",ts:Date.now(),r:false};
  try{const s=await DB.doc("accounts/"+uid+"/c/nt").get();let nt=s.exists&&Array.isArray(s.data())?s.data().slice():[];
   nt.unshift(note);const max=typeof NT_MAX==="number"?NT_MAX:60;if(nt.length>max)nt=nt.slice(0,max);body["c/nt"]=nt}

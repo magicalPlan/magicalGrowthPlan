@@ -38,10 +38,21 @@ function corePay(r, uid, seedKey, now, boost) {
   }
   const rand = acc.rng(acc.seedHash(String(seedKey || "") + "|" + uid));
   const tables = acc.marchDropTables(r);
-  const inv = acc.rollMats(tables, seat.v, rand);
+  /* 재료 줄 pAdj: 총 −GUN_ITM, 오브 +강화×ORB_ITM. 클라 matPAdj/matGain 과 맞춤. */
+  const c0 = (boost && boost.c) || {};
+  const wp0 = seat.w != null ? Number(seat.w) : Number(c0.wp);
+  let matAdj = 0;
+  if (wp0 === 1) matAdj -= typeof acc.GUN_ITM === "number" ? acc.GUN_ITM : .05;
+  if (wp0 === 4) {
+    const orbLv = Number(seat.w) === 4 && seat.wu != null
+      ? Math.max(0, Math.floor(Number(seat.wu) || 0))
+      : Math.max(0, Math.floor(Number((c0.wl && c0.wl.w4) || 0) || 0));
+    matAdj += orbLv * (typeof acc.ORB_ITM === "number" ? acc.ORB_ITM : .02);
+  }
+  const inv = acc.rollMats(tables, seat.v, rand, matAdj);
   /* 특성 mat: 출정 재료 표 후보 중 1개를 추가 확률로. 클라 matGain 과 맞춤. */
   try {
-    const c = (boost && boost.c) || {};
+    const c = c0;
     const pets = Array.isArray(c.pets) ? c.pets : [];
     const q = pets.find(p => p && p.id === c.pet) || null;
     /* 종(mat)+특성 mat. 클라 matGain 의 petEff("mat") 와 맞춤. */

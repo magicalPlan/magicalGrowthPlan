@@ -34,6 +34,7 @@ a.btn{display:block;text-align:center;text-decoration:none}
 .btn:disabled{opacity:.45;cursor:default}
 .btn.g{background:transparent;color:var(--ink);border:1px solid var(--ln)}
 .msg{min-height:1.5em;margin:8px 0 0;color:var(--bad);font-size:.95rem}
+.msg:empty{display:none;min-height:0;margin:0}
 .card{border:1px solid var(--c,var(--ln));border-radius:16px;padding:16px;background:color-mix(in srgb,var(--c,var(--hi)) 12%,var(--pn))}
 .card h2{margin:0 0 6px;font-size:1.35rem}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:8px 0 0}.kv dt{color:var(--mu)}.kv dd{margin:0}

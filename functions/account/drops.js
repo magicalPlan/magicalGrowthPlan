@@ -9,8 +9,8 @@ const MAT_DROP = {
   x_hi: [["m_shard", 1, .6], ["m_dew", 1, .15]],
   x_ab: [["m_dew", 1, .6], ["m_ash", 1, 1], ["m_abyss", [1, 3], .1]],
   x_fail: [["m_ash", 1, 1], ["m_shard", 1, .3]],
-  x_s1: [["m_forest", [1, 3], .3]],
-  x_s2: [["m_coast", [1, 3], .3]],
+  x_s1: [["m_forest", [1, 3], .6]],
+  x_s2: [["m_coast", [1, 3], .6]],
   x_s3: [["m_valley", [1, 3], .3]]
 };
 const MAT_VIL = {B: "m_herb", D: "m_ash"};
@@ -43,12 +43,14 @@ function rollQty(n, rand) {
   return Math.max(0, Math.floor(Number(n) || 0));
 }
 
-/* 정기 출정 재료. tables: x_ok/x_hi/x_ab/x_s1·2·3 또는 x_fail. */
-function rollMats(tables, village, rand) {
+/* 정기 출정 재료. tables: x_ok/x_hi/x_ab/x_s1·2·3 또는 x_fail.
+   pAdj: 확률에 더하는 값(총 장착 시 −GUN_ITM). 클라 matGain 의 gunItm 과 맞춤. */
+function rollMats(tables, village, rand, pAdj) {
   const got = {};
+  const adj = Number(pAdj) || 0;
   (tables || []).filter(Boolean).forEach(k => {
     (MAT_DROP[k] || []).forEach(([id, n, p]) => {
-      if (rand() < p) got[id] = (got[id] || 0) + rollQty(n, rand);
+      if (rand() < Math.max(0, p + adj)) got[id] = (got[id] || 0) + rollQty(n, rand);
     });
   });
   const bonus = MAT_VIL[village];

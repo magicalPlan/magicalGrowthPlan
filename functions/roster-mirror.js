@@ -14,7 +14,7 @@ const CHUNK = 80;
 const UID_RE = /^[A-Za-z0-9]{8,128}$/;
 const GL = "EDCBAS";
 /* WP[i][3] 기본 전투력만. data/game.js WP 와 맞춘다. */
-const WP_BASE = [7, 6, 15, 4, 5, 6, 8];
+const WP_BASE = [8, 6, 10, 8, 6, 8, 8];
 /* PET_LV 문턱: data/pets.js 와 동일 (0,20,50,90,…). */
 const PET_LV = (() => {
   const a = [0];
@@ -52,7 +52,7 @@ function mirrorPw(c) {
   let wpn = 0;
   if (Number.isInteger(wp) && wp >= 0 && wp < WP_BASE.length) {
     const wl = (c.wl && Number(c.wl["w" + wp])) || 0;
-    wpn = WP_BASE[wp] + Math.max(0, wl) * (wp === 0 ? 2 : 1);
+    wpn = WP_BASE[wp] + Math.max(0, wl) * (wp === 0 ? 3 : 1);
   }
   const attrs = Array.isArray(c.a) ? c.a : [];
   const fire = attrs.indexOf("불") >= 0 ? 6 : 0;

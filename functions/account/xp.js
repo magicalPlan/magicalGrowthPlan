@@ -1,5 +1,6 @@
-/* 경험치 곡선. 클라 js/common/formula.js · data/game.js XP_* 와 같게 둔다. */
-const XP_BASE = 40, XP_STEP = 10, XP_BEND = 20, XP_BEND_DIV = 4;
+/* 경험치 곡선. 클라 js/common/formula.js · data/game.js XP_*·LV_MAX 와 같게 둔다.
+   LV_MAX: 기획 만렙(200). lvOf 만 상한을 건다. 누적 경험은 자르지 않는다(넘친 경험 정리 없음). */
+const XP_BASE = 40, XP_STEP = 10, XP_BEND = 20, XP_BEND_DIV = 4, LV_MAX = 200;
 
 function xpSqSum(m) {
   m = Math.floor(Number(m) || 0);
@@ -19,8 +20,8 @@ function xpAt(lv) {
 function lvOf(ex) {
   ex = Math.max(0, Number(ex) || 0);
   let L = 1;
-  while (L < 9999 && xpAt(L + 1) <= ex) L++;
-  return L;
+  while (L < LV_MAX && xpAt(L + 1) <= ex) L++;
+  return Math.min(LV_MAX, L);
 }
 
-module.exports = {xpAt, lvOf, XP_BASE, XP_STEP};
+module.exports = {xpAt, lvOf, XP_BASE, XP_STEP, LV_MAX};

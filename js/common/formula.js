@@ -20,8 +20,24 @@ const wlv=i=>(C.wl&&C.wl["w"+i])||0;
 // 지금 그 번호의 무기를 장착 중이면 참.
 const eq=i=>C.wp===i;
 const pwCandyTmp=()=>C&&C.pwtmp&&C.pwtmp.day===today()?Math.max(0,Number(C.pwtmp.v)||0):0;
-// 강화가 전투력에 더하는 값. 칼(0번)은 단계마다 2, 다른 무기는 단계마다 1.
-const wup=i=>wlv(i)*(i===0?2:1);
+// 강화가 전투력에 더하는 값. 칼(0번)은 단계마다 3, 다른 무기는 단계마다 1(총 포함).
+const wup=i=>wlv(i)*(i===0?3:1);
+/* 총(1) 특수. data/game.js 의 GUN_EGG·GUN_ITM.
+   gunEgg: 알 획득에 더하는 값(강화×0.5%p). gunItm: 재료(MAT_DROP) 줄마다 깎는 %p. 미장착이면 0. */
+const gunEgg=()=>eq(1)?wlv(1)*(typeof GUN_EGG==="number"?GUN_EGG:.005):0;
+const gunItm=()=>eq(1)?(typeof GUN_ITM==="number"?GUN_ITM:.05):0;
+/* 오브(4). ORB_ITM: 재료 줄마다 +강화×2%p. ORB_EX: 출정 경험 ×(1−ORB_EX). 공명 보너스는 없음. */
+const orbItm=()=>eq(4)?wlv(4)*(typeof ORB_ITM==="number"?ORB_ITM:.02):0;
+/* 완드(5). 출정 경험에 더하는 비율 = 강화×WAND_EX(2%). 미장착이면 0. */
+const wandEx=()=>eq(5)?wlv(5)*(typeof WAND_EX==="number"?WAND_EX:.02):0;
+/* 방패(3) 파티 절망. pl 좌석의 w===3 인 사람 wu(강화) 합 × SHIELD_DZ.
+   오르는 절망 raw 에 ×(1−pct). 서버 marchSide 와 맞춤. */
+const shPartyLv=pl=>Object.values(pl||{}).reduce((s,p)=>s+(p&&Number(p.w)===3?Math.max(0,Math.floor(Number(p.wu)||0)):0),0);
+const shPartyPct=pl=>shPartyLv(pl)*(typeof SHIELD_DZ==="number"?SHIELD_DZ:.01);
+/* 스태프(6) 파티 전투력. w===6 좌석 중 wu 최댓값(합산 아님). startSim avg 에 더함. 서버 engine 과 맞춤. */
+const stfParty=pl=>Object.values(pl||{}).reduce((m,p)=>p&&Number(p.w)===6?Math.max(m,Math.max(0,Math.floor(Number(p.wu)||0))):m,0);
+/* 재료 줄 확률 보정: 총 −gunItm + 오브 +orbItm. 서버 rollMats pAdj 와 맞춤. */
+const matPAdj=()=>(typeof gunItm==="function"?-gunItm():0)+(typeof orbItm==="function"?orbItm():0);
 /* 전투력.
    1) 평탄 합 = 10 + 특성 평탄(tpw) + 등급×8 + 레벨×3 + C.b + 무기·강화·임시
       + 불 6 + 어둠(절망≥50) 6 + 힘의 각인×4 + 등대5 WF_PW + 사역마 평탄 pw
@@ -43,13 +59,16 @@ const rnCost=L=>L+2;
 // 몸에 새긴 각인 단계. 없으면 0, RN_MAX 를 넘기지 않는다.
 function rnLv(k){return C&&C.rn?Math.min(RN_MAX,Math.max(0,Number(C.rn[k])||0)):0}
 
-/* 레벨과 경험치. 숫자는 data/game.js 의 XP_BASE, XP_STEP, XP_BEND, XP_BEND_DIV.
+/* 레벨과 경험치. 숫자는 data/game.js 의 XP_BASE, XP_STEP, XP_BEND, XP_BEND_DIV, LV_MAX.
    21→22까지는 40부터 10씩 늘어난다. 22→23부터는 (L-20)²/4 를 더한다.
-   xpNeed(L) 은 L 에서 L+1 로 가는 경험치. xpAt(L) 은 레벨 L 이 시작되는 누적 경험치. lvOf 는 누적 경험치로 본 레벨. */
+   xpNeed(L) 은 L 에서 L+1 로 가는 경험치. xpAt(L) 은 레벨 L 이 시작되는 누적 경험치.
+   lvOf: 누적 경험 → 레벨. LV_MAX(만렙 200)를 넘기지 않는다. 경험치 값은 자르지 않는다.
+   lvMaxed: 허브 경험 바「만렙」표시용. */
 function xpNeed(lv){lv=Math.max(1,Number(lv)||1);const lin=XP_BASE+XP_STEP*(lv-1),over=lv-(XP_BEND||20);return over>0?lin+Math.floor(over*over/(XP_BEND_DIV||4)):lin}
 function xpSqSum(m){m=Math.floor(Number(m)||0);if(m<=0)return 0;return Math.round((m*(m+1)*(2*m+1)/6-((m+1)>>1))/4)}
 function xpAt(lv){const n=Math.max(1,Number(lv)||1)-1,lin=XP_BASE*n+XP_STEP*n*(n-1)/2,bend=XP_BEND||20,div=XP_BEND_DIV||4,m=n-bend;if(!(m>0))return lin;if(div===4)return lin+xpSqSum(m);let s=0;for(let i=1;i<=m;i++)s+=Math.floor(i*i/div);return lin+s}
-function lvOf(ex){ex=Math.max(0,Number(ex)||0);let L=1;while(L<9999&&xpAt(L+1)<=ex)L++;return L}
+function lvOf(ex){ex=Math.max(0,Number(ex)||0);const cap=typeof LV_MAX==="number"?LV_MAX:200;let L=1;while(L<cap&&xpAt(L+1)<=ex)L++;return Math.min(cap,L)}
+const lvMaxed=lv=>{const cap=typeof LV_MAX==="number"?LV_MAX:200;return Math.min(cap,Math.max(1,Number(lv)||1))>=cap};
 function xpNeedV2(lv){return XP_BASE+XP_STEP*(Math.max(1,Number(lv)||1)-1)}
 function xpAtV2(lv){const n=Math.max(1,Number(lv)||1)-1;return XP_BASE*n+XP_STEP*n*(n-1)/2}
 function lvOfV2(ex){ex=Math.max(0,Number(ex)||0);let L=1;while(L<9999&&xpAtV2(L+1)<=ex)L++;return L}
@@ -69,7 +88,8 @@ function xpMigrate(){if(!C||Number(C.xv)>=3)return false;const ex=xpCurve(C.ex,C
    절망도가 내릴 때: 낙천 ×1.15, 사역마 dz 는 오를 때만 쓴다.
    경험치: 지혜 각인 단계마다 4% 증가, 끈기 ×1.15, 후유증이 남아 있으면 ×0.5.
    물 속성은 오르는 절망도를 75% 로 줄이되 최소 1. 바람 속성은 경험치 ×1.15.
-   반영 전에 옛 경험치를 새 곡선으로 옮기고, 레벨은 누적 경험치로 다시 계산한다. 절망도는 0~100 으로 자른다.
+   반영 전에 옛 경험치를 새 곡선으로 옮기고, 레벨은 lvOf(누적 경험)로 다시 계산한다(만렙 LV_MAX 상한).
+   경험치는 만렙 이후에도 더해지며 자르지 않는다. 절망도는 0~100 으로 자른다.
    100 이 되면 타락하고, 90 을 처음 넘으면 타락 직전을 알린다. */
 function gain(ex,dz){const oldDz=C.dz||0,t=C.t;if(C.fall&&dz<0)dz=0;if(dz>0){if(t==="냉정")dz*=.8}if(dz<0&&t==="낙천")dz*=1.15;if(dz>0)dz*=(1-.04*rnLv("calm"))*(_wfLv()>=3&&typeof WF_CALM==="number"?1-WF_CALM:1)*(1-_petEff("dz"));if(ex>0)ex*=1+.04*rnLv("wis");if(ex>0&&t==="끈기")ex*=1.15;if(ex>0&&C.fall)ex=0;if(ex>0&&scarLeft()>0)ex*=.5;if(dz>0&&_attrs().includes("물"))dz=Math.max(1,Math.round(dz*.75));if(ex>0&&_attrs().includes("바람"))ex=Math.round(ex*1.15);xpMigrate();C.ex+=Math.round(ex);C.lv=lvOf(C.ex);C.dz=Math.max(dzFloorToday(),Math.min(100,C.dz+Math.round(dz)));titleState();C.stats.maxDespair=Math.max(C.stats.maxDespair||0,C.dz);if(oldDz>0&&C.dz===0)C.stats.reachedZero=true;if(C.dz>=95&&!C.fall)C.edge=1;if(C.fall)C.edge=0;if(C.edge&&C.dz===0){C.edge=0;C.stats.edgeHope=1}save();checkTitles();
  if(!C.fall){if(C.dz>=100)fallen();else if(oldDz<90&&C.dz>=90)note("warn","절망도가 "+C.dz+"에 이르렀다. 타락 직전이다."),alertBox("타락 직전","절망도가 "+C.dz+"에 이르렀다. 마음이 무너지기 직전이다.\n절망도가 100이 되면 타락해 마수가 된다. 공명이나 선물로 친구들의 도움을 받자.")}}

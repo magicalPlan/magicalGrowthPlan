@@ -17,7 +17,8 @@ $("#pfr").onclick=async()=>{const m=$("#pfm"),u=pfU;if(!u||u===UID)return;if(!(C
  resBtn(u)};
 /* 공명을 청한 쪽이 받을 절망도 감소량. 청할 때 계산해 두지만, 기록이 사라졌으면(복구·다른 기기) 수락 소식이 올 때 다시 계산한다.
    다정함·치유의 손길 각 +5(내 몫). 상대 몫의 치유 보너스는 위 a 칸. */
-const rqAmt=(rb=0)=>Math.round((disMine()==="frost"?.5:1)*(VL[C.v].rz+(C.t==="다정함"?5:0)+(C.t==="치유의 손길"?5:0)+(eq(4)?2:0)+(rb||0)+facLv("chapel")));
+/* 오브 옛 공명 −2 보너스는 삭제(오브는 재료·출정 경험만). */
+const rqAmt=(rb=0)=>Math.round((disMine()==="frost"?.5:1)*(VL[C.v].rz+(C.t==="다정함"?5:0)+(C.t==="치유의 손길"?5:0)+(rb||0)+facLv("chapel")));
 /* 수락·거절 소식을 상대에게 보내지 못했으면 기억해 두었다가 다시 보낸다. 이 소식이 가야 청한 쪽의 절망도가 내려간다. */
 function rqSend(f,t){C.rqOut=C.rqOut||{};C.rqOut[f]=t;save();return sendF(f,t).then(()=>{if(C&&C.rqOut&&C.rqOut[f]===t){delete C.rqOut[f];save()}}).catch(()=>{})}
 function rqRetry(){if(!C||!C.rqOut)return;Object.keys(C.rqOut).forEach(f=>rqSend(f,C.rqOut[f]))}
@@ -38,11 +39,11 @@ async function applyRes(){if(!AUTH.uid||!C||!DB)return;try{const s=await once(DB
 function rqExpire(){const now=Date.now();let ch=false;Object.keys(C.rqIn||{}).forEach(f=>{if(now-(C.rqIn[f].ts||0)>RQ_TTL){delete C.rqIn[f];ch=true}});Object.keys(C.rq||{}).forEach(f=>{if(now-(C.rq[f].ts||0)>RQ_TTL+3600000){delete C.rq[f];ch=true}});if(ch)save()}
 function rqAnswer(f,ok){const q=(C.rqIn||{})[f];if(!q)return;delete C.rqIn[f];rqSend(f,ok?"rok":"rno");
  const eid="res:ans:"+(ok?"ok":"no")+":"+f+":"+(Number(q.ts)||Date.now());
- if(ok){const b0=C.dz,dn=5+q.a+(eq(4)?2:0)+petEff("res");gain(0,-dn);note("res",q.n+"님의 공명을 받아들였다."+(C.fall?" (타락 중이라 절망도는 그대로다)":" 절망도가 "+(b0-C.dz)+" 내려갔다."),f,eid);$("#fm").style.color="var(--mu)";$("#fm").textContent=q.n+"님의 공명을 받아들였다. 마음이 맞닿는다."+(C.fall?"":" 절망도 -"+(b0-C.dz))}
+ if(ok){const b0=C.dz,dn=5+q.a+petEff("res");gain(0,-dn);note("res",q.n+"님의 공명을 받아들였다."+(C.fall?" (타락 중이라 절망도는 그대로다)":" 절망도가 "+(b0-C.dz)+" 내려갔다."),f,eid);$("#fm").style.color="var(--mu)";$("#fm").textContent=q.n+"님의 공명을 받아들였다. 마음이 맞닿는다."+(C.fall?"":" 절망도 -"+(b0-C.dz))}
  else{note("res",q.n+"님의 공명을 거절했다.",f,eid);$("#fm").style.color="var(--mu)";$("#fm").textContent=q.n+"님의 공명을 거절했다."}save();updNav();rqDraw()}
 function rqDraw(){const l=$("#rql");if(!l||!C)return;rqExpire();l.innerHTML="";const qs=Object.entries(C.rqIn||{}).sort((a,b)=>b[1].ts-a[1].ts);
  if(!qs.length){l.innerHTML="<p class='hint'>받은 공명이 없다.</p>";return}
- qs.forEach(([f,q])=>{const w=elT("div","dq"),cp=elT("div","dq-copy");cp.append(elT("b","","♡ "+cn(f,q.n)),elT("small","",agoTxt(q.ts)+" · 받아들이면 절망도 -"+(5+q.a+(eq(4)?2:0)+petEff("res"))));
+ qs.forEach(([f,q])=>{const w=elT("div","dq"),cp=elT("div","dq-copy");cp.append(elT("b","","♡ "+cn(f,q.n)),elT("small","",agoTxt(q.ts)+" · 받아들이면 절망도 -"+(5+q.a+petEff("res"))));
   const y=elT("button","chip","수락");y.type="button";y.onclick=()=>rqAnswer(f,true);const n=elT("button","chip","거절");n.type="button";n.onclick=()=>rqAnswer(f,false);w.append(cp,y,n);l.appendChild(w)})}
 /* 청한 쪽에 도착한 수락·거절. 친구 소식(syncFr)이 그대로 부른다.
    rqRetry 로 fmsg 가 다시 써져 ts 만 커져도, 이미 적용·알린 건 fresh/had 로 막아 알림·토스트·절망 재적용을 안 한다. */

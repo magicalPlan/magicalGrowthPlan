@@ -261,11 +261,12 @@ async function applyMarchPay(db, uid, pay, grantKey, noteText) {
   if (!any) return false;
   await root.update(bump);
 
+  /* 만렙: 경험은 increment 그대로 두고, lv 만 lvOf(LV_MAX 상한)로 맞춤. 넘친 경험 정리 없음. */
   if (pay.ex > 0) {
     const exSnap = await root.child("c/ex").get();
     const ex = Math.max(0, Number(exSnap.val()) || 0);
     const lv = lvOf(ex);
-    await root.update({"c/lv": lv, "prog/ex": ex, "prog/lv": lv, ts: Date.now(), sid: "xpay"});
+    await root.update({"c/lv": lv, "prog/lv": lv, ts: Date.now(), sid: "xpay"});
   }
 
   /* dz 가 이번 pay 로 100에 닿았거나 이미 100인데 fall 이 없으면 타락. */
