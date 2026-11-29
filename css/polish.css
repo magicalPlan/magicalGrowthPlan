@@ -182,14 +182,16 @@ html[data-theme="light"] #nav .nav-sec[data-for=plaza].open>button:not([aria-pre
 #dl,#alg{height:clamp(300px,calc(100dvh - 440px),620px)}
 #gl,#hl{height:clamp(300px,calc(100dvh - 420px),660px)}
 
-/* 모바일 채팅 집중: 로고·연결 안내·멸망(회귀) 타이머를 잠시 가리고, 대화창을 세로로 넓게 */
+/* 모바일 채팅 집중: 로고·연결 안내만 잠시 가리고 대화창을 세로로 넓게.
+   회귀 타이머(.site-foot)는 남긴다 — 아래로 스크롤하면 하단에 보인다. */
 @media (max-width:600px){
  body:has(#v-chat:not([hidden])) > main > h1,
  body:has(#v-chat:not([hidden])) > main > .sub{display:none!important}
- body:has(#v-chat:not([hidden])) .site-foot{display:none!important}
- body:has(#v-chat:not([hidden])) main{max-width:100%;padding-top:8px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+ body:has(#v-chat:not([hidden])) main{max-width:100%;padding-top:8px;padding-bottom:8px}
  body:has(#nav:not([hidden])):has(#v-chat:not([hidden])) main{padding-top:8px}
  body:has(#v-chat:not([hidden])) #v-chat>.hint:first-of-type{display:none}
+ body:has(#v-chat:not([hidden])) .site-foot{padding-top:4px}
+ body:has(#v-chat:not([hidden])) .chat-guide{margin:16px auto 14px}
  /* 남은 크롬만 빼되, 광장 3단 접힘과 무관하게 대화창 높이는 고정(들쭉날쭉 방지) */
  #gl,#hl,#vcl{height:calc(100dvh - 228px);min-height:min(360px,65dvh)}
  #dl,#alg{height:calc(100dvh - 220px);min-height:min(340px,60dvh)}

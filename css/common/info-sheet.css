@@ -17,8 +17,8 @@
 .info-sheet-btn img{display:block;width:16px;height:16px;opacity:0;pointer-events:none}
 .info-sheet-btn:hover,.info-sheet-btn:focus-visible{background:var(--ink)}
 
-/* 채팅 하단 가이드 한 줄 — 문구·버튼 모두 채팅 --mu */
-.chat-guide{display:flex;align-items:center;justify-content:center;gap:6px;margin:10px 0 2px;padding:0 8px;color:var(--mu)}
+/* 채팅 하단 가이드 한 줄 — 채팅창과 회귀 타이머 사이, 가로 중앙 */
+.chat-guide{display:flex;align-items:center;justify-content:center;gap:6px;width:fit-content;max-width:100%;box-sizing:border-box;margin:14px auto 16px;padding:0 8px;color:var(--mu);text-align:center}
 .chat-guide-lab{margin:0;font-size:.78rem;color:inherit;letter-spacing:.02em;opacity:.85}
 .chat-guide .info-sheet-btn{background:currentColor;opacity:.85}
 .chat-guide .info-sheet-btn:hover,.chat-guide .info-sheet-btn:focus-visible{opacity:1}
