@@ -9,8 +9,8 @@ const MAT_DROP = {
   x_hi: [["m_shard", 1, .6], ["m_dew", 1, .15]],
   x_ab: [["m_dew", 1, .6], ["m_ash", 1, 1], ["m_abyss", [1, 3], .1]],
   x_fail: [["m_ash", 1, 1], ["m_shard", 1, .3]],
-  x_s1: [["m_forest", [1, 3], .3]],
-  x_s2: [["m_coast", [1, 3], .3]],
+  x_s1: [["m_forest", [1, 3], .6]],
+  x_s2: [["m_coast", [1, 3], .6]],
   x_s3: [["m_valley", [1, 3], .3]]
 };
 const MAT_VIL = {B: "m_herb", D: "m_ash"};
