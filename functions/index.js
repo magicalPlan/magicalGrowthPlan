@@ -17,6 +17,7 @@ const {createPetTraitGrant} = require("./pettr");
 const {createDuelDevScore, createDuelDevClaim} = require("./duel");
 const {createPexStart, createPexClaim} = require("./pex");
 const {createShadyPull} = require("./shady");
+const {createCraftGo} = require("./craft");
 const {createMgFlandersSubmit} = require("./mg-flanders");
 const {createAccountLeave} = require("./leave");
 const {createRosterMirrorSync} = require("./roster-mirror");
@@ -61,6 +62,9 @@ exports.pexClaim = createPexClaim(getDatabase);
 
 /* 수상한 상인: shady/go 요청 → 서버 굴림·차감·지급. 클라 가챠 금지. */
 exports.shadyPull = createShadyPull(getDatabase);
+
+/* 공방 제작: craft/go 요청 → 서버 재고·골드·단계 판단 후 차감·지급. 클라 낙관 제작 금지(온라인). */
+exports.craftGo = createCraftGo(getDatabase);
 
 /* 플랜더스 밑그림: go 제출 → play 세션 확인 후 rank·total_amount increment. 클라는 합계 직접 불가. */
 exports.mgFlandersSubmit = createMgFlandersSubmit(getDatabase);
