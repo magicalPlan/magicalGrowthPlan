@@ -153,6 +153,8 @@ function accDiff(sent){const out={},b=accBase||{};diffFlat(b,sent,"c",out);
  return out}
 function clearPend(){if(!AUTH.uid)return;try{localStorage.removeItem("mgr_pend_"+AUTH.uid)}catch(e){}}
 function pendWrite(slim){if(!AUTH.uid||!slim||!Object.keys(slim).length)return;try{localStorage.setItem("mgr_pend_"+AUTH.uid,JSON.stringify(Object.assign({_t:Date.now()},slim)))}catch(e){}}
+/* 매지컬 마치 xpay·타락 sync 뒤: pend 에 남은 옛 절망(c/dz·dzT)만 지운다. 다른 미저장 칸은 유지. */
+function pendStripDz(){const p=pendRead();if(!p||!p.fields)return;let ch=0;["c/dz","c/dzT"].forEach(k=>{if(Object.prototype.hasOwnProperty.call(p.fields,k)){delete p.fields[k];ch=1}});if(!ch)return;if(!Object.keys(p.fields).length){clearPend();return}try{localStorage.setItem("mgr_pend_"+AUTH.uid,JSON.stringify(Object.assign({_t:p.t||Date.now()},p.fields)))}catch(e){}}
 function pendRead(){if(!AUTH.uid)return null;try{const raw=localStorage.getItem("mgr_pend_"+AUTH.uid);if(!raw)return null;const f=JSON.parse(raw);if(!f||typeof f!=="object")return null;const t=Number(f._t)||0;const fields={};Object.keys(f).forEach(k=>{if(k==="_t")return;if(k.indexOf("c/")===0||k.indexOf("prog/")===0)fields[k]=f[k]});
   /* 예전 형식(_t 없음·경로 접두 없음)도 칸만 모은다. */if(!Object.keys(fields).length)Object.keys(f).forEach(k=>{if(k!=="_t")fields[k]=f[k]});return{t,fields}}catch(e){return null}}
 function applyPend(obj,fields){Object.keys(fields||{}).forEach(path=>{if(path.indexOf("c/")!==0)return;if(path==="c/pex"||path.indexOf("c/pex/")===0)return;const parts=path.split("/").slice(1);let o=obj;for(let i=0;i<parts.length-1;i++){const k=parts[i];if(!o[k]||typeof o[k]!=="object")o[k]={};o=o[k]}const last=parts[parts.length-1];
@@ -210,10 +212,6 @@ const ACC_SID_SERVER={xpay:1,frsync:1,pettr:1,pex:1,shady:1,craft:1,dev:1,"fr-gh
    매지컬 마치 xpay: 서버가 회복을 이미 반영하므로 dDz 를 다시 적용하지 않는다.
    타락(rem.fall): 서버 절망(100) 유지. dDz 로 71 등으로 내려 보이지 않게 한다.
    이미 정산한 장기/단서(claimed)는 보상 직후 수치(dz·dzT·gd·ex…)를 통째로 이 탭 값을 쓴다(타락 시 제외).
-   sid 가 ACC_SID_SERVER(예: xpay)이면 '다른 기기' 토스트만 생략. */
-   절망 예: 로컬만 50→0 회복(미저장), 서버는 아직 50인데 ts 만 오른 경우(마치 xpay·다른 탭 등).
-     dDz=0−50 → 서버본에 −50 을 더해 회복분을 지킨다. 지키지 않으면 장기 토벌·마치 직후 회복이 되살아난다.
-   이미 정산한 장기/단서(claimed)는 보상 직후 수치(dz·dzT·gd·ex…)를 통째로 이 탭 값을 쓴다.
    토스트: 다른 탭의 MY_SID 일 때만. 서버 sid·이 탭 MY_SID·sid 없음은 생략
    (서버 지급 직후 이 탭 PATCH 가 sid 를 덮거나, sync 중 자기 쓰기가 끼면 오탐이 났다). */
 async function accSyncIfNewer(){if(!AUTH.uid||!C||!DB||accSeen==null)return false;
@@ -249,10 +247,10 @@ async function accSyncIfNewer(){if(!AUTH.uid||!C||!DB||accSeen==null)return fals
   if(mine.eggDone!=null)C.eggDone=Math.max(Number(C.eggDone)||0,Number(mine.eggDone)||0)||undefined;
   if(mine.egg===null)C.egg=null;else if(mine.egg!==undefined)C.egg=mine.egg;
   try{if(typeof eggClearIfDone==="function")eggClearIfDone(C)}catch(e){}
-  if(mine.clp)C.clp=mine.clp;if(mine.dz!=null)C.dz=mine.dz;if(mine.dzT!=null)C.dzT=mine.dzT;
-  if(mine.gd!=null)C.gd=mine.gd;if(mine.ex!=null){C.ex=mine.ex;if(mine.lv!=null)C.lv=mine.lv;if(mine.xv!=null)C.xv=mine.xv}
-  /* 타락은 서버 절망이 권위(정산 claimed 가 로컬 71 을 되살리지 않게). */
-  if(rem.fall)C.dz=Math.max(0,Math.min(100,Number(rem.dz)||100))}
+  if(mine.clp)C.clp=mine.clp;if(mine.gd!=null)C.gd=mine.gd;if(mine.ex!=null){C.ex=mine.ex;if(mine.lv!=null)C.lv=mine.lv;if(mine.xv!=null)C.xv=mine.xv}
+  /* 절망: 마치 xpay·타락은 서버본. 그 외 claimed 만 이 탭(mine) 유지. */
+  if(rem.fall||String(d.sid||"")==="xpay")C.dz=Math.max(0,Math.min(100,Number(rem.dz)||(rem.fall?100:0)));
+  else{if(mine.dz!=null)C.dz=mine.dz;if(mine.dzT!=null)C.dzT=mine.dzT}}
  else if(!rstNewer&&base){
   /* 미저장 증감. 절망 dDz가 음수면 자연 회복·공명 등으로 이 탭만 내린 분. 서버 옛 dz 로 덮지 않는다.
      (탭 숨김이면 saveCloud 가 PATCH 를 미룬다. 장기 토벌 등은 dDz 로 지킨다.)
@@ -264,6 +262,8 @@ async function accSyncIfNewer(){if(!AUTH.uid||!C||!DB||accSeen==null)return fals
   if(dGd)C.gd=Math.max(0,(Number(C.gd)||0)+dGd);
   if(rem.fall){C.dz=Math.max(0,Math.min(100,Number(rem.dz)||100))}
   else if(dDz&&sidNow!=="xpay"){const floor=typeof dzFloorToday==="function"?dzFloorToday():0;C.dz=Math.max(floor,Math.min(100,(Number(C.dz)||0)+dDz));if(mine.dzT!=null)C.dzT=Math.max(Number(C.dzT)||0,Number(mine.dzT)||0)}}
+ /* xpay·타락: pend 옛 c/dz 가 서버 절망을 덮지 않게(claimed 분기 포함). */
+ if(String(d.sid||"")==="xpay"||rem.fall){try{pendStripDz()}catch(e){}}
  /* 받은 선물함은 ginbox 서버 권위. 계정 rg/gs 는 옛 기기 합치기용으로만 정리한다. */
  try{giftBoxMerge(C,mine)}catch(e){}
  try{if(typeof eggFix==="function")eggFix()}catch(e){}
@@ -311,7 +311,8 @@ function giftBoxMerge(dst,src){if(!dst||!src)return dst;
  add(dst.rg,src.rg,src.gs);add(src.rg,dst.rg,dst.gs);
  dst.rg=[...map.values()].sort((a,b)=>(Number(a.ts)||0)-(Number(b.ts)||0));
  const cap=typeof RG_MAX==="number"?RG_MAX:30;if(dst.rg.length>cap)dst.rg=dst.rg.slice(-cap);
- if((Array.isArray(src.rg)?src.rg.length:0)<(Array.isArray(dst.rg)?dst.rg.length:0)&&(Number(src.dz)||0)<=(Number(dst.dz)||0))dst.dz=src.dz;
+ /* 옛 코드는 rg 합치며 src.dz 로 dst.dz 를 덮었다. sync 직후 서버·xpay 절망을 로컬 옛값으로
+    되돌려 클라/서버 불일치를 만든다. 선물함만 합치고 절망은 건드리지 않는다. */
  return dst}
 function keepMerge(dst,src){if(!dst||!src||dst===src)return dst;try{
  const gone=Object.assign({},src.petGone||{},dst.petGone||{});dst.petGone=gone;
@@ -408,7 +409,8 @@ function saveCloud(now){
 function healToggle(){if(!C)return;C.healOff=!C.healOff;C.dzT=Date.now();save();toast(C.healOff?"절망도 자연 회복을 껐다.":"절망도 자연 회복을 켰다. 10분마다 다시 내려간다.");if(!$("#v-hub").hidden)hub()}
 /* 자연 회복: HEAL_MS마다 healAmt만큼 C.dz를 내린다. 꺼 둔 동안·타락 중에는 안 한다.
    장기 토벌·단서 보상(lhClaim/clueClaim) 직전에도 한 번 불러, 밀린 틱을 가산 전에 반영한다.
-   저장이 밀린 채 sync 가 와도 accSyncIfNewer 의 dDz 가 이 회복분을 지킨다. */
+   탭 숨김이면 saveCloud 가 미뤄져 잠시 서버보다 낮을 수 있다. 장기 토벌 등 sync 는 dDz 로 지키고,
+   매지컬 마치 xpay 는 서버가 회복을 반영한 뒤 서버본을 쓴다. */
 function natHeal(){if(!C)return;const now=Date.now();if(!C.dzT||C.fall||C.healOff){C.dzT=now;return}
  const n=Math.floor((now-C.dzT)/HEAL_MS);if(n>0){C.dzT+=n*HEAL_MS;const b0=C.dz||0;if(b0>0){C.dz=Math.max(dzFloorToday(),b0-healAmt()*n);titleState();if(C.dz===0)C.stats.reachedZero=true;save();checkTitles();
   if(!$("#v-hub").hidden){const bar=$("#hc .hc-dz .bar"),fill=bar&&bar.querySelector("i");if(bar)bar.style.setProperty("--dz-floor",dzFloorToday()+"%");if(fill)fill.style.width=C.dz+"%";$("#hc .hc-dz b").textContent=C.dz;const fb=$("#fbar");if(fb&&C.dz<90)fb.innerHTML="";try{if(typeof paintPw==="function")paintPw()}catch(e){}}
