@@ -59,7 +59,8 @@ async function wvAttack(){const {cur:w}=wvAt(Date.now()),m=$("#wvm"),now=Date.no
  try{if(!(wvListId===w.id&&wvReady))await loadWave(w,true);if(wvListId!==w.id){m.style.color="var(--bad)";m.textContent="전장 기록을 불러오지 못했다. 잠시 뒤에 다시 시도해 보자.";C.wva=prevWa;return}
   const st=wvState(wvSum());if(st.cleared>=WV_N){m.style.color="var(--mu)";m.textContent="모든 웨이브를 막아 냈다!";C.wva=prevWa;return}
   const mine=WVL.find(v=>v.u===UID)||{},fire=typeof armedSk==="function"&&armedSk("fire"),fireSk=fire?(typeof DMG_FIRE_SKILL_MUL==="number"?DMG_FIRE_SKILL_MUL:2):1;
-  const d=Math.max(1,Math.round(pw()*(1.5+Math.random())*(C.a.includes("불")?1.2:1)*((VL[C.v]||{}).bd||1)*(1+(typeof petEff==="function"?petEff("wave"):0))*fireSk));
+  /* 불 속성 패시브(+10%)는 보스 레이드만(AT·calcBossDamage). 웨이브는 홍련의 일격(fireSk)만. */
+  const d=Math.max(1,Math.round(pw()*(1.5+Math.random())*((VL[C.v]||{}).bd||1)*(1+(typeof petEff==="function"?petEff("wave"):0))*fireSk));
   const b0=Number(mine.b0)||wvBase(),t0=Number(mine.t0)||now;
   try{await DB.doc("wboss/"+w.id+"/"+UID).set({u:UID,n:nmOf(),d:(Number(mine.d)||0)+d,p:pw(),c:(Number(mine.c)||0)+1,ts:now,t0,b0})}catch(e){m.style.color="var(--bad)";m.textContent="공격하지 못했다. 잠시 뒤에 다시 시도해 보자.";C.wva=prevWa;return}
   if(fire)useSk("fire");C.wvj=keepIds(C.wvj,w.id);C.gd=(C.gd||0)+WV_HIT;titleState();C.stats.waveHits=(C.stats.waveHits||0)+1;save();
