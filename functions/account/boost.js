@@ -125,7 +125,7 @@ const {pickMat} = require("./drops");
 const SOLO_RW_MP = .5;
 /* 수집가: 출정 성공 시 이 확률로 MAT_DROP 풀에서 재료 1개(마력석 아님). */
 const COLLECTOR_P = .2;
-const SK_NM = {water: "정화의 물결", wind: "바람의 길잡이", dark: "그림자 계약"};
+const SK_NM = {water: "정화의 물결", wind: "바람의 길잡이", dark: "그림자 계약", earth: "대지의 가호"};
 const PET_XP_CAP = PET_LV[PET_LV_HARD - 1];
 function petEvOn(now) {
   const t = now == null ? Date.now() : now;
@@ -201,17 +201,22 @@ function marchSide(r, seat, c, boost, rand, now) {
   /* 수호: 파티에 한 명이라도 있으면 전원 오르는 절망도 -guardDz(중첩 없음). */
   const gdGuard = traitPartyHas((r && r.pl) || {}, "guard") ? ((traitById("guard").fx || {}).guardDz || 3) : 0;
   const wp = seat.w != null ? Number(seat.w) : Number(c.wp);
-  const sc = wp === 2 ? SCY_DZ : 0;
-  /* 방패 파티: 좌석 w===3 의 wu 합. 자기 자리 wu 없으면 계정 wl.w3 로 보완. */
+  const msk = Array.isArray(seat.sk) ? seat.sk.filter(id => SK_NM[id]) : [];
+  /* 대지의 가호: 착용 장비 효과 ×2 (낫 대가·방패·총 알·완드·오브 등). */
+  const wMul = msk.includes("earth") ? 2 : 1;
+  const sc = wp === 2 ? SCY_DZ * wMul : 0;
+  /* 방패 파티: 좌석 w===3 의 wu 합(대지가호면 ×2). 자기 자리 wu 없으면 계정 wl.w3 로 보완. */
   let shLv = 0;
   Object.values((r && r.pl) || {}).forEach(p => {
-    if (p && Number(p.w) === 3) shLv += Math.max(0, Math.floor(Number(p.wu) || 0));
+    if (p && Number(p.w) === 3) {
+      const mul = Array.isArray(p.sk) && p.sk.includes("earth") ? 2 : 1;
+      shLv += Math.max(0, Math.floor(Number(p.wu) || 0)) * mul;
+    }
   });
   if (wp === 3 && (seat.wu == null || seat.wu === "")) {
-    shLv += Math.max(0, Math.floor(Number((c.wl && c.wl.w3) || 0) || 0));
+    shLv += Math.max(0, Math.floor(Number((c.wl && c.wl.w3) || 0) || 0)) * wMul;
   }
   const shPct = shLv * SHIELD_DZ;
-  const msk = Array.isArray(seat.sk) ? seat.sk.filter(id => SK_NM[id]) : [];
   const dkz = msk.includes("dark") ? 6 : 0;
   const wtz = r && r.wsk ? 10 : 0;
   const village = seat.v || c.v || "";
@@ -261,7 +266,7 @@ function marchSide(r, seat, c, boost, rand, now) {
     if (r.solo && roll() < SOLO_RW_MP) { mm++; soloM = 1; }
     /* 알·이벤트 알: 기본 PET_DROP_X, 행운 eggP, 총 장착 시 +강화×GUN_EGG. 종류마다 독립. 클라 petDrop 과 맞춤. */
     const gunLv = wp === 1 ? Math.max(0, Number((c.wl && c.wl.w1) || 0) || 0) : 0;
-    const eggP = Math.min(1, PET_DROP_X + (traitIs(titleWho, "luck") ? (myFx.eggP || 0) : 0) + gunLv * GUN_EGG);
+    const eggP = Math.min(1, PET_DROP_X + (traitIs(titleWho, "luck") ? (myFx.eggP || 0) : 0) + gunLv * GUN_EGG * wMul);
     if (roll() < eggP) egg = 1;
     if (petEvOn(now) && roll() < eggP) eggEv = 1;
     if (petEv2On(now) && roll() < eggP) eggEv2 = 1;
@@ -348,6 +353,7 @@ function marchMuls(seat, c, shared) {
   const wp = seat && seat.w != null ? Number(seat.w) : Number(c && c.wp);
   const wand = wp === 5;
   const orb = wp === 4;
+  const wMul = Array.isArray(seat && seat.sk) && seat.sk.includes("earth") ? 2 : 1;
   const wfl = wfLvFrom(shared.wf, c && c.wfl);
   const who = {t: (seat && seat.t) || (c && c.t) || ""};
   const luck = rnLv(c && c.rn, "luck");
@@ -365,9 +371,9 @@ function marchMuls(seat, c, shared) {
     const wandLv = Number(seat && seat.w) === 5 && seat.wu != null
       ? Math.max(0, Math.floor(Number(seat.wu) || 0))
       : Math.max(0, Math.floor(Number((c && c.wl && c.wl.w5) || 0) || 0));
-    exMul *= 1 + wandLv * WAND_EX;
+    exMul *= 1 + wandLv * WAND_EX * wMul;
   }
-  if (orb) exMul *= 1 - ORB_EX;
+  if (orb) exMul *= 1 - ORB_EX * wMul;
   exMul *= 1 + .03 * drill;
   if (wfl >= 1) exMul *= 1 + WF_EXP;
   exMul *= 1 + petEff(q, "ex");

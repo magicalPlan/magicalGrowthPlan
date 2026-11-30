@@ -7,23 +7,27 @@ let room=null,code=null,unR=null,unL=null,tick=null;
    서버 startExpeditionFromSeats 가 이 칸을 그대로 r.pl 에 넣고, 권장·판정은 p 평균으로 계산한다. */
 
 // 참가 자리 본문을 만드는 함수
-const me = () => ({
+const me = () => {
+   /* 대지의 가호: 착용 무기 전투력 보너스도 2배(me().p 에 한 번 더 더함). */
+   const wAtk = C.wp >= 0 && typeof WP !== "undefined" && WP[C.wp]
+      ? WP[C.wp][3] + wup(C.wp) + (C.wtmp && C.wtmp.day === today() ? (Number(C.wtmp.v) || 1) : 0) : 0;
+   return {
    tw : facLv("tower"),
    tn : tiName(C.ti),
    n : C.n,
    a : (Array.isArray(C.a) ? C.a : C.a ? [C.a] : []).join(""),
    g : C.g,
    t : C.t,
-   p : pw(),
+   p : pw() + (armedSk("earth") ? wAtk : 0),
    v : C.v,
    f : armed("flag") ? 1 : 0,
    m : armed("map") ? 1 : 0,
    w : C.wp,
    /* 장착 무기 강화 단계. 방패 파티 절망(SHIELD_DZ) 등에 쓴다. */
    wu : C.wp >= 0 && typeof wlv === "function" ? wlv(C.wp) : 0,
-   sk : ["water", "wind", "dark"].filter(armedSk),
+   sk : ["water", "wind", "dark", "earth"].filter(armedSk),
    dz : C.dz || 0
-});
+}};
 
 const rref = c => DB.doc("rooms/" + c);
 const rmsg = t => {
@@ -123,16 +127,17 @@ $("#st").onclick=async()=>{if(!room||room.host!==UID||!code)return;const c=code;
  try{await rref(c).set(room);await Promise.all([DB.doc("live/m/"+c).set(Date.now()),DB.doc("rooms/"+c+"/calc").set(0).then(()=>DB.doc("rooms/"+c+"/calc").set(1)).catch(()=>DB.doc("rooms/"+c+"/calc").set(1))]);askCalc.key=""}catch(e){$("#rrm").textContent="출발하지 못했다."}};
 // 출발 준비: 아이템·마법·특성 효과를 정리하고 전투를 시작한다. 정기 출정이 쓴다.
 /* 고독 +10% · 상처 입은 마음 +15%: 혼자일 때 참가 p.p 비율(반올림). 서버 engine.js 와 맞춤. */
-function startSim(room){const ps=Object.values(room.pl),has=(id)=>traitPartyHas(ps,id),solo=ps.length===1,sum=ps.reduce((a,p)=>{const fx=traitFx(p);let add=p.p;if(solo&&traitIs(p,"alone"))add+=Math.round(p.p*(fx.soloPwPct||.1));if(solo&&traitIs(p,"wounded"))add+=Math.round(p.p*(fx.soloPwPct||.15));return a+add},0),fl=ps.some(p=>p.f),mp=ps.some(p=>p.m),co=ps.length>=2&&has("ally"),allyFlat=co?(traitById("ally").fx.partyPwFlat||10):0,stfN=typeof stfParty==="function"?stfParty(ps):ps.reduce((m,p)=>p&&Number(p.w)===6?Math.max(m,Math.max(0,Math.floor(Number(p.wu)||0))):m,0);room.seq=[];
+function startSim(room){const ps=Object.values(room.pl),has=(id)=>traitPartyHas(ps,id),solo=ps.length===1,sum=ps.reduce((a,p)=>{const fx=traitFx(p);let add=p.p;if(solo&&traitIs(p,"alone"))add+=Math.round(p.p*(fx.soloPwPct||.1));if(solo&&traitIs(p,"wounded"))add+=Math.round(p.p*(fx.soloPwPct||.15));return a+add},0),fl=ps.some(p=>p.f),mp=ps.some(p=>p.m),co=ps.length>=2&&has("ally"),allyFlat=co?(traitById("ally").fx.partyPwFlat||10):0,stfN=typeof stfParty==="function"?stfParty(room.pl):ps.reduce((m,p)=>p&&Number(p.w)===6?Math.max(m,Math.max(0,Math.floor(Number(p.wu)||0))*((p.sk||[]).includes("earth")?2:1)):m,0);room.seq=[];
  room.rt=room.rt||room.total;
  if(solo){room.solo=1;if(!room.sdf){room.sdf=1;room.df=(room.df||1)*SOLO_DF;room.dzm=(room.dzm||1)*SOLO_DZ}room.seq.push("⚔ 고독한 출정: 함께할 동료 없이 홀로 길을 나섰다. 마수들이 혼자인 마법소녀를 노린다. (권장 전투력 ×"+SOLO_DF+")")}
  if(mp){room.total=3;room.seq.push("마수 사냥 지도를 따라 전투 3번으로 끝나는 길을 골랐다.")}
  if(fl)room.seq.push("용기의 깃발이 펄럭였다. 파티 전원의 전투력이 5 올랐다.");if(solo&&has("alone"))room.seq.push("홀로 나선 길, 고독이 힘이 되었다. 출정 전투력이 10% 올랐다.");if(solo&&has("wounded"))room.seq.push("상처가 힘을 끌어올렸다. 출정 전투력이 15% 올랐다.");if(co)room.seq.push("협력자가 파티의 호흡을 맞췄다. 파티 전투력이 "+allyFlat+" 올랐다.");if(stfN)room.seq.push("스태프가 큰 마력을 나눠 파티 전투력이 "+stfN+" 올랐다.");
- const psk=id=>ps.filter(p=>(p.sk||[]).includes(id)).length,wt=psk("water"),wd=psk("wind"),dk=psk("dark");
- if(wt)room.seq.push("정화의 물결이 파티를 감쌌다. 이번 출정의 절망도 상승이 줄어든다.");if(dk)room.seq.push("그림자 계약이 맺어졌다. 파티 전투력이 8 올랐다.");if(wd)room.seq.push("바람의 길잡이가 길을 열었다. 파티의 아이템 습득률이 2배가 된다.");room.wsk=wt>0;room.wmat=wd>0;
+ const psk=id=>ps.filter(p=>(p.sk||[]).includes(id)).length,wt=psk("water"),wd=psk("wind"),dk=psk("dark"),ea=psk("earth");
+ if(wt)room.seq.push("정화의 물결이 파티를 감쌌다. 이번 출정의 절망도 상승이 줄어든다.");if(dk)room.seq.push("그림자 계약이 맺어졌다. 파티 전투력이 8 올랐다.");if(wd)room.seq.push("바람의 길잡이가 길을 열었다. 파티의 아이템 습득률이 2배가 된다.");if(ea)room.seq.push("대지의 가호가 무기를 감쌌다. 착용한 장비의 효과가 2배가 된다.");room.wsk=wt>0;room.wmat=wd>0;
  const twb=Math.max(0,...ps.map(p=>Math.min(5,Number(p.tw)||0)));if(twb)room.seq.push("감시탑이 마수의 움직임을 미리 알려 주었다. 전투 판정 +"+twb+".");
- if(ps.some(p=>p.w===2))room.seq.push("낫의 날이 서늘하게 빛난다. 수확의 일격: 대성공이 더 잘 나온다.");
- room.sim={scy:ps.some(p=>p.w===2),i:1,ok:true,ev:0,ex:0,gx:0,ab:dk?8:0,tw:twb,rev:false,avg:sum/ps.length+(fl?5:0)+allyFlat+stfN};room.pend=null;room.ch=null;room.fin=false;simStep(room)}
+ let scyCd=5;ps.forEach(p=>{if(Number(p.w)!==2)return;const cd=(p.sk||[]).includes("earth")?(typeof SCY_CRIT==="number"?SCY_CRIT:3.5)/2:(typeof SCY_CRIT==="number"?SCY_CRIT:3.5);if(cd<scyCd)scyCd=cd});
+ if(scyCd<5)room.seq.push("낫의 날이 서늘하게 빛난다. 수확의 일격: 대성공이 더 잘 나온다.");
+ room.sim={scyCd,i:1,ok:true,ev:0,ex:0,gx:0,ab:dk?8:0,tw:twb,rev:false,avg:sum/ps.length+(fl?5:0)+allyFlat+stfN};room.pend=null;room.ch=null;room.fin=false;simStep(room)}
 const vtx=(t,v)=>String(t).replace(/\{v\}/g,VL[v]?VL[v].n:"마을");
 const fxTxt=x=>{const a=[];if(x.ex)a.push("경험치 +"+x.ex);if(x.gd)a.push("골드 "+(x.gd>0?"+":"")+x.gd);if(x.mm)a.push("마력석 +"+x.mm);if(x.gi)a.push("작은 꽃다발 +"+x.gi);if(x.pw)a.push("이번 출정 전투력 "+(x.pw>0?"+":"")+x.pw);if(x.bt)a.push(x.bt>0?"전투 +"+x.bt:"전투 "+x.bt);if(x.tc)a.push("다음 재계약 시험 판정 +"+x.tc);if(x.rb)a.push("다음 공명 효과 증가");if(x.wa)a.push("오늘 하루 무기 +1");if(x.dh)a.push("절망도 70 이상인 사람만 절망도 "+(x.dh>0?"+":"")+x.dh);if(x.dz>0)a.push("절망도 +"+x.dz);if(x.dz<0)a.push("절망도 "+x.dz);return a.length?" ("+a.join(", ")+")":""};
 /* 매지컬 마치 · 적정(권장) 전투력·성공 기준치.
@@ -151,7 +156,7 @@ const recPw=(i,df)=>Math.round(57*i*(df*(.95-.1*i))+15*df*((7+Math.floor(Math.ra
 const battleT=(P,i,df)=>Math.max(15,Math.min(85,Math.round(50+BT_K*(P/Math.max(1,recPw(i,df))-1))));
 const battleJ=(n,T,cd)=>n>=BJ_HARD?0:n<=Math.max(1,Math.floor(T/(cd||5)))?3:n<=T?2:n<=Math.min(BJ_HARD-1,Math.max(BJ_LOW,T+BJ_SOFT))?1:0;
 function simStep(r){const ps=Object.values(r.pl),has=(id)=>traitPartyHas(ps,id),S=r.sim,fight=()=>(S.avg+S.ab)*3*(.75+Math.random()*.6),flashP=has("flash")?(traitById("flash").fx.flashEvP||.85):(typeof TRAIT_EV_P_BASE==="number"?TRAIT_EV_P_BASE:.6);
- while(S.i<=r.total&&S.ok){const i=S.i,T=Math.min(90,battleT(S.avg+S.ab,i,r.df||1)+(S.tw||0)),J0=()=>battleJ(1+R(100),T,S.scy?SCY_CRIT:5);let j=J0();
+ while(S.i<=r.total&&S.ok){const i=S.i,T=Math.min(90,battleT(S.avg+S.ab,i,r.df||1)+(S.tw||0)),J0=()=>battleJ(1+R(100),T,S.scyCd||(S.scy?SCY_CRIT:5));let j=J0();
   if(j===0&&!S.rev&&has("endure")){S.rev=true;r.seq.push("전투 "+i+"/"+r.total+": 쓰러질 뻔했지만 불굴의 의지로 다시 일어섰다.");j=J0()}
   // 땅 속성: 파티에 땅 속성이 있으면 처음 나온 대실패 한 번을 EARTH_P 확률로 실패로 바꾼다(퇴각하지 않고 계속 나아간다).
   if(j===0&&!S.earth&&ps.some(p=>String(p.a||"").includes("땅"))){S.earth=true;if(Math.random()<EARTH_P){j=1;r.seq.push("전투 "+i+"/"+r.total+": 무너질 뻔한 순간, 대지가 솟아올라 파티를 받쳐 주었다.")}}
@@ -255,7 +260,7 @@ function draw(){const r=room,ids=Object.keys(r.pl),all=ids.length>=1&&ids.every(
    · note("march"): serverPay 면 넣지 않음. 보상 알림은 Functions applyMarchPay → c/nt.
    opt.pay: rooms/xr…/pay/{uid}. 없으면 "서버에서 반영" 안내만. */
 function settle(r,opt){opt=opt||{};const serverPay=!!opt.serverPay,pay=opt.pay||null;if(C.last===r.code+r.seq.length)return "";C.last=r.code+r.seq.length;let out="";const v=VL[C.v],m=(Object.keys(r.pl).length===1&&r.solo?SOLO_M:([0,.6,.7,.8,.87,.93,.97,1][Object.keys(r.pl).length]||1))*(r.rw||1);
-   const mine=r.pl[UID]||{},used=[],msk=mine.sk||[],dkz=msk.includes("dark")?6:0,wtz=r.wsk?10:0;
+   const mine=r.pl[UID]||{},used=[],msk=mine.sk||[],wMul=typeof wpSkMul==="function"?wpSkMul(msk):(msk.includes("earth")?2:1),dkz=msk.includes("dark")?6:0,wtz=r.wsk?10:0;
    /* 소모 표시: 서버 지급이면 영수증 이름만. 클라가 useSk/useItem 으로 인벤을 깎지 않는다. */
    if(serverPay){(pay&&pay.skNm||[]).forEach(nm=>{if(nm)used.push(nm)});if(pay&&pay.flag)used.push("용기의 깃발");if(pay&&pay.map)used.push("마수 사냥 지도")}
    else{msk.forEach(id=>{if(useSk(id))used.push(SKID[id].nm)});if(mine.f&&useItem("flag"))used.push("용기의 깃발");if(mine.m&&useItem("map"))used.push("마수 사냥 지도")}
@@ -264,7 +269,7 @@ function settle(r,opt){opt=opt||{};const serverPay=!!opt.serverPay,pay=opt.pay||
    const cut=d=>ch&&d>0?d*(C.a.includes("물")?2/3:.5):d,base=r.rt||r.total;
    /* 이벤트 골드(r.gx): 서버 pay.g 에 포함됨. serverPay 때 C.gd 에 다시 더하지 않는다. */
    /* 수호: 파티에 한 명이라도 있으면 전원 오르는 절망도 -3(서버 marchSide 와 맞춤). */
-   if(r.gx){if(!serverPay)C.gd=Math.max(0,(C.gd||0)+r.gx)}const tn=(!serverPay&&r.gx)?["이벤트 골드 "+(r.gx>0?"+":"")+r.gx]:[],gd=traitPartyHas(r.pl,"guard")?(traitById("guard").fx.guardDz||3):0,sc=eq(2)?SCY_DZ:0,shP=typeof shPartyPct==="function"?shPartyPct(r.pl):0,wEx=typeof wandEx==="function"?wandEx():0,wx=(1+wEx)*(eq(4)?1-(typeof ORB_EX==="number"?ORB_EX:.05):1)*(1+.03*facLv("drill"))*(wfLv()>=1?1+WF_EXP:1)*(1+petEff("ex"))*(disMine()==="storm"?.8:1),myFx=traitFx(C);if(gd)tn.push("수호: 파티 절망도 상승 "+gd+" 감소");if(r.solo&&traitIs(C,"wounded"))tn.push("상처 입은 마음: 절망도 상승 "+Math.round(((myFx.soloDzMul||1.1)-1)*100)+"% 증가");if(sc)tn.push("낫: 절망도 "+SCY_DZ+" 추가");if(wEx>0)tn.push("완드: 경험치 "+Math.round(wEx*100)+"% 증가");if(eq(4))tn.push("오브: 경험치 "+Math.round((typeof ORB_EX==="number"?ORB_EX:.05)*100)+"% 감소");if(shP>0)tn.push("방패: 파티 절망도 상승 "+Math.round(shP*100)+"% 감소");
+   if(r.gx){if(!serverPay)C.gd=Math.max(0,(C.gd||0)+r.gx)}const tn=(!serverPay&&r.gx)?["이벤트 골드 "+(r.gx>0?"+":"")+r.gx]:[],gd=traitPartyHas(r.pl,"guard")?(traitById("guard").fx.guardDz||3):0,sc=eq(2)?SCY_DZ*wMul:0,shP=typeof shPartyPct==="function"?shPartyPct(r.pl):0,wEx=(typeof wandEx==="function"?wandEx():0)*wMul,orbPen=(typeof ORB_EX==="number"?ORB_EX:.05)*wMul,wx=(1+wEx)*(eq(4)?1-orbPen:1)*(1+.03*facLv("drill"))*(wfLv()>=1?1+WF_EXP:1)*(1+petEff("ex"))*(disMine()==="storm"?.8:1),myFx=traitFx(C);if(gd)tn.push("수호: 파티 절망도 상승 "+gd+" 감소");if(r.solo&&traitIs(C,"wounded"))tn.push("상처 입은 마음: 절망도 상승 "+Math.round(((myFx.soloDzMul||1.1)-1)*100)+"% 증가");if(sc)tn.push("낫: 절망도 "+sc+" 추가"+(wMul>1?" (대지의 가호)":""));if(wEx>0)tn.push("완드: 경험치 "+Math.round(wEx*100)+"% 증가"+(wMul>1?" (대지의 가호)":""));if(eq(4))tn.push("오브: 경험치 "+Math.round(orbPen*100)+"% 감소"+(wMul>1?" (대지의 가호)":""));if(shP>0)tn.push("방패: 파티 절망도 상승 "+Math.round(shP*100)+"% 감소");if(wMul>1)tn.push("대지의 가호: 장비 효과 2배");
    /* 서버 영수증 → 안내 문구만. C.dz/C.gd/C.ex 는 건드리지 않는다. */
    if(serverPay&&pay){const pg=Math.max(0,Math.floor(Number(pay.g)||0)),pex=Math.max(0,Math.floor(Number(pay.ex)||0)),pcl=Math.max(0,Math.floor(Number(pay.cl)||0)),pdz=Math.round(Number(pay.dz)||0);
     if(pg)tn.push("골드 +"+pg);if(pex)tn.push("경험치 +"+pex);if(pcl)tn.push("토벌 횟수 +"+pcl);
@@ -293,7 +298,7 @@ function settle(r,opt){opt=opt||{};const serverPay=!!opt.serverPay,pay=opt.pay||
    if(!serverPay&&fx.wp){const wr=[["칼",{ex:10}],["총",{gd:20}],["낫",{ex:15}],["방패",{dz:-8}],["오브",{dz:-5}],["완드",{ex:12}],["스태프",{mm:1}]][C.wp]||["맨손",{gd:10}],e=wr[1];xe+=e.ex||0;xz+=e.dz||0;if(e.gd)C.gd=(C.gd||0)+e.gd;if(e.mm)C.inv.mana=(C.inv.mana||0)+e.mm;tn.push("무기 더미("+wr[0]+")"+fxTxt(e))}
    if(!serverPay&&fx.dh&&(Number(mine.dz)||0)>=70){xz+=fx.dh;tn.push("절망의 거울: 절망도 "+(fx.dh>0?"+":"")+fx.dh)}
    if(r.ok){if(!serverPay)C.cl++;titleState();C.stats.huntsWon=(C.stats.huntsWon||0)+1;
-    if(!serverPay){const pe=petDrop("x");if(pe)tn.push(pe);const mt=matGain(typeof marchDropTables==="function"?marchDropTables(r):["x_ok",(r.rw||1)>=1.4?"x_hi":null,r.ab?"x_ab":null],1,r.wmat?2:1);if(mt)tn.push(mt);if(typeof clpGain==="function"){const cp=clpGain("x",{ok:1});if(cp)tn.push(cp)};petXp(PET_XP_RUN)}
+    if(!serverPay){const pe=petDrop("x",wMul>1&&typeof gunEgg==="function"?gunEgg():0);if(pe)tn.push(pe);const mt=matGain(typeof marchDropTables==="function"?marchDropTables(r):["x_ok",(r.rw||1)>=1.4?"x_hi":null,r.ab?"x_ab":null],1,r.wmat?2:1,typeof matPAdj==="function"?matPAdj()*wMul:undefined);if(mt)tn.push(mt);if(typeof clpGain==="function"){const cp=clpGain("x",{ok:1});if(cp)tn.push(cp)};petXp(PET_XP_RUN)}
     /* 매지컬 마치(serverPay): 참가 자리의 무기(w)가 없으면 맨손 클리어로 센다. 히든 칭호 s_phys. */
     if(serverPay){const ww=mine.w!=null?Number(mine.w):Number(C.wp);if(!(ww>=0))C.stats.marchBare=(C.stats.marchBare||0)+1}
     if((C.dz||0)>=90)C.stats.clutch=1;if(new Date(Date.now()+9*3600000).getUTCHours()===3)C.stats.dawnWin=1;if(r.solo){const sg=SOLO_RW.g;if(!serverPay){const sm=Math.random()<SOLO_RW.mp?1:0;C.gd=(C.gd||0)+sg;if(sm){C.inv=C.inv||{};C.inv.mana=(C.inv.mana||0)+sm}tn.push("고독의 보상: 골드 +"+sg+(sm?", 마력석 +1":""))}else tn.push("고독의 보상"+(pay&&pay.soloM?", 마력석 +1":""));C.stats.soloWins=(C.stats.soloWins||0)+1;if(r.ab)C.stats.soloAbyss=1}
@@ -302,7 +307,7 @@ function settle(r,opt){opt=opt||{};const serverPay=!!opt.serverPay,pay=opt.pay||
     /* 절망·경험: serverPay 이면 인자 0. 상처 입은 마음·혼자면 오르는 절망 ×soloDzMul(서버 marchSide 와 맞춤). */
     {let raw=Math.max(0,r.ev+v.dz+r.total*3-gd+sc-wtz+dkz);if(!serverPay&&shP>0&&raw>0)raw=Math.round(raw*(1-Math.min(1,shP)));let dzAmt=serverPay?0:cut(raw);if(!serverPay&&dzAmt>0&&r.solo&&traitIs(C,"wounded"))dzAmt=Math.round(dzAmt*(myFx.soloDzMul||1.1));gain(serverPay?0:((30+10*base)*v.x*m+(r.ex||0))*wx,dzAmt)}}
    else{titleState();C.stats.huntsLost=(C.stats.huntsLost||0)+1;
-    if(!serverPay){const mt=matGain(["x_fail"],1,r.wmat?2:1);if(mt)tn.push(mt);if(typeof clpGain==="function"){const cp=clpGain("x",{ok:0});if(cp)tn.push(cp)}}
+    if(!serverPay){const mt=matGain(["x_fail"],1,r.wmat?2:1,typeof matPAdj==="function"?matPAdj()*wMul:undefined);if(mt)tn.push(mt);if(typeof clpGain==="function"){const cp=clpGain("x",{ok:0});if(cp)tn.push(cp)}}
     /* 방패 옛 실패 절망 12는 삭제. 실패도 파티 방패 %만 적용. */
     if(!serverPay)C.gd=(C.gd||0)+5;{let raw=Math.max(0,25-gd+sc-wtz+dkz);if(!serverPay&&shP>0&&raw>0)raw=Math.round(raw*(1-Math.min(1,shP)));let dzAmt=serverPay?0:cut(raw);if(!serverPay&&dzAmt>0&&r.solo&&traitIs(C,"wounded"))dzAmt=Math.round(dzAmt*(myFx.soloDzMul||1.1));gain(serverPay?0:(8+(r.ex||0))*wx,dzAmt)}}
    /* xe/xz 는 !serverPay 의 fx.wp·dh 에서만 채워진다. serverPay 면 여기 gain 도 no-op. */

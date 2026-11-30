@@ -4,7 +4,7 @@
 
 const DMG_WEAK_MUL = 1.3;        // 약점 속성 타격 시 배율
 const DMG_FIRE_SKILL_MUL = 2.0;  // 홍련의 일격: 몬스터 웨이브 공격 배율
-const DMG_LIGHT_SKILL_MUL = 3.0; // 구원의 빛 사용 시 배율 (레이드용)
+const DMG_LIGHT_SKILL_MUL = 1.5; // 구원의 빛: 타락/절망 레이드 공격 배율
 const DMG_FIRE_ATTR_MUL = 1.1;   // 불 속성 패시브: 보스 레이드 피해 +10%
 const DMG_LIGHT_ATTR_MUL = 1.1;  // 빛 속성 패시브: 타락 레이드 피해 +10%
 

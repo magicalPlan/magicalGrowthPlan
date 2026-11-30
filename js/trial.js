@@ -37,7 +37,7 @@ function tr(msg){const done=T.end;$("#tc").innerHTML="<h2>"+(T.f+1>T.n?"":(T.f+1
  $("#tg").hidden=!!done;$("#tb").hidden=!done&&false}
 /* 운 판정은 0~19 균등. 총의 옛 효과(최소 8)는 삭제 — 총은 알·재료 드롭만(GUN_EGG·GUN_ITM). */
 $("#tg").onclick=()=>{if(T.end)return;trStart();const v=VL[C.v],last=T.f+1===T.n,e=trGoal(),s0=pw()+v.tb+(T.cd||0)+facLv("library")+R(20),s=s0;
- let pass=s>=e;if(!pass&&useSk("earth")){const s2=pw()+v.tb+(T.cd||0)+facLv("library")+R(20);pass=s2>=e;T.l.push("대지의 가호로 다시 맞섰다. "+(pass?"이번에는 버텨 냈다.":"그래도 밀려났다."));save()}
+ const pass=s>=e;
  if(pass){T.l.push((last?"여왕님의 시련을 넘었다.":(T.f+1)+"층을 통과했다."));T.f++;C.gd=(C.gd||0)+15;gain(0,8+v.dz)}
  else{titleState();C.stats.trialFails=(C.stats.trialFails||0)+1;T.fails=(T.fails||0)+1;if(useItem("seal")){T.l.push("시련에 밀려났지만 여왕의 인장이 마음을 지켜 주었다. 절망도가 오르지 않았다.");save()}else{/* 방패 옛 시험 실패 완화(12) 삭제. 방패는 출정 파티 절망만. */T.l.push("시련에 밀려났다. 절망도가 오른다.");gain(0,20)}
   if(T.fails>TRIAL_LIVES&&!C.fall){if(C.rcp){C.rcp=0;if(typeof saveNow==="function")saveNow();else save()}T.l.push("시련에 "+T.fails+"번 밀려났다. 여왕님이 조용히 고개를 저으며 시험을 끝냈다. "+trCdTxt()+" 뒤에 다시 도전할 수 있다.");note("quest","재계약 시험에서 탈락했다. "+trCdTxt()+" 뒤에 다시 도전할 수 있다.");T.end=1}}

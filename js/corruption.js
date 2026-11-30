@@ -90,7 +90,7 @@ function rdBtn(){const u=rdU,own=u===UID,b=$("#rdgo"),m=$("#rdm");if(!rdR)return
  if(own){const left=SELF_CD-(Date.now()-((C.fall&&C.fall.st)||0));b.disabled=left>0;b.textContent=left>0?"스스로 맞서기 ("+Math.ceil(left/1000)+"초 뒤)":"스스로 그림자와 맞선다 (피해 절반)"}
  else if(!(C.fr&&C.fr[u])&&!rdR.w){b.disabled=true;b.textContent="친구만 맞설 수 있다"}
  else if(C.fall||C.dz>=90){b.disabled=true;b.textContent=C.fall?"타락한 동안에는 맞설 수 없다":"절망도가 너무 높아 맞설 수 없다"}
- else{const left=HIT_CD-(Date.now()-((C.rc&&C.rc[u])||0)),lm=(_attrs().includes("빛")?(typeof DMG_LIGHT_ATTR_MUL==="number"?DMG_LIGHT_ATTR_MUL:1.1):1);b.disabled=left>0;b.textContent=left>0?"다시 공격까지 "+Math.ceil(left/1000)+"초":(armedSk("light")?"구원의 빛으로 공격한다 (피해 3배)":"공격한다 (예상 피해 "+Math.round(pw()*lm)+"~"+Math.round((pw()+9)*lm)+")")}}
+ else{const left=HIT_CD-(Date.now()-((C.rc&&C.rc[u])||0)),lm=(_attrs().includes("빛")?(typeof DMG_LIGHT_ATTR_MUL==="number"?DMG_LIGHT_ATTR_MUL:1.1):1);b.disabled=left>0;b.textContent=left>0?"다시 공격까지 "+Math.ceil(left/1000)+"초":(armedSk("light")?"구원의 빛으로 공격한다 (피해 1.5배)":"공격한다 (예상 피해 "+Math.round(pw()*lm)+"~"+Math.round((pw()+9)*lm)+")")}}
 $("#rdgo").onclick=async()=>{const u=rdU,r=rdR,own=u===UID,m=$("#rdm");if(!u||!r||rdHp<=0||rdBusy)return;C.rc=C.rc||{};
  if(own){if(!C.fall||SELF_CD-(Date.now()-(C.fall.st||0))>0)return;rdBusy=true;
   try{const d=Math.max(1,Math.round((pw()+R(10))/2));C.fall.sd=(C.fall.sd||0)+d;C.fall.st=Date.now();save();putRaid();

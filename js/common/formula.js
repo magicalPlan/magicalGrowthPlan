@@ -30,12 +30,14 @@ const gunItm=()=>eq(1)?(typeof GUN_ITM==="number"?GUN_ITM:.05):0;
 const orbItm=()=>eq(4)?wlv(4)*(typeof ORB_ITM==="number"?ORB_ITM:.02):0;
 /* 완드(5). 출정 경험에 더하는 비율 = 강화×WAND_EX(2%). 미장착이면 0. */
 const wandEx=()=>eq(5)?wlv(5)*(typeof WAND_EX==="number"?WAND_EX:.02):0;
+/* 대지의 가호(earth): 출정 중 착용 장비 효과 ×2. 좌석 sk 에 earth 가 있으면 2. */
+const wpSkMul=sk=>Array.isArray(sk)&&sk.includes("earth")?2:1;
 /* 방패(3) 파티 절망. pl 좌석의 w===3 인 사람 wu(강화) 합 × SHIELD_DZ.
-   오르는 절망 raw 에 ×(1−pct). 서버 marchSide 와 맞춤. */
-const shPartyLv=pl=>Object.values(pl||{}).reduce((s,p)=>s+(p&&Number(p.w)===3?Math.max(0,Math.floor(Number(p.wu)||0)):0),0);
+   대지의 가호면 그 사람 wu 를 2배로 센다. 오르는 절망 raw 에 ×(1−pct). 서버 marchSide 와 맞춤. */
+const shPartyLv=pl=>Object.values(pl||{}).reduce((s,p)=>{if(!(p&&Number(p.w)===3))return s;const lv=Math.max(0,Math.floor(Number(p.wu)||0));return s+lv*wpSkMul(p.sk)},0);
 const shPartyPct=pl=>shPartyLv(pl)*(typeof SHIELD_DZ==="number"?SHIELD_DZ:.01);
-/* 스태프(6) 파티 전투력. w===6 좌석 중 wu 최댓값(합산 아님). startSim avg 에 더함. 서버 engine 과 맞춤. */
-const stfParty=pl=>Object.values(pl||{}).reduce((m,p)=>p&&Number(p.w)===6?Math.max(m,Math.max(0,Math.floor(Number(p.wu)||0))):m,0);
+/* 스태프(6) 파티 전투력. w===6 좌석 중 (wu×대지가호) 최댓값. startSim avg 에 더함. 서버 engine 과 맞춤. */
+const stfParty=pl=>Object.values(pl||{}).reduce((m,p)=>{if(!(p&&Number(p.w)===6))return m;const lv=Math.max(0,Math.floor(Number(p.wu)||0))*wpSkMul(p.sk);return Math.max(m,lv)},0);
 /* 재료 줄 확률 보정: 총 −gunItm + 오브 +orbItm. 서버 rollMats pAdj 와 맞춤. */
 const matPAdj=()=>(typeof gunItm==="function"?-gunItm():0)+(typeof orbItm==="function"?orbItm():0);
 /* 전투력.

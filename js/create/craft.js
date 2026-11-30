@@ -67,7 +67,7 @@ function collectorMatIds(){const ids=[];if(typeof MAT_DROP!=="object")return ids
    확률 보정 matPAdj(): 총 −GUN_ITM, 오브 +강화×ORB_ITM. 서버 rollMats pAdj 와 맞춤.
    pMul: 확률 배수(바람의 길잡이 2). 서버 rollMats pMul 과 맞춤. 상한 1.
    C.inv 에만 더하고 저장은 하지 않는다. 부른 쪽이 원래 하던 대로 저장한다. 얻은 것이 없으면 빈 글자를 돌려준다. */
-function matGain(tables,times,pMul){if(!C)return "";C.inv=C.inv||{};const got={},bonus=MAT_VIL[C.v],adj=typeof matPAdj==="function"?matPAdj():0,mul=Number(pMul)>0?Number(pMul):1;
+function matGain(tables,times,pMul,pAdjOpt){if(!C)return "";C.inv=C.inv||{};const got={},bonus=MAT_VIL[C.v],adj=pAdjOpt!=null?Number(pAdjOpt):(typeof matPAdj==="function"?matPAdj():0),mul=Number(pMul)>0?Number(pMul):1;
  (tables||[]).filter(Boolean).forEach(k=>{const tb=MAT_DROP[k]||[];for(let i=0;i<(times||1);i++)tb.forEach(([id,n,p])=>{if(Math.random()<Math.max(0,Math.min(1,(p+adj)*mul)))got[id]=(got[id]||0)+matQty(n)})});
  // 북극광 순록(기간 한정 사역마): 장기 토벌 시간마다 재료 1개 더
  if(times&&(tables||[]).includes("lh_hr")&&typeof petEff==="function"){const pe=petEff("lhmat"),ids=(MAT_DROP.lh_hr||[]).map(x=>x[0]);for(let i=0;i<times;i++)if(Math.random()<pe){const id=ids[Math.floor(Math.random()*ids.length)];got[id]=(got[id]||0)+1}}

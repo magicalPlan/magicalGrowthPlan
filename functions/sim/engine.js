@@ -40,7 +40,11 @@ function startSim(room) {
   }, 0);
   const fl = ps.some(p => p.f), mp = ps.some(p => p.m), co = ps.length >= 2 && has("ally");
   const allyFlat = co ? ((traitById("ally").fx || {}).partyPwFlat || 10) : 0;
-  const stfN = ps.reduce((m, p) => p && Number(p.w) === 6 ? Math.max(m, Math.max(0, Math.floor(Number(p.wu) || 0))) : m, 0);
+  const stfN = ps.reduce((m, p) => {
+    if (!(p && Number(p.w) === 6)) return m;
+    const mul = Array.isArray(p.sk) && p.sk.includes("earth") ? 2 : 1;
+    return Math.max(m, Math.max(0, Math.floor(Number(p.wu) || 0)) * mul);
+  }, 0);
   room.seq = [];
   room.rt = room.rt || room.total;
   if (solo) { room.solo = 1; if (!room.sdf) { room.sdf = 1; room.df = (room.df || 1) * SOLO_DF; room.dzm = (room.dzm || 1) * SOLO_DZ; } room.seq.push("⚔ 고독한 출정: 함께할 동료 없이 홀로 길을 나섰다. 마수들이 혼자인 마법소녀를 노린다. (권장 전투력 ×" + SOLO_DF + ")"); }
@@ -50,16 +54,23 @@ function startSim(room) {
   if (solo && has("wounded")) room.seq.push("상처가 힘을 끌어올렸다. 출정 전투력이 15% 올랐다.");
   if (co) room.seq.push("협력자가 파티의 호흡을 맞췄다. 파티 전투력이 " + allyFlat + " 올랐다.");
   if (stfN) room.seq.push("스태프가 큰 마력을 나눠 파티 전투력이 " + stfN + " 올랐다.");
-  const psk = id => ps.filter(p => (p.sk || []).includes(id)).length, wt = psk("water"), wd = psk("wind"), dk = psk("dark");
+  const psk = id => ps.filter(p => (p.sk || []).includes(id)).length, wt = psk("water"), wd = psk("wind"), dk = psk("dark"), ea = psk("earth");
   if (wt) room.seq.push("정화의 물결이 파티를 감쌌다. 이번 출정의 절망도 상승이 줄어든다.");
   if (dk) room.seq.push("그림자 계약이 맺어졌다. 파티 전투력이 8 올랐다.");
   if (wd) room.seq.push("바람의 길잡이가 길을 열었다. 파티의 아이템 습득률이 2배가 된다.");
+  if (ea) room.seq.push("대지의 가호가 무기를 감쌌다. 착용한 장비의 효과가 2배가 된다.");
   room.wsk = wt > 0;
   room.wmat = wd > 0;
   const twb = Math.max(0, ...ps.map(p => Math.min(5, Number(p.tw) || 0)));
   if (twb) room.seq.push("감시탑이 마수의 움직임을 미리 알려 주었다. 전투 판정 +" + twb + ".");
-  if (ps.some(p => p.w === 2)) room.seq.push("낫의 날이 서늘하게 빛난다. 수확의 일격: 대성공이 더 잘 나온다.");
-  room.sim = { scy: ps.some(p => p.w === 2), i: 1, ok: true, ev: 0, ex: 0, gx: 0, ab: dk ? 8 : 0, tw: twb, rev: false, avg: sum / ps.length + (fl ? 5 : 0) + allyFlat + stfN };
+  let scyCd = 5;
+  ps.forEach(p => {
+    if (Number(p.w) !== 2) return;
+    const cd = Array.isArray(p.sk) && p.sk.includes("earth") ? SCY_CRIT / 2 : SCY_CRIT;
+    if (cd < scyCd) scyCd = cd;
+  });
+  if (scyCd < 5) room.seq.push("낫의 날이 서늘하게 빛난다. 수확의 일격: 대성공이 더 잘 나온다.");
+  room.sim = { scyCd, i: 1, ok: true, ev: 0, ex: 0, gx: 0, ab: dk ? 8 : 0, tw: twb, rev: false, avg: sum / ps.length + (fl ? 5 : 0) + allyFlat + stfN };
   room.pend = null; room.ch = null; room.fin = false;
   simStep(room);
 }
@@ -67,7 +78,7 @@ function simStep(r) {
   const ps = Object.values(r.pl), has = id => traitPartyHas(ps, id), S = r.sim;
   const flashP = has("flash") ? ((traitById("flash").fx || {}).flashEvP || .85) : TRAIT_EV_P_BASE;
   while (S.i <= r.total && S.ok) {
-    const i = S.i, Th = Math.min(90, battleT(S.avg + S.ab, i, r.df || 1) + (S.tw || 0)), J0 = () => battleJ(1 + R(100), Th, S.scy ? SCY_CRIT : 5);
+    const i = S.i, Th = Math.min(90, battleT(S.avg + S.ab, i, r.df || 1) + (S.tw || 0)), J0 = () => battleJ(1 + R(100), Th, S.scyCd || (S.scy ? SCY_CRIT : 5));
     let j = J0();
     if (j === 0 && !S.rev && has("endure")) { S.rev = true; r.seq.push("전투 " + i + "/" + r.total + ": 쓰러질 뻔했지만 불굴의 의지로 다시 일어섰다."); j = J0(); }
     if (j === 0 && !S.earth && ps.some(p => String(p.a || "").includes("땅"))) { S.earth = true; if (Math.random() < EARTH_P) { j = 1; r.seq.push("전투 " + i + "/" + r.total + ": 무너질 뻔한 순간, 대지가 솟아올라 파티를 받쳐 주었다."); } }
