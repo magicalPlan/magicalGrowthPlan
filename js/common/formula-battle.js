@@ -6,6 +6,7 @@ const DMG_WEAK_MUL = 1.3;        // 약점 속성 타격 시 배율
 const DMG_FIRE_SKILL_MUL = 2.0;  // 홍련의 일격: 몬스터 웨이브 공격 배율
 const DMG_LIGHT_SKILL_MUL = 3.0; // 구원의 빛 사용 시 배율 (레이드용)
 const DMG_FIRE_ATTR_MUL = 1.1;   // 불 속성 패시브: 보스 레이드 피해 +10%
+const DMG_LIGHT_ATTR_MUL = 1.1;  // 빛 속성 패시브: 타락 레이드 피해 +10%
 
 /**
  * 보스 레이드 (오전/오후/주간/이벤트) 피해량 산출
@@ -37,11 +38,12 @@ function calcBossDamage(basePw, efMul, isWeak, hasFireAttr, vBonus, petBonus = 0
 
 /**
  * 타락 레이드 (동료 마인) 피해량 산출
- * 불 속성 패시브는 보스 레이드만 적용(타락에는 없음).
+ * @param {boolean} [hasLightAttr=false] = '빛' 속성 보유 여부 (+10%)
  */
 
-function calcRaidDamage(basePw, randExtra, isLightSk, petBonus = 0) {
+function calcRaidDamage(basePw, randExtra, isLightSk, petBonus = 0, hasLightAttr = false) {
     const lightSkMul = isLightSk ? DMG_LIGHT_SKILL_MUL : 1;
-    const total = (basePw + randExtra) * lightSkMul * (1 + petBonus);
+    const lightAttrMul = hasLightAttr ? DMG_LIGHT_ATTR_MUL : 1;
+    const total = (basePw + randExtra) * lightSkMul * lightAttrMul * (1 + petBonus);
     return Math.max(1, Math.round(total));
 }
