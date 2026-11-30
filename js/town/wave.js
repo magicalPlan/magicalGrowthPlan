@@ -58,12 +58,13 @@ async function wvAttack(){const {cur:w}=wvAt(Date.now()),m=$("#wvm"),now=Date.no
  if(now-(C.wva||0)<WV_CD)return;wvAtkBusy=true;const prevWa=C.wva||0;C.wva=now;wvDraw();
  try{if(!(wvListId===w.id&&wvReady))await loadWave(w,true);if(wvListId!==w.id){m.style.color="var(--bad)";m.textContent="전장 기록을 불러오지 못했다. 잠시 뒤에 다시 시도해 보자.";C.wva=prevWa;return}
   const st=wvState(wvSum());if(st.cleared>=WV_N){m.style.color="var(--mu)";m.textContent="모든 웨이브를 막아 냈다!";C.wva=prevWa;return}
-  const mine=WVL.find(v=>v.u===UID)||{},d=Math.max(1,Math.round(pw()*(1.5+Math.random())*(C.a.includes("불")?1.2:1)*((VL[C.v]||{}).bd||1)*(1+(typeof petEff==="function"?petEff("wave"):0))));
+  const mine=WVL.find(v=>v.u===UID)||{},fire=typeof armedSk==="function"&&armedSk("fire"),fireSk=fire?(typeof DMG_FIRE_SKILL_MUL==="number"?DMG_FIRE_SKILL_MUL:2):1;
+  const d=Math.max(1,Math.round(pw()*(1.5+Math.random())*(C.a.includes("불")?1.2:1)*((VL[C.v]||{}).bd||1)*(1+(typeof petEff==="function"?petEff("wave"):0))*fireSk));
   const b0=Number(mine.b0)||wvBase(),t0=Number(mine.t0)||now;
   try{await DB.doc("wboss/"+w.id+"/"+UID).set({u:UID,n:nmOf(),d:(Number(mine.d)||0)+d,p:pw(),c:(Number(mine.c)||0)+1,ts:now,t0,b0})}catch(e){m.style.color="var(--bad)";m.textContent="공격하지 못했다. 잠시 뒤에 다시 시도해 보자.";C.wva=prevWa;return}
-  C.wvj=keepIds(C.wvj,w.id);C.gd=(C.gd||0)+WV_HIT;titleState();C.stats.waveHits=(C.stats.waveHits||0)+1;save();
+  if(fire)useSk("fire");C.wvj=keepIds(C.wvj,w.id);C.gd=(C.gd||0)+WV_HIT;titleState();C.stats.waveHits=(C.stats.waveHits||0)+1;save();
   const i=WVL.findIndex(v=>v.u===UID);const rec={u:UID,n:nmOf(),d:(Number(mine.d)||0)+d,p:pw(),c:(Number(mine.c)||0)+1,ts:now,t0,b0};if(i>=0)WVL[i]=rec;else WVL.push(rec);
-  const st2=wvState(wvSum());m.style.color="var(--mu)";m.textContent=st2.cur+"웨이브 「"+WV_NAMES[st2.cur-1]+"」에 "+d+"의 피해! (골드 +"+WV_HIT+")"+(st2.cleared>st.cleared?" "+st2.cleared+"웨이브를 막아 냈다!":"")}
+  const st2=wvState(wvSum());m.style.color="var(--mu)";m.textContent=st2.cur+"웨이브 「"+WV_NAMES[st2.cur-1]+"」에 "+d+"의 피해"+(fire?" (홍련의 일격!)":"")+"! (골드 +"+WV_HIT+")"+(st2.cleared>st.cleared?" "+st2.cleared+"웨이브를 막아 냈다!":"")}
  finally{wvAtkBusy=false;wvDraw()}}
 // 끝난 웨이브의 보상: 참가자 모두 막아 낸 웨이브 수만큼, 피해 1위는 마력석 2개 추가.
 async function wvClaim(){if(!C||!XON())return;const {cur:w}=wvAt(Date.now());if(!w||Date.now()<w.T1||!(C.wvj&&C.wvj[w.id])||(C.wvc&&C.wvc[w.id]))return;
@@ -95,7 +96,8 @@ function wvDraw(){if($("#v-wave").hidden||!C)return;const box=$("#wvb");box.inne
  else{const st=wvState(list.reduce((a,v)=>a+(Number(v.d)||0),0)),c=elT("div","card boss-card w");c.append(elT("p","boss-tag","웨이브 "+st.cur+" / "+WV_N+" · 남은 시간 "+wvTxt(cur.T1-now)),elT("h2","",WV_NAMES[st.cur-1]));
   const bar=elT("div","bar"),f=elT("i");f.style.width=(st.mx?Math.max(0,st.hp)/st.mx*100:0)+"%";bar.appendChild(f);c.append(bar,elT("p","hint","HP "+Math.max(0,st.hp)+" / "+st.mx+" · 막아 낸 웨이브 "+st.cleared+" · 참가 "+list.length+"명"));
   const steps=elT("div","wv-steps");for(let i=1;i<=WV_N;i++)steps.appendChild(elT("span",i<=st.cleared?"on":i===st.cur?"cur":"",String(i)));c.appendChild(steps);
-  const wvm=1+(typeof petEff==="function"?petEff("wave"):0),left=WV_CD-(now-(C.wva||0)),b=elT("button","btn",st.cleared>=WV_N?"모든 웨이브를 막아 냈다!":C.fall?"타락 중에는 싸울 수 없다":C.dz>=90?"절망도가 너무 높아 싸울 수 없다":wvAtkBusy?"공격하는 중...":left>0?"다시 공격까지 "+Math.ceil(left/1000)+"초":"공격한다 (예상 피해 "+Math.round(pw()*1.5*wvm)+"~"+Math.round(pw()*2.5*wvm)+")");
+  const wvm=1+(typeof petEff==="function"?petEff("wave"):0),fire=typeof armedSk==="function"&&armedSk("fire"),fireSk=fire?(typeof DMG_FIRE_SKILL_MUL==="number"?DMG_FIRE_SKILL_MUL:2):1,left=WV_CD-(now-(C.wva||0));
+  const b=elT("button","btn",st.cleared>=WV_N?"모든 웨이브를 막아 냈다!":C.fall?"타락 중에는 싸울 수 없다":C.dz>=90?"절망도가 너무 높아 싸울 수 없다":wvAtkBusy?"공격하는 중...":left>0?"다시 공격까지 "+Math.ceil(left/1000)+"초":"공격한다 (예상 피해 "+Math.round(pw()*1.5*wvm*fireSk)+"~"+Math.round(pw()*2.5*wvm*fireSk)+")"+(fire?" · 홍련의 일격 준비됨":""));
   b.type="button";b.disabled=st.cleared>=WV_N||!!C.fall||C.dz>=90||left>0||wvAtkBusy;b.onclick=wvAttack;c.appendChild(b);box.appendChild(c)}
  if(ready){const rank=list.slice().sort((a,b)=>(b.d||0)-(a.d||0));if(rank.length){const ol=elT("ol","boss-rank");rank.slice(0,10).forEach(v=>ol.appendChild(elT("li",v.u===UID?"me":"",cn(v.u,v.n)+" · 피해 "+(Number(v.d)||0)+" ("+(Number(v.c)||0)+"회)")));box.appendChild(ol)}}
  box.appendChild(

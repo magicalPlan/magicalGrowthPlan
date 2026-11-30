@@ -7,6 +7,7 @@
    · 멱등: pay.ok + accounts/…/xpay/{grantKey}. 같은 출정을 두 번 올리지 않는다.
    배포: 신클라(serverPay·클라 march note 제거) 먼저 → Functions. */
 const acc = require("../account");
+const {traitIs, traitFx} = require("../account/char-traits");
 
 const SOLO_M = 1, SOLO_RW_G = 40;
 const PARTY_M = [0, .6, .7, .8, .87, .93, .97, 1];
@@ -26,7 +27,7 @@ function corePay(r, uid, seedKey, now, boost) {
   let g = 0, ex = 0, cl = 0;
   if (r.ok) {
     g = Math.round((30 + 10 * base) * m);
-    if (seat.t === "행운") g = Math.round(g * 1.1);
+    if (traitIs(seat, "luck")) g = Math.round(g * (traitFx(seat).gdMul || 1.1));
     g = Math.round(g * gMul);
     g += gx;
     if (r.solo) g += SOLO_RW_G;
@@ -38,18 +39,20 @@ function corePay(r, uid, seedKey, now, boost) {
   }
   const rand = acc.rng(acc.seedHash(String(seedKey || "") + "|" + uid));
   const tables = acc.marchDropTables(r);
-  /* 재료 줄 pAdj: 총 −GUN_ITM, 오브 +강화×ORB_ITM. 클라 matPAdj/matGain 과 맞춤. */
+  /* 재료 줄 pAdj: 총 −GUN_ITM, 오브 +강화×ORB_ITM. 대지의 가호면 ×2. 클라 matPAdj/matGain 과 맞춤. */
   const c0 = (boost && boost.c) || {};
   const wp0 = seat.w != null ? Number(seat.w) : Number(c0.wp);
+  const wMul = Array.isArray(seat.sk) && seat.sk.includes("earth") ? 2 : 1;
   let matAdj = 0;
-  if (wp0 === 1) matAdj -= typeof acc.GUN_ITM === "number" ? acc.GUN_ITM : .05;
+  if (wp0 === 1) matAdj -= (typeof acc.GUN_ITM === "number" ? acc.GUN_ITM : .05) * wMul;
   if (wp0 === 4) {
     const orbLv = Number(seat.w) === 4 && seat.wu != null
       ? Math.max(0, Math.floor(Number(seat.wu) || 0))
       : Math.max(0, Math.floor(Number((c0.wl && c0.wl.w4) || 0) || 0));
-    matAdj += orbLv * (typeof acc.ORB_ITM === "number" ? acc.ORB_ITM : .02);
+    matAdj += orbLv * (typeof acc.ORB_ITM === "number" ? acc.ORB_ITM : .02) * wMul;
   }
-  const inv = acc.rollMats(tables, seat.v, rand, matAdj);
+  /* 바람의 길잡이(wmat): 파티 재료 습득률 ×2. 클라 matGain pMul 과 맞춤. */
+  const inv = acc.rollMats(tables, seat.v, rand, matAdj, r.wmat ? 2 : 1);
   /* 특성 mat: 출정 재료 표 후보 중 1개를 추가 확률로. 클라 matGain 과 맞춤. */
   try {
     const c = c0;

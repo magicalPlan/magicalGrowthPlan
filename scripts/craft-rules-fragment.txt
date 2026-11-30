@@ -1,0 +1,15 @@
+/* 공방 제작 요청 칸 — database.rules.json 에 붙여 넣는다.
+   배포: firebase deploy --only database
+   클라는 rid·k·ts 요청만 쓰고, done·결과는 Cloud Functions(Admin) 가 덮어쓴다. */
+
+"craft": {
+  "go": {
+    "$uid": {
+      ".read": "auth != null && auth.uid == $uid",
+      "$reqId": {
+        ".write": "auth != null && auth.uid == $uid && ((!data.exists() && newData.hasChildren(['rid','k','ts']) && newData.child('rid').isString() && newData.child('rid').val().length > 0 && newData.child('rid').val().length <= 32 && newData.child('k').isNumber() && newData.child('k').val() >= 1 && newData.child('k').val() <= 99 && newData.child('ts').isNumber()) || (data.exists() && !newData.exists()))",
+        ".validate": "!newData.exists() || (!newData.hasChild('done') && newData.hasChildren(['rid','k','ts']))"
+      }
+    }
+  }
+}

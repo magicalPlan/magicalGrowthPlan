@@ -1,11 +1,12 @@
 /* 사역마를 데리고 돌보는 화면. main.js · growth.js 다음에 불러도 된다.
-   성장 기록은 drawPets 를, 출정은 petXp 를 그대로 부른다.
+   성장 기록은 drawPets 를, 출정은 petXp(n)·쓰다듬기·간식은 petXp(n,q) 로 해당 사역마 xp만 올린다.
    간식(골드·통조림·특식)은 이 화면에서 고른다(하루 PET_SNACK_N, q.fd 공유). 매지컬 밀크만 가방. */
-function petXp(n){const q=petCur();if(!q||!n)return;const b=petLv(q);q.xp=Math.min(petXpCap(q),(q.xp||0)+n);const a=petLv(q);if(a>b){note("quest",PETS[q.sp][1]+" "+q.nm+"와(과)의 친밀도가 "+a+"단계가 되었다!");toast(PETS[q.sp][2]+" "+q.nm+" 친밀도 "+a+"단계!"+(typeof petTrNeed==="function"&&petTrNeed(q)?" 아래에서 특성을 펼쳐 받아 보자.":""));try{if(typeof checkTitles==="function")checkTitles()}catch(e){}}}
+/* q 생략 시 함께하기(petCur). 출정은 petXp(n), 쓰다듬기·간식은 petXp(n,q). C.pet 은 건드리지 않는다. */
+function petXp(n,q){q=q||petCur();if(!q||!n)return;const b=petLv(q);q.xp=Math.min(petXpCap(q),(q.xp||0)+n);const a=petLv(q);if(a>b){note("quest",PETS[q.sp][1]+" "+q.nm+"와(과)의 친밀도가 "+a+"단계가 되었다!");toast(PETS[q.sp][2]+" "+q.nm+" 친밀도 "+a+"단계!"+(typeof petTrNeed==="function"&&petTrNeed(q)?" 아래에서 특성을 펼쳐 받아 보자.":""));try{if(typeof checkTitles==="function")checkTitles()}catch(e){}}}
 function petPat(q){if(q.pd===today())return;q.pd=today();petXp0(q,PET_PAT);save();growth(PETS[q.sp][2]+" "+q.nm+"을(를) 쓰다듬었다. 기분이 좋아 보인다. (친밀도 +"+PET_PAT+")")}
 function petSnackUsed(q){return(q.fd&&q.fd.d===today())?q.fd.n:0}
 function petSnackTake(q){if(!q.fd||q.fd.d!==today())q.fd={d:today(),n:0};if(q.fd.n>=PET_SNACK_N)return false;q.fd.n++;return true}
-function petXp0(q,n){const cur=C.pet;C.pet=q.id;petXp(n);C.pet=cur;regPlayer()}
+function petXp0(q,n){petXp(n,q);regPlayer()}
 /* kind: "gold" | "petcan" | "petfeast" — 성장 기록 사역마 칸에서만. */
 function petFeed(q,kind){kind=kind||"gold";if(!q||!C)return;
  if(petSnackUsed(q)>=PET_SNACK_N){petMsg("오늘은 간식을 충분히 먹었다.",1);return}
@@ -97,7 +98,7 @@ function drawPets(){const box=$("#bgpt");if(!box||!C)return;try{if(typeof eggFix
   const hd=elT("div","pet-hd"),tit=elT("div","pet-hd-t");
   tit.append(elT("b","pet-r"+P[3],P[1]+" '"+q.nm+"'"+(on?" · 함께하는 중":"")+(away?" · 출정 중":"")+(P[3]===4?" ❄한정":P[3]===3?" ★전설":P[3]===2?" ◆희귀":"")),elT("small","",P[4]));
   hd.append(tit,petMoreBtn(q));bd.appendChild(hd);
-  bd.append(elT("small","","효과: "+P[5](eL)+(L>effCap?" ("+effCap+")":"")),elT("small","","친밀도 "+L+"/"+cap+"단계"+(nx!=null?" ("+(q.xp||0)+" / "+nx+")":" (상한)")));
+  bd.append(elT("small","","효과: "+P[5](eL)),elT("small","","친밀도 "+L+"/"+cap+"단계"+(nx!=null?" ("+(q.xp||0)+" / "+nx+")":" (상한)")));
   const bar=elT("div","bar"),f=elT("i");const pv=PET_LV[L-1]||0;f.style.width=(nx!=null?Math.min(100,((q.xp||0)-pv)/Math.max(1,nx-pv)*100):100)+"%";bar.appendChild(f);bd.appendChild(bar);
   const a=elT("div","pet-act"),mk=(t,fn,dis)=>{const b=elT("button","chip",t);b.type="button";b.disabled=!!dis;b.onclick=fn;a.appendChild(b)};
   if(away)mk("출정 중",()=>toast("무인 상점에서 돌아오는 것을 기다리자."),true);

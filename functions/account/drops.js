@@ -44,13 +44,15 @@ function rollQty(n, rand) {
 }
 
 /* 정기 출정 재료. tables: x_ok/x_hi/x_ab/x_s1·2·3 또는 x_fail.
-   pAdj: 확률에 더하는 값(총 장착 시 −GUN_ITM). 클라 matGain 의 gunItm 과 맞춤. */
-function rollMats(tables, village, rand, pAdj) {
+   pAdj: 확률에 더하는 값(총 장착 시 −GUN_ITM). 클라 matGain 의 gunItm 과 맞춤.
+   pMul: 확률 배수(바람의 길잡이 2). 상한 1. */
+function rollMats(tables, village, rand, pAdj, pMul) {
   const got = {};
   const adj = Number(pAdj) || 0;
+  const mul = Number(pMul) > 0 ? Number(pMul) : 1;
   (tables || []).filter(Boolean).forEach(k => {
     (MAT_DROP[k] || []).forEach(([id, n, p]) => {
-      if (rand() < Math.max(0, p + adj)) got[id] = (got[id] || 0) + rollQty(n, rand);
+      if (rand() < Math.max(0, Math.min(1, (p + adj) * mul))) got[id] = (got[id] || 0) + rollQty(n, rand);
     });
   });
   const bonus = MAT_VIL[village];

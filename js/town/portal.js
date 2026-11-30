@@ -14,7 +14,7 @@ const pNow=()=>typeof srvNow==="function"?srvNow():Date.now();
 const pHour=()=>Math.floor(pNow()/PS);
 // 지금 진행 중인 포탈(집결 중이거나 치유 단계)
 const pCur=()=>{const h=pHour(),now=pNow();return [pInfo(h),pInfo(h-1),pInfo(h-2)].filter(x=>now>=x.T0&&now<x.E)};
-const pHealer=()=>(C.a||[]).some(a=>a==="빛"||a==="물")||C.t==="치유의 손길";
+const pHealer=()=>(C.a||[]).some(a=>a==="빛"||a==="물")||traitIs(C,"healhand");
 const pData={};
 function pState(x,d){d=d||{};const j=d.j||{},hh=d.h||{},now=pNow();
  const joined=Object.keys(j).filter(u=>j[u]&&typeof j[u]==="object"&&(typeof j[u].ts!=="number"||j[u].ts<=x.G)).sort((a,b)=>(j[a].ts||0)-(j[b].ts||0));

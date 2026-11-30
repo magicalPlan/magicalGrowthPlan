@@ -2,6 +2,7 @@
    사건 글은 data/events, 판정 숫자는 scripts/pack-sim.js, 특성으로 갈라지는 규칙(불굴·번뜩임·예민함·속성)은 이 파일이다. */
 "use strict";
 const T = require("./tables");
+const {traitIs, traitFx, traitById, traitPartyHas, TRAIT_EV_P_BASE} = require("../account/char-traits");
 const {EV, VEV, SOLO_EV, BJ, EARTH_P, SCY_CRIT, SOLO_DF, SOLO_DZ, SOLO_EVP, CHOICE_MS, XSTEP, XS, XN, XCLOSE, X_JOIN_GRACE, XMAX, XPL, ABYSS_PL, XDF, VLN} = T;
 const {BJ_SOFT, BJ_HARD, BJ_LOW, BT_BASE, BT_STEP, BT_K} = T;
 const EVM = {};
@@ -13,7 +14,7 @@ const seeded = (seed, f) => { const o = Math.random; Math.random = rng(seed); tr
 const R = n => Math.floor(Math.random() * n);
 const vtx = (t, v) => String(t).replace(/\{v\}/g, VLN[v] || "마을");
 const fxTxt = x => { const a = []; if (x.ex) a.push("경험치 +" + x.ex); if (x.gd) a.push("골드 " + (x.gd > 0 ? "+" : "") + x.gd); if (x.mm) a.push("마력석 +" + x.mm); if (x.gi) a.push("작은 꽃다발 +" + x.gi); if (x.pw) a.push("이번 출정 전투력 " + (x.pw > 0 ? "+" : "") + x.pw); if (x.bt) a.push(x.bt > 0 ? "전투 +" + x.bt : "전투 " + x.bt); if (x.tc) a.push("다음 재계약 시험 판정 +" + x.tc); if (x.rb) a.push("다음 공명 효과 증가"); if (x.wa) a.push("오늘 하루 무기 +1"); if (x.dh) a.push("절망도 70 이상인 사람만 절망도 " + (x.dh > 0 ? "+" : "") + x.dh); if (x.dz > 0) a.push("절망도 +" + x.dz); if (x.dz < 0) a.push("절망도 " + x.dz); return a.length ? " (" + a.join(", ") + ")" : ""; };
-const evCtx = r => { const ps = Object.values(r.pl || {}); return { ps, n: ps.length, at: a => ps.some(p => String(p.a || "").includes(a)), tr: t => ps.some(p => p.t === t), hiDz: ps.some(p => (Number(p.dz) || 0) >= 70) }; };
+const evCtx = r => { const ps = Object.values(r.pl || {}); return { ps, n: ps.length, at: a => ps.some(p => String(p.a || "").includes(a)), tr: t => traitPartyHas(ps, t), hiDz: ps.some(p => (Number(p.dz) || 0) >= 70) }; };
 /* 적정(권장) 전투력·성공 기준치(클라 js/room.js 와 동일).
    권장_i (2026-11 갱신, 반올림) =
      57×i×(df×(0.95−0.1×i)) + 15×df×(randbetween(7,17)×0.1)
@@ -30,41 +31,63 @@ function startSim(room) {
      sim.avg = 파티 p 평균(+깃발·협력·스태프). battleT(avg+ab, i, df) 의 P. */
   /* 고독 +10% · 상처 입은 마음 +15%: 혼자일 때 참가 p.p 비율. 클라 js/room.js startSim 과 맞춤. */
   /* 스태프: 파티 w===6 좌석 wu 최댓값(합산 아님). 클라 stfParty 와 맞춤. */
-  const ps = Object.values(room.pl), has = t => ps.some(p => p.t === t), solo = ps.length === 1, sum = ps.reduce((a, p) => a + p.p + (solo && p.t === "고독" ? Math.round(p.p * .1) : 0) + (solo && p.t === "상처 입은 마음" ? Math.round(p.p * .15) : 0), 0), fl = ps.some(p => p.f), mp = ps.some(p => p.m), co = ps.length >= 2 && has("협력자"), stfN = ps.reduce((m, p) => p && Number(p.w) === 6 ? Math.max(m, Math.max(0, Math.floor(Number(p.wu) || 0))) : m, 0);
+  const ps = Object.values(room.pl), has = id => traitPartyHas(ps, id), solo = ps.length === 1;
+  const sum = ps.reduce((a, p) => {
+    const fx = traitFx(p); let add = p.p;
+    if (solo && traitIs(p, "alone")) add += Math.round(p.p * (fx.soloPwPct || .1));
+    if (solo && traitIs(p, "wounded")) add += Math.round(p.p * (fx.soloPwPct || .15));
+    return a + add;
+  }, 0);
+  const fl = ps.some(p => p.f), mp = ps.some(p => p.m), co = ps.length >= 2 && has("ally");
+  const allyFlat = co ? ((traitById("ally").fx || {}).partyPwFlat || 10) : 0;
+  const stfN = ps.reduce((m, p) => {
+    if (!(p && Number(p.w) === 6)) return m;
+    const mul = Array.isArray(p.sk) && p.sk.includes("earth") ? 2 : 1;
+    return Math.max(m, Math.max(0, Math.floor(Number(p.wu) || 0)) * mul);
+  }, 0);
   room.seq = [];
   room.rt = room.rt || room.total;
   if (solo) { room.solo = 1; if (!room.sdf) { room.sdf = 1; room.df = (room.df || 1) * SOLO_DF; room.dzm = (room.dzm || 1) * SOLO_DZ; } room.seq.push("⚔ 고독한 출정: 함께할 동료 없이 홀로 길을 나섰다. 마수들이 혼자인 마법소녀를 노린다. (권장 전투력 ×" + SOLO_DF + ")"); }
   if (mp) { room.total = 3; room.seq.push("마수 사냥 지도를 따라 전투 3번으로 끝나는 길을 골랐다."); }
   if (fl) room.seq.push("용기의 깃발이 펄럭였다. 파티 전원의 전투력이 5 올랐다.");
-  if (solo && has("고독")) room.seq.push("홀로 나선 길, 고독이 힘이 되었다. 출정 전투력이 10% 올랐다.");
-  if (solo && has("상처 입은 마음")) room.seq.push("상처가 힘을 끌어올렸다. 출정 전투력이 15% 올랐다.");
-  if (co) room.seq.push("협력자가 파티의 호흡을 맞췄다. 파티 전투력이 10 올랐다.");
+  if (solo && has("alone")) room.seq.push("홀로 나선 길, 고독이 힘이 되었다. 출정 전투력이 10% 올랐다.");
+  if (solo && has("wounded")) room.seq.push("상처가 힘을 끌어올렸다. 출정 전투력이 15% 올랐다.");
+  if (co) room.seq.push("협력자가 파티의 호흡을 맞췄다. 파티 전투력이 " + allyFlat + " 올랐다.");
   if (stfN) room.seq.push("스태프가 큰 마력을 나눠 파티 전투력이 " + stfN + " 올랐다.");
-  const psk = id => ps.filter(p => (p.sk || []).includes(id)).length, wt = psk("water"), wd = psk("wind"), dk = psk("dark");
+  const psk = id => ps.filter(p => (p.sk || []).includes(id)).length, wt = psk("water"), wd = psk("wind"), dk = psk("dark"), ea = psk("earth");
   if (wt) room.seq.push("정화의 물결이 파티를 감쌌다. 이번 출정의 절망도 상승이 줄어든다.");
-  if (dk) room.seq.push("그림자 계약이 맺어졌다. 파티 전투력이 8 올랐다.");
-  if (wd) room.seq.push("바람의 길잡이가 앞장섰다. 운명이 한 번 파티 편을 든다.");
+  if (dk) room.seq.push("그림자 계약이 맺어졌다. 파티 전투력이 10 올랐다.");
+  if (wd) room.seq.push("바람의 길잡이가 길을 열었다. 파티의 아이템 습득률이 2배가 된다.");
+  if (ea) room.seq.push("대지의 가호가 무기를 감쌌다. 착용한 장비의 효과가 2배가 된다.");
   room.wsk = wt > 0;
+  room.wmat = wd > 0;
   const twb = Math.max(0, ...ps.map(p => Math.min(5, Number(p.tw) || 0)));
   if (twb) room.seq.push("감시탑이 마수의 움직임을 미리 알려 주었다. 전투 판정 +" + twb + ".");
-  if (ps.some(p => p.w === 2)) room.seq.push("낫의 날이 서늘하게 빛난다. 수확의 일격: 대성공이 더 잘 나온다.");
-  room.sim = { scy: ps.some(p => p.w === 2), i: 1, ok: true, ev: 0, ex: 0, gx: 0, ab: dk ? 8 : 0, tw: twb, lucky: wd, rev: false, avg: sum / ps.length + (fl ? 5 : 0) + (co ? 10 : 0) + stfN };
+  let scyCd = 5;
+  ps.forEach(p => {
+    if (Number(p.w) !== 2) return;
+    const cd = Array.isArray(p.sk) && p.sk.includes("earth") ? SCY_CRIT / 2 : SCY_CRIT;
+    if (cd < scyCd) scyCd = cd;
+  });
+  if (scyCd < 5) room.seq.push("낫의 날이 서늘하게 빛난다. 수확의 일격: 대성공이 더 잘 나온다.");
+  room.sim = { scyCd, i: 1, ok: true, ev: 0, ex: 0, gx: 0, ab: dk ? 10 : 0, tw: twb, rev: false, avg: sum / ps.length + (fl ? 5 : 0) + allyFlat + stfN };
   room.pend = null; room.ch = null; room.fin = false;
   simStep(room);
 }
 function simStep(r) {
-  const ps = Object.values(r.pl), has = t => ps.some(p => p.t === t), S = r.sim;
+  const ps = Object.values(r.pl), has = id => traitPartyHas(ps, id), S = r.sim;
+  const flashP = has("flash") ? ((traitById("flash").fx || {}).flashEvP || .85) : TRAIT_EV_P_BASE;
   while (S.i <= r.total && S.ok) {
-    const i = S.i, Th = Math.min(90, battleT(S.avg + S.ab, i, r.df || 1) + (S.tw || 0)), J0 = () => battleJ(1 + R(100), Th, S.scy ? SCY_CRIT : 5);
+    const i = S.i, Th = Math.min(90, battleT(S.avg + S.ab, i, r.df || 1) + (S.tw || 0)), J0 = () => battleJ(1 + R(100), Th, S.scyCd || (S.scy ? SCY_CRIT : 5));
     let j = J0();
-    if (j === 0 && !S.rev && has("불굴")) { S.rev = true; r.seq.push("전투 " + i + "/" + r.total + ": 쓰러질 뻔했지만 불굴의 의지로 다시 일어섰다."); j = J0(); }
+    if (j === 0 && !S.rev && has("endure")) { S.rev = true; r.seq.push("전투 " + i + "/" + r.total + ": 쓰러질 뻔했지만 불굴의 의지로 다시 일어섰다."); j = J0(); }
     if (j === 0 && !S.earth && ps.some(p => String(p.a || "").includes("땅"))) { S.earth = true; if (Math.random() < EARTH_P) { j = 1; r.seq.push("전투 " + i + "/" + r.total + ": 무너질 뻔한 순간, 대지가 솟아올라 파티를 받쳐 주었다."); } }
     const J = BJ[j], jdz = Math.round(J.dz * (J.dz > 0 ? (r.dzm || 1) : 1));
     S.jc = S.jc || [0, 0, 0, 0]; S.jc[j]++; S.ex += J.ex; S.ev += jdz;
     r.seq.push("전투 " + i + "/" + r.total + " · " + J.n + "! " + J.t[R(J.t.length)] + fxTxt({ ex: J.ex, dz: J.dz }));
     S.i++;
     if (j === 0) { S.ok = false; break; }
-    if (i < r.total && Math.random() < (has("번뜩임") ? .85 : .6)) {
+    if (i < r.total && Math.random() < flashP) {
       const vs = [...new Set(ps.map(p => p.v).concat(r.zv ? [r.zv] : []).filter(v => VEV[v]))];
       const cx = evCtx(r), okE = e => !e.cond || e.cond(cx), pk = list => { const l = list.filter(okE); for (let t = 0; t < 10; t++) { const e = l[R(l.length)]; if (!e.rare || Math.random() < .3) return e; } return l.find(e => !e.rare) || l[0]; };
       let x, v = vs[0] || "A";
@@ -85,12 +108,13 @@ function simStep(r) {
   r.fin = true;
 }
 function applyEv(r, x, v) {
-  const ps = Object.values(r.pl), has = t => ps.some(p => p.t === t), S = r.sim, fl = has("번뜩임");
-  if (x.trap && has("예민함")) { r.seq.push("예민한 감각으로 위험을 미리 알아채 피했다."); return; }
-  const ex = (x.ex || 0) * (fl ? 2 : 1);
+  const ps = Object.values(r.pl), has = id => traitPartyHas(ps, id), S = r.sim, fl = has("flash");
+  const flEx = fl ? ((traitById("flash").fx || {}).flashEvEx || 2) : 1;
+  if (x.trap && has("sense")) { r.seq.push("예민한 감각으로 위험을 미리 알아채 피했다."); return; }
+  const ex = (x.ex || 0) * flEx;
   let tx = vtx(x.t, v);
   if (tx.includes("{f}")) tx = tx.replace(/\{f\}/g, "이름 모를 마법소녀");
-  r.seq.push(tx + fxTxt(Object.assign({}, x, { ex })) + (x.ex && fl ? " (번뜩임: 경험치 2배)" : ""));
+  r.seq.push(tx + fxTxt(Object.assign({}, x, { ex })) + (x.ex && fl ? " (번뜩임: 경험치 " + flEx + "배)" : ""));
   S.ev += x.dz || 0; S.ex += ex; S.gx += x.gd || 0; S.ab += x.pw || 0;
   S.mm = (S.mm || 0) + (x.mm || 0); S.gi = (S.gi || 0) + (x.gi || 0); S.tc = Math.max(S.tc || 0, x.tc || 0);
   if (x.rb) S.rb = 1; if (x.wa) S.wa = 1; if (x.wpile) S.wp = 1; S.dh = (S.dh || 0) + (x.dh || 0);
@@ -105,7 +129,7 @@ function resolveChoice(r, picks) {
   r.seq.push(vtx(x.q, v));
   r.seq.push("선택: " + o.l + (picks.length ? " (" + picks.filter(p => p === pick).length + "표)" : " (아무도 고르지 않아 운명에 맡겼다)"));
   let out = o.r;
-  if (out.p != null) { if ((r.sim.lucky || 0) > 0) { r.sim.lucky--; r.seq.push("바람의 길잡이가 운명을 바꾸었다."); out = out.win; } else out = Math.random() < out.p ? out.win : out.lose; }
+  if (out.p != null) out = Math.random() < out.p ? out.win : out.lose;
   applyEv(r, out, v); r.ch = null; r.pend = null; simStep(r);
 }
 
@@ -120,7 +144,7 @@ function shownCount(r, now) {
 function choiceOf(r, now) {
   if (r.ch && typeof r.ch.until === "number") return r.ch;
   if (!r.pend || !EVM[r.pend.id]) return null;
-  const x = EVM[r.pend.id], cx = evCtx(r), ops = x.o.map((o, i) => i).filter(i => !x.o[i].req || x.o[i].req(cx)), h = (cx.tr("번뜩임") || cx.tr("예민함")) ? x.o.findIndex(o => o.ok) : -1;
+  const x = EVM[r.pend.id], cx = evCtx(r), ops = x.o.map((o, i) => i).filter(i => !x.o[i].req || x.o[i].req(cx)), h = (cx.tr("flash") || cx.tr("sense")) ? x.o.findIndex(o => o.ok) : -1;
   const seq = r.seq || [], from = r.segFrom || 0, at = typeof r.phaseAt === "number" ? r.phaseAt : now;
   return { id: r.pend.id, v: r.pend.v, k: seq.length, until: at + (seq.length - from) * XSTEP + CHOICE_MS, ops, h };
 }
@@ -204,7 +228,7 @@ function replayExpedition(info, pl, picks, now, pc, prevWait) {
     while (r.pend && !r.fin) {
       const xe = EVM[r.pend.id];
       if (!xe) { r.pend = null; simStep(r); continue; }
-      const cx = evCtx(r), ops = xe.o.map((o, i) => i).filter(i => !xe.o[i].req || xe.o[i].req(cx)), h = (cx.tr("번뜩임") || cx.tr("예민함")) ? xe.o.findIndex(o => o.ok) : -1;
+      const cx = evCtx(r), ops = xe.o.map((o, i) => i).filter(i => !xe.o[i].req || xe.o[i].req(cx)), h = (cx.tr("flash") || cx.tr("sense")) ? xe.o.findIndex(o => o.ok) : -1;
       L.push(r.seq.length);
       if (c >= resolved) {
         let Ws, Wd;

@@ -120,7 +120,9 @@ async function rstOneAccount(db, uid, rstId) {
     delQuiet(db, "rooms/xr/" + uid),
     delQuiet(db, "event_minigame/flanders/rank/" + uid),
     delQuiet(db, "shady/go/" + uid),
-    delQuiet(db, "accounts/" + uid + "/shadypay")
+    delQuiet(db, "accounts/" + uid + "/shadypay"),
+    delQuiet(db, "craft/go/" + uid),
+    delQuiet(db, "accounts/" + uid + "/craftpay")
   ]);
 
   try {
