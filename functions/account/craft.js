@@ -9,6 +9,7 @@ const {ServerValue} = require("firebase-admin/database");
 const {accountExists} = require("./write");
 const {RCP_BY_ID, CRAFT_SEASON, CRAFT_C_BONUS, recipe} = require("./craft-table");
 const {facLvFromRec} = require("./boost");
+const {traitIs, traitFx} = require("./char-traits");
 
 const MAT_IDS = {
   m_shard: 1, m_herb: 1, m_ore: 1, m_dew: 1, m_ash: 1, m_crown: 1,
@@ -126,8 +127,9 @@ async function applyCraft(db, uid, reqId, body) {
   if (village === "C" && !season && r.out !== "candle") {
     for (let i = 0; i < k; i++) if (Math.random() < bonusP) extra += r.n;
   }
-  if (trait === "도제" && !season && r.out !== "candle") {
-    for (let i = 0; i < k; i++) if (Math.random() < 0.05) doje += 1;
+  if (traitIs({t: trait}, "apprentice") && !season && r.out !== "candle") {
+    const dp = traitFx({t: trait}).craftDupP || 0.05;
+    for (let i = 0; i < k; i++) if (Math.random() < dp) doje += 1;
   }
   const outN = r.n * k + extra + doje;
   const goldPay = goldUnit * k;

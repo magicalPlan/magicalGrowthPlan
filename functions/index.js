@@ -20,7 +20,12 @@ const {createShadyPull} = require("./shady");
 const {createCraftGo} = require("./craft");
 const {createMgFlandersSubmit} = require("./mg-flanders");
 const {createAccountLeave} = require("./leave");
-const {createRosterMirrorSync} = require("./roster-mirror");
+const {
+  createRosterMirrorSync,
+  createRosterMirrorWatch,
+  createRosterMirrorPetsWatch,
+  createRosterMirrorCreateWatch
+} = require("./roster-mirror");
 const {createAccountRst} = require("./account-rst");
 const {createBoardCmtNotify} = require("./board/cmt");
 const {createResNtin} = require("./res-ntin");
@@ -36,6 +41,10 @@ exports.accountLeave = createAccountLeave(getDatabase);
 
 /* 등록자 미러: 운영자 POST Bearer → accounts/c 기준 players·who 강제 맞춤. */
 exports.rosterMirrorSync = createRosterMirrorSync(getDatabase);
+/* 등록자 미러 자동: c/{n,g,lv,pet,ti,a,t,v} · c/pets · c 최초 생성 → players·who PATCH. */
+exports.rosterMirrorWatch = createRosterMirrorWatch(getDatabase);
+exports.rosterMirrorPetsWatch = createRosterMirrorPetsWatch(getDatabase);
+exports.rosterMirrorCreateWatch = createRosterMirrorCreateWatch(getDatabase);
 
 /* 회귀: 운영자 POST Bearer → 계정당 accounts 되돌림 + 그 UID players/who 한 흐름. */
 exports.accountRst = createAccountRst(getDatabase);

@@ -14,7 +14,7 @@ const _attrs=()=>Array.isArray(C&&C.a)?C.a:[];
 /* 특성 전투력(평탄 가산만). 천재·폭주(%)는 pw() 끝의 비율 곱에 있다.
    대기만성: 레벨 1~99는 -15, 100부터 floor(레벨/5).
    불안정한 마력은 전투력 없음(보스 피해 흔들림만, formula-battle). 상처 입은 마음은 평탄 없음(혼자 출정 시 startSim·절망 보정). 그 밖은 0. */
-const tpw=()=>{const t=C.t,lv=C.lv||1;return t==="대기만성"?(lv<100?-15:Math.floor(lv/5)):0};
+const tpw=()=>{if(!traitIs(C,"latebloom"))return 0;const lv=C.lv||1;return lv<100?-15:Math.floor(lv/5)};
 // 강화 단계. 무기 번호 i 의 기록(w0, w1, ...)이 없으면 0.
 const wlv=i=>(C.wl&&C.wl["w"+i])||0;
 // 지금 그 번호의 무기를 장착 중이면 참.
@@ -47,11 +47,11 @@ const matPAdj=()=>(typeof gunItm==="function"?-gunItm():0)+(typeof orbItm==="fun
    매지컬 마치 참가 때 me().p 로 자리(xm)에 올리며, 서버는 이 값을 다시 계산하지 않는다.
    권장(적정) 전투력 식은 js/room.js·functions/sim/engine.js 의 recPw / battleT 다.
    목록용 슬림식은 functions/roster-mirror.js mirrorPw 와 맞춘다. */
-const pw=(()=>{const base=()=>tpw()+10+gi()*8+(C.lv||1)*3+(C.b||0)+(C.wp>=0&&typeof WP!=="undefined"&&WP[C.wp]?WP[C.wp][3]+wup(C.wp)+(C.wtmp&&C.wtmp.day===today()?(Number(C.wtmp.v)||1):0):0)+pwCandyTmp()+(_attrs().includes("불")?6:0)+(_attrs().includes("어둠")&&C.dz>=50?6:0)+4*rnLv("pow")+(_wfLv()>=5&&typeof WF_PW==="number"?WF_PW:0)+_petEff("pw");return()=>{const b=base(),pct=_petEff("pwp")+(C&&C.t==="천재"?0.05:0)+(C&&C.t==="폭주"&&(C.dz||0)>=60?0.08:0);return pct?Math.round(b*(1+pct)):b}})();
+const pw=(()=>{const base=()=>tpw()+10+gi()*8+(C.lv||1)*3+(C.b||0)+(C.wp>=0&&typeof WP!=="undefined"&&WP[C.wp]?WP[C.wp][3]+wup(C.wp)+(C.wtmp&&C.wtmp.day===today()?(Number(C.wtmp.v)||1):0):0)+pwCandyTmp()+(_attrs().includes("불")?6:0)+(_attrs().includes("어둠")&&C.dz>=50?6:0)+4*rnLv("pow")+(_wfLv()>=5&&typeof WF_PW==="number"?WF_PW:0)+_petEff("pw");return()=>{const b=base(),fx=traitFx(C);let pct=_petEff("pwp");if(traitIs(C,"genius"))pct+=fx.pwPct||0;if(traitIs(C,"berserk")&&(C.dz||0)>=(fx.pwPctDz||60))pct+=fx.pwPct||0;return pct?Math.round(b*(1+pct)):b}})();
 /* 허브 프로필용 임시·조건 평탄 증가량. 폭주(+8%)는 %라서 숫자 합이 아니라 pwExtraTxt 에 따로 적는다. */
 function pwCond(){if(!C)return 0;return _attrs().includes("어둠")&&(C.dz||0)>=50?6:0}
 function pwTmp(){if(!C)return 0;return C.wtmp&&typeof today==="function"&&C.wtmp.day===today()?(Number(C.wtmp.v)||1):0}
-function pwExtraTxt(){if(!C)return "";const n=pwCond()+pwTmp()+pwCandyTmp(),bits=[];if(n)bits.push("+"+n);if(C.t==="폭주"&&(C.dz||0)>=60)bits.push("+8%");return bits.length?"("+bits.join(", ")+")":""}
+function pwExtraTxt(){if(!C)return "";const n=pwCond()+pwTmp()+pwCandyTmp(),bits=[],fx=traitFx(C);if(n)bits.push("+"+n);if(traitIs(C,"berserk")&&(C.dz||0)>=(fx.pwPctDz||60))bits.push("+"+Math.round((fx.pwPct||0)*100)+"%");return bits.length?"("+bits.join(", ")+")":""}
 const dzFloorToday=()=>C&&C.dzFloor&&C.dzFloor.day===today()?Math.max(0,Math.min(100,Number(C.dzFloor.v)||0)):0;
 
 // 각인 비용. 지금 단계 L 에서 다음 단계로 가는 마력석은 L+2 개다. 0단계면 2개, 1단계면 3개.
@@ -91,7 +91,7 @@ function xpMigrate(){if(!C||Number(C.xv)>=3)return false;const ex=xpCurve(C.ex,C
    반영 전에 옛 경험치를 새 곡선으로 옮기고, 레벨은 lvOf(누적 경험)로 다시 계산한다(만렙 LV_MAX 상한).
    경험치는 만렙 이후에도 더해지며 자르지 않는다. 절망도는 0~100 으로 자른다.
    100 이 되면 타락하고, 90 을 처음 넘으면 타락 직전을 알린다. */
-function gain(ex,dz){const oldDz=C.dz||0,t=C.t;if(C.fall&&dz<0)dz=0;if(dz>0){if(t==="냉정")dz*=.8}if(dz<0&&t==="낙천")dz*=1.15;if(dz>0)dz*=(1-.04*rnLv("calm"))*(_wfLv()>=3&&typeof WF_CALM==="number"?1-WF_CALM:1)*(1-_petEff("dz"));if(ex>0)ex*=1+.04*rnLv("wis");if(ex>0&&t==="끈기")ex*=1.15;if(ex>0&&C.fall)ex=0;if(ex>0&&scarLeft()>0)ex*=.5;if(dz>0&&_attrs().includes("물"))dz=Math.max(1,Math.round(dz*.75));if(ex>0&&_attrs().includes("바람"))ex=Math.round(ex*1.15);xpMigrate();C.ex+=Math.round(ex);C.lv=lvOf(C.ex);C.dz=Math.max(dzFloorToday(),Math.min(100,C.dz+Math.round(dz)));titleState();C.stats.maxDespair=Math.max(C.stats.maxDespair||0,C.dz);if(oldDz>0&&C.dz===0)C.stats.reachedZero=true;if(C.dz>=95&&!C.fall)C.edge=1;if(C.fall)C.edge=0;if(C.edge&&C.dz===0){C.edge=0;C.stats.edgeHope=1}save();checkTitles();
+function gain(ex,dz){const oldDz=C.dz||0,fx=traitFx(C);if(C.fall&&dz<0)dz=0;if(dz>0&&traitIs(C,"cool"))dz*=fx.dzUpMul||1;if(dz<0&&traitIs(C,"sunny"))dz*=fx.dzDownMul||1;if(dz>0)dz*=(1-.04*rnLv("calm"))*(_wfLv()>=3&&typeof WF_CALM==="number"?1-WF_CALM:1)*(1-_petEff("dz"));if(ex>0)ex*=1+.04*rnLv("wis");if(ex>0&&traitIs(C,"grit"))ex*=fx.exMul||1;if(ex>0&&C.fall)ex=0;if(ex>0&&scarLeft()>0)ex*=.5;if(dz>0&&_attrs().includes("물"))dz=Math.max(1,Math.round(dz*.75));if(ex>0&&_attrs().includes("바람"))ex=Math.round(ex*1.15);xpMigrate();C.ex+=Math.round(ex);C.lv=lvOf(C.ex);C.dz=Math.max(dzFloorToday(),Math.min(100,C.dz+Math.round(dz)));titleState();C.stats.maxDespair=Math.max(C.stats.maxDespair||0,C.dz);if(oldDz>0&&C.dz===0)C.stats.reachedZero=true;if(C.dz>=95&&!C.fall)C.edge=1;if(C.fall)C.edge=0;if(C.edge&&C.dz===0){C.edge=0;C.stats.edgeHope=1}save();checkTitles();
  if(!C.fall){if(C.dz>=100)fallen();else if(oldDz<90&&C.dz>=90)note("warn","절망도가 "+C.dz+"에 이르렀다. 타락 직전이다."),alertBox("타락 직전","절망도가 "+C.dz+"에 이르렀다. 마음이 무너지기 직전이다.\n절망도가 100이 되면 타락해 마수가 된다. 공명이나 선물로 친구들의 도움을 받자.")}}
 
 /* 10분마다 내려가는 절망도.
@@ -119,7 +119,7 @@ const upr=L=>Math.min(100,UPR[L]+2*_facLv("forge")+((VL[C.v]||{}).up||0)+_petEff
    (예전에 min(.95, 기본+펫)이라 펫 +%p 가 상한에 막혀 보이지 않았다.) */
 const lhChance=(pwv,req)=>{const pe=_petEff("lh"),cap=pe>0?1:.95,base=Number(req)>0?pwv/req*.85:cap;return Math.max(.3,Math.min(cap,base+pe))};
 /* 집중: 장기 토벌·단서 탐색 소요 ms ×0.95. 완주 보상은 표의 기준 시간(L[2]/L.hr) 그대로. */
-const tripMsMul=()=>C&&C.t==="집중"?0.95:1;
+const tripMsMul=()=>traitIs(C,"focus")?(traitFx(C).tripMul||0.95):1;
 const tripDurMs=hr=>Math.max(1,Math.round((Number(hr)||0)*3600000*tripMsMul()));
 const tripWaitTxt=hr=>{const m=Math.max(1,Math.round(tripDurMs(hr)/60000));if(m<60)return m+"분";const h=Math.floor(m/60),mm=m%60;return mm?h+"시간 "+mm+"분":h+"시간"};
 /* 장기 토벌 골드·경험치 % 구간. 단계 1 → 95~100, 2 → 90~95, … (양끝 포함). */

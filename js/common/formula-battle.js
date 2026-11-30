@@ -25,10 +25,14 @@ function calcBossDamage(basePw, efMul, isWeak, isFireSk, hasFireAttr, vBonus, pe
     const fireAttrMul = hasFireAttr ? DMG_FIRE_ATTR_MUL : 1;
 
     let total = base * efMul * weakMul * fireSkMul * fireAttrMul * vBonus * (1 + petBonus);
-    /* 불안정한 마력: 전투력 보너스 없음. 20% 확률로 피해 −10%~+30%(정수·균등). 보스·이벤트 보스 공통. 타락 레이드는 해당 없음. */
-    if (typeof C !== "undefined" && C && C.t === "불안정한 마력" && Math.random() < .2) {
-        const swing = -10 + Math.floor(Math.random() * 41);
-        total *= (100 + swing) / 100;
+    /* 불안정한 마력: 전투력 보너스 없음. fx.bossSwing* 확률·구간. 보스·이벤트 보스 공통. 타락 레이드는 해당 없음. */
+    if (typeof traitIs === "function" && traitIs(C, "unstable")) {
+        const ufx = traitFx(C), p = ufx.bossSwingP != null ? ufx.bossSwingP : .2;
+        if (Math.random() < p) {
+            const lo = ufx.bossSwingMin != null ? ufx.bossSwingMin : -10, hi = ufx.bossSwingMax != null ? ufx.bossSwingMax : 30;
+            const swing = lo + Math.floor(Math.random() * (hi - lo + 1));
+            total *= (100 + swing) / 100;
+        }
     }
     return Math.max(1, Math.round(total));
 }

@@ -126,7 +126,7 @@ function doCraftLocal(r,k){
  C.inv=C.inv||{};C.stats=C.stats||{};const g=cfGold(r)*k,fields={};
  Object.entries(r[3]).forEach(([id,n])=>{C.inv[id]=cfHave(id)-n*k;fields["inv/"+id]=C.inv[id]});
  if(g){C.gd=(C.gd||0)-g;fields.gd=C.gd}
- let out=r[2]*k,extra=0,doje=0;if(C.v==="C")for(let i=0;i<k;i++)if(Math.random()<CRAFT_C_BONUS)extra+=r[2];if(C.t==="도제")for(let i=0;i<k;i++)if(Math.random()<.05)doje+=1;if(r[1]==="candle"||cfSeason(r)){extra=0;doje=0}out+=extra+doje;
+ let out=r[2]*k,extra=0,doje=0;if(C.v==="C")for(let i=0;i<k;i++)if(Math.random()<CRAFT_C_BONUS)extra+=r[2];if(traitIs(C,"apprentice")){const dp=traitFx(C).craftDupP||.05;for(let i=0;i<k;i++)if(Math.random()<dp)doje+=1}if(r[1]==="candle"||cfSeason(r)){extra=0;doje=0}out+=extra+doje;
  C.inv[r[1]]=cfHave(r[1])+out;fields["inv/"+r[1]]=C.inv[r[1]];
  if(cfSeason(r)){C.scf=C.scf&&typeof C.scf==="object"?C.scf:{};C.scf[r[1]]=1;fields["scf/"+r[1]]=1}
  if(ITM.some(t=>t[0]===r[1])&&dexAdd("it",r[1]))fields["dex/it/"+r[1]]=C.dex.it[r[1]];

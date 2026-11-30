@@ -1,14 +1,36 @@
 /* 등록자 미러(players/who) 서버 맞춤.
-   POST /rosterMirrorSync  Authorization: Bearer <idToken> (admins/{uid} 만)
-   body(JSON): { mode?: "sync"|"rst", uids?: string[] }
-   · accounts/{uid}/c 를 읽어 공개 칸을 Admin SDK multi-path update.
-   · 계정/이름 없고 players·who 만 있으면 고아 삭제(duel/roster 포함).
-   · on/la/dm/im 은 유지.
-   배포: firebase deploy --only functions:rosterMirrorSync */
+   1) POST /rosterMirrorSync  Authorization: Bearer <idToken> (admins/{uid} 만)
+      body(JSON): { mode?: "sync"|"rst", uids?: string[] }
+      · accounts/{uid}/c 를 읽어 공개 칸을 Admin SDK multi-path update.
+      · 계정/이름 없고 players·who 만 있으면 고아 삭제(duel/roster 포함).
+      · on/la/dm/im 은 유지.
+   2) RTDB watch
+      · rosterMirrorWatch: c/{n,g,lv,pet,ti,a,t,v}
+      · rosterMirrorPetsWatch: c/pets (함께하기 요약·슬림 pw 변할 때만 PATCH)
+      · rosterMirrorCreateWatch: c 최초 생성만(before 없음). 루트 set({c}) 보완.
+      · 바뀌면 accounts/c 읽어 buildPlayers/buildWho → players·who PATCH (on/la/dm/im 유지).
+      · 골드·가방 등 미감시 칸 → field 트리거 없음. createWatch 는 before 있으면 return.
+   부하:
+      · 이름·등급·레벨·함께하기·칭호·속성·특성·마을 변경 → Watch 1회 + c get + players/who update.
+      · 사역마 xp(간식 등) → PetsWatch 1회 + c get. 함께하기 요약·pw 같으면 쓰기 없음.
+      · 캐릭터 첫 생성 → CreateWatch 1회(+ 필드 트리거가 붙으면 멱등 PATCH 추가 가능).
+      · 골드만 변경 → 위 함수들 호출 없음(또는 createWatch no-op).
+   배포: firebase deploy --only functions:rosterMirrorSync,functions:rosterMirrorWatch,functions:rosterMirrorPetsWatch,functions:rosterMirrorCreateWatch */
 "use strict";
 
 const {onRequest} = require("firebase-functions/v2/https");
+const {onValueWritten} = require("firebase-functions/v2/database");
 const {getAuth} = require("firebase-admin/auth");
+const {traitIs, traitFx} = require("./account/char-traits");
+
+/* c 직하위만. pets 는 별도 트리거(하위 xp 변경도 잡음). */
+const WATCH_FIELDS = {n: 1, g: 1, lv: 1, pet: 1, ti: 1, a: 1, t: 1, v: 1};
+const RTDB_WATCH = {
+  instance: "magical-growth-default-rtdb",
+  region: "asia-southeast1",
+  timeoutSeconds: 30,
+  memory: "256MiB"
+};
 
 const CHUNK = 80;
 const UID_RE = /^[A-Za-z0-9]{8,128}$/;
@@ -37,24 +59,34 @@ function okUid(u) {
   return UID_RE.test(String(u || "")) ? String(u) : "";
 }
 
+function asAttrs(raw) {
+  if (Array.isArray(raw)) return raw.filter(Boolean);
+  if (raw && typeof raw === "object") {
+    return Object.keys(raw)
+      .sort((a, b) => Number(a) - Number(b) || String(a).localeCompare(String(b)))
+      .map(k => raw[k])
+      .filter(Boolean);
+  }
+  return [];
+}
+
 /* 목록용 슬림 전투력. 정밀값은 본인 접속 pubSync 가 보정. */
 function mirrorPw(c) {
   if (!c || typeof c !== "object") return 0;
   const lv = Math.max(1, Number(c.lv) || 1);
   const gi = Math.max(0, GL.indexOf(String(c.g || "E")));
   const b = Math.max(0, Number(c.b) || 0);
-  const t = String(c.t || "");
   const dz = Math.max(0, Number(c.dz) || 0);
-  /* 특성 평탄만. 천재(+5%)·폭주(절망≥60 +8%)는 아래 비율 곱. js/common/formula.js 와 맞춤. */
+  /* 특성 평탄만. 천재·폭주 %는 아래 비율 곱. js/common/formula.js 와 맞춤. */
   let tpw = 0;
-  if (t === "대기만성") tpw = lv < 100 ? -15 : Math.floor(lv / 5);
+  if (traitIs(c, "latebloom")) tpw = lv < 100 ? -15 : Math.floor(lv / 5);
   const wp = Number(c.wp);
   let wpn = 0;
   if (Number.isInteger(wp) && wp >= 0 && wp < WP_BASE.length) {
     const wl = (c.wl && Number(c.wl["w" + wp])) || 0;
     wpn = WP_BASE[wp] + Math.max(0, wl) * (wp === 0 ? 3 : 1);
   }
-  const attrs = Array.isArray(c.a) ? c.a : [];
+  const attrs = asAttrs(c.a);
   const fire = attrs.indexOf("불") >= 0 ? 6 : 0;
   const dark = attrs.indexOf("어둠") >= 0 && dz >= 50 ? 6 : 0;
   const rnPow = c.rn ? Math.min(5, Math.max(0, Number(c.rn.pow) || 0)) : 0;
@@ -70,14 +102,67 @@ function mirrorPw(c) {
     }
   } catch (e) { /* ignore */ }
   const flat = tpw + 10 + gi * 8 + lv * 3 + b + wpn + fire + dark + rnPow * 4 + petPw;
-  /* 천재 0.05 + 폭주(절망≥60) 0.08. 클라 pw() 와 동일(사역마 pwp는 미러에서 안 더함). */
-  const pct = (t === "천재" ? 0.05 : 0) + (t === "폭주" && dz >= 60 ? 0.08 : 0);
+  /* 천재·폭주 %. 클라 pw() 와 동일(사역마 pwp는 미러에서 안 더함). */
+  const fx = traitFx(c);
+  let pct = 0;
+  if (traitIs(c, "genius")) pct += fx.pwPct || 0;
+  if (traitIs(c, "berserk") && dz >= (fx.pwPctDz || 60)) pct += fx.pwPct || 0;
   return Math.max(0, pct ? Math.round(flat * (1 + pct)) : flat);
 }
 
+/* RTDB 배열이 객체로 굳은 경우도 맞춤. */
+function asPets(raw) {
+  if (Array.isArray(raw)) return raw.filter(q => q && typeof q === "object");
+  if (raw && typeof raw === "object") {
+    return Object.keys(raw)
+      .sort((a, b) => Number(a) - Number(b) || String(a).localeCompare(String(b)))
+      .map(k => raw[k])
+      .filter(q => q && typeof q === "object");
+  }
+  return [];
+}
+
 function petOf(c) {
-  if (!c || !c.pet || !Array.isArray(c.pets)) return null;
-  return c.pets.find(q => q && q.id === c.pet) || null;
+  if (!c || !c.pet) return null;
+  const pets = asPets(c.pets);
+  return pets.find(q => q && q.id === c.pet) || null;
+}
+
+function mirrorDirtySig(c) {
+  if (!c || typeof c !== "object") return "";
+  const body = Object.assign({}, c, {pets: asPets(c.pets)});
+  const pl = buildPlayers(body, "sync", 0);
+  return JSON.stringify({
+    n: pl.n, g: pl.g, t: pl.t, a: pl.a, v: pl.v, lv: pl.lv,
+    pw: pl.pw, ti: pl.ti, pet: pl.pet, rv: pl.rv
+  });
+}
+
+/* 한 UID 미러 갱신. on/la/dm/im 은 경로 PATCH 로 건드리지 않음. */
+async function applyRosterMirrorUid(db, uid) {
+  const id = okUid(uid);
+  if (!id) return {ok: 0, why: "uid"};
+  let c = null;
+  try {
+    const sn = await db.ref("accounts/" + id + "/c").get();
+    c = sn.exists() ? sn.val() : null;
+  } catch (e) {
+    return {ok: 0, why: "read"};
+  }
+  if (!c || typeof c !== "object" || !c.n) return {ok: 0, why: "empty"};
+  c = Object.assign({}, c, {pets: asPets(c.pets), a: asAttrs(c.a)});
+  const ts = Date.now();
+  const pl = buildPlayers(c, "sync", ts);
+  const wh = buildWho(c, "sync", pl);
+  const patch = {};
+  Object.keys(pl).forEach(k => { patch["players/" + id + "/" + k] = pl[k]; });
+  Object.keys(wh).forEach(k => { patch["who/" + id + "/" + k] = wh[k]; });
+  try {
+    await db.ref().update(patch);
+  } catch (e) {
+    return {ok: 0, why: "write"};
+  }
+  return {ok: 1};
 }
 
 function petLvSlim(q) {
@@ -101,7 +186,7 @@ function petMirror(c) {
 }
 
 function attrsTxt(c) {
-  return Array.isArray(c.a) ? c.a.filter(Boolean).join(" · ") : "";
+  return asAttrs(c && c.a).join(" · ");
 }
 
 function buildPlayers(c, mode, ts) {
@@ -367,4 +452,88 @@ function createRosterMirrorSync(getDatabase) {
   });
 }
 
-module.exports = {createRosterMirrorSync, mirrorPw, buildPlayers, buildWho, collectUids, okUid};
+/**
+ * accounts/{uid}/c/{field} — n·g·lv·pet·ti·a·t·v 만(평시 PATCH).
+ * @param {() => import("firebase-admin/database").Database} getDatabase
+ */
+function createRosterMirrorWatch(getDatabase) {
+  return onValueWritten({
+    ref: "/accounts/{uid}/c/{field}",
+    ...RTDB_WATCH
+  }, async event => {
+    const field = String(event.params.field || "");
+    if (!WATCH_FIELDS[field]) return;
+    const before = event.data.before.exists() ? event.data.before.val() : null;
+    const after = event.data.after.exists() ? event.data.after.val() : null;
+    if (JSON.stringify(before) === JSON.stringify(after)) return;
+    await applyRosterMirrorUid(getDatabase(), event.params.uid);
+  });
+}
+
+/**
+ * accounts/{uid}/c 최초 생성만(before 없음). accounts 루트 set({c:...}) 때 필드 트리거가
+ * 안 붙는 경우를 보완. 이후 c 변경은 field·pets 감시가 담당(여기서는 무시).
+ * @param {() => import("firebase-admin/database").Database} getDatabase
+ */
+function createRosterMirrorCreateWatch(getDatabase) {
+  return onValueWritten({
+    ref: "/accounts/{uid}/c",
+    ...RTDB_WATCH
+  }, async event => {
+    if (event.data.before.exists()) return;
+    if (!event.data.after.exists()) return;
+    await applyRosterMirrorUid(getDatabase(), event.params.uid);
+  });
+}
+
+/**
+ * accounts/{uid}/c/pets — 함께하기 펫 요약(s/n/l)·슬림 pw 가 바뀔 때만 PATCH.
+ * 다른 사역마 간식만이면 get 1회 후 조기 return.
+ * @param {() => import("firebase-admin/database").Database} getDatabase
+ */
+function createRosterMirrorPetsWatch(getDatabase) {
+  return onValueWritten({
+    ref: "/accounts/{uid}/c/pets",
+    ...RTDB_WATCH
+  }, async event => {
+    const uid = okUid(event.params.uid);
+    if (!uid) return;
+    const db = getDatabase();
+    let c = null;
+    try {
+      const sn = await db.ref("accounts/" + uid + "/c").get();
+      c = sn.exists() ? sn.val() : null;
+    } catch (e) {
+      return;
+    }
+    if (!c || typeof c !== "object" || !c.n) return;
+    const beforePets = event.data.before.exists() ? event.data.before.val() : null;
+    const afterPets = event.data.after.exists() ? event.data.after.val() : null;
+    const attrs = asAttrs(c.a);
+    const cBefore = Object.assign({}, c, {pets: asPets(beforePets), a: attrs});
+    const cAfter = Object.assign({}, c, {pets: asPets(afterPets), a: attrs});
+    if (mirrorDirtySig(cBefore) === mirrorDirtySig(cAfter)) return;
+    const ts = Date.now();
+    const pl = buildPlayers(cAfter, "sync", ts);
+    const wh = buildWho(cAfter, "sync", pl);
+    const patch = {};
+    Object.keys(pl).forEach(k => { patch["players/" + uid + "/" + k] = pl[k]; });
+    Object.keys(wh).forEach(k => { patch["who/" + uid + "/" + k] = wh[k]; });
+    try {
+      await db.ref().update(patch);
+    } catch (e) { /* ignore */ }
+  });
+}
+
+module.exports = {
+  createRosterMirrorSync,
+  createRosterMirrorWatch,
+  createRosterMirrorPetsWatch,
+  createRosterMirrorCreateWatch,
+  applyRosterMirrorUid,
+  mirrorPw,
+  buildPlayers,
+  buildWho,
+  collectUids,
+  okUid
+};

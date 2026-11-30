@@ -7,6 +7,7 @@
    · 멱등: pay.ok + accounts/…/xpay/{grantKey}. 같은 출정을 두 번 올리지 않는다.
    배포: 신클라(serverPay·클라 march note 제거) 먼저 → Functions. */
 const acc = require("../account");
+const {traitIs, traitFx} = require("../account/char-traits");
 
 const SOLO_M = 1, SOLO_RW_G = 40;
 const PARTY_M = [0, .6, .7, .8, .87, .93, .97, 1];
@@ -26,7 +27,7 @@ function corePay(r, uid, seedKey, now, boost) {
   let g = 0, ex = 0, cl = 0;
   if (r.ok) {
     g = Math.round((30 + 10 * base) * m);
-    if (seat.t === "행운") g = Math.round(g * 1.1);
+    if (traitIs(seat, "luck")) g = Math.round(g * (traitFx(seat).gdMul || 1.1));
     g = Math.round(g * gMul);
     g += gx;
     if (r.solo) g += SOLO_RW_G;

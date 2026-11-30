@@ -45,7 +45,7 @@ $("#tg").onclick=()=>{if(T.end)return;trStart();const v=VL[C.v],last=T.f+1===T.n
  else if(T.f>=T.n){titleState();C.stats.trialWins=(C.stats.trialWins||0)+1;const old=C.g,atMax=gi()>=GL.length-1,pend=!!C.rcp;if(!atMax)C.g=GL[gi()+1];C.cl=0;if(pend)C.rcp=0;let r;const miss=AT.filter(a=>!C.a.includes(a[0]));
   /* 새 속성: 기본 15%(펜듈럼 50%). 계약의 가호 +10%p. 없는 속성 중 균등. */
   let attrP=pend?(typeof TRIAL_ATTR_P_RCP==="number"?TRIAL_ATTR_P_RCP:.5):(typeof TRIAL_ATTR_P==="number"?TRIAL_ATTR_P:.15);
-  if(C.t==="계약의 가호")attrP=Math.min(1,attrP+.1);
+  if(traitIs(C,"pactbless"))attrP=Math.min(1,attrP+(traitFx(C).trialAttrP||.1));
   if(miss.length&&Math.random()<attrP){const mx=miss[R(miss.length)],a=mx[0];C.a.push(a);try{if(typeof dexSkAttr==="function"&&dexSkAttr(a))note("dex","도감에 새 마법이 기록되었다: "+((typeof SK!=="undefined"&&SK[a])?SK[a].nm:a))}catch(e){}r="새로운 속성 '"+a+"'을 손에 넣었다! ("+mx[2]+")"+(pend?" (왕명의 펜듈럼)":"")}else{C.b=(C.b||0)+5;r="능력이 개화했다. 전투력이 올랐다."}
   /* 등급·속성은 로컬에 바로 반영(낙관적). 서버는 saveNow 로 즉시 PATCH. 실패 시 백그라운드 재시도. UI·나가기는 기다리지 않는다. */
   if(typeof saveNow==="function"){saveNow();try{if(typeof saveNowRetry==="function")saveNowRetry(3,2000)}catch(e){}}else save();

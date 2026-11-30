@@ -297,7 +297,7 @@ function xReplay(X){const x=X.x,r={code:x.id,pl:{},total:x.total,seq:[],evs:[],d
  Object.keys(X.pl).forEach(u=>r.pl[u]=X.pl[u]);
  seeded(hs32(x.id+"#sim"),()=>{startSim(r);let c=0;
   while(r.pend&&!r.fin){const xe=EVM[r.pend.id];if(!xe){r.pend=null;simStep(r);continue}
-   const cx=evCtx(r),ops=xe.o.map((o,i)=>i).filter(i=>!xe.o[i].req||xe.o[i].req(cx)),h=(cx.tr("번뜩임")||cx.tr("예민함"))?xe.o.findIndex(o=>o.ok):-1;
+   const cx=evCtx(r),ops=xe.o.map((o,i)=>i).filter(i=>!xe.o[i].req||xe.o[i].req(cx)),h=(cx.tr("flash")||cx.tr("sense"))?xe.o.findIndex(o=>o.ok):-1;
    L.push(r.seq.length);
    if(c>=resolved){let Ws,Wd;if(prev&&Number(prev.c)===c&&typeof prev.Wd==="number"){Ws=prev.Ws;Wd=prev.Wd}else{Wd=wall+CHOICE_MS;Ws=Wd-CHOICE_MS}
     r.ch={id:r.pend.id,v:r.pend.v,k:c,until:Wd,ops,h};wait={c,Ws,Wd};break}
