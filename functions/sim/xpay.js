@@ -50,7 +50,8 @@ function corePay(r, uid, seedKey, now, boost) {
       : Math.max(0, Math.floor(Number((c0.wl && c0.wl.w4) || 0) || 0));
     matAdj += orbLv * (typeof acc.ORB_ITM === "number" ? acc.ORB_ITM : .02);
   }
-  const inv = acc.rollMats(tables, seat.v, rand, matAdj);
+  /* 바람의 길잡이(wmat): 파티 재료 습득률 ×2. 클라 matGain pMul 과 맞춤. */
+  const inv = acc.rollMats(tables, seat.v, rand, matAdj, r.wmat ? 2 : 1);
   /* 특성 mat: 출정 재료 표 후보 중 1개를 추가 확률로. 클라 matGain 과 맞춤. */
   try {
     const c = c0;

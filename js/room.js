@@ -129,10 +129,10 @@ function startSim(room){const ps=Object.values(room.pl),has=(id)=>traitPartyHas(
  if(mp){room.total=3;room.seq.push("마수 사냥 지도를 따라 전투 3번으로 끝나는 길을 골랐다.")}
  if(fl)room.seq.push("용기의 깃발이 펄럭였다. 파티 전원의 전투력이 5 올랐다.");if(solo&&has("alone"))room.seq.push("홀로 나선 길, 고독이 힘이 되었다. 출정 전투력이 10% 올랐다.");if(solo&&has("wounded"))room.seq.push("상처가 힘을 끌어올렸다. 출정 전투력이 15% 올랐다.");if(co)room.seq.push("협력자가 파티의 호흡을 맞췄다. 파티 전투력이 "+allyFlat+" 올랐다.");if(stfN)room.seq.push("스태프가 큰 마력을 나눠 파티 전투력이 "+stfN+" 올랐다.");
  const psk=id=>ps.filter(p=>(p.sk||[]).includes(id)).length,wt=psk("water"),wd=psk("wind"),dk=psk("dark");
- if(wt)room.seq.push("정화의 물결이 파티를 감쌌다. 이번 출정의 절망도 상승이 줄어든다.");if(dk)room.seq.push("그림자 계약이 맺어졌다. 파티 전투력이 8 올랐다.");if(wd)room.seq.push("바람의 길잡이가 앞장섰다. 운명이 한 번 파티 편을 든다.");room.wsk=wt>0;
+ if(wt)room.seq.push("정화의 물결이 파티를 감쌌다. 이번 출정의 절망도 상승이 줄어든다.");if(dk)room.seq.push("그림자 계약이 맺어졌다. 파티 전투력이 8 올랐다.");if(wd)room.seq.push("바람의 길잡이가 길을 열었다. 파티의 아이템 습득률이 2배가 된다.");room.wsk=wt>0;room.wmat=wd>0;
  const twb=Math.max(0,...ps.map(p=>Math.min(5,Number(p.tw)||0)));if(twb)room.seq.push("감시탑이 마수의 움직임을 미리 알려 주었다. 전투 판정 +"+twb+".");
  if(ps.some(p=>p.w===2))room.seq.push("낫의 날이 서늘하게 빛난다. 수확의 일격: 대성공이 더 잘 나온다.");
- room.sim={scy:ps.some(p=>p.w===2),i:1,ok:true,ev:0,ex:0,gx:0,ab:dk?8:0,tw:twb,lucky:wd,rev:false,avg:sum/ps.length+(fl?5:0)+allyFlat+stfN};room.pend=null;room.ch=null;room.fin=false;simStep(room)}
+ room.sim={scy:ps.some(p=>p.w===2),i:1,ok:true,ev:0,ex:0,gx:0,ab:dk?8:0,tw:twb,rev:false,avg:sum/ps.length+(fl?5:0)+allyFlat+stfN};room.pend=null;room.ch=null;room.fin=false;simStep(room)}
 const vtx=(t,v)=>String(t).replace(/\{v\}/g,VL[v]?VL[v].n:"마을");
 const fxTxt=x=>{const a=[];if(x.ex)a.push("경험치 +"+x.ex);if(x.gd)a.push("골드 "+(x.gd>0?"+":"")+x.gd);if(x.mm)a.push("마력석 +"+x.mm);if(x.gi)a.push("작은 꽃다발 +"+x.gi);if(x.pw)a.push("이번 출정 전투력 "+(x.pw>0?"+":"")+x.pw);if(x.bt)a.push(x.bt>0?"전투 +"+x.bt:"전투 "+x.bt);if(x.tc)a.push("다음 재계약 시험 판정 +"+x.tc);if(x.rb)a.push("다음 공명 효과 증가");if(x.wa)a.push("오늘 하루 무기 +1");if(x.dh)a.push("절망도 70 이상인 사람만 절망도 "+(x.dh>0?"+":"")+x.dh);if(x.dz>0)a.push("절망도 +"+x.dz);if(x.dz<0)a.push("절망도 "+x.dz);return a.length?" ("+a.join(", ")+")":""};
 /* 매지컬 마치 · 적정(권장) 전투력·성공 기준치.
@@ -172,7 +172,7 @@ function resolveChoice(r,picks){const x=EVM[r.ch.id],v=r.ch.v;if(!x){r.ch=null;r
  const ops=(r.ch.ops&&r.ch.ops.length)?r.ch.ops:x.o.map((_,i)=>i);picks=picks.filter(p=>ops.includes(p));
  const cnt=ops.map(i=>picks.filter(p=>p===i).length),mx=Math.max(...cnt),top=ops.filter((i,j)=>cnt[j]===mx),pick=top[R(top.length)],o=x.o[pick];
  r.seq.push(vtx(x.q,v));r.seq.push("선택: "+o.l+(picks.length?" ("+picks.filter(p=>p===pick).length+"표)":" (아무도 고르지 않아 운명에 맡겼다)"));
- let out=o.r;if(out.p!=null){if((r.sim.lucky||0)>0){r.sim.lucky--;r.seq.push("바람의 길잡이가 운명을 바꾸었다.");out=out.win}else out=Math.random()<out.p?out.win:out.lose}applyEv(r,out,v);r.ch=null;r.pend=null;simStep(r)}
+ let out=o.r;if(out.p!=null)out=Math.random()<out.p?out.win:out.lose;applyEv(r,out,v);r.ch=null;r.pend=null;simStep(r)}
 const humansOf=r=>Object.keys(r.pl).filter(k=>!k.startsWith("bot"));
 const vref=(c,u)=>DB.doc("rooms/"+c+"v_"+u);
 let busyT=false,myV=null,cdT=null,holdT=null,holdN=0;
@@ -293,7 +293,7 @@ function settle(r,opt){opt=opt||{};const serverPay=!!opt.serverPay,pay=opt.pay||
    if(!serverPay&&fx.wp){const wr=[["칼",{ex:10}],["총",{gd:20}],["낫",{ex:15}],["방패",{dz:-8}],["오브",{dz:-5}],["완드",{ex:12}],["스태프",{mm:1}]][C.wp]||["맨손",{gd:10}],e=wr[1];xe+=e.ex||0;xz+=e.dz||0;if(e.gd)C.gd=(C.gd||0)+e.gd;if(e.mm)C.inv.mana=(C.inv.mana||0)+e.mm;tn.push("무기 더미("+wr[0]+")"+fxTxt(e))}
    if(!serverPay&&fx.dh&&(Number(mine.dz)||0)>=70){xz+=fx.dh;tn.push("절망의 거울: 절망도 "+(fx.dh>0?"+":"")+fx.dh)}
    if(r.ok){if(!serverPay)C.cl++;titleState();C.stats.huntsWon=(C.stats.huntsWon||0)+1;
-    if(!serverPay){const pe=petDrop("x");if(pe)tn.push(pe);const mt=matGain(typeof marchDropTables==="function"?marchDropTables(r):["x_ok",(r.rw||1)>=1.4?"x_hi":null,r.ab?"x_ab":null]);if(mt)tn.push(mt);if(typeof clpGain==="function"){const cp=clpGain("x",{ok:1});if(cp)tn.push(cp)};petXp(PET_XP_RUN)}
+    if(!serverPay){const pe=petDrop("x");if(pe)tn.push(pe);const mt=matGain(typeof marchDropTables==="function"?marchDropTables(r):["x_ok",(r.rw||1)>=1.4?"x_hi":null,r.ab?"x_ab":null],1,r.wmat?2:1);if(mt)tn.push(mt);if(typeof clpGain==="function"){const cp=clpGain("x",{ok:1});if(cp)tn.push(cp)};petXp(PET_XP_RUN)}
     /* 매지컬 마치(serverPay): 참가 자리의 무기(w)가 없으면 맨손 클리어로 센다. 히든 칭호 s_phys. */
     if(serverPay){const ww=mine.w!=null?Number(mine.w):Number(C.wp);if(!(ww>=0))C.stats.marchBare=(C.stats.marchBare||0)+1}
     if((C.dz||0)>=90)C.stats.clutch=1;if(new Date(Date.now()+9*3600000).getUTCHours()===3)C.stats.dawnWin=1;if(r.solo){const sg=SOLO_RW.g;if(!serverPay){const sm=Math.random()<SOLO_RW.mp?1:0;C.gd=(C.gd||0)+sg;if(sm){C.inv=C.inv||{};C.inv.mana=(C.inv.mana||0)+sm}tn.push("고독의 보상: 골드 +"+sg+(sm?", 마력석 +1":""))}else tn.push("고독의 보상"+(pay&&pay.soloM?", 마력석 +1":""));C.stats.soloWins=(C.stats.soloWins||0)+1;if(r.ab)C.stats.soloAbyss=1}
@@ -302,7 +302,7 @@ function settle(r,opt){opt=opt||{};const serverPay=!!opt.serverPay,pay=opt.pay||
     /* 절망·경험: serverPay 이면 인자 0. 상처 입은 마음·혼자면 오르는 절망 ×soloDzMul(서버 marchSide 와 맞춤). */
     {let raw=Math.max(0,r.ev+v.dz+r.total*3-gd+sc-wtz+dkz);if(!serverPay&&shP>0&&raw>0)raw=Math.round(raw*(1-Math.min(1,shP)));let dzAmt=serverPay?0:cut(raw);if(!serverPay&&dzAmt>0&&r.solo&&traitIs(C,"wounded"))dzAmt=Math.round(dzAmt*(myFx.soloDzMul||1.1));gain(serverPay?0:((30+10*base)*v.x*m+(r.ex||0))*wx,dzAmt)}}
    else{titleState();C.stats.huntsLost=(C.stats.huntsLost||0)+1;
-    if(!serverPay){const mt=matGain(["x_fail"]);if(mt)tn.push(mt);if(typeof clpGain==="function"){const cp=clpGain("x",{ok:0});if(cp)tn.push(cp)}}
+    if(!serverPay){const mt=matGain(["x_fail"],1,r.wmat?2:1);if(mt)tn.push(mt);if(typeof clpGain==="function"){const cp=clpGain("x",{ok:0});if(cp)tn.push(cp)}}
     /* 방패 옛 실패 절망 12는 삭제. 실패도 파티 방패 %만 적용. */
     if(!serverPay)C.gd=(C.gd||0)+5;{let raw=Math.max(0,25-gd+sc-wtz+dkz);if(!serverPay&&shP>0&&raw>0)raw=Math.round(raw*(1-Math.min(1,shP)));let dzAmt=serverPay?0:cut(raw);if(!serverPay&&dzAmt>0&&r.solo&&traitIs(C,"wounded"))dzAmt=Math.round(dzAmt*(myFx.soloDzMul||1.1));gain(serverPay?0:(8+(r.ex||0))*wx,dzAmt)}}
    /* xe/xz 는 !serverPay 의 fx.wp·dh 에서만 채워진다. serverPay 면 여기 gain 도 no-op. */

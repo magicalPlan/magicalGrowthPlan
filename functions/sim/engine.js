@@ -53,12 +53,13 @@ function startSim(room) {
   const psk = id => ps.filter(p => (p.sk || []).includes(id)).length, wt = psk("water"), wd = psk("wind"), dk = psk("dark");
   if (wt) room.seq.push("정화의 물결이 파티를 감쌌다. 이번 출정의 절망도 상승이 줄어든다.");
   if (dk) room.seq.push("그림자 계약이 맺어졌다. 파티 전투력이 8 올랐다.");
-  if (wd) room.seq.push("바람의 길잡이가 앞장섰다. 운명이 한 번 파티 편을 든다.");
+  if (wd) room.seq.push("바람의 길잡이가 길을 열었다. 파티의 아이템 습득률이 2배가 된다.");
   room.wsk = wt > 0;
+  room.wmat = wd > 0;
   const twb = Math.max(0, ...ps.map(p => Math.min(5, Number(p.tw) || 0)));
   if (twb) room.seq.push("감시탑이 마수의 움직임을 미리 알려 주었다. 전투 판정 +" + twb + ".");
   if (ps.some(p => p.w === 2)) room.seq.push("낫의 날이 서늘하게 빛난다. 수확의 일격: 대성공이 더 잘 나온다.");
-  room.sim = { scy: ps.some(p => p.w === 2), i: 1, ok: true, ev: 0, ex: 0, gx: 0, ab: dk ? 8 : 0, tw: twb, lucky: wd, rev: false, avg: sum / ps.length + (fl ? 5 : 0) + allyFlat + stfN };
+  room.sim = { scy: ps.some(p => p.w === 2), i: 1, ok: true, ev: 0, ex: 0, gx: 0, ab: dk ? 8 : 0, tw: twb, rev: false, avg: sum / ps.length + (fl ? 5 : 0) + allyFlat + stfN };
   room.pend = null; room.ch = null; room.fin = false;
   simStep(room);
 }
@@ -117,7 +118,7 @@ function resolveChoice(r, picks) {
   r.seq.push(vtx(x.q, v));
   r.seq.push("선택: " + o.l + (picks.length ? " (" + picks.filter(p => p === pick).length + "표)" : " (아무도 고르지 않아 운명에 맡겼다)"));
   let out = o.r;
-  if (out.p != null) { if ((r.sim.lucky || 0) > 0) { r.sim.lucky--; r.seq.push("바람의 길잡이가 운명을 바꾸었다."); out = out.win; } else out = Math.random() < out.p ? out.win : out.lose; }
+  if (out.p != null) out = Math.random() < out.p ? out.win : out.lose;
   applyEv(r, out, v); r.ch = null; r.pend = null; simStep(r);
 }
 
