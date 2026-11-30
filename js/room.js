@@ -255,7 +255,7 @@ function draw(){const r=room,ids=Object.keys(r.pl),all=ids.length>=1&&ids.every(
    · note("march"): serverPay 면 넣지 않음. 보상 알림은 Functions applyMarchPay → c/nt.
    opt.pay: rooms/xr…/pay/{uid}. 없으면 "서버에서 반영" 안내만. */
 function settle(r,opt){opt=opt||{};const serverPay=!!opt.serverPay,pay=opt.pay||null;if(C.last===r.code+r.seq.length)return "";C.last=r.code+r.seq.length;let out="";const v=VL[C.v],m=(Object.keys(r.pl).length===1&&r.solo?SOLO_M:([0,.6,.7,.8,.87,.93,.97,1][Object.keys(r.pl).length]||1))*(r.rw||1);
-   const mine=r.pl[UID]||{},used=[],msk=mine.sk||[],dkz=msk.includes("dark")?6:0,wtz=r.wsk?5:0;
+   const mine=r.pl[UID]||{},used=[],msk=mine.sk||[],dkz=msk.includes("dark")?6:0,wtz=r.wsk?10:0;
    /* 소모 표시: 서버 지급이면 영수증 이름만. 클라가 useSk/useItem 으로 인벤을 깎지 않는다. */
    if(serverPay){(pay&&pay.skNm||[]).forEach(nm=>{if(nm)used.push(nm)});if(pay&&pay.flag)used.push("용기의 깃발");if(pay&&pay.map)used.push("마수 사냥 지도")}
    else{msk.forEach(id=>{if(useSk(id))used.push(SKID[id].nm)});if(mine.f&&useItem("flag"))used.push("용기의 깃발");if(mine.m&&useItem("map"))used.push("마수 사냥 지도")}

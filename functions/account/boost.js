@@ -213,7 +213,7 @@ function marchSide(r, seat, c, boost, rand, now) {
   const shPct = shLv * SHIELD_DZ;
   const msk = Array.isArray(seat.sk) ? seat.sk.filter(id => SK_NM[id]) : [];
   const dkz = msk.includes("dark") ? 6 : 0;
-  const wtz = r && r.wsk ? 5 : 0;
+  const wtz = r && r.wsk ? 10 : 0;
   const village = seat.v || c.v || "";
   const vDz = VL_DZ[village] != null ? VL_DZ[village] : 0;
   const water = hasAttr(seat, c, "물");
