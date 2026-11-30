@@ -1,6 +1,9 @@
 /* 공방 제작. data/game.js 다음에 불러야 한다. 동작은 js/create/craft.js, 화면은 html/create/craft.html.
    재료는 아이템과 같은 가방 칸(C.inv)에 m_ 로 시작하는 id로 저장한다. 상점에서는 팔지 않고, 아래 MAT_DROP 에서만 얻는다.
-   시즌 초기화 때 다른 아이템과 함께 사라진다. 숫자만 고치면 바뀐다. */
+   시즌 초기화 때 다른 아이템과 함께 사라진다. 숫자만 고치면 바뀐다.
+   서버 제작표: firebase predeploy 의 scripts/pack-craft.js 가
+     RCP·CRAFT_SEASON·CRAFT_C_BONUS·MAT_VIL 을 functions/account/craft-table.js 로 복사한다.
+   온라인 제작은 craft/go → Functions craftGo(applyCraft). 클라는 요청·표시만(LOCAL 만 클라 지급). */
 
 /* 재료: [id, 이름, 아이콘, 설명, 얻는 곳] */
 const MAT=[

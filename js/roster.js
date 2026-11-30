@@ -14,12 +14,16 @@ function rsSnapUse(){const c=rsBag[rsS];if(!c||!c.list||!c.list.length||Date.now
 function rsSnapClear(){rsBag={};RS=[];RSD=[];rsHits=[];rsEdge=null;rsDone=false;rsBusy=false;rsGen++;rsFindGen++;rsShown=RS_PAGE}
 function rsField(){return rsS==="lv"?"lv":"pw"}
 function rsIsDm(p){return typeof isDm==="function"?isDm(p):!!p&&Number(p.dm)===1}
+/* 정렬: 기준 필드(lv|pw) 내림차순. 레벨 동점이면 전투력(pw) 내림차순(만렙 이후 순위). 마지막은 uid. */
+function rsCmp(a,b,f){const d=(Number(b[f])||0)-(Number(a[f])||0);if(d)return d;
+ if(f==="lv"){const p=(Number(b.pw)||0)-(Number(a.pw)||0);if(p)return p}
+ return a.u<b.u?-1:a.u>b.u?1:0}
 function rsList(){const f=rsField(),L=(rsQ.trim()?rsHits:RS).slice();
- if(rsQ.trim())L.sort((a,b)=>{const da=rsIsDm(a)?1:0,db=rsIsDm(b)?1:0;return da-db||(Number(b[f])||0)-(Number(a[f])||0)||(a.u<b.u?-1:1)});
- else L.sort((a,b)=>(Number(b[f])||0)-(Number(a[f])||0)||(a.u<b.u?-1:1));
+ if(rsQ.trim())L.sort((a,b)=>{const da=rsIsDm(a)?1:0,db=rsIsDm(b)?1:0;return da-db||rsCmp(a,b,f)});
+ else L.sort((a,b)=>rsCmp(a,b,f));
  return L}
 function rsDmList(){const f=rsField(),L=RSD.slice();
- L.sort((a,b)=>(Number(b[f])||0)-(Number(a[f])||0)||(a.u<b.u?-1:1));return L}
+ L.sort((a,b)=>rsCmp(a,b,f));return L}
 function rsFind(){clearTimeout(rsFindT);const q=rsQ.trim();
  if(!q){rsFindGen++;rsHits=[];rsFindBusy=false;rsFindErr=false;rsShown=RS_PAGE;if(!$("#v-roster").hidden){rsDraw();rsFill()}return}
  rsHits=[];rsFindErr=false;rsFindBusy=true;rsShown=RS_PAGE;rsDraw();

@@ -1,8 +1,56 @@
 /* 제작(공방). main.js 다음에 불러야 한다. 마을 하위 탭.
    화면은 html/create/craft.html, 탭은 html/home/main.html, 전환은 js/main.js 의 show 와 navGroup.
    재료와 제작법 숫자는 data/craft.js 에 있다. 캐릭터 제작은 js/create.js 와 html/create/create.html 이다.
+   온라인 제작: craft/go → Functions craftGo. 클라는 요청·표시·도감만(LOCAL 만 클라 지급).
    출정(js/room.js 의 settle), 장기 토벌(js/main.js 의 lhClaim), 보스 레이드(js/boss.js)는 matGain 을 그대로 부른다. */
-let craftQ=1,craftBusy=false;
+let craftTab="build",craftOpen=false;
+/* 납품 탭: 잠시 숨김. true 로 바꾸면 다시 보인다. */
+const CRAFT_DELIVERY_ON=false;
+const CRAFT_TABS=[["build","제작"]].concat(CRAFT_DELIVERY_ON?[["delivery","납품"]]:[]);
+const craftTabKey=()=>CRAFT_DELIVERY_ON&&craftTab==="delivery"?"delivery":"build";
+function craftOpenSave(){try{localStorage.setItem("mgr_cfopen",craftOpen?"1":"0")}catch(e){}}
+function craftOpenSet(v){craftOpen=!!v;craftOpenSave()}
+function craftSetTab(k){
+ if(!CRAFT_TABS.some(t=>t[0]===k))return;
+ if(craftTab===k){craftOpenSet(!craftOpen);drawCraftTabs();return}
+ craftTab=k;craftOpenSet(false);
+ try{localStorage.setItem("mgr_craft_tab",k)}catch(e){}
+ craft()
+}
+function drawCraftTabs(){
+ const row=document.querySelector('#nav .nav-sec[data-for="craft"]');if(!row)return;row.innerHTML="";
+ row.classList.toggle("open",craftOpen);row.setAttribute("data-open",craftOpen?"1":"0");row.dataset.active=craftTabKey();
+ CRAFT_TABS.forEach(([k,lab])=>{
+  const b=elT("button","",lab);b.type="button";b.dataset.cf=k;
+  b.setAttribute("role","tab");b.setAttribute("aria-pressed",craftTab===k?"true":"false");
+  b.setAttribute("aria-selected",craftTab===k?"true":"false");
+  b.setAttribute("aria-expanded",craftTab===k?(craftOpen?"true":"false"):"false");
+  b.onclick=()=>craftSetTab(k);
+  if(!craftOpen&&craftTab!==k){b.hidden=true;b.setAttribute("aria-hidden","true");b.tabIndex=-1}
+  row.appendChild(b)
+ })
+}
+let craftQ=1,craftBusy=false,craftGoBusy=false;
+/* 제작 대기 중 클라 PATCH 가 서버 차감·지급(골드·가방·시즌·통계)을 덮지 않게 한다. */
+function craftStripPatch(body){if(!body||!craftGoBusy)return body;Object.keys(body).forEach(k=>{
+ if(k==="c/gd"||k==="craftpay"||k.indexOf("craftpay/")===0
+  ||k.indexOf("c/inv/")===0||k==="c/stats"||k.indexOf("c/stats/")===0
+  ||k.indexOf("c/scf/")===0)delete body[k]});return body}
+const craftWhy={
+ mat:"재료가 모자라다.",gold:"골드가 부족하다.",ws:"마을 공방 단계가 모자라다.",
+ season:"이번 시즌에는 이미 만들었다.",cap:"계약의 촛불은 1개까지만 가질 수 있다.",
+ acc:"계정을 찾지 못했다.",bad:"요청이 올바르지 않다.",dup:"이미 처리된 요청이다.",err:"서버에서 만들지 못했다."
+};
+async function craftWait(path,ms){ms=ms||25000;const t0=Date.now();
+ while(Date.now()-t0<ms){try{const s=await DB.doc(path).get(),v=s.exists?s.data():null;if(v&&v.done)return v}catch(e){}await new Promise(r=>setTimeout(r,400))}
+ return null}
+async function craftSyncBg(after){
+ try{if(typeof accSeen!=="undefined")accSeen=0;if(typeof accSyncIfNewer==="function")await accSyncIfNewer()}catch(e){}
+ try{if(typeof after==="function")after()}catch(e){}}
+function craftFail(msg){const mm=$("#cfmsg");if(mm){mm.style.color="var(--bad)";mm.textContent=msg||craftWhy.err}else if(typeof toast==="function")toast(msg||craftWhy.err)}
+function craftBusyUI(){
+ try{document.querySelectorAll("#cfl button.cf-r").forEach(b=>{b.disabled=true})}catch(e){}
+ const mm=$("#cfmsg");if(mm){mm.style.color="var(--mu)";mm.textContent="만드는 중..."}}
 
 // 이름표: 아이템이면 ITM, 재료면 MAT 에서 찾는다.
 const cfName=id=>{const m=MATM[id];if(m)return m[2]+" "+m[1];const x=ITM.find(t=>t[0]===id);return x?x[1]:id};
@@ -19,9 +67,10 @@ function marchDropTables(r){if(!r)return[];if(!r.ok)return["x_fail"];const rw=Nu
 function collectorMatIds(){const ids=[];if(typeof MAT_DROP!=="object")return ids;Object.keys(MAT_DROP).forEach(k=>{(MAT_DROP[k]||[]).forEach(r=>{if(r&&r[0]&&ids.indexOf(r[0])<0)ids.push(r[0])})});return ids}
 /* 재료 얻기: MAT_DROP 의 표 이름 목록을 받아 줄마다 굴린다. times 가 있으면 그 표를 그만큼 반복한다(장기 토벌의 시간마다).
    확률 보정 matPAdj(): 총 −GUN_ITM, 오브 +강화×ORB_ITM. 서버 rollMats pAdj 와 맞춤.
+   pMul: 확률 배수(바람의 길잡이 2). 서버 rollMats pMul 과 맞춤. 상한 1.
    C.inv 에만 더하고 저장은 하지 않는다. 부른 쪽이 원래 하던 대로 저장한다. 얻은 것이 없으면 빈 글자를 돌려준다. */
-function matGain(tables,times){if(!C)return "";C.inv=C.inv||{};const got={},bonus=MAT_VIL[C.v],adj=typeof matPAdj==="function"?matPAdj():0;
- (tables||[]).filter(Boolean).forEach(k=>{const tb=MAT_DROP[k]||[];for(let i=0;i<(times||1);i++)tb.forEach(([id,n,p])=>{if(Math.random()<Math.max(0,Math.min(1,p+adj)))got[id]=(got[id]||0)+matQty(n)})});
+function matGain(tables,times,pMul,pAdjOpt){if(!C)return "";C.inv=C.inv||{};const got={},bonus=MAT_VIL[C.v],adj=pAdjOpt!=null?Number(pAdjOpt):(typeof matPAdj==="function"?matPAdj():0),mul=Number(pMul)>0?Number(pMul):1;
+ (tables||[]).filter(Boolean).forEach(k=>{const tb=MAT_DROP[k]||[];for(let i=0;i<(times||1);i++)tb.forEach(([id,n,p])=>{if(Math.random()<Math.max(0,Math.min(1,(p+adj)*mul)))got[id]=(got[id]||0)+matQty(n)})});
  // 북극광 순록(기간 한정 사역마): 장기 토벌 시간마다 재료 1개 더
  if(times&&(tables||[]).includes("lh_hr")&&typeof petEff==="function"){const pe=petEff("lhmat"),ids=(MAT_DROP.lh_hr||[]).map(x=>x[0]);for(let i=0;i<times;i++)if(Math.random()<pe){const id=ids[Math.floor(Math.random()*ids.length)];got[id]=(got[id]||0)+1}}
  /* 특성 mat(공방 재료 획득률): 이번에 굴린 표의 재료 후보 중 하나를 추가 확률로 1개. */
@@ -45,7 +94,13 @@ async function craftRead(){if(craftBusy||!C||!XON()||typeof loadFac!=="function"
 const craftMatOpen=()=>{try{return localStorage.getItem("mgr_craft_mat")!=="0"}catch(e){return true}};
 function craftMatFold(open){const b=$("#cfmtog"),box=$("#cfmbox");if(!b||!box)return;box.hidden=!open;b.textContent=open?"접기 ▲":"펼치기 ▼";b.setAttribute("aria-expanded",open?"true":"false");try{localStorage.setItem("mgr_craft_mat",open?"1":"0")}catch(e){}}
 
-function craft(msg){if(!C)return;C.inv=C.inv||{};const fresh=$("#v-craft").hidden,again=!fresh,y=window.scrollY;show("craft");if(again)window.scrollTo(0,y);
+function craft(msg){if(!C)return;C.inv=C.inv||{};if(!CRAFT_DELIVERY_ON&&craftTab==="delivery"){craftTab="build";craftOpenSet(false)}
+ const fresh=$("#v-craft").hidden,again=!fresh,y=window.scrollY;show("craft");if(again)window.scrollTo(0,y);
+ drawCraftTabs();
+ const build=$("#cf-build"),delivery=$("#cf-delivery");
+ if(build)build.hidden=craftTab!=="build";
+ if(delivery)delivery.hidden=!CRAFT_DELIVERY_ON||craftTab!=="delivery";
+ if(CRAFT_DELIVERY_ON&&craftTab==="delivery"){if(typeof drawCraftDelivery==="function")drawCraftDelivery(msg);const mm=$("#cfmsg");if(mm){mm.style.color="var(--mu)";mm.textContent=""}return}
  const lv=facLv("workshop"),vb={B:"B마을 주민은 치유의 약초를 1개 더 얻는다.",C:"C마을 주민은 제작할 때 "+Math.round(CRAFT_C_BONUS*100)+"% 확률로 하나를 더 만든다.",D:"D마을 주민은 절망의 재를 1개 더 얻는다."}[C.v]||"";
  $("#cfh").textContent=(VL[C.v]?VL[C.v].n+" ":"")+"공방 "+lv+"단계. 마을 사람들이 공방을 지을수록 만들 수 있는 것이 늘어난다. "+vb;
  const mm=$("#cfmsg");mm.style.color="var(--mu)";mm.textContent=msg||"";if(msg&&again)toast(msg);
@@ -67,22 +122,52 @@ function cfArt(id){const src=CF_ART[id];if(!src)return null;const i=document.cre
   const need=elT("small","cf-need");Object.entries(r[3]).forEach(([id,n])=>{const s=elT("span",cfHave(id)>=n?"ok":"no",cfNm(id)+" "+cfHave(id)+"/"+n);{const ic=itIc(id,"xs");if(ic)s.prepend(ic)}need.appendChild(s)});if(g)need.appendChild(elT("span",(C.gd||0)>=g?"ok":"no","골드 "+g));b.appendChild(need);
   const st=lock?"🔒 마을 공방 "+r[5]+"단계에 열린다":cfSeasonDone(r)?"이번 시즌에는 이미 만들었다":mx<=0?(r[1]==="candle"&&cfHave("candle")>=1?"계약의 촛불은 1개까지만 가질 수 있다":"재료가 모자라다"):(cfSeason(r)?"시즌마다 1개 · 지금 만들 수 있다":"지금 "+mx+"개까지 만들 수 있다"+(k>1?" · "+k+"개 만들기":""));
   b.appendChild(elT("small",null,st));b.appendChild(elT("small",null,"보유 "+cfHave(r[1])));
-  b.setAttribute("aria-label",cfName(r[1])+" 만들기. "+st+". "+r[6]);b.disabled=lock||mx<=0;b.onclick=()=>doCraft(r[0]);rl.appendChild(b)});
+  b.setAttribute("aria-label",cfName(r[1])+" 만들기. "+st+". "+r[6]);b.disabled=lock||mx<=0||craftGoBusy;b.onclick=()=>doCraft(r[0]);rl.appendChild(b)});
  if(fresh)craftRead()}
 
-// 만들기: 재료와 골드를 쓰고 결과물을 가방에 넣는다. 바뀐 칸만 저장한다.
-// CRAFT_SEASON 아이템은 C.scf 에 시즌 제작 여부를 남긴다(회귀 때 지워짐).
-function doCraft(rid){const r=RCP.find(x=>x[0]===rid);if(!r||!C)return;if(facLv("workshop")<r[5])return;if(cfSeasonDone(r))return;const k=Math.min(craftQ,cfMax(r));if(k<=0)return;
+/* LOCAL 전용: 클라가 재료·골드를 쓰고 결과물을 넣는다. 온라인은 doCraft → 서버. */
+function doCraftLocal(r,k){
  C.inv=C.inv||{};C.stats=C.stats||{};const g=cfGold(r)*k,fields={};
  Object.entries(r[3]).forEach(([id,n])=>{C.inv[id]=cfHave(id)-n*k;fields["inv/"+id]=C.inv[id]});
  if(g){C.gd=(C.gd||0)-g;fields.gd=C.gd}
- let out=r[2]*k,extra=0,doje=0;if(C.v==="C")for(let i=0;i<k;i++)if(Math.random()<CRAFT_C_BONUS)extra+=r[2];if(C.t==="도제")for(let i=0;i<k;i++)if(Math.random()<.05)doje+=1;if(r[1]==="candle"||cfSeason(r)){extra=0;doje=0}out+=extra+doje;
+ let out=r[2]*k,extra=0,doje=0;if(C.v==="C")for(let i=0;i<k;i++)if(Math.random()<CRAFT_C_BONUS)extra+=r[2];if(traitIs(C,"apprentice")){const dp=traitFx(C).craftDupP||.05;for(let i=0;i<k;i++)if(Math.random()<dp)doje+=1}if(r[1]==="candle"||cfSeason(r)){extra=0;doje=0}out+=extra+doje;
  C.inv[r[1]]=cfHave(r[1])+out;fields["inv/"+r[1]]=C.inv[r[1]];
  if(cfSeason(r)){C.scf=C.scf&&typeof C.scf==="object"?C.scf:{};C.scf[r[1]]=1;fields["scf/"+r[1]]=1}
  if(ITM.some(t=>t[0]===r[1])&&dexAdd("it",r[1]))fields["dex/it/"+r[1]]=C.dex.it[r[1]];
  C.stats.crafts=(C.stats.crafts||0)+k;fields["stats/crafts"]=C.stats.crafts;
  apiAccountWrite(fields).catch(()=>{try{save()}catch(e){}});titleState();checkTitles();
  craft("🔨 "+cfName(r[1])+" "+out+"개를 만들었다."+(extra?" (C마을의 솜씨로 "+extra+"개 더!)":"")+(doje?" (도제: "+doje+"개 더!)":"")+(g?" (골드 "+g+")":"")+(cfSeason(r)?" (시즌 1회)":""))}
+
+/* 만들기: 온라인은 서버(craftGo) 결과만 따른다. CRAFT_SEASON 은 서버가 C.scf 에 남긴다. */
+async function doCraft(rid){const r=RCP.find(x=>x[0]===rid);if(!r||!C||craftGoBusy)return;if(facLv("workshop")<r[5])return;if(cfSeasonDone(r))return;const k=Math.min(craftQ,cfMax(r));if(k<=0)return;
+ if(typeof LOCAL!=="undefined"&&LOCAL){doCraftLocal(r,k);return}
+ if(!AUTH||!AUTH.uid||!DB||typeof XON==="function"&&!XON()){craftFail("온라인에서만 만들 수 있다.");return}
+ craftGoBusy=true;craftBusyUI();
+ const reqId="r"+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36);
+ const path="craft/go/"+AUTH.uid+"/"+reqId;
+ let doneMsg="",failMsg="";
+ try{
+  await DB.doc(path).set({rid:r[0],k,ts:Date.now()});
+  const res=await craftWait(path,25000);
+  if(!res||!res.done){failMsg="서버 응답이 늦다. 잠시 뒤 다시 시도해 보자.";await craftSyncBg();return}
+  if(!res.ok){failMsg=craftWhy[res.why]||craftWhy.err;await craftSyncBg();return}
+  if(res.why==="dup"){failMsg=craftWhy.dup;await craftSyncBg();return}
+  const out=Math.max(0,Math.floor(Number(res.n)||0)),extra=Math.max(0,Math.floor(Number(res.extra)||0)),doje=Math.max(0,Math.floor(Number(res.doje)||0)),g=Math.max(0,Math.floor(Number(res.gold)||0));
+  try{if(typeof MATM!=="undefined"&&MATM[r[1]])dexAdd("mat",r[1]);else if(ITM.some(t=>t[0]===r[1]))dexAdd("it",r[1])}catch(e){}
+  doneMsg="🔨 "+cfName(r[1])+" "+out+"개를 만들었다."+(extra?" (C마을의 솜씨로 "+extra+"개 더!)":"")+(doje?" (도제: "+doje+"개 더!)":"")+(g?" (골드 "+g+")":"")+(res.season?" (시즌 1회)":"");
+  await craftSyncBg(()=>{
+   try{if(typeof titleState==="function")titleState()}catch(e){}
+   try{if(typeof checkTitles==="function")checkTitles()}catch(e){}
+  });
+ }catch(e){failMsg=craftWhy.err;await craftSyncBg()}
+ finally{
+  craftGoBusy=false;
+  try{
+   if(doneMsg)craft(doneMsg);
+   else{craft();if(failMsg)craftFail(failMsg)}
+  }catch(e){}
+  try{if(typeof savePending!=="undefined"&&savePending&&typeof saveCloud==="function")saveCloud()}catch(e){}
+ }}
 
 /* 속성의 프리즘: 가방에서 '사용'을 누르면 아래 상자가 열린다. 바꿀 속성(가진 것)과 새 속성(아직 없는 것)을 고르고 확인하면 바뀐다.
    준비해 둔 마법은 속성이 맞을 때만 쓰이므로(armedSk), 사라진 속성의 마법은 저절로 쓰이지 않는다. 숫자는 data/game.js 의 PRISM_DZ. */
@@ -137,3 +222,11 @@ async function vtownUse(){const to=vtownPick,from=C.v;if(vtownBusy||!to||!VL[to]
  alertBox("🏘 마을 이동권","잉크가 마르고 각오가 굳었다.\n\n"+(VL[from]?VL[from].n:from)+" → "+VL[to].n+"\n"+VL[to].d+moved+"\n\n당신은 떠났다.");
  if(typeof loadFac==="function")loadFac(true).catch(()=>{});
  if(typeof hub==="function")hub();else bag()}
+
+(()=>{try{
+ const s=localStorage.getItem("mgr_craft_tab"),o=localStorage.getItem("mgr_cfopen");
+ if(CRAFT_DELIVERY_ON&&s==="delivery")craftTab="delivery";
+ else craftTab="build";
+ if(!CRAFT_DELIVERY_ON)craftOpen=false;
+ else if(o==="1")craftOpen=true;else if(o==="0")craftOpen=false;
+}catch(e){}})();

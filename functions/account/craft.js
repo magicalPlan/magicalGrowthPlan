@@ -1,0 +1,171 @@
+/* 공방 제작 — 서버 권위.
+   흐름: craftpay 잠금 → 레시피·재고·골드·공방단계·시즌 판단 → 차감·지급 한 update → 결과.
+   · 요청: craft/go/{uid}/{reqId} = { rid, k, ts }
+   · 표: data/craft.js → scripts/pack-craft.js → craft-table.js
+   · c 통째 트랜잭션 금지(클라 PATCH 충돌). */
+"use strict";
+
+const {ServerValue} = require("firebase-admin/database");
+const {accountExists} = require("./write");
+const {RCP_BY_ID, CRAFT_SEASON, CRAFT_C_BONUS, recipe} = require("./craft-table");
+const {facLvFromRec} = require("./boost");
+const {traitIs, traitFx} = require("./char-traits");
+
+const MAT_IDS = {
+  m_shard: 1, m_herb: 1, m_ore: 1, m_dew: 1, m_ash: 1, m_crown: 1,
+  m_forest: 1, m_coast: 1, m_valley: 1, m_abyss: 1, m_world: 1, m_aspire: 1
+};
+
+function craftKey(reqId) {
+  return String(reqId || "").replace(/[^a-zA-Z0-9_]/g, "").slice(0, 64);
+}
+
+function readN(val) {
+  const n = Math.floor(Number(val));
+  return Number.isFinite(n) ? Math.max(0, n) : 0;
+}
+
+function clampK(n) {
+  const k = Math.floor(Number(n) || 0);
+  if (!Number.isFinite(k) || k < 1) return 1;
+  return Math.min(99, k);
+}
+
+async function workshopLv(db, village) {
+  const v = String(village || "");
+  if (!v) return 0;
+  try {
+    const sn = await db.ref("vfac/" + v + "/workshop").get();
+    return facLvFromRec(sn.exists() ? sn.val() : null);
+  } catch (e) {
+    return 0;
+  }
+}
+
+/* 1) craftpay 잠금  2) 판단  3) 차감·지급  4) 결과 */
+async function applyCraft(db, uid, reqId, body) {
+  uid = String(uid || "");
+  const gk = craftKey(reqId);
+  const rid = String(body && body.rid || "").slice(0, 32);
+  const kWant = clampK(body && body.k);
+  if (!uid || !gk || !rid) return {ok: 0, why: "bad"};
+  const r = recipe(rid) || RCP_BY_ID[rid];
+  if (!r || !r.out) return {ok: 0, why: "bad"};
+  if (!(await accountExists(db, uid))) return {ok: 0, why: "acc"};
+
+  const root = db.ref("accounts/" + uid);
+
+  const lock = await root.child("craftpay/" + gk).transaction(v => {
+    if (v != null && v !== 0) return;
+    return 1;
+  });
+  if (!lock.committed) {
+    return {ok: 1, why: "dup", rid, out: r.out, n: 0, gold: 0, extra: 0, doje: 0, k: 0};
+  }
+
+  const unlock = async () => {
+    try { await root.child("craftpay/" + gk).set(null); } catch (e) { /* ignore */ }
+  };
+
+  let village = "", trait = "", gd = 0, haveOut = 0, scfOn = 0;
+  const have = {};
+  try {
+    const [vSn, tSn, gSn, oSn, sSn] = await Promise.all([
+      root.child("c/v").get(),
+      root.child("c/t").get(),
+      root.child("c/gd").get(),
+      root.child("c/inv/" + r.out).get(),
+      root.child("c/scf/" + r.out).get()
+    ]);
+    village = String(vSn.val() || "");
+    trait = String(tSn.val() || "");
+    gd = readN(gSn.val());
+    haveOut = readN(oSn.val());
+    scfOn = sSn.exists() && sSn.val() ? 1 : 0;
+    const ids = Object.keys(r.need || {});
+    await Promise.all(ids.map(async id => {
+      const sn = await root.child("c/inv/" + id).get();
+      have[id] = readN(sn.val());
+    }));
+  } catch (e) {
+    await unlock();
+    return {ok: 0, why: "err"};
+  }
+
+  const ws = await workshopLv(db, village);
+  if (ws < (r.workshop || 0)) {
+    await unlock();
+    return {ok: 0, why: "ws", needWs: r.workshop || 0, ws};
+  }
+
+  const season = !!(CRAFT_SEASON && CRAFT_SEASON[r.out]);
+  if (season && scfOn) {
+    await unlock();
+    return {ok: 0, why: "season"};
+  }
+
+  let k = kWant;
+  if (season) k = 1;
+  if (r.out === "candle") k = Math.min(k, Math.max(0, 1 - haveOut));
+  Object.keys(r.need || {}).forEach(id => {
+    const unit = Math.max(0, Math.floor(Number(r.need[id]) || 0));
+    if (!unit) return;
+    k = Math.min(k, Math.floor(readN(have[id]) / unit));
+  });
+  const goldUnit = Math.max(0, Math.floor(Number(r.gold) || 0));
+  if (goldUnit) k = Math.min(k, Math.floor(gd / goldUnit));
+  if (k < 1) {
+    await unlock();
+    if (r.out === "candle" && haveOut >= 1) return {ok: 0, why: "cap", rid, out: r.out};
+    if (season && scfOn) return {ok: 0, why: "season", rid, out: r.out};
+    if (goldUnit && gd < goldUnit) return {ok: 0, why: "gold", gold: goldUnit, rid, out: r.out};
+    return {ok: 0, why: "mat", rid, out: r.out};
+  }
+
+  let extra = 0, doje = 0;
+  const bonusP = Number(CRAFT_C_BONUS) || 0;
+  if (village === "C" && !season && r.out !== "candle") {
+    for (let i = 0; i < k; i++) if (Math.random() < bonusP) extra += r.n;
+  }
+  if (traitIs({t: trait}, "apprentice") && !season && r.out !== "candle") {
+    const dp = traitFx({t: trait}).craftDupP || 0.05;
+    for (let i = 0; i < k; i++) if (Math.random() < dp) doje += 1;
+  }
+  const outN = r.n * k + extra + doje;
+  const goldPay = goldUnit * k;
+
+  const bump = {
+    ts: Date.now(),
+    sid: "craft",
+    "c/stats/crafts": ServerValue.increment(k)
+  };
+  if (goldPay) bump["c/gd"] = ServerValue.increment(-goldPay);
+  Object.keys(r.need || {}).forEach(id => {
+    const n = Math.max(0, Math.floor(Number(r.need[id]) || 0)) * k;
+    if (n) bump["c/inv/" + id] = ServerValue.increment(-n);
+  });
+  bump["c/inv/" + r.out] = ServerValue.increment(outN);
+  if (MAT_IDS[r.out]) bump["c/stats/mats"] = ServerValue.increment(outN);
+  if (season) bump["c/scf/" + r.out] = 1;
+
+  try {
+    await root.update(bump);
+  } catch (e) {
+    await unlock();
+    return {ok: 0, why: "err"};
+  }
+
+  return {
+    ok: 1,
+    rid,
+    out: r.out,
+    n: outN,
+    k,
+    gold: goldPay,
+    extra,
+    doje,
+    season: season ? 1 : 0
+  };
+}
+
+module.exports = {applyCraft, craftKey};

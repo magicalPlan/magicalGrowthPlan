@@ -297,7 +297,7 @@ function xReplay(X){const x=X.x,r={code:x.id,pl:{},total:x.total,seq:[],evs:[],d
  Object.keys(X.pl).forEach(u=>r.pl[u]=X.pl[u]);
  seeded(hs32(x.id+"#sim"),()=>{startSim(r);let c=0;
   while(r.pend&&!r.fin){const xe=EVM[r.pend.id];if(!xe){r.pend=null;simStep(r);continue}
-   const cx=evCtx(r),ops=xe.o.map((o,i)=>i).filter(i=>!xe.o[i].req||xe.o[i].req(cx)),h=(cx.tr("번뜩임")||cx.tr("예민함"))?xe.o.findIndex(o=>o.ok):-1;
+   const cx=evCtx(r),ops=xe.o.map((o,i)=>i).filter(i=>!xe.o[i].req||xe.o[i].req(cx)),h=(cx.tr("flash")||cx.tr("sense"))?xe.o.findIndex(o=>o.ok):-1;
    L.push(r.seq.length);
    if(c>=resolved){let Ws,Wd;if(prev&&Number(prev.c)===c&&typeof prev.Wd==="number"){Ws=prev.Ws;Wd=prev.Wd}else{Wd=wall+CHOICE_MS;Ws=Wd-CHOICE_MS}
     r.ch={id:r.pend.id,v:r.pend.v,k:c,until:Wd,ops,h};wait={c,Ws,Wd};break}
@@ -386,13 +386,16 @@ function xApplyDoc(x,doc){if(!XR||XR.id!==x.id)XR={id:x.id,x,pl:null,picks:[],pc
    · 왜: 결과 기록(xr)은 endAt 보다 먼저 오고, 서버는 done 직후 이미 지급한다. serverPay 없이 settle 하면
      연출 중 동기화로 한 번, 종료 settle 로 또 한 번 절망이 오른다.
    · pay: rooms/xr…/pay/{uid} 영수증. 있으면 문구에 서버가 준 양을 그대로 적는다(클라 재계산 금지).
-   · accSyncIfNewer: 서버 xpay(ts↑) 뒤 수치·알림을 맞춘다. 절망은 서버본 + 이 탭 미저장 회복분(dDz)을
-     합친다(js/main.js). 로컬만 내려간 회복이 서버 옛 dz 로 되살아나지 않게 한다. */
+   · accSyncIfNewer: 서버 xpay(ts↑) 뒤 수치·알림을 맞춘다. xpay·타락 시 절망은 서버본 그대로
+     (js/main.js). 서버 applyMarchPay 가 미저장 회복을 이미 반영한다. */
 function xGrant(x){const doc=XR&&XR.id===x.id?XR.res:null;if(!doc||!doc.done||XR.fin||xNow()<Number(doc.endAt))return;
  const pay=doc.pay&&UID&&doc.pay[UID]?doc.pay[UID]:null;
  let h="";try{h=settle(doc.r,{serverPay:true,pay})}catch(e){h="<p>결과를 정리하는 중에 문제가 생겼다.</p>"}XR.fin=h||"<p>이미 결과를 받은 출정이다.</p>";const ss=x.s,ii=x.i;
- if(C){C.ms=x.id;if(C.mj&&C.mj.id===x.id)C.mj=null}save();drawXAll();xMarkDone(ss,ii,doc.endAt);stopXr();if(h)xSound(doc.r&&doc.r.ok?"win":"lose");
- if(typeof accSyncIfNewer==="function")accSyncIfNewer().catch(()=>{})}
+ if(C){C.ms=x.id;if(C.mj&&C.mj.id===x.id)C.mj=null}
+ /* 서버 xpay 절망을 먼저 맞춘 뒤 save. 옛 C.dz 로 pend/PATCH 하면 서버 절망을 되돌린다. */
+ const finish=()=>{try{save()}catch(e){}drawXAll();xMarkDone(ss,ii,doc.endAt);stopXr();if(h)xSound(doc.r&&doc.r.ok?"win":"lose");
+  try{if(typeof hub==="function"&&$("#v-hub")&&!$("#v-hub").hidden)hub()}catch(e){}};
+ if(typeof accSyncIfNewer==="function")accSyncIfNewer().then(finish).catch(finish);else finish()}
 /* xr 미수신 때 watchXr 가 unXr/xrPoll 만 보고 재연결을 건너뛰는 고착을 푼다.
    calc boot(20초)과 맞춰, 마지막 강제 재연결 뒤 20초가 지나면 stopXr 후 다시 붙인다.
    탭 전환(xWakeResume) 없이도 같은 탭 방치에서 수신을 재개한다. */

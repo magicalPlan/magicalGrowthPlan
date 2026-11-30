@@ -1,7 +1,8 @@
 # 특성(TR/TD) 적용 정리
 
 캐릭터 특성 목록·설명·적용 수식·코드 위치를 한곳에 모은 문서다.  
-정의는 `data/game.js`의 `TR` / `TD`가 기준이다.
+정의는 `data/traits.js`의 `TRAITS`(id·i·nm·ds·fx)가 기준이고, `TR`/`TD`는 거기서 조립한다.  
+저장 칸 `C.t`는 계속 **이름(nm)** 이다.
 
 ---
 
@@ -9,7 +10,7 @@
 
 | 구분 | 파일 | 역할 |
 |------|------|------|
-| 목록·설명 | `data/game.js` (`TR`, `TD`) | 특성 이름·설명 원본 |
+| 표·id·인덱스 | `data/traits.js` (`TRAITS`, `traitIs` …) | 특성 원본. `TR`/`TD` 파생 |
 | 최초 뽑기 | `js/create.js` | `TR[R(TR.length)]`로 등급과 함께 최대 3회 뽑고 하나 선택 |
 | 재뽑기 | `js/growth/growth.js` `retrait()` | 현재와 다른 특성으로 변경 (비용·쿨다운은 성장 쪽 상수) |
 | 전투력 | `js/common/formula.js` `tpw()` / `pw()` | 허브·참가 시 `p` 값 |
@@ -21,8 +22,8 @@
 | 보스 피해 | `js/common/formula-battle.js` `calcBossDamage` | 보스 레이드만 (타락 레이드 제외) |
 | 장기 토벌 시간 | `js/common/formula.js` `tripMsMul` / `tripDurMs` | 집중 |
 
-- 캐릭터 필드는 `C.t`.
-- 파티 체크는 `has(t)` / `evCtx(r).tr(t)` = 파티원 중 `p.t === t`인 사람이 있으면 발동.
+- 캐릭터 필드는 `C.t`(nm). 분기는 `traitIs` / `traitFx` / `traitPartyHas`(id 또는 nm).
+- 파티 체크는 `has(id)` / `evCtx(r).tr(…)` → `traitPartyHas`.
 - **고독한 출정**(혼자 모드 `SOLO_DF` / `SOLO_DZ`)과 특성 **고독**은 별개다.
 
 ---
@@ -97,7 +98,7 @@
 
 ### 고독
 - **TD:** 혼자 출정하면 출정 전투력 +10%.
-- **수식:** `solo`이고 본인 `t==="고독"` → 파티 합산에 `round(p.p * 0.1)` 추가.
+- **수식:** `solo`이고 `traitIs(p,"alone")` → 파티 합산에 `round(p.p * (fx.soloPwPct||0.1))` 추가.
 - **파일:** `js/room.js` `startSim` · `functions/sim/engine.js` `startSim`
 - **참고:** 허브 `pw()`에는 미반영. 출정 시뮬 합산만.
 
@@ -193,7 +194,8 @@
 
 | 파일 | 다루는 특성 |
 |------|-------------|
-| `data/game.js` | 전 특성 `TR`/`TD`, 관련 상수·주석 |
+| `data/traits.js` | 전 특성 id·i·nm·ds·fx, `TR`/`TD` |
+| `data/game.js` | (특성 표는 traits.js) 관련 상수·주석 |
 | `js/common/formula.js` | 천재, 폭주, 대기만성, 냉정, 낙천, 끈기, 집중 |
 | `js/common/formula-battle.js` | 불안정(보스 피해 −10%~+30%) |
 | `js/room.js` | 불굴, 예민함, 번뜩임, 고독, 협력자, 상처, 수호, 행운(골드), 수집가 |

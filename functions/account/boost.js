@@ -3,6 +3,8 @@
    시설: vfac/{v}/{k}.lv 또는 sum→FAC_LV. 펫: accounts/.../c/pet+pets. 재해: 슬롯 시드+tally/dr. */
 "use strict";
 
+const {traitIs, traitFx, traitById, traitPartyHas} = require("./char-traits");
+
 const FAC_LV = [300, 800, 1600, 3000, 5000];
 const WF_LV = [20000, 50000, 100000, 180000, 300000];
 const WF_SHARE = .12;
@@ -93,6 +95,8 @@ function petEffSp(q, k) {
   if (k === "mana") return sp === "crow" ? .03 * L : 0;
   /* 클라 js/pet/effect.js 와 맞춤. 출정 재료(mat)는 xpay 가 petEff 로 합산. */
   if (k === "mat") return sp === "blackcat" ? .03 * L : 0;
+  /* 고양이 자연 회복. js/pet/effect.js 와 동일(3→1, 5→2). */
+  if (k === "heal") return sp === "cat" ? (L >= 5 ? 2 : L >= 3 ? 1 : 0) : 0;
   return 0;
 }
 /* 종 + 특성. functions/account/pet-traits.js 와 맞춤. */
@@ -123,7 +127,7 @@ const {pickMat} = require("./drops");
 const SOLO_RW_MP = .5;
 /* 수집가: 출정 성공 시 이 확률로 MAT_DROP 풀에서 재료 1개(마력석 아님). */
 const COLLECTOR_P = .2;
-const SK_NM = {water: "정화의 물결", wind: "바람의 길잡이", dark: "그림자 계약"};
+const SK_NM = {water: "정화의 물결", wind: "바람의 길잡이", dark: "그림자 계약", earth: "대지의 가호"};
 const PET_XP_CAP = PET_LV[PET_LV_HARD - 1];
 function petEvOn(now) {
   const t = now == null ? Date.now() : now;
@@ -152,12 +156,11 @@ function wpPile(wpIdx) {
 /* gain() 절망 보정. */
 function gainDzMod(dz, seat, c, boost) {
   let d = dz;
-  const title = (seat && seat.t) || (c && c.t) || "";
+  const who = {t: (seat && seat.t) || (c && c.t) || ""};
+  const fx = traitFx(who);
   if (c && c.fall && d < 0) d = 0;
-  if (d > 0) {
-    if (title === "냉정") d *= .8;
-  }
-  if (d < 0 && title === "낙천") d *= 1.15;
+  if (d > 0 && traitIs(who, "cool")) d *= fx.dzUpMul || 1;
+  if (d < 0 && traitIs(who, "sunny")) d *= fx.dzDownMul || 1;
   if (d > 0) {
     d *= 1 - .04 * rnLv(c && c.rn, "calm");
     if ((boost && boost.wfl || 0) >= 3) d *= 1 - WF_CALM;
@@ -172,7 +175,7 @@ function gainExMod(ex, seat, c, now) {
   if (!(ex > 0)) return 0;
   let e = ex;
   e *= 1 + .04 * rnLv(c && c.rn, "wis");
-  if (((seat && seat.t) || (c && c.t) || "") === "끈기") e *= 1.15;
+  if (traitIs({t: (seat && seat.t) || (c && c.t) || ""}, "grit")) e *= traitFx({t: (seat && seat.t) || (c && c.t) || ""}).exMul || 1.15;
   if (c && c.fall) e = 0;
   const t = now == null ? Date.now() : now;
   if (e > 0 && c && Number(c.scar) > t) e *= .5;
@@ -195,23 +198,29 @@ function marchSide(r, seat, c, boost, rand, now) {
   const tc = Math.max(0, Math.floor(Number(fx.tc) || 0));
   const rb = fx.rb ? 1 : 0;
   const wa = fx.wa ? 1 : 0;
-  const title = seat.t || c.t || "";
-  /* 수호: 파티에 한 명이라도 있으면 전원 오르는 절망도 -3(중첩 없음). */
-  const gdGuard = Object.values((r && r.pl) || {}).some(p => p && p.t === "수호") ? 3 : 0;
+  const titleWho = {t: seat.t || c.t || ""};
+  const myFx = traitFx(titleWho);
+  /* 수호: 파티에 한 명이라도 있으면 전원 오르는 절망도 -guardDz(중첩 없음). */
+  const gdGuard = traitPartyHas((r && r.pl) || {}, "guard") ? ((traitById("guard").fx || {}).guardDz || 3) : 0;
   const wp = seat.w != null ? Number(seat.w) : Number(c.wp);
-  const sc = wp === 2 ? SCY_DZ : 0;
-  /* 방패 파티: 좌석 w===3 의 wu 합. 자기 자리 wu 없으면 계정 wl.w3 로 보완. */
+  const msk = Array.isArray(seat.sk) ? seat.sk.filter(id => SK_NM[id]) : [];
+  /* 대지의 가호: 착용 장비 효과 ×2 (낫 대가·방패·총 알·완드·오브 등). */
+  const wMul = msk.includes("earth") ? 2 : 1;
+  const sc = wp === 2 ? SCY_DZ * wMul : 0;
+  /* 방패 파티: 좌석 w===3 의 wu 합(대지가호면 ×2). 자기 자리 wu 없으면 계정 wl.w3 로 보완. */
   let shLv = 0;
   Object.values((r && r.pl) || {}).forEach(p => {
-    if (p && Number(p.w) === 3) shLv += Math.max(0, Math.floor(Number(p.wu) || 0));
+    if (p && Number(p.w) === 3) {
+      const mul = Array.isArray(p.sk) && p.sk.includes("earth") ? 2 : 1;
+      shLv += Math.max(0, Math.floor(Number(p.wu) || 0)) * mul;
+    }
   });
   if (wp === 3 && (seat.wu == null || seat.wu === "")) {
-    shLv += Math.max(0, Math.floor(Number((c.wl && c.wl.w3) || 0) || 0));
+    shLv += Math.max(0, Math.floor(Number((c.wl && c.wl.w3) || 0) || 0)) * wMul;
   }
   const shPct = shLv * SHIELD_DZ;
-  const msk = Array.isArray(seat.sk) ? seat.sk.filter(id => SK_NM[id]) : [];
   const dkz = msk.includes("dark") ? 6 : 0;
-  const wtz = r && r.wsk ? 5 : 0;
+  const wtz = r && r.wsk ? 10 : 0;
   const village = seat.v || c.v || "";
   const vDz = VL_DZ[village] != null ? VL_DZ[village] : 0;
   const water = hasAttr(seat, c, "물");
@@ -228,9 +237,10 @@ function marchSide(r, seat, c, boost, rand, now) {
   }
   if (shPct > 0 && raw > 0) raw = Math.round(raw * (1 - Math.min(1, shPct)));
   if (charm && raw > 0) raw = raw * (water ? 2 / 3 : .5);
-  /* 상처 입은 마음: 혼자 출정일 때만 오르는(양수) 절망 ×1.1. */
-  const soloWound = title === "상처 입은 마음" && !!(r && r.solo);
-  const woundDz = d => (soloWound && d > 0 ? Math.round(d * 1.1) : d);
+  /* 상처 입은 마음: 혼자 출정일 때만 오르는(양수) 절망 ×soloDzMul. */
+  const soloWound = traitIs(titleWho, "wounded") && !!(r && r.solo);
+  const woundMul = myFx.soloDzMul || 1.1;
+  const woundDz = d => (soloWound && d > 0 ? Math.round(d * woundMul) : d);
   let dz = woundDz(gainDzMod(raw, seat, c, boost));
   let gAdd = 0, exAdd = 0;
   let wpn = "", wpOn = 0, dh = 0;
@@ -252,13 +262,18 @@ function marchSide(r, seat, c, boost, rand, now) {
   if (r && r.ok) {
     if (petCur(c)) petXp = PET_XP_RUN;
     /* 수집가: 재료 id 문자열. xpay 가 inv 에 1개 넣고, 클라는 안내만. */
-    if (title === "수집가" && roll() < COLLECTOR_P) collector = pickMat(roll);
+    if (traitIs(titleWho, "collector") && roll() < (myFx.matP != null ? myFx.matP : COLLECTOR_P)) collector = pickMat(roll);
     const manaP = petEff(petCur(c), "mana");
     if (manaP && roll() < manaP) { mm++; crow = 1; }
     if (r.solo && roll() < SOLO_RW_MP) { mm++; soloM = 1; }
-    /* 알·이벤트 알: 기본 PET_DROP_X, 행운 +0.05(%p), 총 장착 시 +강화×GUN_EGG. 종류마다 독립. 클라 petDrop 과 맞춤. */
-    const gunLv = wp === 1 ? Math.max(0, Number((c.wl && c.wl.w1) || 0) || 0) : 0;
-    const eggP = Math.min(1, PET_DROP_X + (title === "행운" ? 0.05 : 0) + gunLv * GUN_EGG);
+    /* 알·이벤트 알: 기본 PET_DROP_X, 행운 eggP, 총 장착 시 +강화×GUN_EGG(대지가호 ×wMul). 종류마다 독립. 클라 petDrop 과 맞춤.
+       강화는 좌석 wu 우선(참가 시점), 없으면 계정 wl.w1. */
+    const gunLv = wp === 1
+      ? (seat.wu != null && seat.wu !== ""
+        ? Math.max(0, Math.floor(Number(seat.wu) || 0))
+        : Math.max(0, Number((c.wl && c.wl.w1) || 0) || 0))
+      : 0;
+    const eggP = Math.min(1, PET_DROP_X + (traitIs(titleWho, "luck") ? (myFx.eggP || 0) : 0) + gunLv * GUN_EGG * wMul);
     if (roll() < eggP) egg = 1;
     if (petEvOn(now) && roll() < eggP) eggEv = 1;
     if (petEv2On(now) && roll() < eggP) eggEv2 = 1;
@@ -345,8 +360,9 @@ function marchMuls(seat, c, shared) {
   const wp = seat && seat.w != null ? Number(seat.w) : Number(c && c.wp);
   const wand = wp === 5;
   const orb = wp === 4;
+  const wMul = Array.isArray(seat && seat.sk) && seat.sk.includes("earth") ? 2 : 1;
   const wfl = wfLvFrom(shared.wf, c && c.wfl);
-  const title = (seat && seat.t) || (c && c.t) || "";
+  const who = {t: (seat && seat.t) || (c && c.t) || ""};
   const luck = rnLv(c && c.rn, "luck");
   const wis = rnLv(c && c.rn, "wis");
 
@@ -362,16 +378,16 @@ function marchMuls(seat, c, shared) {
     const wandLv = Number(seat && seat.w) === 5 && seat.wu != null
       ? Math.max(0, Math.floor(Number(seat.wu) || 0))
       : Math.max(0, Math.floor(Number((c && c.wl && c.wl.w5) || 0) || 0));
-    exMul *= 1 + wandLv * WAND_EX;
+    exMul *= 1 + wandLv * WAND_EX * wMul;
   }
-  if (orb) exMul *= 1 - ORB_EX;
+  if (orb) exMul *= 1 - ORB_EX * wMul;
   exMul *= 1 + .03 * drill;
   if (wfl >= 1) exMul *= 1 + WF_EXP;
   exMul *= 1 + petEff(q, "ex");
   if (dis === "storm") exMul *= .8;
   /* gain() 경험 보너스와 맞춤: 지혜·끈기·바람 + 타락 0·후유증 ×0.5. c 는 loadMarchBoost 가 이미 읽음(추가 조회 없음). */
   exMul *= 1 + .04 * wis;
-  if (title === "끈기") exMul *= 1.15;
+  if (traitIs(who, "grit")) exMul *= traitFx(who).exMul || 1.15;
   if (attrsOf(c).includes("바람") || String((seat && seat.a) || "").includes("바람")) exMul *= 1.15;
   if (c && c.fall) exMul = 0;
   else if (c && Number(c.scar) > (shared.now || Date.now())) exMul *= .5;
@@ -409,7 +425,8 @@ async function loadFacKeys(db, cache, village) {
   if (!village || !VL.includes(village)) return;
   if (cache.vfacLoaded[village]) return;
   cache.vfacLoaded[village] = 1;
-  for (const k of ["workshop", "drill"]) {
+  /* spring: 자연 회복(healAmt). workshop/drill: 출정 배수. */
+  for (const k of ["workshop", "drill", "spring"]) {
     try {
       const sn = await db.ref("vfac/" + village + "/" + k).get();
       cache.fac[village + "/" + k] = facLvFromRec(sn.exists() ? sn.val() : null);
@@ -434,10 +451,63 @@ async function loadMarchBoost(db, uid, seat, now, cache) {
   return muls;
 }
 
+/* 자연 회복. data/game.js HEAL_MS·HEAL_DZ, js/common/formula.js healAmt 와 맞춤.
+   마인 저주(witchCurse)는 서버에 명단이 없어 생략(회복을 덜 잡아 타락이 살짝 유리하게 남음). */
+const HEAL_MS = 600000;
+const HEAL_DZ = 10;
+function dzFloorOf(c, now) {
+  if (!c || !c.dzFloor || typeof c.dzFloor !== "object") return 0;
+  const day = todayStr(now);
+  if (String(c.dzFloor.day || "") !== day) return 0;
+  return Math.max(0, Math.min(100, Number(c.dzFloor.v) || 0));
+}
+function healAmtOf(c, springLv, disKey) {
+  const h = HEAL_DZ + Math.max(0, Math.floor(Number(springLv) || 0)) + petEff(petCur(c), "heal");
+  const f = disKey === "flood" ? .5 : 1;
+  return f < 1 ? Math.ceil(h * f) : h;
+}
+/* 미저장 자연 회복을 서버 절망에 먼저 반영. 탭 숨김 중 saveCloud 가 막혀도
+   applyMarchPay 가 옛 절망으로 100·타락 판정하지 않게 한다. seatDz(참가 시점)는 상한. */
+function applyPendingHeal(curDz, c, springLv, disKey, now) {
+  const t = now == null ? Date.now() : now;
+  const floor = dzFloorOf(c, t);
+  let dz = Math.max(floor, Math.min(100, Number(curDz) || 0));
+  const dzT0 = Number(c && c.dzT) || t;
+  if (!c || c.fall || c.healOff) return {dz, dzT: dzT0, ticks: 0};
+  const ticks = Math.max(0, Math.floor((t - dzT0) / HEAL_MS));
+  const amt = healAmtOf(c, springLv, disKey);
+  if (!(ticks > 0) || !(dz > 0) || !(amt > 0)) return {dz, dzT: dzT0, ticks: 0};
+  dz = Math.max(floor, dz - amt * ticks);
+  return {dz, dzT: dzT0 + ticks * HEAL_MS, ticks};
+}
+/* applyMarchPay 용. 계정 c + 마을 샘/재해 → 출정 절망 가산 직전 기준값. */
+async function resolveMarchStartDz(db, uid, curDz, seatDz, now, cache) {
+  const t = now == null ? Date.now() : now;
+  let c = null;
+  try {
+    const sn = await db.ref("accounts/" + uid + "/c").get();
+    c = sn.exists() ? sn.val() : null;
+  } catch (e) { c = null; }
+  const shared = await ensureShared(db, cache || {}, t);
+  const village = (c && c.v) || "";
+  await loadFacKeys(db, shared, village);
+  const spring = village ? (shared.fac[village + "/spring"] || 0) : 0;
+  const dis = village
+    ? (shared.disMine[village] != null ? shared.disMine[village] : disMine(t, village, shared.drPts))
+    : "";
+  if (village) shared.disMine[village] = dis;
+  const healed = applyPendingHeal(curDz, c || {}, spring, dis, t);
+  let dz = healed.dz;
+  if (seatDz != null && isFinite(Number(seatDz))) {
+    dz = Math.min(dz, Math.max(0, Math.min(100, Number(seatDz))));
+  }
+  return {dz, dzT: healed.dzT, ticks: healed.ticks, floor: dzFloorOf(c, t)};
+}
+
 module.exports = {
   FAC_LV, WF_LV, WF_SHARE, WF_EXP, WF_GOLD, WF_CALM, WAND_EX, SCY_DZ, GUN_EGG, GUN_ITM, SHIELD_DZ, ORB_ITM, ORB_EX, PET_LV, PET_LV_DEF, PET_LV_HARD, PET_EFF_LV, PET_XP_RUN, PET_DROP_X, PET_XP_CAP,
-  DIS_GOAL, VL_DZ, WP_PILE, SK_NM, SOLO_RW_MP, COLLECTOR_P,
+  DIS_GOAL, VL_DZ, WP_PILE, SK_NM, SOLO_RW_MP, COLLECTOR_P, HEAL_MS, HEAL_DZ,
   facLvOf, facLvFromRec, petLv, petLvCap, petXpCap, petEffLv, petCur, petEff, petEffSp, armedCharm, armedItem, hasAttr, todayStr, wpPile, gainDzMod, gainExMod, petEvOn, petEv2On,
-  disSlot, disInfo, disLive, disMine, wfLvOf, wfPack, wfLvFrom, rnLv,
+  disSlot, disInfo, disLive, disMine, wfLvOf, wfPack, wfLvFrom, rnLv, dzFloorOf, healAmtOf, applyPendingHeal, resolveMarchStartDz,
   marchMuls, marchSide, loadMarchBoost, ensureShared, loadFacKeys
 };

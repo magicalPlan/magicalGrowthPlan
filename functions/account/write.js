@@ -4,7 +4,7 @@
 const {ServerValue} = require("firebase-admin/database");
 const {xpAt, lvOf} = require("./xp");
 const {clpAt} = require("./drops");
-const {todayStr, PET_XP_CAP, petXpCap} = require("./boost");
+const {todayStr, PET_XP_CAP, petXpCap, resolveMarchStartDz} = require("./boost");
 
 /* 타락 상수. data/game.js · js/corruption.js 와 맞춘다. */
 const FALL_GOLD = 0.1;
@@ -140,10 +140,9 @@ async function applyFallIfNeeded(db, uid) {
 }
 
 /* pay 필드 → 계정(매지컬 마치 서버 지급의 최종 쓰기).
-   · 절망: 지금 서버 c/dz 를 읽어 pay.dz 를 더한 절대값으로 쓴다(0~100). increment 금지·클라 gain 병행 금지.
+   · 절망: 미저장 자연 회복(dzT)을 먼저 반영한 뒤 pay.dz 를 더한다(0~100). increment 금지·클라 gain 병행 금지.
    · 절망이 100이 되면 applyFallIfNeeded 로 타락(대가·raid). settle(serverPay) 는 gain 을 안 하므로 타락 판정은 서버만.
-   · 클라: settle(serverPay) 는 절망을 올리지 않는다. 지급 후 accSyncIfNewer 가 서버본을 받되,
-     이 탭에만 있던 자연 회복분(dDz)은 클라 sync 가 합쳐 지킨다(js/main.js accSyncIfNewer).
+   · 클라: settle(serverPay) 는 절망을 올리지 않는다. xpay sync 는 서버 절망을 그대로 쓴다(dDz 로 회복 재차감 금지).
    · grantKey: accounts/{uid}/xpay/{key}=1 과 보상을 같은 update 에 넣어 재시도·이중 호출에도 한 번만.
    · sid:"xpay": 클라 accSync 가 '다른 기기' 토스트를 생략하고 서버본을 받게 한다.
    · noteText: 지급 성공 시에만 c/nt 에 march 알림(이미 xpay 된 재시도에서는 넣지 않음). */
@@ -187,7 +186,9 @@ async function applyMarchPay(db, uid, pay, grantKey, noteText) {
   if (pay.eggEv > 0) { bump["c/eggsEv"] = ServerValue.increment(pay.eggEv); any = true; }
   if (pay.eggEv2 > 0) { bump["c/eggsEv2"] = ServerValue.increment(pay.eggEv2); any = true; }
 
-  /* 절망: 읽은 curDz+pay.dz → 절대값. 클라 gain 과 병행하면 이중 가산. 미저장 회복은 클라 dDz sync 가 보정. */
+  /* 절망: 미저장 자연 회복을 먼저 반영한 뒤 pay.dz 를 더한다(절대값).
+     탭 숨김 중 saveCloud 가 막혀 서버 절망만 높을 때, 옛 curDz+pay 로 100·타락 하던 구멍을 막는다.
+     seatDz(참가 좌석)는 상한. 클라 xpay sync 는 dDz 로 회복을 다시 빼지 않는다. */
   const dzAdd = Math.round(Number(pay.dz) || 0);
   const tc = Math.max(0, Math.floor(Number(pay.tc) || 0));
   const day = String(pay.day || todayStr()).slice(0, 12);
@@ -195,9 +196,18 @@ async function applyMarchPay(db, uid, pay, grantKey, noteText) {
 
   if (dzAdd) {
     const curDz = Math.max(0, Math.min(100, Number((await root.child("c/dz").get()).val()) || 0));
-    const next = Math.max(0, Math.min(100, curDz + dzAdd));
+    let base = curDz;
+    let dzT = null;
+    try {
+      const seatDz = pay.seatDz != null && isFinite(Number(pay.seatDz)) ? Number(pay.seatDz) : null;
+      const start = await resolveMarchStartDz(db, uid, curDz, seatDz, Date.now());
+      base = Math.max(0, Math.min(100, Number(start.dz) || 0));
+      if (start.ticks > 0) dzT = Number(start.dzT) || null;
+    } catch (e) { base = curDz; }
+    const next = Math.max(0, Math.min(100, base + dzAdd));
     bump["c/dz"] = next;
-    if (next > curDz) {
+    if (dzT != null) bump["c/dzT"] = dzT;
+    if (next > base) {
       const st = Math.max(0, Number((await root.child("c/stats/maxDespair").get()).val()) || 0);
       if (next > st) bump["c/stats/maxDespair"] = next;
     }

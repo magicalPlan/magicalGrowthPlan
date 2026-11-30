@@ -8,7 +8,7 @@ function paintPw(){if(!C||$("#v-hub").hidden)return;const lv=hubLv(),keep=C.lv;i
  const pwEl=$("#hcpw");if(pwEl)pwEl.textContent=String(n);const xEl=$("#hcpwx");if(xEl){xEl.textContent=t;xEl.hidden=!t}}
 /* 만렙(LV_MAX)이면 경험 바를 가득·「만렙」으로 표시. 경험 수치 자체는 자르지 않는다. */
 function paintLv(){if(!C||$("#v-hub").hidden)return;const lv=hubLv(),max=typeof lvMaxed==="function"&&lvMaxed(lv),into=Math.max(0,(Number(C.ex)||0)-xpAt(lv)),nx=xpNeed(lv);
- const a=$("#hclv");if(a)a.textContent=String(lv);const bar=$("#hcxb");if(bar)bar.style.width=max?"100%":Math.min(100,into/nx*100)+"%";const tx=$("#hcxt");if(tx)tx.textContent=max?"만렙":into+" / "+nx;
+ const a=$("#hclv");if(a)a.textContent=String(lv);const bar=$("#hcxb");if(bar)bar.style.width=max?"100%":Math.min(100,into/nx*100)+"%";const tx=$("#hcxt");if(tx)tx.textContent=max?"MAX":into+" / "+nx;
  paintPw()}
 let progBusy=false,progAgain=false;
 async function readProg(){if(!C||!AUTH.uid||LOCAL||!DB)return;if(progBusy){progAgain=true;return}progBusy=true;

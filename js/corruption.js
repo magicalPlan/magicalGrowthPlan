@@ -90,14 +90,14 @@ function rdBtn(){const u=rdU,own=u===UID,b=$("#rdgo"),m=$("#rdm");if(!rdR)return
  if(own){const left=SELF_CD-(Date.now()-((C.fall&&C.fall.st)||0));b.disabled=left>0;b.textContent=left>0?"스스로 맞서기 ("+Math.ceil(left/1000)+"초 뒤)":"스스로 그림자와 맞선다 (피해 절반)"}
  else if(!(C.fr&&C.fr[u])&&!rdR.w){b.disabled=true;b.textContent="친구만 맞설 수 있다"}
  else if(C.fall||C.dz>=90){b.disabled=true;b.textContent=C.fall?"타락한 동안에는 맞설 수 없다":"절망도가 너무 높아 맞설 수 없다"}
- else{const left=HIT_CD-(Date.now()-((C.rc&&C.rc[u])||0));b.disabled=left>0;b.textContent=left>0?"다시 공격까지 "+Math.ceil(left/1000)+"초":(armedSk("light")?"구원의 빛으로 공격한다 (피해 3배)":"공격한다 (예상 피해 "+Math.round(pw()*(C.a.includes("불")?1.2:1))+"~"+Math.round((pw()+9)*(C.a.includes("불")?1.2:1))+")")}}
+ else{const left=HIT_CD-(Date.now()-((C.rc&&C.rc[u])||0)),lm=(_attrs().includes("빛")?(typeof DMG_LIGHT_ATTR_MUL==="number"?DMG_LIGHT_ATTR_MUL:1.1):1);b.disabled=left>0;b.textContent=left>0?"다시 공격까지 "+Math.ceil(left/1000)+"초":(armedSk("light")?"구원의 빛으로 공격한다 (피해 1.5배)":"공격한다 (예상 피해 "+Math.round(pw()*lm)+"~"+Math.round((pw()+9)*lm)+")")}}
 $("#rdgo").onclick=async()=>{const u=rdU,r=rdR,own=u===UID,m=$("#rdm");if(!u||!r||rdHp<=0||rdBusy)return;C.rc=C.rc||{};
  if(own){if(!C.fall||SELF_CD-(Date.now()-(C.fall.st||0))>0)return;rdBusy=true;
   try{const d=Math.max(1,Math.round((pw()+R(10))/2));C.fall.sd=(C.fall.sd||0)+d;C.fall.st=Date.now();save();putRaid();
    m.style.color="var(--mu)";m.textContent="스스로의 그림자에 맞섰다. 피해 "+d+".";drawRaid(rdLast||[])}
   finally{rdBusy=false;rdBtn()}return}
  if(!((C.fr&&C.fr[u])||r.w)||C.fall||C.dz>=90||HIT_CD-(Date.now()-(C.rc[u]||0))>0)return;rdBusy=true;
- try{const ref=DB.doc("raidhit/"+u+"/"+r.rid+"/"+UID),old=await ref.get(),o=(old.exists&&old.data())||{},lt=armedSk("light"),d=calcRaidDamage(pw(),R(10),lt,_attrs().includes("불"),petEff("raid"));
+ try{const ref=DB.doc("raidhit/"+u+"/"+r.rid+"/"+UID),old=await ref.get(),o=(old.exists&&old.data())||{},lt=armedSk("light"),d=calcRaidDamage(pw(),R(10),lt,petEff("raid"),_attrs().includes("빛"));
   await ref.set({u:UID,n:nmOf(),d:(Number(o.d)||0)+d,c:(Number(o.c)||0)+1,ts:Date.now()});if(lt)useSk("light");C.rc[u]=Date.now();const hg=r.w?WITCH_HIT:8,hz=r.w?WITCH_DZ:RAID_DZ;C.gd=(C.gd||0)+hg;titleState();C.stats.raidHits=(C.stats.raidHits||0)+1;if(r.w){C.wj=C.wj||{};C.wj[u+"_"+r.rid]=C.wj[u+"_"+r.rid]||Date.now()}let crown=false;if(r.w&&typeof MAT_CROWN_P!=="undefined"&&Math.random()<MAT_CROWN_P){C.inv=C.inv||{};C.inv.m_crown=(C.inv.m_crown||0)+1;crown=true;note("raid","절망의 마인에게서 검은 왕관의 조각을 주웠다.",u)}gain(0,hz);
   const hits=await pullRaidHits(u,r);if(rdU!==u||rdR!==r)return;const hp=r.mx-(Number(r.sd)||0)-sumHits(hits||[]);let t=(lt?"구원의 빛! ":"")+(r.w?"절망의 마인 ":"타락한 ")+r.n+"에게 "+d+"의 피해를 주었다. (골드 +"+hg+", "+(r.w?"마인의":"그림자의")+" 절망이 스며들어 절망도 +"+hz+")";
   if(hp<=0&&r.w){giveRw(WITCH_LAST);C.stats.raidKills=(C.stats.raidKills||0)+1;C.stats.witchKills=(C.stats.witchKills||0)+1;guardAdd(50);note("raid","절망의 마인 "+r.n+"에게 마지막 일격을 넣었다!",u);t="마지막 일격! 절망의 마인 "+r.n+"의 왕관이 부서졌다. (골드 +"+(hg+WITCH_LAST.g)+", 마력석 +"+WITCH_LAST.m+") 토벌 보상은 잠시 뒤 따로 받는다."}

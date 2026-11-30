@@ -6,7 +6,7 @@ $("#pfr").onclick=async()=>{const m=$("#pfm"),u=pfU;if(!u||u===UID)return;if(!(C
  if(left>0){m.style.color="var(--bad)";m.textContent="같은 상대에게는 3시간에 한 번만 공명할 수 있다. 약 "+Math.ceil(left/3600000)+"시간 뒤에 다시 할 수 있다.";return}
  $("#pfr").disabled=true;
  /* a: 수락 쪽 추가 감소. 빛 +3, 치유의 손길 +5(상한 8=빛+치유). */
- try{await DB.doc("res/"+u+"/"+UID).set({ts:{".sv":"timestamp"},n:String(C.n).replace(/👑/g,"").slice(0,20),a:(C.a.includes("빛")?3:0)+(C.t==="치유의 손길"?5:0)});
+ try{await DB.doc("res/"+u+"/"+UID).set({ts:{".sv":"timestamp"},n:String(C.n).replace(/👑/g,"").slice(0,20),a:(C.a.includes("빛")?3:0)+(traitIs(C,"healhand")?(traitFx(C).resOther||5):0)});
   // 공명은 '청하기'다. 상대가 받아들이면 그때 나와 상대 모두 절망도가 내려간다. 내 몫은 지금 계산해 두었다가 수락 소식이 오면 적용한다.
   C.rl=C.rl||{};C.rl[u]=Date.now();titleState();C.stats.resonances=(C.stats.resonances||0)+1;const rb=C.rsb?5:0;C.rsb=0;
   C.rq=C.rq||{};C.rq[u]={ts:Date.now(),amt:rqAmt(rb)};save();checkTitles();
@@ -18,7 +18,7 @@ $("#pfr").onclick=async()=>{const m=$("#pfm"),u=pfU;if(!u||u===UID)return;if(!(C
 /* 공명을 청한 쪽이 받을 절망도 감소량. 청할 때 계산해 두지만, 기록이 사라졌으면(복구·다른 기기) 수락 소식이 올 때 다시 계산한다.
    다정함·치유의 손길 각 +5(내 몫). 상대 몫의 치유 보너스는 위 a 칸. */
 /* 오브 옛 공명 −2 보너스는 삭제(오브는 재료·출정 경험만). */
-const rqAmt=(rb=0)=>Math.round((disMine()==="frost"?.5:1)*(VL[C.v].rz+(C.t==="다정함"?5:0)+(C.t==="치유의 손길"?5:0)+(rb||0)+facLv("chapel")));
+const rqAmt=(rb=0)=>{const fx=traitFx(C);return Math.round((disMine()==="frost"?.5:1)*(VL[C.v].rz+(traitIs(C,"kind")?(fx.resSelf||5):0)+(traitIs(C,"healhand")?(fx.resSelf||5):0)+(rb||0)+facLv("chapel")))};
 /* 수락·거절 소식을 상대에게 보내지 못했으면 기억해 두었다가 다시 보낸다. 이 소식이 가야 청한 쪽의 절망도가 내려간다. */
 function rqSend(f,t){C.rqOut=C.rqOut||{};C.rqOut[f]=t;save();return sendF(f,t).then(()=>{if(C&&C.rqOut&&C.rqOut[f]===t){delete C.rqOut[f];save()}}).catch(()=>{})}
 function rqRetry(){if(!C||!C.rqOut)return;Object.keys(C.rqOut).forEach(f=>rqSend(f,C.rqOut[f]))}

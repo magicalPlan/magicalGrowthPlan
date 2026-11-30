@@ -7,23 +7,36 @@ let grTab="pet";
 const GR_TABS=[["pet","사역마"],["shop","무인 상점"],["empty","???"]];
 /* ??? 탭: 잠시 숨김. 다시 쓰려면 false 로. */
 const GR_EMPTY_HIDE=true;
+/* 성장 기록 하위 탭: 채팅의 광장/화원처럼 현재 탭만 보였다가 다시 누르면 펼친다. */
+let grOpen=false;
+const grTabsVisible=()=>GR_TABS.filter(t=>!(GR_EMPTY_HIDE&&t[0]==="empty"));
+function grSyncTab(){if(!grTabsVisible().some(t=>t[0]===grTab))grTab="pet"}
+function grOpenSave(){try{localStorage.setItem("mgr_gropen",grOpen?"1":"0")}catch(e){}}
+function grOpenSet(v){grOpen=!!v;grOpenSave()}
 function grSetTab(k){
- if(!GR_TABS.some(t=>t[0]===k))return;if(GR_EMPTY_HIDE&&k==="empty")return;if(grTab===k)return;grTab=k;
+ if(!GR_TABS.some(t=>t[0]===k))return;if(GR_EMPTY_HIDE&&k==="empty")return;
+ if(grTab===k){grOpenSet(!grOpen);drawGrowthTabs();return}
+ grTab=k;grOpenSet(false);
  try{localStorage.setItem("mgr_grtab",k)}catch(e){}
  drawGrowth()
 }
 function drawGrowthTabs(){
- const row=$("#gr-sort");if(!row)return;row.innerHTML="";
- GR_TABS.forEach(([k,lab])=>{
-  const b=elT("button","chip",lab);b.type="button";
+ const row=document.querySelector('#nav .nav-sec[data-for="growth"]');if(!row)return;grSyncTab();row.innerHTML="";
+ row.classList.toggle("open",grOpen);row.setAttribute("data-open",grOpen?"1":"0");
+ grTabsVisible().forEach(([k,lab])=>{
+  const b=elT("button","",lab);b.type="button";
+  b.dataset.gr=k;
+  b.setAttribute("role","tab");
   b.setAttribute("aria-pressed",grTab===k?"true":"false");
+  b.setAttribute("aria-selected",grTab===k?"true":"false");
+  b.setAttribute("aria-expanded",grTab===k?(grOpen?"true":"false"):"false");
   b.onclick=()=>grSetTab(k);
-  if(GR_EMPTY_HIDE&&k==="empty"){b.style.visibility="hidden";b.tabIndex=-1;b.setAttribute("aria-hidden","true");b.disabled=true}
+  if(!grOpen&&grTab!==k){b.hidden=true;b.setAttribute("aria-hidden","true");b.tabIndex=-1}
   row.appendChild(b)
  })
 }
 function drawGrowth(){
- if(GR_EMPTY_HIDE&&grTab==="empty"){grTab="pet";try{localStorage.setItem("mgr_grtab","pet")}catch(e){}}
+ grSyncTab();
  drawGrowthTabs();
  const pet=$("#gr-pet"),shop=$("#gr-shop"),empty=$("#gr-empty");
  if(pet)pet.hidden=grTab!=="pet";
@@ -34,7 +47,7 @@ function drawGrowth(){
 }
 function growth(msg){show("growth");
  /* 사역마 돌보기·부화 등 안내가 있으면 사역마 칸을 연다. */
- if(msg){grTab="pet";try{localStorage.setItem("mgr_grtab","pet")}catch(e){}}
+ if(msg){grTab="pet";grOpenSet(false);try{localStorage.setItem("mgr_grtab","pet")}catch(e){}}
  drawGrowth();
  const m=$("#grm");if(m){m.style.color="var(--mu)";m.textContent=msg||""}}
 function drawRunes(){const box=$("#bgr");if(!box||!C)return;box.innerHTML="";const have=(C.inv||{}).mana||0;
@@ -61,4 +74,9 @@ function retrait(){const r=rtReq();if(!r.ok)return;
  C.inv.mana-=RT_MANA;C.gd-=RT_GOLD;C.t=nt;C.rtT=Date.now();titleState();C.stats.traitChanges=(C.stats.traitChanges||0)+1;
  note("quest","운명의 재계약: 특성이 「"+old+"」에서 「"+nt+"」(으)로 바뀌었다.");gain(0,RT_DZ);save();regPlayer();checkTitles();
  alertBox("✦ 운명의 재계약","계약의 원천이 빛을 삼키고, 오래된 계약의 문양이 부서졌다.\n그리고 새로운 문양이 살갗 위로 떠올랐다.\n\n「"+old+"」 → 「"+nt+"」\n"+(TD[nt]||"")+"\n\n대가로 절망도가 "+RT_DZ+" 올랐다.");if(typeof pact==="function")pact();else growth()}
-(()=>{try{const s=localStorage.getItem("mgr_grtab");if(s==="pet"||s==="shop"||s==="empty")grTab=s;if(GR_EMPTY_HIDE&&grTab==="empty")grTab="pet"}catch(e){}})();
+(()=>{try{
+ const s=localStorage.getItem("mgr_grtab"),o=localStorage.getItem("mgr_gropen");
+ if(s==="pet"||s==="shop"||s==="empty")grTab=s;
+ if(o==="1")grOpen=true;else if(o==="0")grOpen=false;
+ grSyncTab()
+}catch(e){}})();

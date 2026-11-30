@@ -1,6 +1,6 @@
 
 // 이벤트 조건 판단용: 파티의 속성, 특성, 인원, 절망도
-const evCtx=r=>{const ps=Object.values(r.pl||{});return{ps,n:ps.length,at:a=>ps.some(p=>String(p.a||"").includes(a)),tr:t=>ps.some(p=>p.t===t),hiDz:ps.some(p=>(Number(p.dz)||0)>=70)}};
+const evCtx=r=>{const ps=Object.values(r.pl||{});return{ps,n:ps.length,at:a=>ps.some(p=>String(p.a||"").includes(a)),tr:t=>typeof traitPartyHas==="function"?traitPartyHas(ps,t):ps.some(p=>p.t===t),hiDz:ps.some(p=>(Number(p.dz)||0)>=70)}};
 // 메아리 이벤트: 파티에 없는 내 친구 이름 하나
 const echoName=r=>{const ids=Object.keys((C&&C.fr)||{}).filter(u=>!r.pl[u]&&C.fr[u]);return ids.length?esc(String(C.fr[ids[R(ids.length)]]).slice(0,20)):"이름 모를 마법소녀"};
 const EVM={};EV.concat(SOLO_EV,...Object.values(VEV)).forEach(x=>EVM[x.id]=x);
@@ -149,9 +149,12 @@ function accDiff(sent){const out={},b=accBase||{};diffFlat(b,sent,"c",out);
  /* 사역마 출정(c/pex)·지급 영수증(pexpay)은 서버만 쓴다. 클라 PATCH 로 지우거나 덮지 않는다. */
  if(typeof pexStripPatch==="function")pexStripPatch(out);else Object.keys(out).forEach(k=>{if(k==="c/pex"||k.indexOf("c/pex/")===0)delete out[k]});
  if(typeof shadyStripPatch==="function")shadyStripPatch(out);
+ if(typeof craftStripPatch==="function")craftStripPatch(out);
  return out}
 function clearPend(){if(!AUTH.uid)return;try{localStorage.removeItem("mgr_pend_"+AUTH.uid)}catch(e){}}
 function pendWrite(slim){if(!AUTH.uid||!slim||!Object.keys(slim).length)return;try{localStorage.setItem("mgr_pend_"+AUTH.uid,JSON.stringify(Object.assign({_t:Date.now()},slim)))}catch(e){}}
+/* 매지컬 마치 xpay·타락 sync 뒤: pend 에 남은 옛 절망(c/dz·dzT)만 지운다. 다른 미저장 칸은 유지. */
+function pendStripDz(){const p=pendRead();if(!p||!p.fields)return;let ch=0;["c/dz","c/dzT"].forEach(k=>{if(Object.prototype.hasOwnProperty.call(p.fields,k)){delete p.fields[k];ch=1}});if(!ch)return;if(!Object.keys(p.fields).length){clearPend();return}try{localStorage.setItem("mgr_pend_"+AUTH.uid,JSON.stringify(Object.assign({_t:p.t||Date.now()},p.fields)))}catch(e){}}
 function pendRead(){if(!AUTH.uid)return null;try{const raw=localStorage.getItem("mgr_pend_"+AUTH.uid);if(!raw)return null;const f=JSON.parse(raw);if(!f||typeof f!=="object")return null;const t=Number(f._t)||0;const fields={};Object.keys(f).forEach(k=>{if(k==="_t")return;if(k.indexOf("c/")===0||k.indexOf("prog/")===0)fields[k]=f[k]});
   /* 예전 형식(_t 없음·경로 접두 없음)도 칸만 모은다. */if(!Object.keys(fields).length)Object.keys(f).forEach(k=>{if(k!=="_t")fields[k]=f[k]});return{t,fields}}catch(e){return null}}
 function applyPend(obj,fields){Object.keys(fields||{}).forEach(path=>{if(path.indexOf("c/")!==0)return;if(path==="c/pex"||path.indexOf("c/pex/")===0)return;const parts=path.split("/").slice(1);let o=obj;for(let i=0;i<parts.length-1;i++){const k=parts[i];if(!o[k]||typeof o[k]!=="object")o[k]={};o=o[k]}const last=parts[parts.length-1];
@@ -199,14 +202,18 @@ async function rstAbortStaleSave(){if(!AUTH.uid||!C||!DB)return false;const due=
    try{whoLastSent=null;if(typeof whoPut==="function")whoPut(true)}catch(e){}}
  }catch(e){}
  return true}
-/* 서버(Functions)가 계정에 쓴 sid. ts 만 올라가도 accSync 는 하되, '다른 기기' 토스트는 띄우지 않는다. */
-const ACC_SID_SERVER={xpay:1,frsync:1,pettr:1,pex:1,shady:1,"admin-grant":1,"admin-rst":1};
+/* 서버(Functions)·운영 도구가 계정에 쓴 sid. ts 만 올라가도 accSync 는 하되, '다른 기기' 토스트는 띄우지 않는다.
+   클라 MY_SID(랜덤)와 구분. 새 Functions 가 sid 를 쓰면 여기에도 넣는다. */
+const ACC_SID_SERVER={xpay:1,frsync:1,pettr:1,pex:1,shady:1,craft:1,dev:1,"fr-ghost":1,"admin-grant":1,"admin-rst":1};
 /* 서버 ts 가 내가 본 것보다 크면 서버 캐릭터를 기준으로 삼고, 사역마·진행을 합친다.
    경험·골드·절망(dz): 서버본 절대값 + (이 탭 C − accBase) 미저장 증감. 옛 절대값으로 덮지 않는다.
-   절망 예: 로컬만 50→0 회복(미저장), 서버는 아직 50인데 ts 만 오른 경우(마치 xpay·다른 탭 등).
-     dDz=0−50 → 서버본에 −50 을 더해 회복분을 지킨다. 지키지 않으면 장기 토벌·마치 직후 회복이 되살아난다.
-   이미 정산한 장기/단서(claimed)는 보상 직후 수치(dz·dzT·gd·ex…)를 통째로 이 탭 값을 쓴다.
-   sid 가 ACC_SID_SERVER(예: xpay)이면 '다른 기기' 토스트만 생략(합치기 규칙은 같다). */
+   절망 예(장기 토벌 등): 로컬만 50→0 회복(미저장), 서버는 아직 50인데 ts 만 오른 경우.
+     dDz=0−50 → 서버본에 −50 을 더해 회복분을 지킨다.
+   매지컬 마치 xpay: 서버가 회복을 이미 반영하므로 dDz 를 다시 적용하지 않는다.
+   타락(rem.fall): 서버 절망(100) 유지. dDz 로 71 등으로 내려 보이지 않게 한다.
+   이미 정산한 장기/단서(claimed)는 보상 직후 수치(dz·dzT·gd·ex…)를 통째로 이 탭 값을 쓴다(타락 시 제외).
+   토스트: 다른 탭의 MY_SID 일 때만. 서버 sid·이 탭 MY_SID·sid 없음은 생략
+   (서버 지급 직후 이 탭 PATCH 가 sid 를 덮거나, sync 중 자기 쓰기가 끼면 오탐이 났다). */
 async function accSyncIfNewer(){if(!AUTH.uid||!C||!DB||accSeen==null)return false;
  let remoteTs=0;try{const sn=await DB.doc("accounts/"+AUTH.uid+"/ts").get();remoteTs=sn.exists?Number(sn.data())||0:0}catch(e){return false}
  if(!(remoteTs>Number(accSeen)))return false;
@@ -240,15 +247,23 @@ async function accSyncIfNewer(){if(!AUTH.uid||!C||!DB||accSeen==null)return fals
   if(mine.eggDone!=null)C.eggDone=Math.max(Number(C.eggDone)||0,Number(mine.eggDone)||0)||undefined;
   if(mine.egg===null)C.egg=null;else if(mine.egg!==undefined)C.egg=mine.egg;
   try{if(typeof eggClearIfDone==="function")eggClearIfDone(C)}catch(e){}
-  if(mine.clp)C.clp=mine.clp;if(mine.dz!=null)C.dz=mine.dz;if(mine.dzT!=null)C.dzT=mine.dzT;
-  if(mine.gd!=null)C.gd=mine.gd;if(mine.ex!=null){C.ex=mine.ex;if(mine.lv!=null)C.lv=mine.lv;if(mine.xv!=null)C.xv=mine.xv}}
+  if(mine.clp)C.clp=mine.clp;if(mine.gd!=null)C.gd=mine.gd;if(mine.ex!=null){C.ex=mine.ex;if(mine.lv!=null)C.lv=mine.lv;if(mine.xv!=null)C.xv=mine.xv}
+  /* 절망: 마치 xpay·타락은 서버본. 그 외 claimed 만 이 탭(mine) 유지. */
+  if(rem.fall||String(d.sid||"")==="xpay")C.dz=Math.max(0,Math.min(100,Number(rem.dz)||(rem.fall?100:0)));
+  else{if(mine.dz!=null)C.dz=mine.dz;if(mine.dzT!=null)C.dzT=mine.dzT}}
  else if(!rstNewer&&base){
   /* 미저장 증감. 절망 dDz가 음수면 자연 회복·공명 등으로 이 탭만 내린 분. 서버 옛 dz 로 덮지 않는다.
-     (탭 숨김이면 saveCloud 가 PATCH 를 미루므로, 장기 토벌·마치 xpay sync 때 특히 필요하다.) */
+     (탭 숨김이면 saveCloud 가 PATCH 를 미룬다. 장기 토벌 등은 dDz 로 지킨다.)
+     매지컬 마치 xpay: 서버 applyMarchPay 가 미저장 회복을 이미 반영하므로 dDz 를 다시 빼지 않는다.
+     타락(rem.fall): 서버 절망 100이 권위. dDz 로 71처럼 보이게 두지 않는다. */
   const dEx=(Number(mine.ex)||0)-(Number(base.ex)||0),dGd=(Number(mine.gd)||0)-(Number(base.gd)||0),dDz=(Number(mine.dz)||0)-(Number(base.dz)||0);
+  const sidNow=String(d.sid||"");
   if(dEx){C.ex=Math.max(0,(Number(C.ex)||0)+dEx);C.lv=typeof lvOf==="function"?lvOf(C.ex):(mine.lv||C.lv);if(mine.xv!=null)C.xv=mine.xv}
   if(dGd)C.gd=Math.max(0,(Number(C.gd)||0)+dGd);
-  if(dDz){const floor=typeof dzFloorToday==="function"?dzFloorToday():0;C.dz=Math.max(floor,Math.min(100,(Number(C.dz)||0)+dDz));if(mine.dzT!=null)C.dzT=Math.max(Number(C.dzT)||0,Number(mine.dzT)||0)}}
+  if(rem.fall){C.dz=Math.max(0,Math.min(100,Number(rem.dz)||100))}
+  else if(dDz&&sidNow!=="xpay"){const floor=typeof dzFloorToday==="function"?dzFloorToday():0;C.dz=Math.max(floor,Math.min(100,(Number(C.dz)||0)+dDz));if(mine.dzT!=null)C.dzT=Math.max(Number(C.dzT)||0,Number(mine.dzT)||0)}}
+ /* xpay·타락: pend 옛 c/dz 가 서버 절망을 덮지 않게(claimed 분기 포함). */
+ if(String(d.sid||"")==="xpay"||rem.fall){try{pendStripDz()}catch(e){}}
  /* 받은 선물함은 ginbox 서버 권위. 계정 rg/gs 는 옛 기기 합치기용으로만 정리한다. */
  try{giftBoxMerge(C,mine)}catch(e){}
  try{if(typeof eggFix==="function")eggFix()}catch(e){}
@@ -257,7 +272,8 @@ async function accSyncIfNewer(){if(!AUTH.uid||!C||!DB||accSeen==null)return fals
  if(!rstNewer&&accBase&&(Number(C.b)||0)>(Number(rem.b)||0)){accBase.b=Math.max(0,Number(rem.b)||0);savePending=true}
  /* 로컬 부화(eggDone·egg=null)를 sync 가 흡수했으면 서버에 바로 밀어 옛 egg 가 권위로 남지 않게 한다. */
  if(!rstNewer&&((!C.egg&&rem.egg)||(Number(C.eggDone)||0)>(Number(rem.eggDone)||0))){savePending=true;try{saveCloud(true)}catch(e){}}
- const quiet=!!ACC_SID_SERVER[String(d.sid||"")];
+ const sid=String(d.sid||"");
+ const quiet=!sid||sid===MY_SID||!!ACC_SID_SERVER[sid];
  try{if(!quiet&&typeof toast==="function")toast("다른 기기·탭에서 기록이 바뀌어 맞추었다.")}catch(e){}
  try{lhNtArm()}catch(e){}try{if(typeof clueNtArm==="function")clueNtArm()}catch(e){}
  try{if(typeof hubLH==="function"&&$("#v-hub")&&!$("#v-hub").hidden)hubLH()}catch(e){}
@@ -295,7 +311,8 @@ function giftBoxMerge(dst,src){if(!dst||!src)return dst;
  add(dst.rg,src.rg,src.gs);add(src.rg,dst.rg,dst.gs);
  dst.rg=[...map.values()].sort((a,b)=>(Number(a.ts)||0)-(Number(b.ts)||0));
  const cap=typeof RG_MAX==="number"?RG_MAX:30;if(dst.rg.length>cap)dst.rg=dst.rg.slice(-cap);
- if((Array.isArray(src.rg)?src.rg.length:0)<(Array.isArray(dst.rg)?dst.rg.length:0)&&(Number(src.dz)||0)<=(Number(dst.dz)||0))dst.dz=src.dz;
+ /* 옛 코드는 rg 합치며 src.dz 로 dst.dz 를 덮었다. sync 직후 서버·xpay 절망을 로컬 옛값으로
+    되돌려 클라/서버 불일치를 만든다. 선물함만 합치고 절망은 건드리지 않는다. */
  return dst}
 function keepMerge(dst,src){if(!dst||!src||dst===src)return dst;try{
  const gone=Object.assign({},src.petGone||{},dst.petGone||{});dst.petGone=gone;
@@ -359,6 +376,7 @@ function saveCloud(now){
    if(document.hidden){savePending=true;saveBusy=false;return}
    /* 수상 상자 서버 지급 중: 옛 절대값 PATCH·MY_SID 가 차감/보상을 덮고 '다른 기기' 토스트를 만든다. */
    if(typeof shadyBusy!=="undefined"&&shadyBusy){savePending=true;saveBusy=false;return}
+   if(typeof craftGoBusy!=="undefined"&&craftGoBusy){savePending=true;saveBusy=false;return}
    saveBusy=true;saveAgain=false;
    try{await accSyncIfNewer()}catch(e){}
    if(document.hidden){savePending=true;saveBusy=false;return}
@@ -382,7 +400,7 @@ function saveCloud(now){
    /* 직렬화 후 여기 올 때의 sent 가 대기 중 변경의 마지막 상태 → 같은 칸은 마지막 값만 PATCH. */
    let body=accDiff(sent);body=accPwBonusPatch(body,accBase);if(!Object.keys(body).length){done();return}
    body.ts=Date.now();body.sid=MY_SID;lastPut=body.ts;
-   try{const slim={};Object.keys(body).forEach(k=>{if(k!=="ts"&&k!=="sid")slim[k]=body[k]});if(typeof pexStripPatch==="function")pexStripPatch(slim);if(typeof shadyStripPatch==="function")shadyStripPatch(slim);pendWrite(slim)}catch(e){}
+   try{const slim={};Object.keys(body).forEach(k=>{if(k!=="ts"&&k!=="sid")slim[k]=body[k]});if(typeof pexStripPatch==="function")pexStripPatch(slim);if(typeof shadyStripPatch==="function")shadyStripPatch(slim);if(typeof craftStripPatch==="function")craftStripPatch(slim);pendWrite(slim)}catch(e){}
    /* PATCH 직전 한 번 더: sync~diff 사이에 회귀 set 이 들어오면 버린다. */
    try{if(await rstAbortStaleSave())return finishNoWrite()}catch(e){}
    return DB.doc("accounts/"+AUTH.uid).patch(body).then(()=>{accSeen=lastPut;saveWarn("");done()}).catch(fail)};
@@ -391,7 +409,8 @@ function saveCloud(now){
 function healToggle(){if(!C)return;C.healOff=!C.healOff;C.dzT=Date.now();save();toast(C.healOff?"절망도 자연 회복을 껐다.":"절망도 자연 회복을 켰다. 10분마다 다시 내려간다.");if(!$("#v-hub").hidden)hub()}
 /* 자연 회복: HEAL_MS마다 healAmt만큼 C.dz를 내린다. 꺼 둔 동안·타락 중에는 안 한다.
    장기 토벌·단서 보상(lhClaim/clueClaim) 직전에도 한 번 불러, 밀린 틱을 가산 전에 반영한다.
-   저장이 밀린 채 sync 가 와도 accSyncIfNewer 의 dDz 가 이 회복분을 지킨다. */
+   탭 숨김이면 saveCloud 가 미뤄져 잠시 서버보다 낮을 수 있다. 장기 토벌 등 sync 는 dDz 로 지키고,
+   매지컬 마치 xpay 는 서버가 회복을 반영한 뒤 서버본을 쓴다. */
 function natHeal(){if(!C)return;const now=Date.now();if(!C.dzT||C.fall||C.healOff){C.dzT=now;return}
  const n=Math.floor((now-C.dzT)/HEAL_MS);if(n>0){C.dzT+=n*HEAL_MS;const b0=C.dz||0;if(b0>0){C.dz=Math.max(dzFloorToday(),b0-healAmt()*n);titleState();if(C.dz===0)C.stats.reachedZero=true;save();checkTitles();
   if(!$("#v-hub").hidden){const bar=$("#hc .hc-dz .bar"),fill=bar&&bar.querySelector("i");if(bar)bar.style.setProperty("--dz-floor",dzFloorToday()+"%");if(fill)fill.style.width=C.dz+"%";$("#hc .hc-dz b").textContent=C.dz;const fb=$("#fbar");if(fb&&C.dz<90)fb.innerHTML="";try{if(typeof paintPw==="function")paintPw()}catch(e){}}
@@ -577,7 +596,13 @@ let keepT=null;function keepY(){const m=document.querySelector("main"),y=window.
 let plazaOpen=false;
 const plazaChNow=()=>typeof gCh==="string"&&gCh==="h"?"h":"g";
 const plazaChLab=ch=>ch==="h"?"화원":"광장";
+const growthTabNow=()=>typeof grTab==="string"&&grTab==="shop"?"shop":"pet";
+const growthTabLab=k=>k==="shop"?"무인 상점":"사역마";
+const craftTabNow=()=>typeof craftTab==="string"&&craftTab==="delivery"?"delivery":"build";
+const craftTabLab=k=>k==="delivery"?"납품":"제작";
 function plazaGateLabel(){const gate=document.querySelector("#nav .nav-plaza-gate");if(!gate)return;const lab=plazaChLab(plazaChNow());if(gate.textContent!==lab)gate.textContent=lab}
+function growthGateLabel(n){const gate=document.querySelector("#nav .nav-growth-gate");if(!gate)return;const lab=growthTabLab(growthTabNow())+(n?" ("+n+")":"");if(gate.textContent!==lab)gate.textContent=lab}
+function craftGateLabel(){const gate=document.querySelector("#nav .nav-craft-gate");if(!gate)return;const lab=craftTabLab(craftTabNow());if(gate.textContent!==lab)gate.textContent=lab}
 const navGroup=id=>({chat:"chat",hub:"town",shop:"town",bag:"town",pact:"town",trial:"town",craft:"town",growth:"town",boss:"town",portal:"town",guard:"town",fac:"town",wave:"town",rooms:"act",room:"act",xm:"act",arena:"act",ord:"act",special:"act",mini:"act",ntc:"board",board:"board",inbox:"record",titles:"record",roster:"record",world:"setting",wev:"setting",wqa:"setting",setting:"setting"})[id]||"";
 function navSync(id,moved){const g=navGroup(id),actX=id==="rooms"||id==="room"||id==="xm";
  document.querySelectorAll("#nav .nav-bar>button").forEach(b=>b.setAttribute("aria-pressed",(b.dataset.v===id||(b.dataset.g&&b.dataset.g===g))?"true":"false"));
@@ -593,6 +618,24 @@ function navSync(id,moved){const g=navGroup(id),actX=id==="rooms"||id==="room"||
  if(gate)gate.hidden=!!inPlaza;
  if(plazaSec){plazaSec.hidden=!inPlaza;plazaSec.dataset.active=chNow;plazaSec.classList.toggle("open",!!(inPlaza&&plazaOpen))}
  document.querySelectorAll("#nav .nav-sec[data-for=plaza] button[data-ch]").forEach(b=>{const on=b.dataset.ch===chNow;b.setAttribute("aria-pressed",on?"true":"false");if(on)b.setAttribute("aria-expanded",plazaOpen?"true":"false");else b.removeAttribute("aria-expanded")});
+ /* 마을 › 성장 기록: 현재 탭이 위, 펼치면 다른 탭이 아래. 성장 기록 밖에서는 gate만 보인다. */
+ const townSub=document.querySelector('#nav .nav-sub[data-for="town"]'),growthSec=document.querySelector('#nav .nav-sec[data-for="growth"]');
+ const growthGate=document.querySelector("#nav .nav-growth-gate");
+ const inGrowth=id==="growth"&&townSub&&!townSub.hidden;
+ const grNow=growthTabNow();
+ growthGateLabel(typeof grReady==="function"?grReady():0);
+ if(growthGate)growthGate.hidden=!!inGrowth;
+ if(growthSec){growthSec.hidden=!inGrowth;growthSec.dataset.active=grNow;growthSec.classList.toggle("open",!!(inGrowth&&typeof grOpen!=="undefined"&&grOpen))}
+ document.querySelectorAll("#nav .nav-sec[data-for=growth] button[data-gr]").forEach(b=>{const on=b.dataset.gr===grNow;b.setAttribute("aria-pressed",on?"true":"false");if(on)b.setAttribute("aria-expanded",typeof grOpen!=="undefined"&&grOpen?"true":"false");else b.removeAttribute("aria-expanded")});
+ /* 마을 › 제작/납품: 성장 기록과 같은 토글 패턴. */
+ const craftSec=document.querySelector('#nav .nav-sec[data-for="craft"]');
+ const craftGate=document.querySelector("#nav .nav-craft-gate");
+ const inCraft=id==="craft"&&townSub&&!townSub.hidden;
+ const cfNow=craftTabNow();
+ craftGateLabel();
+ if(craftGate)craftGate.hidden=!!inCraft;
+ if(craftSec){craftSec.hidden=!inCraft;craftSec.dataset.active=cfNow;craftSec.classList.toggle("open",!!(inCraft&&typeof craftOpen!=="undefined"&&craftOpen))}
+ document.querySelectorAll("#nav .nav-sec[data-for=craft] button[data-cf]").forEach(b=>{const on=b.dataset.cf===cfNow;b.setAttribute("aria-pressed",on?"true":"false");if(on)b.setAttribute("aria-expanded",typeof craftOpen!=="undefined"&&craftOpen?"true":"false");else b.removeAttribute("aria-expanded")});
  if(typeof updNav==="function"&&C)updNav()}
 function show(id){const moved=curView!==id;if(moved&&curView==="mini"&&typeof spMiniStop==="function")spMiniStop();curView=id;["login","create","hub","rooms","room","xm","portal","guard","fac","board","wave","ntc","arena","ord","special","mini","trial","shop","chat","friends","bag","pact","craft","growth","titles","raid","boss","inbox","roster","world","wev","wqa","setting"].forEach(v=>{const e=$("#v-"+v);if(e)e.hidden=v!==id;else if(typeof includeHeal==="function")includeHeal()});if(id!=="raid"&&typeof unRd==="function"){unRd();unRd=null}if(id!=="hub"&&typeof raidWatchStop==="function")raidWatchStop();if(id!=="hub"&&id!=="fac"&&typeof disWatchStop==="function")disWatchStop();if(id!=="wave"&&typeof wvWatchStop==="function")wvWatchStop();if(id!=="ord"&&typeof clpWatchStop==="function")clpWatchStop();if(id!=="boss"&&typeof unB==="function"){unB();unB=null}document.querySelector("main").classList.toggle("wide",id==="roster"||id==="boss"||id==="titles"||id==="fac"||id==="board"||id==="ntc");document.querySelector("main").classList.toggle("hubw",id==="hub");document.querySelector("main").classList.toggle("xwide",id==="shop"||id==="craft"||id==="ord");if(id!=="hub"&&unH){unH();unH=null}if(id!=="chat"){if(typeof chatLeave==="function")chatLeave();else{if(typeof unC==="function"){unC();unC=null}if(typeof unP==="function"){unP();unP=null}}}if(id!=="board"&&typeof bdStop==="function")bdStop();$("#nav").hidden=!(C&&(id==="hub"||id==="rooms"||id==="room"||id==="xm"||id==="boss"||id==="portal"||id==="guard"||id==="fac"||id==="board"||id==="wave"||id==="ntc"||id==="arena"||id==="ord"||id==="special"||id==="mini"||id==="inbox"||id==="roster"||id==="shop"||id==="chat"||id==="friends"||id==="bag"||id==="pact"||id==="trial"||id==="craft"||id==="growth"||id==="titles"||id==="world"||id==="wev"||id==="wqa"||id==="setting"));navSync(id,moved);if(moved){if(typeof vnClose==="function")vnClose();window.scrollTo(0,0)}else keepY()}
 const titleById=id=>TITLE_LIST.find(t=>t[0]===id);
@@ -725,37 +768,45 @@ async function bigPic(uid){if(!uid)return "";if(uid===UID&&C&&C.img)return HIRES
 async function picOpen(uid,small,cap){imgOpen(small,cap);const big=await bigPic(uid);if(big&&!$("#imgo").hidden&&$("#imgoi").src===small)$("#imgoi").src=big}
 function thumb(src,cb){if(!src)return cb("");const im=new Image();im.onload=()=>{try{const c=document.createElement("canvas");cb(sq(im,AV_SMALL,.8))}catch(e){cb("")}};im.onerror=()=>cb("");im.src=src}
 /* 공개 카드는 사진과 통째로 다시 쓰지 않는다. 이번 접속에서 바뀐 칸만 고친다.
-   절망도는 10분마다 실제로 내려갔을 때 dz 만, 출정·기여·타락처럼 값이 바뀔 때는 그 칸만 고친다.
-   사진·이름·설정은 프로필을 저장할 때(regPlayer(true))만 올린다.
+   신원 칸(n·g·lv·pet·ti·tn·a·t·v)은 서버 rosterMirrorWatch 가 accounts/c 기준으로 players·who 에 쓴다.
+   클라는 그 칸을 PATCH 하지 않는다. 절망도·타락·사진·전투력(정밀)·접속 등은 클라가 유지.
    players.pw / who.pw 는 표시용 캐시. pw 동일 시 그 칸 생략, who 는 WHO_MS 디바운스. */
 let pubLast=null,whoT=null,whoLastSent=null;
 const WHO_MS=3000;
+/* 서버 미러 소유. pubSync·regPlayer·who 클라 PATCH 에서 뺀다. */
+const ROSTER_SERVER={n:1,g:1,lv:1,pet:1,ti:1,tn:1,a:1,t:1,v:1};
+/* 세션당 1회: 서버 create 트리거가 놓친 첫 공개 카드를 클라가 심는다. 이후 신원은 서버만. */
+let rosterSeeded=false;
 const pubCopy=o=>JSON.parse(JSON.stringify(o));
 function pubCard(){if(!C)return{};let power=0,q=null;try{power=typeof pw==="function"?pw():0}catch(e){power=0}try{q=typeof petCur==="function"?petCur():null}catch(e){q=null}
  const weapon=Number.isInteger(C.wp)&&C.wp>=0&&typeof WP!=="undefined"&&WP[C.wp]?WP[C.wp][0]+(wlv(C.wp)?" +"+wlv(C.wp):""):"없음";
  /* 성별(s)은 더 이상 쓰지 않는다. s:null 로 공개 카드의 옛 성별 칸을 지운다. */
  return{n:C.n,s:null,g:C.g,t:C.t||"",td:(typeof TD!=="undefined"&&TD[C.t])||"",a:(C.a||[]).join(" · "),v:C.v,lv:C.lv||1,cl:C.cl||0,ex:C.ex||0,dz:C.dz||0,wp:weapon,pw:power,ti:C.ti||"",tn:tiName(C.ti),rv:Number(C.rsv)||0,fc:C.fc||{},wf:Number(C.wf)||0,pet:q?{s:q.sp,n:q.nm,l:typeof petLv==="function"?petLv(q):1}:null,hf:C.healOff?1:0,du:{w:(C.stats&&C.stats.duW)||0,l:(C.stats&&C.stats.duL)||0},ev:C.dev&&typeof DEV!=="undefined"&&C.dev.id===DEV.id?{id:DEV.id,pt:C.dev.pt||0,w:C.dev.w||0,n:C.dev.n||0,t:C.dev.t||0}:null,db:(C.du&&!C.du.fin)?(C.du.t0||Date.now()):0,dr:C.dr||null,pf:C.pf&&typeof C.pf==="object"?C.pf:{},rel:Array.isArray(C.rel)&&C.rel.length?C.rel:null,fl:C.fall?1:0}}
 function pubRemember(){if(!C)return;pubLast=pubCopy(pubCard())}
+function pubStripServer(patch){if(!patch)return patch;Object.keys(ROSTER_SERVER).forEach(k=>{delete patch[k]});return patch}
+function pubSeedServer(patch,body){if(rosterSeeded||!patch||!body)return patch;rosterSeeded=true;Object.keys(ROSTER_SERVER).forEach(k=>{if(Object.prototype.hasOwnProperty.call(body,k))patch[k]=body[k]});return patch}
 function pubSync(){if(!DB||!C||!pubLast)return;const body=pubCard(),patch={};
  Object.keys(body).forEach(k=>{const a=JSON.stringify(body[k]);if(a!==JSON.stringify(pubLast[k]))patch[k]=JSON.parse(a)});
  if(Object.prototype.hasOwnProperty.call(patch,"pw")&&Number(patch.pw)===Number(pubLast.pw))delete patch.pw;
  if(!C.fall&&Object.prototype.hasOwnProperty.call(patch,"fl"))patch.fl=null;
- if(!Object.keys(patch).length)return;
+ pubStripServer(patch);pubSeedServer(patch,body);
+ if(!Object.keys(patch).length){pubLast=pubCopy(Object.assign({},pubLast,body));if(!C.fall)pubLast.fl=0;return}
  if(patch.dz!=null||patch.hf!=null){patch.dz=body.dz;patch.ts=Date.now()}
- const prev=pubLast,next=pubCopy(Object.assign({},pubLast,patch));if(!C.fall)next.fl=0;pubLast=next;
+ const prev=pubLast,next=pubCopy(Object.assign({},pubLast,body));if(!C.fall)next.fl=0;pubLast=next;
  DB.doc("players/"+UID).patch(patch).catch(()=>{if(pubLast===next)pubLast=prev});whoPut()}
 /* 사진 없는 명부. 목록·접속·보스는 이 칸만 읽고, 프로필 사진은 players/{나}/im 만 따로 받는다.
-   whoPut(): 일반 저장은 WHO_MS(3초) 모아 한 번. 본문(JSON)이 직전과 같으면 set 생략(pw 포함).
+   whoPut(): 일반 저장은 WHO_MS(3초) 모아 한 번. 본문(JSON)이 직전과 같으면 patch 생략.
    whoPut(true): 타락·프로필·접속·회귀 직후만 즉시 flush.
+   신원 칸은 서버 미러. 클라는 on·la·접속·대련·타락·절망·pw·ev 만 PATCH(set 금지 → 서버 n 등을 덮지 않음).
    허브 전투력·출정 자리 p 는 여기와 무관(pw()·참가 스냅샷). */
-/* who 명부 본문. la=마지막 활동(휴면 판정용), on=이번 세션 접속 스탬프(접속 중 표시용).
-   set 통째 교체라 dm 칸을 넣지 않으면 재접속 때 휴면 플래그가 지워진다. */
-function whoBody(){const b=pubCard(),o={n:String(b.n||"").slice(0,20),g:String(b.g||"").slice(0,2),a:String(b.a||"").slice(0,40),v:VL[b.v]?b.v:"",lv:Math.max(1,Number(b.lv)||1),pw:Math.max(0,Number(b.pw)||0),on:onlineStamp(),la:ensureLa(),ti:String(b.ti||"").slice(0,40),tn:String(b.tn||"").slice(0,40),du:b.du||{w:0,l:0},db:Math.max(0,Number(b.db)||0),fl:b.fl?1:0,rv:Math.max(0,Number(b.rv)||0),dz:Math.max(0,Number(b.dz)||0)};if(b.ev)o.ev=b.ev;return o}
+/* who 클라 칸. la=마지막 활동(휴면 판정용), on=이번 세션 접속 스탬프(접속 중 표시용).
+   dm 해제는 접속 시 players/who dm:null 경로(goOnline)가 담당. */
+function whoClientBody(){const b=pubCard(),o={pw:Math.max(0,Number(b.pw)||0),on:onlineStamp(),la:ensureLa(),du:b.du||{w:0,l:0},db:Math.max(0,Number(b.db)||0),fl:b.fl?1:0,dz:Math.max(0,Number(b.dz)||0)};if(b.ev)o.ev=b.ev;return o}
 /* 대련장 전용 슬림 명부. 이름·전적·접속/대련중만. 이벤트 점수(ev)는 서버(duelDevScore)만 쓴다. */
 function duRosterBody(){const b=pubCard();return{n:String(b.n||"").slice(0,20),du:b.du||{w:0,l:0},db:Math.max(0,Number(b.db)||0),on:onlineStamp()}}
-function whoFlush(){if(!DB||!C||!UID)return;const b=whoBody();if(!b.n)return;
+function whoFlush(){if(!DB||!C||!UID||!C.n)return;const b=whoClientBody();
  const s=JSON.stringify(b);if(s===whoLastSent)return;whoLastSent=s;
- DB.doc("who/"+UID).set(b).catch(()=>{if(whoLastSent===s)whoLastSent=null});
+ DB.doc("who/"+UID).patch(b).catch(()=>{if(whoLastSent===s)whoLastSent=null});
  /* roster 는 patch: 서버가 쓰는 ev 를 set 으로 지우지 않는다. */
  const d=duRosterBody();DB.doc("duel/roster/"+UID).patch(d).catch(()=>{})}
 function whoPut(now){if(!DB||!C||!UID)return;if(now){if(whoT){clearTimeout(whoT);whoT=null}whoFlush();return}
@@ -764,7 +815,7 @@ function whoPut(now){if(!DB||!C||!UID)return;if(now){if(whoT){clearTimeout(whoT)
    공개 카드는 이번 접속에서 바뀐 칸만 고치므로, 타락 표시를 지우는 저장이 한 번 빠지면 다음 접속은 이미 지워진 것으로 기억하고 다시 쓰지 않는다.
    그래서 타락이 아닐 때는 fl 칸을 지우고, 타락 중일 때는 1로 다시 적는다. null 은 그 칸을 지운다. */
 function pubFall(){if(!DB||!C||!UID)return;const on=!!C.fall;DB.doc("players/"+UID).patch({fl:on?1:null}).catch(()=>{});if(pubLast)pubLast.fl=on?1:0;whoPut(true)}
-function regPlayer(pic){if(!DB||!C)return;if(!pic){pubSync();return}try{pubPic()}catch(e){}thumb(C.img,im=>{try{const body=pubCard();body.im=im||"";body.ts=Date.now();const prev=pubLast,next=pubCopy(body);pubLast=next;DB.doc("players/"+UID).patch(body).catch(()=>{if(pubLast===next)pubLast=prev});whoPut(true)}catch(e){}})}
+function regPlayer(pic){if(!DB||!C)return;if(!pic){pubSync();return}try{pubPic()}catch(e){}thumb(C.img,im=>{try{const body=pubCard();body.im=im||"";body.ts=Date.now();const prev=pubLast,next=pubCopy(body);pubLast=next;const patch=pubSeedServer(pubStripServer(pubCopy(body)),body);DB.doc("players/"+UID).patch(patch).catch(()=>{if(pubLast===next)pubLast=prev});whoPut(true)}catch(e){}})}
 /* 운영자 프로필용. C.born(캐릭터 생성 ms)을 한국 시각 날짜 문구로. */
 function admBornTxt(ms){const t=Number(ms);if(!Number.isFinite(t)||!(t>0))return "";const k=new Date(t+9*3600000);return k.getUTCFullYear()+"년 "+(k.getUTCMonth()+1)+"월 "+k.getUTCDate()+"일"}
 function openProfile(uid){if(!DB||!uid)return;pfU=uid;pfOpenAt=Date.now();$("#pfo").hidden=false;$("#pfm").textContent="";$("#pfr").hidden=uid===UID;$("#pfr").disabled=true;$("#pff").hidden=true;$("#pfg").hidden=true;$("#pfdm").hidden=true;$("#gbox").hidden=true;{const rb=$("#pfrel"),rx=$("#relbox");if(rb)rb.hidden=true;if(rx)rx.hidden=true}$("#pfb").textContent="프로필을 불러오는 중...";
@@ -815,13 +866,14 @@ function updNav(){const cb=document.querySelector("#nav [data-g=chat]");if(cb&&C
  const b=document.querySelector("#nav [data-v=friends]");if(b){const n=Object.keys((C&&C.fq)||{}).length+Object.keys((C&&C.rqIn)||{}).length;b.textContent=n?"친구 ("+n+")":"친구"}
  const dub=document.querySelector("#nav [data-v=arena]");if(dub&&C){const n=(typeof DUI!=="undefined"?DUI.length:0),on=C.du&&!C.du.fin;dub.textContent=on?"대련 ⚔":n?"대련 ("+n+")":"대련";const act=document.querySelector("#nav [data-g=act]"),actOpen=document.querySelector('#nav .nav-sub[data-for="act"]');if(act)act.textContent=(on||n)&&actOpen&&actOpen.hidden?(on?"실전 ⚔":"실전 ("+n+")"):"실전"}
  const bgb=document.querySelector("#nav [data-v=bag]");if(bgb&&C){const n=ginList.length;bgb.textContent=n?"가방 ("+n+")":"가방"}
- const grb=document.querySelector("#nav [data-v=growth]");if(grb&&C){const n=grReady();grb.textContent=n?"성장 기록 ("+n+")":"성장 기록"}
+ const grb=document.querySelector("#nav .nav-growth-gate");if(grb&&C){growthGateLabel(grReady())}
+ const cfb=document.querySelector("#nav .nav-craft-gate");if(cfb&&C){craftGateLabel()}
  const h=document.querySelector("#nav [data-v=hub]");if(h&&C){let k=dqReady();try{k+=facReady()}catch(e){}h.textContent=k?"마을 ("+k+")":"마을"}
  {const nb2=document.querySelector("#nav [data-v=ntc]");if(nb2&&C){let k=0;try{k=NTC.filter(n=>Number(n.ts)>(C.ntcSeen||0)).length}catch(e){}nb2.textContent=k?"공지 ("+k+")":"공지"}}
  const ib=document.querySelector("#nav [data-v=inbox]");if(ib&&C){const k=(C.nt||[]).filter(n=>!n.r).length;ib.textContent=k?"알림 ("+(k>9?"9+":k)+")":"알림";
   const rp=document.querySelector("#nav [data-g=record]");const recOpen=document.querySelector('#nav .nav-sub[data-for="record"]');if(rp)rp.textContent=k&&recOpen&&recOpen.hidden?"기록 ("+(k>9?"9+":k)+")":"기록"}
  {const nbP=document.querySelector("#nav [data-g=board]");const bdOpen=document.querySelector('#nav .nav-sub[data-for="board"]');const nk=(()=>{try{return NTC.filter(n=>Number(n.ts)>(C.ntcSeen||0)).length}catch(e){return 0}})();if(nbP)nbP.textContent=nk&&bdOpen&&bdOpen.hidden?"게시판 ("+nk+")":"게시판"}
- {const townP=document.querySelector("#nav [data-g=town]"),townOpen=document.querySelector('#nav .nav-sub[data-for="town"]');if(townP&&h&&bgb){const folded=!townOpen||townOpen.hidden,hm=(h.textContent.match(/\((\d+)\)$/)||[])[1],bm=(bgb.textContent.match(/\((\d+)\)$/)||[])[1],gm=(grb&&grb.textContent.match(/\((\d+)\)$/)||[])[1],sum=(Number(hm)||0)+(Number(bm)||0)+(Number(gm)||0);townP.textContent=folded&&sum?"마을 ("+sum+")":"마을"}}
+ {const townP=document.querySelector("#nav [data-g=town]"),townOpen=document.querySelector('#nav .nav-sub[data-for="town"]');if(townP&&h&&bgb){const folded=!townOpen||townOpen.hidden,hm=(h.textContent.match(/\((\d+)\)$/)||[])[1],bm=(bgb.textContent.match(/\((\d+)\)$/)||[])[1],gm=(grb&&grb.textContent.match(/\((\d+)\)$/)||[])[1],cm=(cfb&&cfb.textContent.match(/\((\d+)\)$/)||[])[1],sum=(Number(hm)||0)+(Number(bm)||0)+(Number(gm)||0)+(Number(cm)||0);townP.textContent=folded&&sum?"마을 ("+sum+")":"마을"}}
  // "이름 (3)" 꼴의 숫자는 작은 배지로 바꿔서, 숫자가 생겨도 탭 글자가 잘리지 않게 한다.
  document.querySelectorAll("#nav button").forEach(b=>{const m=b.textContent.match(/^(.*) \((\d+\+?)\)$/);if(m){b.textContent=m[1];b.appendChild(elT("span","nav-n",m[2]))}});if(typeof vcMark==="function")vcMark()}
 const charmToday=()=>C.daily&&C.daily.d===today()?C.daily.charm||0:0;
@@ -922,7 +974,7 @@ function ginApply(docs){const items=[];
   Promise.all(drop.map(x=>DB.doc(ginPath(x.id)).delete().catch(()=>{}))).finally(()=>{ginTrimBusy=false})}
  ginList=items.length>cap?items.slice(-cap):items;ginIds=ginList.map(x=>x.id).join("|");ginReady=true;
  updNav();if(!$("#v-bag").hidden)drawRG()}
-const rgVal=g=>Math.round(GV[g]*(C.t==="다정함"?1.5:1)*(1+(typeof petEff==="function"?petEff("gift"):0)));
+const rgVal=g=>Math.round(GV[g]*(traitIs(C,"kind")?(traitFx(C).giftMul||1.5):1)*(1+(typeof petEff==="function"?petEff("gift"):0)));
 const rgEff=g=>"절망도 -"+rgVal(g)+(GIFT_EX[g]?" · 경험치 +"+GIFT_EX[g]:"");
 function rgGroups(){const m={};ginList.forEach(x=>{if(x&&x.g!=null&&GV[x.g]!=null)m[x.g]=(m[x.g]||0)+1});return Object.keys(m).map(g=>({g,n:m[g]}))}
 /* LIVE: 열기. 낙관 반영 → ginbox 삭제. LEGACY giftSweep 은 구 id 만 gift/ 청소. */
@@ -1001,10 +1053,11 @@ $("#nav").onclick=e=>{
    const open=sub&&!sub.hidden;
    const here=navGroup(curView)===g;
 
-  if(open&&here&&(!v||curView===v)){sub.hidden=true;b.setAttribute("aria-expanded","false");const ps=document.querySelector('#nav .nav-sec[data-for="plaza"]');if(ps){ps.hidden=true;ps.classList.remove("open")}const gt=document.querySelector("#nav .nav-plaza-gate");if(gt)gt.hidden=false;plazaGateLabel();updNav();return}
+  if(open&&here&&(!v||curView===v)){sub.hidden=true;b.setAttribute("aria-expanded","false");const ps=document.querySelector('#nav .nav-sec[data-for="plaza"]');if(ps){ps.hidden=true;ps.classList.remove("open")}const gt=document.querySelector("#nav .nav-plaza-gate");if(gt)gt.hidden=false;const gs=document.querySelector('#nav .nav-sec[data-for="growth"]');if(gs){gs.hidden=true;gs.classList.remove("open")}const gg=document.querySelector("#nav .nav-growth-gate");if(gg)gg.hidden=false;const cs=document.querySelector('#nav .nav-sec[data-for="craft"]');if(cs){cs.hidden=true;cs.classList.remove("open")}const cg=document.querySelector("#nav .nav-craft-gate");if(cg)cg.hidden=false;plazaGateLabel();updNav();return}
   document.querySelectorAll("#nav .nav-sub").forEach(s=>{s.hidden=s!==sub});
   document.querySelectorAll("#nav .nav-bar>button[data-g]").forEach(p=>p.setAttribute("aria-expanded",p===b?"true":"false"));
   if(g!=="chat"){const ps=document.querySelector('#nav .nav-sec[data-for="plaza"]');if(ps){ps.hidden=true;ps.classList.remove("open")}const gt=document.querySelector("#nav .nav-plaza-gate");if(gt)gt.hidden=false;plazaGateLabel()}
+  if(g!=="town"){const gs=document.querySelector('#nav .nav-sec[data-for="growth"]');if(gs){gs.hidden=true;gs.classList.remove("open")}const gg=document.querySelector("#nav .nav-growth-gate");if(gg)gg.hidden=false;const cs=document.querySelector('#nav .nav-sec[data-for="craft"]');if(cs){cs.hidden=true;cs.classList.remove("open")}const cg=document.querySelector("#nav .nav-craft-gate");if(cg)cg.hidden=false}
   if(g==="town"){if(!here)hub();else updNav();return}
   if(g==="act"){if(!here&&typeof openRooms==="function")openRooms();else if(!here)ord();else updNav();return}
   if(g==="setting"){if(!here){show("setting");drawSetting()}else updNav();return}
@@ -1013,6 +1066,8 @@ $("#nav").onclick=e=>{
   if(g==="chat"){if(curView!=="chat"){ct="g";plazaOpen=false;chat()}else{updNav();navSync("chat",false)}return}
   return}
  if(b.dataset.ch){const ch=b.dataset.ch;if(ch!=="g"&&ch!=="h")return;const cur=typeof gCh==="string"&&gCh==="h"?"h":"g";if(curView==="chat"&&ct==="g"&&ch===cur){plazaOpen=!plazaOpen;navSync("chat",false);return}plazaOpen=false;if(curView!=="chat"||ct!=="g"){ct="g";if(typeof gCh!=="undefined")gCh=ch;chat();if(typeof setGCh==="function")setGCh(ch,true)}else if(typeof setGCh==="function")setGCh(ch);else navSync("chat",false);return}
+ if(b.dataset.gr){const k=b.dataset.gr;if(k!=="pet"&&k!=="shop")return;const cur=typeof grTab==="string"&&grTab==="shop"?"shop":"pet";if(curView==="growth"&&k===cur){if(typeof grOpenSet==="function")grOpenSet(!(typeof grOpen!=="undefined"&&grOpen));navSync("growth",false);return}if(typeof grSetTab==="function")grSetTab(k);else{grTab=k;growth()}if(curView!=="growth")growth();else navSync("growth",false);return}
+ if(b.dataset.cf){const k=b.dataset.cf;if(k!=="build"&&k!=="delivery")return;const cur=typeof craftTab==="string"&&craftTab==="delivery"?"delivery":"build";if(curView==="craft"&&k===cur){if(typeof craftOpenSet==="function")craftOpenSet(!(typeof craftOpen!=="undefined"&&craftOpen));navSync("craft",false);return}if(typeof craftSetTab==="function")craftSetTab(k);else{craftTab=k;craft()}if(curView!=="craft")craft();else navSync("craft",false);return}
  if(b.dataset.ct){const t=b.dataset.ct;if(curView==="chat"&&ct===t&&!(t==="d"&&peer))return;if(t==="g")plazaOpen=false;ct=t;chat();return}
  if(v==="hub")hub();
  if(v==="rooms"&&typeof openRooms==="function")openRooms();
@@ -1040,7 +1095,7 @@ $("#nav").onclick=e=>{
 const SKID={};Object.keys(SK).forEach(a=>SKID[SK[a].id]={...SK[a],a});
 // Firebase는 빈 객체를 저장하지 않으므로, 불러온 뒤 arm이 사라져 있으면 다시 만든다.
 function skDay(){if(!C.sk||C.sk.day!==today())C.sk={day:today(),used:0,arm:{}};C.sk.arm=C.sk.arm||{};C.sk.used=C.sk.used||0}
-const mpMax=()=>2+Math.max(0,(C.a||[]).length-1)+(C.t==="각성자"?2:0);
+const mpMax=()=>2+Math.max(0,(C.a||[]).length-1)+(traitIs(C,"awakened")?(traitFx(C).mpBonus||2):0);
 const mpLeft=()=>{skDay();return mpMax()-C.sk.used-Object.keys(C.sk.arm).length};
 const armedSk=id=>{if(!C)return false;skDay();return !!C.sk.arm[id]&&!!SKID[id]&&(C.a||[]).includes(SKID[id].a)};
 // 준비해 둔 마법을 실제로 쓴다. 썼으면 true.
@@ -1077,7 +1132,7 @@ let ONL=[],onAt=0,laAt=0,onOnce=false;
 const isOn=p=>!!p&&Number(p.on)>Date.now()-ON_WIN;
 const isDm=p=>!!p&&Number(p.dm)===1;
 function onlineStamp(){if(!onAt)onAt=Date.now();return onAt}
-/* la: 이번 탭에서 쓸 마지막 활동 시각. whoBody/players 에 실어 서버 휴면 스윕 기준으로 쓴다. */
+/* la: 이번 탭에서 쓸 마지막 활동 시각. whoClientBody/players 에 실어 서버 휴면 스윕 기준으로 쓴다. */
 function ensureLa(){if(!laAt)laAt=Date.now();return laAt}
 /* 휴면 해제 후 공개 사진 복구. 원본 C.img 는 계정에 남아 있고, 스윕이 지운 것은 players.im·wboss/pic* 뿐이다.
    picSig 를 비워야 pubPic 이 wboss 에 다시 올린다. */
