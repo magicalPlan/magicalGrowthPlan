@@ -203,10 +203,12 @@ async function rstAbortStaleSave(){if(!AUTH.uid||!C||!DB)return false;const due=
 const ACC_SID_SERVER={xpay:1,frsync:1,pettr:1,pex:1,shady:1,"admin-grant":1,"admin-rst":1};
 /* 서버 ts 가 내가 본 것보다 크면 서버 캐릭터를 기준으로 삼고, 사역마·진행을 합친다.
    경험·골드·절망(dz): 서버본 절대값 + (이 탭 C − accBase) 미저장 증감. 옛 절대값으로 덮지 않는다.
-   절망 예: 로컬만 50→0 회복(미저장), 서버는 아직 50인데 ts 만 오른 경우(마치 xpay·다른 탭 등).
-     dDz=0−50 → 서버본에 −50 을 더해 회복분을 지킨다. 지키지 않으면 장기 토벌·마치 직후 회복이 되살아난다.
-   이미 정산한 장기/단서(claimed)는 보상 직후 수치(dz·dzT·gd·ex…)를 통째로 이 탭 값을 쓴다.
-   sid 가 ACC_SID_SERVER(예: xpay)이면 '다른 기기' 토스트만 생략(합치기 규칙은 같다). */
+   절망 예(장기 토벌 등): 로컬만 50→0 회복(미저장), 서버는 아직 50인데 ts 만 오른 경우.
+     dDz=0−50 → 서버본에 −50 을 더해 회복분을 지킨다.
+   매지컬 마치 xpay: 서버가 회복을 이미 반영하므로 dDz 를 다시 적용하지 않는다.
+   타락(rem.fall): 서버 절망(100) 유지. dDz 로 71 등으로 내려 보이지 않게 한다.
+   이미 정산한 장기/단서(claimed)는 보상 직후 수치(dz·dzT·gd·ex…)를 통째로 이 탭 값을 쓴다(타락 시 제외).
+   sid 가 ACC_SID_SERVER(예: xpay)이면 '다른 기기' 토스트만 생략. */
 async function accSyncIfNewer(){if(!AUTH.uid||!C||!DB||accSeen==null)return false;
  let remoteTs=0;try{const sn=await DB.doc("accounts/"+AUTH.uid+"/ts").get();remoteTs=sn.exists?Number(sn.data())||0:0}catch(e){return false}
  if(!(remoteTs>Number(accSeen)))return false;
@@ -241,14 +243,20 @@ async function accSyncIfNewer(){if(!AUTH.uid||!C||!DB||accSeen==null)return fals
   if(mine.egg===null)C.egg=null;else if(mine.egg!==undefined)C.egg=mine.egg;
   try{if(typeof eggClearIfDone==="function")eggClearIfDone(C)}catch(e){}
   if(mine.clp)C.clp=mine.clp;if(mine.dz!=null)C.dz=mine.dz;if(mine.dzT!=null)C.dzT=mine.dzT;
-  if(mine.gd!=null)C.gd=mine.gd;if(mine.ex!=null){C.ex=mine.ex;if(mine.lv!=null)C.lv=mine.lv;if(mine.xv!=null)C.xv=mine.xv}}
+  if(mine.gd!=null)C.gd=mine.gd;if(mine.ex!=null){C.ex=mine.ex;if(mine.lv!=null)C.lv=mine.lv;if(mine.xv!=null)C.xv=mine.xv}
+  /* 타락은 서버 절망이 권위(정산 claimed 가 로컬 71 을 되살리지 않게). */
+  if(rem.fall)C.dz=Math.max(0,Math.min(100,Number(rem.dz)||100))}
  else if(!rstNewer&&base){
   /* 미저장 증감. 절망 dDz가 음수면 자연 회복·공명 등으로 이 탭만 내린 분. 서버 옛 dz 로 덮지 않는다.
-     (탭 숨김이면 saveCloud 가 PATCH 를 미루므로, 장기 토벌·마치 xpay sync 때 특히 필요하다.) */
+     (탭 숨김이면 saveCloud 가 PATCH 를 미룬다. 장기 토벌 등은 dDz 로 지킨다.)
+     매지컬 마치 xpay: 서버 applyMarchPay 가 미저장 회복을 이미 반영하므로 dDz 를 다시 빼지 않는다.
+     타락(rem.fall): 서버 절망 100이 권위. dDz 로 71처럼 보이게 두지 않는다. */
   const dEx=(Number(mine.ex)||0)-(Number(base.ex)||0),dGd=(Number(mine.gd)||0)-(Number(base.gd)||0),dDz=(Number(mine.dz)||0)-(Number(base.dz)||0);
+  const sidNow=String(d.sid||"");
   if(dEx){C.ex=Math.max(0,(Number(C.ex)||0)+dEx);C.lv=typeof lvOf==="function"?lvOf(C.ex):(mine.lv||C.lv);if(mine.xv!=null)C.xv=mine.xv}
   if(dGd)C.gd=Math.max(0,(Number(C.gd)||0)+dGd);
-  if(dDz){const floor=typeof dzFloorToday==="function"?dzFloorToday():0;C.dz=Math.max(floor,Math.min(100,(Number(C.dz)||0)+dDz));if(mine.dzT!=null)C.dzT=Math.max(Number(C.dzT)||0,Number(mine.dzT)||0)}}
+  if(rem.fall){C.dz=Math.max(0,Math.min(100,Number(rem.dz)||100))}
+  else if(dDz&&sidNow!=="xpay"){const floor=typeof dzFloorToday==="function"?dzFloorToday():0;C.dz=Math.max(floor,Math.min(100,(Number(C.dz)||0)+dDz));if(mine.dzT!=null)C.dzT=Math.max(Number(C.dzT)||0,Number(mine.dzT)||0)}}
  /* 받은 선물함은 ginbox 서버 권위. 계정 rg/gs 는 옛 기기 합치기용으로만 정리한다. */
  try{giftBoxMerge(C,mine)}catch(e){}
  try{if(typeof eggFix==="function")eggFix()}catch(e){}

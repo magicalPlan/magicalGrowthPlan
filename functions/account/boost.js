@@ -93,6 +93,8 @@ function petEffSp(q, k) {
   if (k === "mana") return sp === "crow" ? .03 * L : 0;
   /* 클라 js/pet/effect.js 와 맞춤. 출정 재료(mat)는 xpay 가 petEff 로 합산. */
   if (k === "mat") return sp === "blackcat" ? .03 * L : 0;
+  /* 고양이 자연 회복. js/pet/effect.js 와 동일(3→1, 5→2). */
+  if (k === "heal") return sp === "cat" ? (L >= 5 ? 2 : L >= 3 ? 1 : 0) : 0;
   return 0;
 }
 /* 종 + 특성. functions/account/pet-traits.js 와 맞춤. */
@@ -409,7 +411,8 @@ async function loadFacKeys(db, cache, village) {
   if (!village || !VL.includes(village)) return;
   if (cache.vfacLoaded[village]) return;
   cache.vfacLoaded[village] = 1;
-  for (const k of ["workshop", "drill"]) {
+  /* spring: 자연 회복(healAmt). workshop/drill: 출정 배수. */
+  for (const k of ["workshop", "drill", "spring"]) {
     try {
       const sn = await db.ref("vfac/" + village + "/" + k).get();
       cache.fac[village + "/" + k] = facLvFromRec(sn.exists() ? sn.val() : null);
@@ -434,10 +437,63 @@ async function loadMarchBoost(db, uid, seat, now, cache) {
   return muls;
 }
 
+/* 자연 회복. data/game.js HEAL_MS·HEAL_DZ, js/common/formula.js healAmt 와 맞춤.
+   마인 저주(witchCurse)는 서버에 명단이 없어 생략(회복을 덜 잡아 타락이 살짝 유리하게 남음). */
+const HEAL_MS = 600000;
+const HEAL_DZ = 10;
+function dzFloorOf(c, now) {
+  if (!c || !c.dzFloor || typeof c.dzFloor !== "object") return 0;
+  const day = todayStr(now);
+  if (String(c.dzFloor.day || "") !== day) return 0;
+  return Math.max(0, Math.min(100, Number(c.dzFloor.v) || 0));
+}
+function healAmtOf(c, springLv, disKey) {
+  const h = HEAL_DZ + Math.max(0, Math.floor(Number(springLv) || 0)) + petEff(petCur(c), "heal");
+  const f = disKey === "flood" ? .5 : 1;
+  return f < 1 ? Math.ceil(h * f) : h;
+}
+/* 미저장 자연 회복을 서버 절망에 먼저 반영. 탭 숨김 중 saveCloud 가 막혀도
+   applyMarchPay 가 옛 절망으로 100·타락 판정하지 않게 한다. seatDz(참가 시점)는 상한. */
+function applyPendingHeal(curDz, c, springLv, disKey, now) {
+  const t = now == null ? Date.now() : now;
+  const floor = dzFloorOf(c, t);
+  let dz = Math.max(floor, Math.min(100, Number(curDz) || 0));
+  const dzT0 = Number(c && c.dzT) || t;
+  if (!c || c.fall || c.healOff) return {dz, dzT: dzT0, ticks: 0};
+  const ticks = Math.max(0, Math.floor((t - dzT0) / HEAL_MS));
+  const amt = healAmtOf(c, springLv, disKey);
+  if (!(ticks > 0) || !(dz > 0) || !(amt > 0)) return {dz, dzT: dzT0, ticks: 0};
+  dz = Math.max(floor, dz - amt * ticks);
+  return {dz, dzT: dzT0 + ticks * HEAL_MS, ticks};
+}
+/* applyMarchPay 용. 계정 c + 마을 샘/재해 → 출정 절망 가산 직전 기준값. */
+async function resolveMarchStartDz(db, uid, curDz, seatDz, now, cache) {
+  const t = now == null ? Date.now() : now;
+  let c = null;
+  try {
+    const sn = await db.ref("accounts/" + uid + "/c").get();
+    c = sn.exists() ? sn.val() : null;
+  } catch (e) { c = null; }
+  const shared = await ensureShared(db, cache || {}, t);
+  const village = (c && c.v) || "";
+  await loadFacKeys(db, shared, village);
+  const spring = village ? (shared.fac[village + "/spring"] || 0) : 0;
+  const dis = village
+    ? (shared.disMine[village] != null ? shared.disMine[village] : disMine(t, village, shared.drPts))
+    : "";
+  if (village) shared.disMine[village] = dis;
+  const healed = applyPendingHeal(curDz, c || {}, spring, dis, t);
+  let dz = healed.dz;
+  if (seatDz != null && isFinite(Number(seatDz))) {
+    dz = Math.min(dz, Math.max(0, Math.min(100, Number(seatDz))));
+  }
+  return {dz, dzT: healed.dzT, ticks: healed.ticks, floor: dzFloorOf(c, t)};
+}
+
 module.exports = {
   FAC_LV, WF_LV, WF_SHARE, WF_EXP, WF_GOLD, WF_CALM, WAND_EX, SCY_DZ, GUN_EGG, GUN_ITM, SHIELD_DZ, ORB_ITM, ORB_EX, PET_LV, PET_LV_DEF, PET_LV_HARD, PET_EFF_LV, PET_XP_RUN, PET_DROP_X, PET_XP_CAP,
-  DIS_GOAL, VL_DZ, WP_PILE, SK_NM, SOLO_RW_MP, COLLECTOR_P,
+  DIS_GOAL, VL_DZ, WP_PILE, SK_NM, SOLO_RW_MP, COLLECTOR_P, HEAL_MS, HEAL_DZ,
   facLvOf, facLvFromRec, petLv, petLvCap, petXpCap, petEffLv, petCur, petEff, petEffSp, armedCharm, armedItem, hasAttr, todayStr, wpPile, gainDzMod, gainExMod, petEvOn, petEv2On,
-  disSlot, disInfo, disLive, disMine, wfLvOf, wfPack, wfLvFrom, rnLv,
+  disSlot, disInfo, disLive, disMine, wfLvOf, wfPack, wfLvFrom, rnLv, dzFloorOf, healAmtOf, applyPendingHeal, resolveMarchStartDz,
   marchMuls, marchSide, loadMarchBoost, ensureShared, loadFacKeys
 };

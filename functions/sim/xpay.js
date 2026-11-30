@@ -73,6 +73,8 @@ function corePay(r, uid, seedKey, now, boost) {
   } catch (e) { /* 재료 기본분 유지 */ }
   const clp = acc.rollClp(!!r.ok, now, rand);
   const side = acc.marchSide(r, seat, (boost && boost.c) || {}, boost || {}, rand, now);
+  /* 참가 시점 절망. applyMarchPay 가 미저장 회복·타락 판정 때 상한으로 쓴다. */
+  const seatDz = seat.dz != null && isFinite(Number(seat.dz)) ? Math.max(0, Math.min(100, Number(seat.dz))) : null;
   if (side.mm) inv.mana = (inv.mana || 0) + side.mm;
   /* 수집가: collector 는 재료 id. 마력석이 아니라 inv 에 직접 1개. */
   if (side.collector && typeof side.collector === "string" && side.collector.indexOf("/") < 0) {
@@ -89,6 +91,7 @@ function corePay(r, uid, seedKey, now, boost) {
     inv,
     clp,
     dz: side.dz || 0,
+    seatDz,
     tc: side.tc || 0,
     charm: side.charm || 0,
     rb: side.rb || 0,
