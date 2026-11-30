@@ -56,7 +56,7 @@ function startSim(room) {
   if (stfN) room.seq.push("스태프가 큰 마력을 나눠 파티 전투력이 " + stfN + " 올랐다.");
   const psk = id => ps.filter(p => (p.sk || []).includes(id)).length, wt = psk("water"), wd = psk("wind"), dk = psk("dark"), ea = psk("earth");
   if (wt) room.seq.push("정화의 물결이 파티를 감쌌다. 이번 출정의 절망도 상승이 줄어든다.");
-  if (dk) room.seq.push("그림자 계약이 맺어졌다. 파티 전투력이 8 올랐다.");
+  if (dk) room.seq.push("그림자 계약이 맺어졌다. 파티 전투력이 10 올랐다.");
   if (wd) room.seq.push("바람의 길잡이가 길을 열었다. 파티의 아이템 습득률이 2배가 된다.");
   if (ea) room.seq.push("대지의 가호가 무기를 감쌌다. 착용한 장비의 효과가 2배가 된다.");
   room.wsk = wt > 0;
@@ -70,7 +70,7 @@ function startSim(room) {
     if (cd < scyCd) scyCd = cd;
   });
   if (scyCd < 5) room.seq.push("낫의 날이 서늘하게 빛난다. 수확의 일격: 대성공이 더 잘 나온다.");
-  room.sim = { scyCd, i: 1, ok: true, ev: 0, ex: 0, gx: 0, ab: dk ? 8 : 0, tw: twb, rev: false, avg: sum / ps.length + (fl ? 5 : 0) + allyFlat + stfN };
+  room.sim = { scyCd, i: 1, ok: true, ev: 0, ex: 0, gx: 0, ab: dk ? 10 : 0, tw: twb, rev: false, avg: sum / ps.length + (fl ? 5 : 0) + allyFlat + stfN };
   room.pend = null; room.ch = null; room.fin = false;
   simStep(room);
 }

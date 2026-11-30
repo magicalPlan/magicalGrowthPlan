@@ -42,18 +42,19 @@ const stfParty=pl=>Object.values(pl||{}).reduce((m,p)=>{if(!(p&&Number(p.w)===6)
 const matPAdj=()=>(typeof gunItm==="function"?-gunItm():0)+(typeof orbItm==="function"?orbItm():0);
 /* 전투력.
    1) 평탄 합 = 10 + 특성 평탄(tpw) + 등급×8 + 레벨×3 + C.b + 무기·강화·임시
-      + 불 6 + 어둠(절망≥50) 6 + 힘의 각인×4 + 등대5 WF_PW + 사역마 평탄 pw
-   2) 비율 곱 = 평탄 합 × (1 + 사역마 pwp + 천재 0.05 + 폭주(절망≥60) 0.08), 반올림
-      · %는 더해서 한 번만 곱한다(예: 천재+폭주 → ×1.13).
-      · 평탄이 100이면 폭주만 있을 때 108.
+      + 불 6 + 힘의 각인×4 + 등대5 WF_PW + 사역마 평탄 pw
+   2) 비율 곱 = 평탄 합 × (1 + 사역마 pwp + 천재 0.05 + 폭주(절망≥60) 0.08 + 어둠(절망≥50) 0.05), 반올림
+      · %는 더해서 한 번만 곱한다(예: 천재+어둠 → ×1.10).
+      · 평탄이 100이면 어둠만 있을 때 105.
    매지컬 마치 참가 때 me().p 로 자리(xm)에 올리며, 서버는 이 값을 다시 계산하지 않는다.
    권장(적정) 전투력 식은 js/room.js·functions/sim/engine.js 의 recPw / battleT 다.
    목록용 슬림식은 functions/roster-mirror.js mirrorPw 와 맞춘다. */
-const pw=(()=>{const base=()=>tpw()+10+gi()*8+(C.lv||1)*3+(C.b||0)+(C.wp>=0&&typeof WP!=="undefined"&&WP[C.wp]?WP[C.wp][3]+wup(C.wp)+(C.wtmp&&C.wtmp.day===today()?(Number(C.wtmp.v)||1):0):0)+pwCandyTmp()+(_attrs().includes("불")?6:0)+(_attrs().includes("어둠")&&C.dz>=50?6:0)+4*rnLv("pow")+(_wfLv()>=5&&typeof WF_PW==="number"?WF_PW:0)+_petEff("pw");return()=>{const b=base(),fx=traitFx(C);let pct=_petEff("pwp");if(traitIs(C,"genius"))pct+=fx.pwPct||0;if(traitIs(C,"berserk")&&(C.dz||0)>=(fx.pwPctDz||60))pct+=fx.pwPct||0;return pct?Math.round(b*(1+pct)):b}})();
-/* 허브 프로필용 임시·조건 평탄 증가량. 폭주(+8%)는 %라서 숫자 합이 아니라 pwExtraTxt 에 따로 적는다. */
-function pwCond(){if(!C)return 0;return _attrs().includes("어둠")&&(C.dz||0)>=50?6:0}
+const DARK_PW_PCT=.05;
+const pw=(()=>{const base=()=>tpw()+10+gi()*8+(C.lv||1)*3+(C.b||0)+(C.wp>=0&&typeof WP!=="undefined"&&WP[C.wp]?WP[C.wp][3]+wup(C.wp)+(C.wtmp&&C.wtmp.day===today()?(Number(C.wtmp.v)||1):0):0)+pwCandyTmp()+(_attrs().includes("불")?6:0)+4*rnLv("pow")+(_wfLv()>=5&&typeof WF_PW==="number"?WF_PW:0)+_petEff("pw");return()=>{const b=base(),fx=traitFx(C);let pct=_petEff("pwp");if(traitIs(C,"genius"))pct+=fx.pwPct||0;if(traitIs(C,"berserk")&&(C.dz||0)>=(fx.pwPctDz||60))pct+=fx.pwPct||0;if(_attrs().includes("어둠")&&(C.dz||0)>=50)pct+=typeof DARK_PW_PCT==="number"?DARK_PW_PCT:.05;return pct?Math.round(b*(1+pct)):b}})();
+/* 허브 프로필용 임시·조건 평탄 증가량. 어둠·폭주 %는 pwExtraTxt 에 따로 적는다. */
+function pwCond(){return 0}
 function pwTmp(){if(!C)return 0;return C.wtmp&&typeof today==="function"&&C.wtmp.day===today()?(Number(C.wtmp.v)||1):0}
-function pwExtraTxt(){if(!C)return "";const n=pwCond()+pwTmp()+pwCandyTmp(),bits=[],fx=traitFx(C);if(n)bits.push("+"+n);if(traitIs(C,"berserk")&&(C.dz||0)>=(fx.pwPctDz||60))bits.push("+"+Math.round((fx.pwPct||0)*100)+"%");return bits.length?"("+bits.join(", ")+")":""}
+function pwExtraTxt(){if(!C)return "";const n=pwCond()+pwTmp()+pwCandyTmp(),bits=[],fx=traitFx(C);if(n)bits.push("+"+n);if(_attrs().includes("어둠")&&(C.dz||0)>=50)bits.push("+"+Math.round((typeof DARK_PW_PCT==="number"?DARK_PW_PCT:.05)*100)+"%");if(traitIs(C,"berserk")&&(C.dz||0)>=(fx.pwPctDz||60))bits.push("+"+Math.round((fx.pwPct||0)*100)+"%");return bits.length?"("+bits.join(", ")+")":""}
 const dzFloorToday=()=>C&&C.dzFloor&&C.dzFloor.day===today()?Math.max(0,Math.min(100,Number(C.dzFloor.v)||0)):0;
 
 // 각인 비용. 지금 단계 L 에서 다음 단계로 가는 마력석은 L+2 개다. 0단계면 2개, 1단계면 3개.

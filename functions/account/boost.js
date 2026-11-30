@@ -264,8 +264,13 @@ function marchSide(r, seat, c, boost, rand, now) {
     const manaP = petEff(petCur(c), "mana");
     if (manaP && roll() < manaP) { mm++; crow = 1; }
     if (r.solo && roll() < SOLO_RW_MP) { mm++; soloM = 1; }
-    /* 알·이벤트 알: 기본 PET_DROP_X, 행운 eggP, 총 장착 시 +강화×GUN_EGG. 종류마다 독립. 클라 petDrop 과 맞춤. */
-    const gunLv = wp === 1 ? Math.max(0, Number((c.wl && c.wl.w1) || 0) || 0) : 0;
+    /* 알·이벤트 알: 기본 PET_DROP_X, 행운 eggP, 총 장착 시 +강화×GUN_EGG(대지가호 ×wMul). 종류마다 독립. 클라 petDrop 과 맞춤.
+       강화는 좌석 wu 우선(참가 시점), 없으면 계정 wl.w1. */
+    const gunLv = wp === 1
+      ? (seat.wu != null && seat.wu !== ""
+        ? Math.max(0, Math.floor(Number(seat.wu) || 0))
+        : Math.max(0, Number((c.wl && c.wl.w1) || 0) || 0))
+      : 0;
     const eggP = Math.min(1, PET_DROP_X + (traitIs(titleWho, "luck") ? (myFx.eggP || 0) : 0) + gunLv * GUN_EGG * wMul);
     if (roll() < eggP) egg = 1;
     if (petEvOn(now) && roll() < eggP) eggEv = 1;

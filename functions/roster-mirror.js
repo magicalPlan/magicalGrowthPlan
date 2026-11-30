@@ -88,7 +88,6 @@ function mirrorPw(c) {
   }
   const attrs = asAttrs(c.a);
   const fire = attrs.indexOf("불") >= 0 ? 6 : 0;
-  const dark = attrs.indexOf("어둠") >= 0 && dz >= 50 ? 6 : 0;
   const rnPow = c.rn ? Math.min(5, Math.max(0, Number(c.rn.pow) || 0)) : 0;
   /* 사역마 전투력(종 평탄만. 사역마 pwp·특성 비율은 목록용이라 생략). */
   let petPw = 0;
@@ -101,12 +100,13 @@ function mirrorPw(c) {
       else if (sp === "hope") petPw = 2 * L;
     }
   } catch (e) { /* ignore */ }
-  const flat = tpw + 10 + gi * 8 + lv * 3 + b + wpn + fire + dark + rnPow * 4 + petPw;
-  /* 천재·폭주 %. 클라 pw() 와 동일(사역마 pwp는 미러에서 안 더함). */
+  const flat = tpw + 10 + gi * 8 + lv * 3 + b + wpn + fire + rnPow * 4 + petPw;
+  /* 천재·폭주·어둠(절망≥50 +5%). 클라 pw() 와 동일(사역마 pwp는 미러에서 안 더함). */
   const fx = traitFx(c);
   let pct = 0;
   if (traitIs(c, "genius")) pct += fx.pwPct || 0;
   if (traitIs(c, "berserk") && dz >= (fx.pwPctDz || 60)) pct += fx.pwPct || 0;
+  if (attrs.indexOf("어둠") >= 0 && dz >= 50) pct += 0.05;
   return Math.max(0, pct ? Math.round(flat * (1 + pct)) : flat);
 }
 
