@@ -1,11 +1,12 @@
 /* 사역마를 데리고 돌보는 화면. main.js · growth.js 다음에 불러도 된다.
-   성장 기록은 drawPets 를, 출정은 petXp 를 그대로 부른다.
+   성장 기록은 drawPets 를, 출정은 petXp(n)·쓰다듬기·간식은 petXp(n,q) 로 해당 사역마 xp만 올린다.
    간식(골드·통조림·특식)은 이 화면에서 고른다(하루 PET_SNACK_N, q.fd 공유). 매지컬 밀크만 가방. */
-function petXp(n){const q=petCur();if(!q||!n)return;const b=petLv(q);q.xp=Math.min(petXpCap(q),(q.xp||0)+n);const a=petLv(q);if(a>b){note("quest",PETS[q.sp][1]+" "+q.nm+"와(과)의 친밀도가 "+a+"단계가 되었다!");toast(PETS[q.sp][2]+" "+q.nm+" 친밀도 "+a+"단계!"+(typeof petTrNeed==="function"&&petTrNeed(q)?" 아래에서 특성을 펼쳐 받아 보자.":""));try{if(typeof checkTitles==="function")checkTitles()}catch(e){}}}
+/* q 생략 시 함께하기(petCur). 출정은 petXp(n), 쓰다듬기·간식은 petXp(n,q). C.pet 은 건드리지 않는다. */
+function petXp(n,q){q=q||petCur();if(!q||!n)return;const b=petLv(q);q.xp=Math.min(petXpCap(q),(q.xp||0)+n);const a=petLv(q);if(a>b){note("quest",PETS[q.sp][1]+" "+q.nm+"와(과)의 친밀도가 "+a+"단계가 되었다!");toast(PETS[q.sp][2]+" "+q.nm+" 친밀도 "+a+"단계!"+(typeof petTrNeed==="function"&&petTrNeed(q)?" 아래에서 특성을 펼쳐 받아 보자.":""));try{if(typeof checkTitles==="function")checkTitles()}catch(e){}}}
 function petPat(q){if(q.pd===today())return;q.pd=today();petXp0(q,PET_PAT);save();growth(PETS[q.sp][2]+" "+q.nm+"을(를) 쓰다듬었다. 기분이 좋아 보인다. (친밀도 +"+PET_PAT+")")}
 function petSnackUsed(q){return(q.fd&&q.fd.d===today())?q.fd.n:0}
 function petSnackTake(q){if(!q.fd||q.fd.d!==today())q.fd={d:today(),n:0};if(q.fd.n>=PET_SNACK_N)return false;q.fd.n++;return true}
-function petXp0(q,n){const cur=C.pet;C.pet=q.id;petXp(n);C.pet=cur;regPlayer()}
+function petXp0(q,n){petXp(n,q);regPlayer()}
 /* kind: "gold" | "petcan" | "petfeast" — 성장 기록 사역마 칸에서만. */
 function petFeed(q,kind){kind=kind||"gold";if(!q||!C)return;
  if(petSnackUsed(q)>=PET_SNACK_N){petMsg("오늘은 간식을 충분히 먹었다.",1);return}
