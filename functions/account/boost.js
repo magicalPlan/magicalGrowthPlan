@@ -19,7 +19,7 @@ const GUN_EGG = .005;
 const GUN_ITM = .05;
 /* 방패(wp===3). 파티 w===3 좌석 wu 합 × SHIELD_DZ 만큼 오르는 절망 ×(1−pct). 옛 실패 12 삭제. */
 const SHIELD_DZ = .01;
-/* 오브(wp===4). 재료 +강화×ORB_ITM, 출정 경험 ×(1−ORB_EX). 공명 −2 삭제. */
+/* 오브(wp===4). 재료 +강화×ORB_ITM(대지가호 ×2), 획득하는 경험치 ×(1−ORB_EX)(패널티 ×1). 공명 −2 삭제. */
 const ORB_ITM = .02;
 const ORB_EX = .05;
 /* 클라 data/pets.js 와 동일: 다음 칸 +10×(i+2), 기본 상한 5, 밀크로 15. */
@@ -204,9 +204,9 @@ function marchSide(r, seat, c, boost, rand, now) {
   const gdGuard = traitPartyHas((r && r.pl) || {}, "guard") ? ((traitById("guard").fx || {}).guardDz || 3) : 0;
   const wp = seat.w != null ? Number(seat.w) : Number(c.wp);
   const msk = Array.isArray(seat.sk) ? seat.sk.filter(id => SK_NM[id]) : [];
-  /* 대지의 가호: 착용 장비 효과 ×2 (낫 대가·방패·총 알·완드·오브 등). */
+  /* 대지의 가호: 착용 장비 이득만 ×2 (방패·총 알·완드·오브 재료+ 등). 낫 절망·총 재료−·오브 경험−는 ×1. */
   const wMul = msk.includes("earth") ? 2 : 1;
-  const sc = wp === 2 ? SCY_DZ * wMul : 0;
+  const sc = wp === 2 ? SCY_DZ : 0;
   /* 방패 파티: 좌석 w===3 의 wu 합(대지가호면 ×2). 자기 자리 wu 없으면 계정 wl.w3 로 보완. */
   let shLv = 0;
   Object.values((r && r.pl) || {}).forEach(p => {
@@ -380,7 +380,7 @@ function marchMuls(seat, c, shared) {
       : Math.max(0, Math.floor(Number((c && c.wl && c.wl.w5) || 0) || 0));
     exMul *= 1 + wandLv * WAND_EX * wMul;
   }
-  if (orb) exMul *= 1 - ORB_EX * wMul;
+  if (orb) exMul *= 1 - ORB_EX;
   exMul *= 1 + .03 * drill;
   if (wfl >= 1) exMul *= 1 + WF_EXP;
   exMul *= 1 + petEff(q, "ex");

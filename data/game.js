@@ -245,7 +245,7 @@
    const SHIELD_DZ=.01;
    /* 오브(무기 4번). 기본 전투력 WP[4][3]=6, 강화 단계당 +1.
       · ORB_ITM: 장착 시 재료(MAT_DROP 줄마다) 획득 +강화×2%p. 클라 matGain · 서버 rollMats(총 GUN_ITM 과 합산).
-      · ORB_EX: 장착 시 출정 경험치 ×(1−0.05). 클라 settle wx · 서버 marchMuls(완드와 같은 칸).
+      · ORB_EX: 장착 시 획득하는 경험치 ×(1−0.05). 클라 settle wx · 서버 marchMuls(완드와 같은 칸).
       옛 효과(공명 절망 추가 −2)는 삭제됨. */
    const ORB_ITM=.02,ORB_EX=.05;
 

@@ -17,7 +17,7 @@ $("#pfr").onclick=async()=>{const m=$("#pfm"),u=pfU;if(!u||u===UID)return;if(!(C
  resBtn(u)};
 /* 공명을 청한 쪽이 받을 절망도 감소량. 청할 때 계산해 두지만, 기록이 사라졌으면(복구·다른 기기) 수락 소식이 올 때 다시 계산한다.
    다정함·치유의 손길 각 +5(내 몫). 상대 몫의 치유 보너스는 위 a 칸. */
-/* 오브 옛 공명 −2 보너스는 삭제(오브는 재료·출정 경험만). */
+/* 오브 옛 공명 −2 보너스는 삭제(오브는 재료·획득 경험치만). */
 const rqAmt=(rb=0)=>{const fx=traitFx(C);return Math.round((disMine()==="frost"?.5:1)*(VL[C.v].rz+(traitIs(C,"kind")?(fx.resSelf||5):0)+(traitIs(C,"healhand")?(fx.resSelf||5):0)+(rb||0)+facLv("chapel")))};
 /* 수락·거절 소식을 상대에게 보내지 못했으면 기억해 두었다가 다시 보낸다. 이 소식이 가야 청한 쪽의 절망도가 내려간다. */
 function rqSend(f,t){C.rqOut=C.rqOut||{};C.rqOut[f]=t;save();return sendF(f,t).then(()=>{if(C&&C.rqOut&&C.rqOut[f]===t){delete C.rqOut[f];save()}}).catch(()=>{})}
