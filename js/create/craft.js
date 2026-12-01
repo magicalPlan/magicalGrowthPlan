@@ -41,8 +41,10 @@ const craftWhy={
  season:"이번 시즌에는 이미 만들었다.",cap:"계약의 촛불은 1개까지만 가질 수 있다.",
  acc:"계정을 찾지 못했다.",bad:"요청이 올바르지 않다.",dup:"이미 처리된 요청이다.",err:"서버에서 만들지 못했다."
 };
+/* done 대기: 초반 100ms, 이후 300ms. SSE live 는 쓰지 않는다(짧은 일회 요청). */
 async function craftWait(path,ms){ms=ms||25000;const t0=Date.now();
- while(Date.now()-t0<ms){try{const s=await DB.doc(path).get(),v=s.exists?s.data():null;if(v&&v.done)return v}catch(e){}await new Promise(r=>setTimeout(r,400))}
+ while(Date.now()-t0<ms){try{const s=await DB.doc(path).get(),v=s.exists?s.data():null;if(v&&v.done)return v}catch(e){}
+  await new Promise(r=>setTimeout(r,Date.now()-t0<1500?100:300))}
  return null}
 async function craftSyncBg(after){
  try{if(typeof accSeen!=="undefined")accSeen=0;if(typeof accSyncIfNewer==="function")await accSyncIfNewer()}catch(e){}
@@ -51,6 +53,15 @@ function craftFail(msg){const mm=$("#cfmsg");if(mm){mm.style.color="var(--bad)";
 function craftBusyUI(){
  try{document.querySelectorAll("#cfl button.cf-r").forEach(b=>{b.disabled=true})}catch(e){}
  const mm=$("#cfmsg");if(mm){mm.style.color="var(--mu)";mm.textContent="만드는 중..."}}
+/* 서버 done 요약으로 가방만 맞춤. 계정 확정은 craftSyncBg.
+   골드는 로컬에서 깎지 않는다: accSync 의 dGd(C−accBase)가 서버 차감과 겹쳐 두 번 깎인다.
+   inv 는 sync 때 서버본으로 덮이므로 선반영해도 dGd 류 이중 적용이 없다. */
+function craftApplyLocal(r,res){if(!C||!r||!res||!res.ok)return;C.inv=C.inv||{};C.stats=C.stats||{};
+ const kk=Math.max(0,Math.floor(Number(res.k)||0)),out=Math.max(0,Math.floor(Number(res.n)||0));
+ Object.entries(r[3]||{}).forEach(([id,n])=>{const need=Math.max(0,Math.floor(Number(n)||0))*kk;if(need)C.inv[id]=Math.max(0,cfHave(id)-need)});
+ if(out)C.inv[r[1]]=cfHave(r[1])+out;
+ if(res.season){C.scf=C.scf&&typeof C.scf==="object"?C.scf:{};C.scf[r[1]]=1}
+ if(kk)C.stats.crafts=(C.stats.crafts||0)+kk}
 
 // 이름표: 아이템이면 ITM, 재료면 MAT 에서 찾는다.
 const cfName=id=>{const m=MATM[id];if(m)return m[2]+" "+m[1];const x=ITM.find(t=>t[0]===id);return x?x[1]:id};
@@ -138,7 +149,7 @@ function doCraftLocal(r,k){
  apiAccountWrite(fields).catch(()=>{try{save()}catch(e){}});titleState();checkTitles();
  craft("🔨 "+cfName(r[1])+" "+out+"개를 만들었다."+(extra?" (C마을의 솜씨로 "+extra+"개 더!)":"")+(doje?" (도제: "+doje+"개 더!)":"")+(g?" (골드 "+g+")":"")+(cfSeason(r)?" (시즌 1회)":""))}
 
-/* 만들기: 온라인은 서버(craftGo) 결과만 따른다. CRAFT_SEASON 은 서버가 C.scf 에 남긴다. */
+/* 만들기: 온라인은 서버(craftGo) done 요약으로 화면을 먼저 맞추고, 계정 sync 는 백그라운드. */
 async function doCraft(rid){const r=RCP.find(x=>x[0]===rid);if(!r||!C||craftGoBusy)return;if(facLv("workshop")<r[5])return;if(cfSeasonDone(r))return;const k=Math.min(craftQ,cfMax(r));if(k<=0)return;
  if(typeof LOCAL!=="undefined"&&LOCAL){doCraftLocal(r,k);return}
  if(!AUTH||!AUTH.uid||!DB||typeof XON==="function"&&!XON()){craftFail("온라인에서만 만들 수 있다.");return}
@@ -149,23 +160,25 @@ async function doCraft(rid){const r=RCP.find(x=>x[0]===rid);if(!r||!C||craftGoBu
  try{
   await DB.doc(path).set({rid:r[0],k,ts:Date.now()});
   const res=await craftWait(path,25000);
-  if(!res||!res.done){failMsg="서버 응답이 늦다. 잠시 뒤 다시 시도해 보자.";await craftSyncBg();return}
-  if(!res.ok){failMsg=craftWhy[res.why]||craftWhy.err;await craftSyncBg();return}
-  if(res.why==="dup"){failMsg=craftWhy.dup;await craftSyncBg();return}
+  if(!res||!res.done){failMsg="서버 응답이 늦다. 잠시 뒤 다시 시도해 보자.";return}
+  if(!res.ok){failMsg=craftWhy[res.why]||craftWhy.err;return}
+  if(res.why==="dup"){failMsg=craftWhy.dup;return}
   const out=Math.max(0,Math.floor(Number(res.n)||0)),extra=Math.max(0,Math.floor(Number(res.extra)||0)),doje=Math.max(0,Math.floor(Number(res.doje)||0)),g=Math.max(0,Math.floor(Number(res.gold)||0));
+  craftApplyLocal(r,res);
   try{if(typeof MATM!=="undefined"&&MATM[r[1]])dexAdd("mat",r[1]);else if(ITM.some(t=>t[0]===r[1]))dexAdd("it",r[1])}catch(e){}
   doneMsg="🔨 "+cfName(r[1])+" "+out+"개를 만들었다."+(extra?" (C마을의 솜씨로 "+extra+"개 더!)":"")+(doje?" (도제: "+doje+"개 더!)":"")+(g?" (골드 "+g+")":"")+(res.season?" (시즌 1회)":"");
-  await craftSyncBg(()=>{
-   try{if(typeof titleState==="function")titleState()}catch(e){}
-   try{if(typeof checkTitles==="function")checkTitles()}catch(e){}
-  });
- }catch(e){failMsg=craftWhy.err;await craftSyncBg()}
+ }catch(e){failMsg=craftWhy.err}
  finally{
   craftGoBusy=false;
   try{
    if(doneMsg)craft(doneMsg);
    else{craft();if(failMsg)craftFail(failMsg)}
   }catch(e){}
+  craftSyncBg(()=>{
+   if(!doneMsg)return;
+   try{if(typeof titleState==="function")titleState()}catch(e){}
+   try{if(typeof checkTitles==="function")checkTitles()}catch(e){}
+  });
   try{if(typeof savePending!=="undefined"&&savePending&&typeof saveCloud==="function")saveCloud()}catch(e){}
  }}
 

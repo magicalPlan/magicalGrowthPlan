@@ -26,11 +26,11 @@ const wup=i=>wlv(i)*(i===0?3:1);
    gunEgg: 알 획득에 더하는 값(강화×0.5%p). gunItm: 재료(MAT_DROP) 줄마다 깎는 %p. 미장착이면 0. */
 const gunEgg=()=>eq(1)?wlv(1)*(typeof GUN_EGG==="number"?GUN_EGG:.005):0;
 const gunItm=()=>eq(1)?(typeof GUN_ITM==="number"?GUN_ITM:.05):0;
-/* 오브(4). ORB_ITM: 재료 줄마다 +강화×2%p. ORB_EX: 출정 경험 ×(1−ORB_EX). 공명 보너스는 없음. */
+/* 오브(4). ORB_ITM: 재료 줄마다 +강화×2%p. ORB_EX: 획득하는 경험치 ×(1−ORB_EX). 공명 보너스는 없음. */
 const orbItm=()=>eq(4)?wlv(4)*(typeof ORB_ITM==="number"?ORB_ITM:.02):0;
 /* 완드(5). 출정 경험에 더하는 비율 = 강화×WAND_EX(2%). 미장착이면 0. */
 const wandEx=()=>eq(5)?wlv(5)*(typeof WAND_EX==="number"?WAND_EX:.02):0;
-/* 대지의 가호(earth): 출정 중 착용 장비 효과 ×2. 좌석 sk 에 earth 가 있으면 2. */
+/* 대지의 가호(earth): 출정 중 착용 장비 이득 ×2(패널티 SCY_DZ·GUN_ITM·ORB_EX 는 ×1). 좌석 sk 에 earth 가 있으면 2. */
 const wpSkMul=sk=>Array.isArray(sk)&&sk.includes("earth")?2:1;
 /* 방패(3) 파티 절망. pl 좌석의 w===3 인 사람 wu(강화) 합 × SHIELD_DZ.
    대지의 가호면 그 사람 wu 를 2배로 센다. 오르는 절망 raw 에 ×(1−pct). 서버 marchSide 와 맞춤. */

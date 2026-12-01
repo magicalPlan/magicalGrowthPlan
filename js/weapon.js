@@ -15,7 +15,7 @@ function wpIc(i,cls){if(!(i>=0)||typeof WP_FILE==="undefined"||!WP_FILE[i])retur
    · 총(1): 전투력은 기본 6·강화 +1. 특수(장착 시)는 GUN_EGG(알 +단계×0.5%p)·GUN_ITM(재료 −5%p). 시험 운 보정은 없음.
    · 낫(2): 전투력 기본 10·강화 +1(+5=15). 대성공(SCY_CRIT) 유지, 출정 후 절망 +SCY_DZ(3).
    · 방패(3): 전투력 기본 8·강화 +1. 파티 절망 상승 −단계×SHIELD_DZ(1%p, 합산). 실패·시험 완화는 없음.
-   · 오브(4): 전투력 기본 6·강화 +1. 재료 +단계×ORB_ITM(2%p), 출정 경험 −ORB_EX(5%). 공명 보너스 없음.
+   · 오브(4): 전투력 기본 6·강화 +1. 재료 +단계×ORB_ITM(2%p), 획득하는 경험치 −ORB_EX(5%). 공명 보너스 없음.
    · 완드(5): 전투력 기본 8·강화 +1. 출정 경험 +단계×WAND_EX(2%).
    · 스태프(6): 전투력 기본 8·강화 +1. 파티 전투력 +단계(파티 내 최댓값, 옛 고정 +2·합산 삭제). */
 function bagUpHint(){const el=$("#bgwh");if(!el||typeof UPR==="undefined")return;const max=UPR.length;
@@ -35,7 +35,7 @@ function wpFxTip(i,L){L=Math.max(0,Math.floor(Number(L)||0));
  if(i===1)return "알 획득 +"+pct(L*ge)+"%p · 재료 획득 −"+pct(gi)+"%p.";
  if(i===2)return "파티 대성공↑(수확의 일격) · 출정 후 절망도 +"+sc+".";
  if(i===3)return "파티 절망 상승 −"+pct(L*sd)+"%p.";
- if(i===4)return "재료 획득 +"+pct(L*oi)+"%p · 출정 경험치 −"+pct(oe)+"%.";
+ if(i===4)return "재료 획득 +"+pct(L*oi)+"%p · 획득하는 경험치 −"+pct(oe)+"%.";
  if(i===5)return "출정 경험 +"+pct(L*we)+"%.";
  if(i===6)return "파티 전투력 +"+L;
  return ""}

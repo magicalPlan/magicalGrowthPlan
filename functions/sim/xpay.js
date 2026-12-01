@@ -39,12 +39,12 @@ function corePay(r, uid, seedKey, now, boost) {
   }
   const rand = acc.rng(acc.seedHash(String(seedKey || "") + "|" + uid));
   const tables = acc.marchDropTables(r);
-  /* 재료 줄 pAdj: 총 −GUN_ITM, 오브 +강화×ORB_ITM. 대지의 가호면 ×2. 클라 matPAdj/matGain 과 맞춤. */
+  /* 재료 줄 pAdj: 총 −GUN_ITM(패널티, 대지가호에도 ×1), 오브 +강화×ORB_ITM(이득, 대지가호 ×2). 클라 settle matAdjSeat 과 맞춤. */
   const c0 = (boost && boost.c) || {};
   const wp0 = seat.w != null ? Number(seat.w) : Number(c0.wp);
   const wMul = Array.isArray(seat.sk) && seat.sk.includes("earth") ? 2 : 1;
   let matAdj = 0;
-  if (wp0 === 1) matAdj -= (typeof acc.GUN_ITM === "number" ? acc.GUN_ITM : .05) * wMul;
+  if (wp0 === 1) matAdj -= typeof acc.GUN_ITM === "number" ? acc.GUN_ITM : .05;
   if (wp0 === 4) {
     const orbLv = Number(seat.w) === 4 && seat.wu != null
       ? Math.max(0, Math.floor(Number(seat.wu) || 0))
