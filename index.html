@@ -17,14 +17,15 @@
         <link rel="stylesheet" href="css/theme-light.css">
         <!-- UI 다듬기: 이 한 줄을 지우면 예전 모습으로 돌아간다 -->
         <link rel="stylesheet" href="css/polish.css?v=1.0.0.102">
-        <link rel="stylesheet" href="css/common/info-sheet.css?v=1.0.0.3">    <!-- 공용 인포 시트. html/common/info-sheet/ -->
+        <link rel="stylesheet" href="css/common/info-sheet.css?v=1.0.0.3">
+        <link rel="stylesheet" href="css/march/map.css?v=1.0.0.1">    <!-- 매지컬 마치 지도. html/march/map.html · js/march/map.js -->    <!-- 공용 인포 시트. html/common/info-sheet/ -->
         <!-- 장기 의뢰 시즌 테마. #v-ord[data-event] ← ordPaint · EVENT.key. HANDOFF.md -->
         <link rel="stylesheet" href="css/event/snow.css?v=1.0.0.1">
         <link rel="stylesheet" href="css/event/flanders.css?v=1.0.0.1">
     </head>
 
     <body>
-        <script src="js/common/include.js?v=1.0.2.24"></script> <!-- 화면 HTML을 붙인다. 화면을 고친 배포에서는 include.js 의 APP_VER 앱 버전 과 이 주소의 버전을 같이 올린다. -->
+        <script src="js/common/include.js?v=1.0.2.25"></script> <!-- 화면 HTML을 붙인다. 화면을 고친 배포에서는 include.js 의 APP_VER 앱 버전 과 이 주소의 버전을 같이 올린다. -->
 
 
         <script>includeHtml("html/home/main.html")</script>  <!-- 홈 화면 -->
@@ -85,6 +86,8 @@
         <script src="js/event-boss/clue.js?v=1.0.0.35"></script>    <!-- 장기 의뢰 단서 탐색. data/event/ -->
         <script src="js/event-boss/piece.js?v=1.0.0.52"></script>    <!-- 장기 의뢰 단서 조각. data/event/ · data/story/ -->
         <script src="js/march.js?v=1.0.0.87"></script>
+        <script src="data/march/map.js?v=1.0.0.1"></script>    <!-- 매지컬 마치 지도 좌표. 지명은 data/game.js 의 XPL·ABYSS_PL -->
+        <script src="js/march/map.js?v=1.0.0.1"></script>    <!-- 매지컬 마치 지도(지역을 눌러 출정 참가). html/march/map.html · css/march/map.css -->
         <script src="js/db/store.js"></script>
         <script src="js/db/account.js?v=1.0.0.3"></script>
         <script src="js/flags/flags.js?v=1.0.0.1"></script>    <!-- C.flags(flag·story_flag). 계정 c/flags. VN·lock 과 분리 -->

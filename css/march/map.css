@@ -1,0 +1,90 @@
+/* 매지컬 마치 지도(html/march/map.html · js/march/map.js · data/march/map.js).
+   색은 이 칸 안에서만 쓰는 변수(--xm-*)로 두고, 밝은 테마는 아래에서 덮는다.
+   지도는 휴대폰에서도 글자가 읽히도록 최소 너비 620px 로 두고, 좁으면 가로로 밀어 본다. */
+.xmap{--xm-paper:#111829;--xm-ink:#e9e4d6;--xm-mu:#9aa0b4;--xm-gold:#c9a45a;--xm-line:#26304a;
+ --xm-A:#4fb3c9;--xm-B:#6dbb73;--xm-C:#b8c0d4;--xm-D:#a985e6;--xm-ab:#e0475d;margin:0 0 18px}
+html[data-theme="light"] .xmap{--xm-paper:#f7f0df;--xm-ink:#2a2419;--xm-mu:#6b604b;--xm-gold:#a07a2c;--xm-line:#cdbf9f;
+ --xm-A:#2b7f95;--xm-B:#3f7d45;--xm-C:#6c7486;--xm-D:#7a4bb0;--xm-ab:#a3283a}
+/* 매지컬 마치 화면이 열려 있으면 본문 폭을 넓혀 지도를 크게 본다(polish.css 의 :has 방식과 같다). */
+@media (min-width:860px){body:has(#v-rooms:not([hidden])) main{max-width:880px}}
+.xmap-scroll{overflow-x:auto;margin:0 -4px;padding:4px;-webkit-overflow-scrolling:touch}
+.xmap-fig{position:relative;width:100%;min-width:620px;max-width:820px;margin:0 auto;aspect-ratio:1/1;border-radius:18px;box-shadow:0 14px 40px rgb(0 0 0/.35)}
+.xmap-fig svg{position:absolute;inset:0;width:100%;height:100%;font-family:"Noto Sans KR",sans-serif;display:block}
+
+/* 바탕·지형 */
+.xm-paper{fill:var(--xm-paper)}
+.xm-gridl{fill:none;stroke:var(--xm-line);stroke-width:.6;opacity:.55}
+.xm-star{fill:var(--xm-ink)}
+.xm-mt{fill:color-mix(in srgb,var(--xm-C) 14%,transparent);stroke:var(--xm-C);stroke-width:1.2;opacity:.55}
+.xm-sea{fill:color-mix(in srgb,var(--xm-A) 16%,transparent)}
+.xm-wave{fill:none;stroke:var(--xm-A);stroke-width:1.3;opacity:.6}
+.xm-tree{fill:color-mix(in srgb,var(--xm-B) 30%,transparent);stroke:var(--xm-B);stroke-width:1;opacity:.7}
+.xm-crack{fill:none;stroke:var(--xm-ab);stroke-width:1.8;opacity:.5}
+.xm-dhalo{fill:color-mix(in srgb,var(--xm-D) 14%,transparent);stroke:var(--xm-D);stroke-width:1.2;stroke-dasharray:2 6;opacity:.8}
+.xm-pit-mid{stop-color:color-mix(in srgb,var(--xm-ab) 30%,#05060c)}
+.xm-pit-out{stop-color:var(--xm-ab)}
+.xm-glow-in{stop-color:var(--xm-gold)}
+.xm-swirl{fill:none;stroke:var(--xm-ab);stroke-width:1.4;opacity:.45}
+.xm-spin{animation:xm-spin 90s linear infinite}
+@keyframes xm-spin{to{transform:rotate(-360deg)}}
+
+/* 길 */
+.xm-road{fill:none;stroke:var(--xm-gold);stroke-width:3;stroke-linejoin:round;opacity:.75}
+.xm-road.tri{fill:color-mix(in srgb,var(--xm-gold) 5%,transparent)}
+.xm-rimroad{stroke:var(--xm-ab);stroke-width:2;stroke-dasharray:7 7;opacity:.7}
+.xm-rim{fill:none;stroke:var(--xm-ab);stroke-width:1.5;stroke-dasharray:3 6;opacity:.8}
+.xm-abpath{fill:none;stroke:var(--xm-ab);stroke-width:2.2;stroke-dasharray:4 5;stroke-linejoin:round;opacity:.95}
+.xm-twig{stroke-width:1;stroke-dasharray:2 4;opacity:.55}
+.xm-twig.vA{stroke:var(--xm-A)}.xm-twig.vB{stroke:var(--xm-B)}.xm-twig.vC{stroke:var(--xm-C)}.xm-twig.vD{stroke:var(--xm-D)}
+
+/* 글자: 지도 바탕색 테두리로 선 위에서도 읽히게 */
+.xm-lab,.xm-hub-l,.xm-hub-t,.xm-ab-l,.xm-ab-title,.xm-dir,.xm-badge{paint-order:stroke;stroke:var(--xm-paper);stroke-width:4px;stroke-linejoin:round}
+.xm-lab{font-size:12.5px;font-weight:600;fill:var(--xm-ink)}
+.xm-hub-l{font-size:19px;font-weight:700}
+.xm-hub-t{font-size:12px;fill:var(--xm-mu)}
+.xm-ab-l{font-size:12.5px;font-weight:700;fill:var(--xm-ab)}
+.xm-ab-title{font-size:18px;font-weight:700;fill:var(--xm-ab)}
+.xm-dir{font-size:12px;fill:var(--xm-mu)}
+.xm-badge{font-size:11px;font-weight:700;fill:var(--xm-gold)}
+.xm-name{font-size:14px;fill:var(--xm-mu);font-family:"Gowun Batang",serif}
+.xm-frame{fill:none;stroke:var(--xm-gold);stroke-width:2}
+.xm-frame2{fill:none;stroke:var(--xm-gold);stroke-width:.8;opacity:.6}
+.xm-comp-r{fill:none;stroke:var(--xm-gold);opacity:.6}.xm-comp{fill:var(--xm-gold)}.xm-comp-in{fill:var(--xm-paper)}
+
+/* 누를 수 있는 칸 */
+.xm-n{cursor:pointer;outline:none}
+.xm-hit{fill:transparent;stroke:none;cursor:pointer}
+.xm-ring{fill:none;stroke:none}
+.xm-dia{fill:var(--xm-paper);stroke-width:1.6}
+.xm-site.vA .xm-dia{stroke:var(--xm-A)}.xm-site.vB .xm-dia{stroke:var(--xm-B)}.xm-site.vC .xm-dia{stroke:var(--xm-C)}.xm-site.vD .xm-dia{stroke:var(--xm-D)}
+.xm-site .xm-lab{opacity:.62}
+.xm-hub-c{fill:var(--xm-paper);stroke-width:2.5}
+.xm-hub.vA .xm-hub-c{stroke:var(--xm-A)}.xm-hub.vA .xm-hub-s,.xm-hub.vA .xm-hub-l{fill:var(--xm-A)}
+.xm-hub.vB .xm-hub-c{stroke:var(--xm-B)}.xm-hub.vB .xm-hub-s,.xm-hub.vB .xm-hub-l{fill:var(--xm-B)}
+.xm-hub.vC .xm-hub-c{stroke:var(--xm-C)}.xm-hub.vC .xm-hub-s,.xm-hub.vC .xm-hub-l{fill:var(--xm-C)}
+.xm-hub.vD .xm-hub-c{stroke:var(--xm-D)}.xm-hub.vD .xm-hub-s,.xm-hub.vD .xm-hub-l{fill:var(--xm-D)}
+.xm-ab-c{fill:#07080f;stroke:var(--xm-ab);stroke-width:2}.xm-ab-s{fill:var(--xm-ab)}
+
+/* 이번 묶음에 열린 곳: 금빛 고리가 숨 쉬듯 빛난다. 참가한 곳은 진하게, 고른 곳은 굵게. */
+.xm-n.open .xm-ring{stroke:var(--xm-gold);stroke-width:2;animation:xm-pulse 2.4s ease-in-out infinite}
+.xm-n.open .xm-lab{opacity:1}
+.xm-site.open .xm-dia{fill:var(--xm-gold)}
+.xm-ab.open .xm-ring{stroke:var(--xm-ab)}
+.xm-n.mine .xm-ring{stroke-width:3.5;animation:none;opacity:1}
+.xm-hub.open .xm-hub-c{filter:drop-shadow(0 0 8px var(--xm-gold))}
+.xm-n.sel .xm-lab,.xm-n.sel .xm-hub-l,.xm-n.sel .xm-ab-l{text-decoration:underline;text-underline-offset:3px}
+.xm-n.sel .xm-ring{stroke:var(--xm-ink);stroke-width:2.5}
+.xm-hit.sel{stroke:var(--xm-ink);stroke-width:2;stroke-dasharray:3 5}
+.xm-n:focus-visible .xm-ring{stroke:var(--hi);stroke-width:3}
+@keyframes xm-pulse{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.xm-spin,.xm-n.open .xm-ring{animation:none}}
+
+/* 아래 카드 */
+.xmap-card{margin:12px auto 0;max-width:820px;padding:12px 14px;border:1px solid var(--ln);border-radius:14px;background:var(--pn)}
+.xmap-card-h{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.xmap-card-h b{flex:1;font-size:1.05rem}
+.xmap-x{flex:0 0 auto;min-width:0;padding:6px 12px}
+.xmap-cd{margin:0 0 8px}
+.xmap-row{margin-top:6px}
+.xmap-go{width:auto;margin:0;padding:10px 18px;flex:0 0 auto}
+@media (max-width:640px){.xmap-scroll{margin:0 -12px;padding:4px 12px}}

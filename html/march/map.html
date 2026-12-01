@@ -1,0 +1,12 @@
+<!-- 매지컬 마치 지도. 정기 출정 화면(#v-rooms) 맨 위에 붙는다(html/march/rooms.html 에서 부른다).
+     그림은 js/march/map.js 가 data/march/map.js 의 좌표로 #xmap-svg 안에 그린다. 모양은 css/march/map.css.
+     지명·마을·심연 칸을 누르면 아래 #xmap-card 에 그곳으로 가는 이번 출정을 보여 주고, 바로 참가할 수 있다.
+     지도는 서버와 통신하지 않는다. 참가 버튼만 정기 출정 목록과 같은 xJoin 을 부른다. -->
+<section class="xmap" id="xmap" aria-labelledby="xmap-h">
+<h2 class="fold-h" id="xmap-h">매지컬 마치 지도<button class="chip fold-btn" id="xmap-tog" type="button" aria-expanded="true" aria-controls="xmap-body">접기 ▲</button></h2>
+<div id="xmap-body">
+<p class="hint">빛나는 곳이 이번 출정이 열린 지역이다. 지역이나 마을을 누르면 그곳으로 가는 출정을 보고 바로 참가할 수 있다.</p>
+<div class="xmap-scroll"><div class="xmap-fig"><svg id="xmap-svg" viewBox="0 0 1000 1000" role="group" aria-label="매지컬 마치 지도: 북쪽 C마을, 서남쪽 A마을, 동남쪽 B마을이 삼각형을 이루고, 가운데 심연 바로 위에 D마을"></svg></div></div>
+<div class="xmap-card" id="xmap-card" aria-live="polite" hidden></div>
+</div>
+</section>
