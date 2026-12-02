@@ -60,6 +60,6 @@ async function guardView(){show("guard");const box=$("#gl3"),m=$("#gm");m.textCo
   const joined=lw.v===C.v&&lw.ps.some(p=>p.u===UID&&p.pt>0),got=C.gwc===lwk;
   if(joined){const b=elT("button","btn",got?"우승 보상을 받았다":"우승 보상 받기 ("+rwTxt(GUARD_WIN)+")");b.type="button";b.disabled=got;b.onclick=()=>{if(C.gwc===lwk)return;C.gwc=lwk;giveRw(GUARD_WIN);note("guard",VL[lw.v].n+" 우승 보상: "+rwTxt(GUARD_WIN));save();checkTitles();guardView();m.style.color="var(--mu)";m.textContent="우승 보상을 받았다: "+rwTxt(GUARD_WIN)};c.appendChild(b)}
   else c.appendChild(elT("p","hint",lw.v===C.v?"지난주에 점수를 내지 않아 우승 보상이 없다.":"우승 마을에서 점수를 낸 사람만 보상을 받는다."));box.appendChild(c)}
- box.appendChild(elT("p","boss-info","점수 얻는 법: 정기 출정 성공 8~14(위험도) · 실패 2 · 보스 공격 3 · 마수 포탈 성공 30 · 실패 5 · 치유 10 · 일일 의뢰 모두 완료 15 · 타락한 친구 되돌리기 20. 한 사람의 주간 점수는 최대 1000."))}
+ box.appendChild(elT("p","boss-info","점수 얻는 법: 정기 출정 성공 10~15(위험도) · 실패 2 · 보스 공격 3 · 마수 포탈 성공 30 · 실패 5 · 치유 10 · 일일 의뢰 모두 완료 15 · 타락한 친구 되돌리기 20. 한 사람의 주간 점수는 최대 1000."))}
 $("#gb").onclick=()=>hub();
 if($("#hgtog")){$("#hgtog").onclick=()=>guardFold($("#hgu").hidden);(()=>{let v="1";try{v=localStorage.getItem("mgr_gopen")||"1"}catch(e){}if(v==="0")guardFold(false)})()}

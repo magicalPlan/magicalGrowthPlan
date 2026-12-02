@@ -86,8 +86,8 @@ const cfHave=id=>((C.inv||{})[id]||0);
 /* 개수 칸: 숫자면 그대로, [min,max]면 그 구간 균등(서버 functions/account/drops.js rollQty 와 같음). */
 function matQty(n){if(Array.isArray(n)){const lo=Math.floor(Number(n[0])||1),hi=Math.floor(Number(n[1])||lo);if(hi<=lo)return Math.max(0,lo);return lo+Math.floor(Math.random()*(hi-lo+1))}return Math.max(0,Math.floor(Number(n)||0))}
 /* 정기 출정 성공·실패에 쓸 MAT_DROP 표 목록. functions/account/drops.js marchDropTables 와 맞춘다.
-   ★→x_s1(삼림 60%), ★★→x_s2(삼림·해안 60%), ★★★→x_hi+x_s3(삼림·해안 60%·골짜기 30%), 심연→x_hi+x_ab. */
-function marchDropTables(r){if(!r)return[];if(!r.ok)return["x_fail"];const rw=Number(r.rw)||1;if(r.ab)return["x_ok","x_hi","x_ab"];if(rw>=1.4)return["x_ok","x_hi","x_s3"];if(rw>=1)return["x_ok","x_s2"];return["x_ok","x_s1"]}
+   위험도 인덱스 d: 1→x_s1, 2→x_s2, 3→x_hi+x_s3, 4→x_hi+x_ab. 구 결과(d 없음)만 ab/rw 추정. */
+function marchDropTables(r){if(!r)return[];if(!r.ok)return["x_fail"];let d=Number(r.d);if(!(d>=1&&d<=4)){if(r.ab)d=4;else{const rw=Number(r.rw)||1;d=rw>=1.4?3:rw>=1.2?2:1}}if(d>=4)return["x_ok","x_hi","x_ab"];if(d>=3)return["x_ok","x_hi","x_s3"];if(d>=2)return["x_ok","x_s2"];return["x_ok","x_s1"]}
 /* 수집가 무작위 풀: MAT_DROP 에 나오는 재료(공방 전용·왕관 제외). 서버 drops.matPool 과 맞춤. */
 function collectorMatIds(){const ids=[];if(typeof MAT_DROP!=="object")return ids;Object.keys(MAT_DROP).forEach(k=>{(MAT_DROP[k]||[]).forEach(r=>{if(r&&r[0]&&ids.indexOf(r[0])<0)ids.push(r[0])})});return ids}
 /* 재료 얻기: MAT_DROP 의 표 이름 목록을 받아 줄마다 굴린다. times 가 있으면 그 표를 그만큼 반복한다(장기 토벌의 시간마다).

@@ -69,15 +69,22 @@ function rollClp(ok, now, rand) {
   return rand() < p ? 1 : 0;
 }
 
-/* 성공 시 성급 조각: ★→x_s1(삼림), ★★→x_s2(삼림·해안), ★★★→x_s3(+x_hi, 삼림·해안·골짜기), 심연→x_hi+x_ab.
-   x_hi 는 예전처럼 rw≥1.4(★★★·심연)에 붙인다. */
+/* 성공 시 성급 조각: 위험도 인덱스 d(1★·2★★·3★★★·4심연). rw와 무관.
+   구 결과(d 없음)만 ab/rw로 추정한다. */
 function marchDropTables(r) {
   if (!r) return [];
   if (!r.ok) return ["x_fail"];
-  const rw = Number(r.rw) || 1;
-  if (r.ab) return ["x_ok", "x_hi", "x_ab"];
-  if (rw >= 1.4) return ["x_ok", "x_hi", "x_s3"];
-  if (rw >= 1) return ["x_ok", "x_s2"];
+  let d = Number(r.d);
+  if (!(d >= 1 && d <= 4)) {
+    if (r.ab) d = 4;
+    else {
+      const rw = Number(r.rw) || 1;
+      d = rw >= 1.4 ? 3 : rw >= 1.2 ? 2 : 1;
+    }
+  }
+  if (d >= 4) return ["x_ok", "x_hi", "x_ab"];
+  if (d >= 3) return ["x_ok", "x_hi", "x_s3"];
+  if (d >= 2) return ["x_ok", "x_s2"];
   return ["x_ok", "x_s1"];
 }
 

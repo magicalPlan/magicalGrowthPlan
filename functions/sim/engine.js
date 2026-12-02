@@ -246,7 +246,7 @@ function partyIds(info, seat) {
 /* prevWait: 같은 c 의 기존 wait. 있으면 Ws/Wd 를 그대로 쓴다(연장·재오픈 금지).
    새 wait 는 최초 write 시에만 Wd = now + CHOICE_MS (실시계 15초). */
 function replayExpedition(info, pl, picks, now, pc, prevWait) {
-  const r = { code: info.id, pl: {}, total: info.total, seq: [], evs: [], df: XDF[info.d].df, rw: XDF[info.d].rw, dzm: XDF[info.d].dz || 1, ab: info.d === 4 ? 1 : 0, zv: info.v };
+  const r = { code: info.id, pl: {}, total: info.total, seq: [], evs: [], d: info.d, df: XDF[info.d].df, rw: XDF[info.d].rw, dzm: XDF[info.d].dz || 1, ab: info.d === 4 ? 1 : 0, zv: info.v };
   Object.keys(pl || {}).forEach(u => { r.pl[u] = pl[u]; });
   const L = [];
   let wait = null;
