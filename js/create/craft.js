@@ -1,7 +1,7 @@
 /* 제작(공방). main.js 다음에 불러야 한다. 마을 하위 탭.
    화면은 html/create/craft.html, 탭은 html/home/main.html, 전환은 js/main.js 의 show 와 navGroup.
    재료와 제작법 숫자는 data/craft.js 에 있다. 캐릭터 제작은 js/create.js 와 html/create/create.html 이다.
-   온라인 제작: craft/go → Functions craftGo. 클라는 요청·표시·도감만(LOCAL 만 클라 지급).
+   온라인 제작: 확정분 낙관 반영 → craft/go → Functions craftGo. 보너스·확정은 서버(LOCAL 만 클라 지급).
    출정(js/room.js 의 settle), 장기 토벌(js/main.js 의 lhClaim), 보스 레이드(js/boss.js)는 matGain 을 그대로 부른다. */
 let craftTab="build",craftOpen=false;
 /* 납품 탭: 잠시 숨김. true 로 바꾸면 다시 보인다. */
@@ -53,13 +53,27 @@ function craftFail(msg){const mm=$("#cfmsg");if(mm){mm.style.color="var(--bad)";
 function craftBusyUI(){
  try{document.querySelectorAll("#cfl button.cf-r").forEach(b=>{b.disabled=true})}catch(e){}
  const mm=$("#cfmsg");if(mm){mm.style.color="var(--mu)";mm.textContent="만드는 중..."}}
-/* 서버 done 요약으로 가방만 맞춤. 계정 확정은 craftSyncBg.
-   골드는 로컬에서 깎지 않는다: accSync 의 dGd(C−accBase)가 서버 차감과 겹쳐 두 번 깎인다.
-   inv 는 sync 때 서버본으로 덮이므로 선반영해도 dGd 류 이중 적용이 없다. */
+/* 낙관·롤백용 스냅샷. 관련 inv·gd·scf·crafts 만. */
+function craftSnap(r){if(!C||!r)return null;const inv={};Object.keys(r[3]||{}).forEach(id=>{inv[id]=cfHave(id)});inv[r[1]]=cfHave(r[1]);
+ return{inv,gd:C.gd||0,scf:!!(C.scf&&C.scf[r[1]]),crafts:(C.stats&&C.stats.crafts)||0,out:r[1]}}
+function craftRestore(snap){if(!C||!snap)return;C.inv=C.inv||{};Object.keys(snap.inv||{}).forEach(id=>{C.inv[id]=snap.inv[id]});
+ C.gd=snap.gd;C.scf=C.scf&&typeof C.scf==="object"?C.scf:{};if(snap.scf)C.scf[snap.out]=1;else delete C.scf[snap.out];
+ C.stats=C.stats||{};C.stats.crafts=snap.crafts;
+ try{if(typeof accBase!=="undefined"&&accBase)accBase.gd=snap.gd}catch(e){}}
+/* 확정분만 즉시 반영(보너스 미포함). 골드 낙관 시 accBase.gd 를 맞춰 dGd 이중 차감을 막는다. */
+function craftOptimistic(r,k){if(!C||!r||k<1)return;C.inv=C.inv||{};C.stats=C.stats||{};
+ const g=cfGold(r)*k,out=Math.max(0,Math.floor(Number(r[2])||0))*k;
+ Object.entries(r[3]||{}).forEach(([id,n])=>{const need=Math.max(0,Math.floor(Number(n)||0))*k;if(need)C.inv[id]=Math.max(0,cfHave(id)-need)});
+ if(g){C.gd=Math.max(0,(C.gd||0)-g);try{if(typeof accBase!=="undefined"&&accBase)accBase.gd=C.gd}catch(e){}}
+ if(out)C.inv[r[1]]=cfHave(r[1])+out;
+ if(cfSeason(r)){C.scf=C.scf&&typeof C.scf==="object"?C.scf:{};C.scf[r[1]]=1}
+ C.stats.crafts=(C.stats.crafts||0)+k}
+/* 스냅샷 복구 직후 서버 done 으로 확정. 골드는 res.gold 만큼 깎고 accBase 를 맞춤. */
 function craftApplyLocal(r,res){if(!C||!r||!res||!res.ok)return;C.inv=C.inv||{};C.stats=C.stats||{};
- const kk=Math.max(0,Math.floor(Number(res.k)||0)),out=Math.max(0,Math.floor(Number(res.n)||0));
+ const kk=Math.max(0,Math.floor(Number(res.k)||0)),out=Math.max(0,Math.floor(Number(res.n)||0)),g=Math.max(0,Math.floor(Number(res.gold)||0));
  Object.entries(r[3]||{}).forEach(([id,n])=>{const need=Math.max(0,Math.floor(Number(n)||0))*kk;if(need)C.inv[id]=Math.max(0,cfHave(id)-need)});
  if(out)C.inv[r[1]]=cfHave(r[1])+out;
+ if(g){C.gd=Math.max(0,(C.gd||0)-g);try{if(typeof accBase!=="undefined"&&accBase)accBase.gd=C.gd}catch(e){}}
  if(res.season){C.scf=C.scf&&typeof C.scf==="object"?C.scf:{};C.scf[r[1]]=1}
  if(kk)C.stats.crafts=(C.stats.crafts||0)+kk}
 
@@ -149,25 +163,28 @@ function doCraftLocal(r,k){
  apiAccountWrite(fields).catch(()=>{try{save()}catch(e){}});titleState();checkTitles();
  craft("🔨 "+cfName(r[1])+" "+out+"개를 만들었다."+(extra?" (C마을의 솜씨로 "+extra+"개 더!)":"")+(doje?" (도제: "+doje+"개 더!)":"")+(g?" (골드 "+g+")":"")+(cfSeason(r)?" (시즌 1회)":""))}
 
-/* 만들기: 온라인은 서버(craftGo) done 요약으로 화면을 먼저 맞추고, 계정 sync 는 백그라운드. */
+/* 만들기: 확정분 낙관 반영 → craftGo 대기 → 성공 시 스냅샷+서버 결과로 보정, 실패 시 롤백. sync 는 백그라운드. */
 async function doCraft(rid){const r=RCP.find(x=>x[0]===rid);if(!r||!C||craftGoBusy)return;if(facLv("workshop")<r[5])return;if(cfSeasonDone(r))return;const k=Math.min(craftQ,cfMax(r));if(k<=0)return;
  if(typeof LOCAL!=="undefined"&&LOCAL){doCraftLocal(r,k);return}
  if(!AUTH||!AUTH.uid||!DB||typeof XON==="function"&&!XON()){craftFail("온라인에서만 만들 수 있다.");return}
- craftGoBusy=true;craftBusyUI();
+ craftGoBusy=true;
+ const snap=craftSnap(r);
+ craftOptimistic(r,k);
+ try{craft();craftBusyUI()}catch(e){craftBusyUI()}
  const reqId="r"+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36);
  const path="craft/go/"+AUTH.uid+"/"+reqId;
  let doneMsg="",failMsg="";
  try{
   await DB.doc(path).set({rid:r[0],k,ts:Date.now()});
   const res=await craftWait(path,25000);
-  if(!res||!res.done){failMsg="서버 응답이 늦다. 잠시 뒤 다시 시도해 보자.";return}
-  if(!res.ok){failMsg=craftWhy[res.why]||craftWhy.err;return}
-  if(res.why==="dup"){failMsg=craftWhy.dup;return}
+  if(!res||!res.done){craftRestore(snap);failMsg="서버 응답이 늦다. 잠시 뒤 다시 시도해 보자.";return}
+  if(!res.ok){craftRestore(snap);failMsg=craftWhy[res.why]||craftWhy.err;return}
+  if(res.why==="dup"){craftRestore(snap);failMsg=craftWhy.dup;return}
+  craftRestore(snap);craftApplyLocal(r,res);
   const out=Math.max(0,Math.floor(Number(res.n)||0)),extra=Math.max(0,Math.floor(Number(res.extra)||0)),doje=Math.max(0,Math.floor(Number(res.doje)||0)),g=Math.max(0,Math.floor(Number(res.gold)||0));
-  craftApplyLocal(r,res);
   try{if(typeof MATM!=="undefined"&&MATM[r[1]])dexAdd("mat",r[1]);else if(ITM.some(t=>t[0]===r[1]))dexAdd("it",r[1])}catch(e){}
   doneMsg="🔨 "+cfName(r[1])+" "+out+"개를 만들었다."+(extra?" (C마을의 솜씨로 "+extra+"개 더!)":"")+(doje?" (도제: "+doje+"개 더!)":"")+(g?" (골드 "+g+")":"")+(res.season?" (시즌 1회)":"");
- }catch(e){failMsg=craftWhy.err}
+ }catch(e){craftRestore(snap);failMsg=craftWhy.err}
  finally{
   craftGoBusy=false;
   try{

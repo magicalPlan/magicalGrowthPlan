@@ -18,6 +18,7 @@
         <!-- UI 다듬기: 이 한 줄을 지우면 예전 모습으로 돌아간다 -->
         <link rel="stylesheet" href="css/polish.css?v=1.0.0.102">
         <link rel="stylesheet" href="css/common/info-sheet.css?v=1.0.0.3">    <!-- 공용 인포 시트. html/common/info-sheet/ -->
+        <link rel="stylesheet" href="css/common/loading.css?v=1.0.0.1">    <!-- 공용 로딩 오버레이. js/common/loading.js -->
         <!-- 장기 의뢰 시즌 테마. #v-ord[data-event] ← ordPaint · EVENT.key. HANDOFF.md -->
         <link rel="stylesheet" href="css/event/snow.css?v=1.0.0.1">
         <link rel="stylesheet" href="css/event/flanders.css?v=1.0.0.1">
@@ -56,6 +57,7 @@
         <script src="data/event/seasons.js?v=1.0.0.3"></script>    <!-- 시즌 일정 단일 출처. pack.js · functions predeploy -->
         <script src="data/event/pack.js?v=1.0.0.15"></script>    <!-- 이벤트 테마 번들·FORCE·clp 덮어쓰기. HANDOFF.md · EVENT 전역(출정 models EVENT_SHAPE 와 구분) -->
         <script src="js/common/base.js?v=1.0.0.30"></script>
+        <script src="js/common/loading.js?v=1.0.0.1"></script>    <!-- 공용 로딩 오버레이. css/common/loading.css · favicon.ico -->
         <script src="js/common/time.js?v=1.0.0.3"></script>
         <script src="js/common/rand.js"></script>
         <script src="js/common/formula.js?v=1.0.0.44"></script>
@@ -104,7 +106,7 @@
         <script src="js/alarm/toast.js?v=1.0.0.2"></script>
         <script src="js/alarm/inbox.js?v=1.0.0.27"></script>
         <script src="js/create.js?v=1.0.0.39"></script>    <!-- 캐릭터 제작. html/create/create.html -->
-        <script src="js/create/craft.js?v=1.0.0.49"></script>    <!-- 마을 하위 제작 탭. html/create/craft.html -->
+        <script src="js/create/craft.js?v=1.0.0.50"></script>    <!-- 마을 하위 제작 탭. 낙관 반영 후 craftGo. html/create/craft.html -->
         <script src="js/create/delivery.js?v=1.0.0.1"></script>    <!-- 마을 하위 제작 > 납품 탭. html/create/delivery.html -->
         <script src="js/pet/effect.js?v=1.0.0.23"></script>
         <script src="js/pet/trait.js?v=1.0.0.10"></script>    <!-- 사역마 특성 요청·합산. data/pet-traits.js 다음 -->
