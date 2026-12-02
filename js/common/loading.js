@@ -15,8 +15,8 @@
   img.className="mg-load-ic";
   img.src=SRC;
   img.alt="";
-  img.width=48;
-  img.height=48;
+  img.width=28;
+  img.height=28;
   img.decoding="async";
   txt=document.createElement("p");
   txt.className="mg-load-txt";

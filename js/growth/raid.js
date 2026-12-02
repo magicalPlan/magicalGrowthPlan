@@ -50,6 +50,7 @@ async function pexStart(){if(pexBusy||!C||!DB||!UID)return;
  const runs=pexRuns(); if(runs.length>=(typeof PEX_MAX==="number"?PEX_MAX:3)){toast("동시에 세 마리까지만 보낼 수 있다.");return}
  if(!confirm(q.nm+"을(를) "+row[1]+"("+row[2]+"시간)으로 보낼까?\n돌아오면 성장 기록 › 무인 상점에서 보상을 받는다."))return;
  pexBusy=true;drawPex();
+ try{if(typeof loadingShow==="function")loadingShow("사역마에게 가야 할 길을 알려주는 중..")}catch(e){}
  const reqId="r"+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36);
  try{
   await DB.doc("pex/go/"+UID+"/"+reqId).set({petId,k,ts:Date.now()});
@@ -63,7 +64,9 @@ async function pexStart(){if(pexBusy||!C||!DB||!UID)return;
   pexSyncBg(()=>{try{if(typeof drawPex==="function"&&$("#gsrbox")&&!$("#gsrbox").hidden)drawPex()}catch(e){}
    try{if(typeof drawPets==="function"&&$("#gr-pet")&&!$("#gr-pet").hidden)drawPets()}catch(e){}});
  }catch(e){toast("출발 요청을 보내지 못했다.")}
- finally{pexBusy=false;drawPex();try{if(typeof drawPets==="function"&&$("#gr-pet")&&!$("#gr-pet").hidden)drawPets()}catch(e){}}}
+ finally{
+  try{if(typeof loadingHide==="function")loadingHide()}catch(e){}
+  pexBusy=false;drawPex();try{if(typeof drawPets==="function"&&$("#gr-pet")&&!$("#gr-pet").hidden)drawPets()}catch(e){}}}
 async function pexClaim(run,early){if(pexBusy||!run||!DB||!UID)return;
  const now=Date.now(),done=now>=run.t1;
  if(!done&&!early)return;
