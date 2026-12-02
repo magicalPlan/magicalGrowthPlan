@@ -43,13 +43,13 @@ async function clpMigrateAlt(){if(!DB||clpMigDone||clpMigBusy||typeof XON==="fun
   await DB.doc(clpPath()).transact(cur=>{const cn=Math.max(Number(cur&&cur.n)||0,Number(cur&&cur.pts)||0);if(an<=cn)return;
    const top=Array.isArray(av&&av.top)&&av.top.length?av.top.slice(0,5):(Array.isArray(cur&&cur.top)?cur.top:[]);return{n:an,top}}).catch(()=>{});
   clpMigDone=true}catch(e){}finally{clpMigBusy=false}}
-/* 장기 의뢰를 보고 있는 동안에만 합계 칸을 연결로 본다. 처음 한 번 받고, 이후에는 더 커진 합계만 반영한다.
-   연결이 거절되면 POLL_HUB 마다 다시 묻되, 같으면 본문은 받지 않는다. */
+/* 장기 의뢰를 보고 있는 동안에만 합계 칸을 POLL_HUB 마다 묻는다(SSE 없음). 처음 한 번 받고, 이후에는 더 커진 합계만 반영한다.
+   ETag 로 같으면 본문은 받지 않는다. */
 let unClp=null,clpGen=0;
 function clpWatchStop(){if(!unClp)return;clpGen++;try{unClp()}catch(e){}unClp=null}
 function clpWatchStart(){if(!DB||typeof XON!=="function"||!XON()||unClp)return;if(!clpOn())return;const gen=++clpGen;
  const take=v=>{if(gen!==clpGen||!clpTake(v))return;if(typeof $==="function"&&$("#v-ord")&&!$("#v-ord").hidden)clpDraw(true)};
- unClp=DB.doc(clpPath()).live().onSnapshot(sn=>take(sn.exists?sn.data():null),()=>{},POLL_HUB)}
+ unClp=DB.doc(clpPath()).onSnapshot(sn=>take(sn.exists?sn.data():null),()=>{},POLL_HUB)}
 async function clpLoad(){if(!DB||clpBusy)return;clpBusy=true;try{await clpMigrateAlt();const s=await DB.doc(clpPath()).get(),v=s.exists?s.data():null;
   if(v){const n=Math.max(Number(v.n)||0,Number(v.pts)||0);if(n>=CLPN){CLPN=n;if(Array.isArray(v.top))CLPTOP=v.top}}clpAt=Date.now()}catch(e){}finally{clpBusy=false}
  if($("#v-ord")&&!$("#v-ord").hidden)clpDraw(true)}

@@ -1,0 +1,19 @@
+// ntin 공유 공지 벨(_pub) · rules 에 붙일 조각.
+// 개인 ntin/{uid} 와 같은 스키마 { k, t, u, ts }.
+// 쓰기는 운영자·Admin SDK, 읽기는 로그인 전원. who 팬아웃 없음.
+//
+// "ntin": {
+//   ".write": "auth != null && root.child('admins').child(auth.uid).exists()",
+//   "_pub": {
+//     ".read": "auth != null",
+//     "$id": {
+//       ".write": "auth != null && root.child('admins').child(auth.uid).exists()"
+//     }
+//   },
+//   "$to": {
+//     ".read": "auth != null && auth.uid === $to",
+//     "$id": {
+//       ".write": "auth != null && (auth.uid === $to || root.child('admins').child(auth.uid).exists())"
+//     }
+//   }
+// },

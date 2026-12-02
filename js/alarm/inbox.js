@@ -5,7 +5,8 @@
    (공명 rqRetry·다기기 재처리로 같은 알림이 여러 번 쌓이던 것을 막는다. 서버 부하는 늘지 않는다.)
 
    알림 전용 벨 ntin/{나}/{id} = { k, t, u, ts }.
-   · live 1개로 받아 note 한 뒤 칸을 지운다. 계정 c/nt·accSync 를 기다리지 않는다.
+   · 개인 칸: live 로 받아 note 한 뒤 지운다. 계정 c/nt·accSync 를 기다리지 않는다.
+   · 공지 공유: ntin/_pub/{id} 동일 스키마(서버 O(1)). 받아 note 하고 칸은 남긴다.
    · 게시판·공명·친구·선물·공지·1:1 벨이 여기를 쓴다. */
 function note(k,t,u,id){
  if(!C)return false;
@@ -73,9 +74,10 @@ function ntTrim(){if(!C)return false;const prev=Array.isArray(C.nt)?C.nt:[],coun
  for(const n of prev){if(!n||typeof n!=="object")continue;const c=ntCatOf(n.k);if((count[c]||0)>=NT_CAT_MAX)continue;if(list.length>=NT_MAX)break;count[c]=(count[c]||0)+1;list.push(n)}
  if(list.length===prev.length&&list.every((n,i)=>n===prev[i]))return false;C.nt=list;return true}
 const ntIn=(n,cat)=>cat==="all"||ntCatOf(n.k)===cat;
-/* 서버→클라 알림 벨. 허브·알림함 진입 때 연다. 연결 거절 시 30초 폴링.
+/* 서버→클라 알림 벨. 허브·알림함 진입 때 연다.
+   개인 ntin/{나}: live, 거절 시 30초 폴링. 공지 ntin/_pub: 폴링만(공유 칸, SSE 불필요).
    공명 요청→applyRes, 공명 수락·거절·친구→syncFr, 공지→loadNotice, 1:1→dmHear. note 는 여기서만. */
-let unNtin=null,ntinGen=0,ntinSeen={};
+let unNtin=null,unNtinPub=null,ntinGen=0,ntinSeen={},ntinPubSeed=false;
 function ntinToast(k,t,u){const s=String(t||"").slice(0,60);try{
  if(k==="board"){toast("📝 "+s);ding()}else if(k==="res"){toast("♡ "+s);ding()}
  else if(k==="gift"){toast("🎁 "+s);ding()}else if(k==="fr"){toast("☍ "+s);ding()}
@@ -89,20 +91,31 @@ function ntinSide(k,id,v){const sid=String(id||"");
  if(k!=="res")return;
  if(sid.indexOf("res:q:")===0){try{if(typeof applyRes==="function")applyRes()}catch(e){}return}
  if(sid.indexOf("res:rok:")===0||sid.indexOf("res:rno:")===0){try{if(typeof syncFr==="function")syncFr()}catch(e){}}}
-function ntinApply(docs){if(!AUTH.uid||!C||!DB)return;
+function ntinClear(id){DB.doc("ntin/"+UID+"/"+id).delete().catch(()=>{})}
+function ntinApply(docs,opt){if(!AUTH.uid||!C||!DB)return;const pub=!!(opt&&opt.pub);
  (docs||[]).forEach(d=>{const id=d&&d.id;if(!id||ntinSeen[id])return;const v=typeof d.data==="function"?d.data():d;if(!v||typeof v!=="object")return;
-  const k=String(v.k||""),t=String(v.t||"");if(!k||!t){ntinSeen[id]=1;DB.doc("ntin/"+UID+"/"+id).delete().catch(()=>{});return}
+  const k=String(v.k||""),t=String(v.t||"");if(!k||!t){ntinSeen[id]=1;if(!pub)ntinClear(id);return}
   ntinSeen[id]=1;
-  if(k==="dmleft"){ntinSide(k,id,v);DB.doc("ntin/"+UID+"/"+id).delete().catch(()=>{});return}
+  if(k==="dmleft"){ntinSide(k,id,v);if(!pub)ntinClear(id);return}
   if(k==="dm"){const hear=typeof dmHear==="function"?dmHear(v.u||"",{n:(String(t).match(/^(.{1,20}?)님/)||[])[1]||"",ts:Number(v.ts)||0}):"bell";
    if(hear==="bell"){const ok=note(k,t,v.u||"",id);if(ok)ntinToast(k,t,v.u||"")}
-   DB.doc("ntin/"+UID+"/"+id).delete().catch(()=>{});return}
+   if(!pub)ntinClear(id);return}
   const ok=note(k,t,v.u||"",id);if(ok)ntinToast(k,t,v.u||"");ntinSide(k,id,v);
-  DB.doc("ntin/"+UID+"/"+id).delete().catch(()=>{})})}
-function ntinWatch(){if(!AUTH.uid||!C||!DB||LOCAL||unNtin)return;const gen=++ntinGen;
- const take=sn=>{if(gen!==ntinGen||!C)return;ntinApply(sn.docs||[])};
- try{once(DB.collection("ntin/"+UID)).then(take).catch(()=>{})}catch(e){}
- unNtin=DB.collection("ntin/"+UID).live().onSnapshot(take,()=>{},30000)}
+  if(pub&&k==="notice"){const ts=Number(v.ts)||0;if(ts>(Number(C.nts)||0)){C.nts=ts;save()}}
+  if(!pub)ntinClear(id)})}
+/* 공유 _pub 첫 스냅샷은 백로그를 알림으로 쏟지 않고 워터마크·seen 만 맞춘다. 이후 ts>C.nts 인 새 id 만 note. */
+function ntinPubTake(gen,sn){if(gen!==ntinGen||!C)return;const docs=sn&&sn.docs||[];
+ if(!ntinPubSeed){ntinPubSeed=true;let mx=Number(C.nts)||0;
+  docs.forEach(d=>{const id=d&&d.id;if(!id)return;ntinSeen[id]=1;const v=typeof d.data==="function"?d.data():null;const ts=Number(v&&v.ts)||0;if(ts>mx)mx=ts});
+  if(mx>(Number(C.nts)||0)||C.nts==null){C.nts=mx||1;save()}return}
+ ntinApply(docs,{pub:1})}
+function ntinWatch(){if(!AUTH.uid||!C||!DB||LOCAL)return;
+ if(!unNtin){const gen=++ntinGen;const take=sn=>{if(gen!==ntinGen||!C)return;ntinApply(sn.docs||[])};
+  try{once(DB.collection("ntin/"+UID)).then(take).catch(()=>{})}catch(e){}
+  unNtin=DB.collection("ntin/"+UID).live().onSnapshot(take,()=>{},30000)}
+ if(!unNtinPub){const gen=ntinGen||(++ntinGen);
+  /* 공유 공지: live 없이 POLL_HUB(또는 30초) 묻기. ETag 로 같으면 본문 없음. */
+  unNtinPub=DB.collection("ntin/_pub").onSnapshot(sn=>ntinPubTake(gen,sn),()=>{},typeof POLL_HUB==="number"?POLL_HUB:30000)}}
 function checkNtin(){if(!AUTH.uid||!C||!DB||LOCAL)return;ntinWatch()}
 
 function inbox(keep){const fresh=$("#v-inbox").hidden;show("inbox");if(fresh&&typeof checkNtin==="function")checkNtin();if(!keep||fresh)ntShown=NT_PAGE;if(ntTrim())save();C.nt=Array.isArray(C.nt)?C.nt:[];const l=$("#ntl");l.innerHTML="";
