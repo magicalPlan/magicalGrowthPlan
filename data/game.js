@@ -292,8 +292,19 @@
       };
       (typeof PEX_EV !== "undefined" && PEX_EV || []).forEach(r => add(r[0], r[1], "공통","사역마 출정 성공 귀환에서 만날 수 있다."));
       (typeof PEX_EV_EARLY !== "undefined" && PEX_EV_EARLY || []).forEach(r => add(r[0], r[1], "중도 귀환", "출정 중 불러오면 만날 수 있다."));
-    const maps=typeof PEX_EV_MAP!=="undefined"&&PEX_EV_MAP||{};Object.keys(maps).forEach(k=>{(maps[k]||[]).forEach(r=>{const nm=(typeof PEXM!=="undefined"&&PEXM[k]&&PEXM[k][1])||k;add(r[0],r[1],nm,nm+" 출정에서 만날 수 있다.")})});
-    return L};
+      
+      const maps = typeof PEX_EV_MAP !== "undefined" && PEX_EV_MAP || {};
+      Object.keys(maps).forEach(k => {
+         (maps[k] || []).forEach(r => {
+            const nm = (typeof PEXM !== "undefined" && PEXM[k] && PEXM[k][1]) || k;
+            add(r[0], r[1], nm, nm + " 출정에서 만날 수 있다.")
+         })
+      });
+      
+      return L
+   };
+
+
    const DEX=[
    {k:"ev",nm:"출정 이벤트",half:{g:100},full:{g:300,m:5},items:()=>EV.concat(...Object.values(VEV)).map(x=>{const v=evVil(x.id),[n,d]=evName(x,v||"A");return{id:x.id,nm:n,ds:d,tag:v?VL[v].n+" 전용":x.o?"선택지":"일반",hint:v?VL[v].n+" 출신과 함께 출정하면 만날 수 있다.":"출정 중에 만날 수 있다."}}).concat(SOLO_EV.map(x=>{const[n,d]=evName(x,"A");return{id:x.id,nm:n,ds:d,tag:"고독한 출정"+(x.o?" · 선택지":""),hint:"혼자 출발하는 고독한 출정에서만 만날 수 있다."}}))},
    {k:"px",nm:"사역마 출정",half:{g:50},full:{g:150,m:2},items:pexDexItems},
@@ -304,7 +315,7 @@
 
 
    /* 알림함: C.nt에 최근 60개까지 저장한다. 종류마다 최근 30개다. [k: 종류, t: 내용, u: 관련된 사람, ts: 시각, r: 읽음] */
-   const NTI={res:["♡",""],gift:["❀",""],fr:["☍",""],title:["✦",""],warn:["!","bad"],fall:["✕","bad"],boss:["⚔",""],march:["⚑",""],raid:["☾","bad"],quest:["✓",""],dex:["❖",""],dm:["✉",""],notice:["📢",""],portal:["☄","bad"],guard:["♜",""],fac:["🏛",""],board:["📝",""],disaster:["⚠","bad"],wave:["⚔","bad"],duel:["⚔",""]};
+   const NTI = {res:["♡",""],gift:["❀",""],fr:["☍",""],title:["✦",""],warn:["!","bad"],fall:["✕","bad"],boss:["⚔",""],march:["⚑",""],raid:["☾","bad"],quest:["✓",""],dex:["❖",""],dm:["✉",""],notice:["📢",""],portal:["☄","bad"],guard:["♜",""],fac:["🏛",""],board:["📝",""],disaster:["⚠","bad"],wave:["⚔","bad"],duel:["⚔",""]};
    /* 알림 종류별 보기: [키, 이름, 포함되는 알림 종류]. 목록에 없는 종류는 '기타'로 모인다. */
    const NT_CAT=[["all","전체",null],["social","교류",["res","gift","fr","dm","board","duel"]],["battle","전투",["boss","march","raid","portal","wave","disaster","fall","warn"]],
    ["grow","성장·보상",["quest","title","dex","fac","guard"]],["notice","공지",["notice"]],["etc","기타",[]]];
