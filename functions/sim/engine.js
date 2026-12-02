@@ -26,12 +26,22 @@ const recPw = (i, df) => Math.round(57 * i * (df * (0.95 - 0.1 * i)) + 15 * df *
 const battleT = (P, i, df) => Math.max(15, Math.min(85, Math.round(50 + BT_K * (P / Math.max(1, recPw(i, df)) - 1))));
 const battleJ = (n, Th, cd) => n >= BJ_HARD ? 0 : n <= Math.max(1, Math.floor(Th / (cd || 5))) ? 3 : n <= Th ? 2 : n <= Math.min(BJ_HARD - 1, Math.max(BJ_LOW, Th + BJ_SOFT)) ? 1 : 0;
 
+/* 출정 seq 주인공: pl uid 키 정렬 뒤 조건 첫 좌석 이름. 클라 js/room.js seqOwner 와 맞춤.
+   마법(물·어둠·바람·땅)·낫·방패·스태프 문장용. 전투/보상 산식에는 영향 없음. */
+function seqOwner(pl, pred) {
+  const ids = Object.keys(pl || {}).sort();
+  for (let i = 0; i < ids.length; i++) {
+    const p = pl[ids[i]];
+    if (p && pred(p)) return String(p.n || "누군가");
+  }
+  return "누군가";
+}
 function startSim(room) {
   /* room.pl[uid].p ← 클라 me().p(참가 때 xm 자리). 서버는 전투력을 다시 계산하지 않고 이 값을 쓴다.
      sim.avg = 파티 p 평균(+깃발·협력·스태프). battleT(avg+ab, i, df) 의 P. */
   /* 고독 +10% · 상처 입은 마음 +15%: 혼자일 때 참가 p.p 비율. 클라 js/room.js startSim 과 맞춤. */
   /* 스태프: 파티 w===6 좌석 wu 최댓값(합산 아님). 클라 stfParty 와 맞춤. */
-  const ps = Object.values(room.pl), has = id => traitPartyHas(ps, id), solo = ps.length === 1;
+  const pl = room.pl, ps = Object.values(pl), has = id => traitPartyHas(ps, id), solo = ps.length === 1;
   const sum = ps.reduce((a, p) => {
     const fx = traitFx(p); let add = p.p;
     if (solo && traitIs(p, "alone")) add += Math.round(p.p * (fx.soloPwPct || .1));
@@ -53,14 +63,36 @@ function startSim(room) {
   if (solo && has("alone")) room.seq.push("홀로 나선 길, 고독이 힘이 되었다. 출정 전투력이 10% 올랐다.");
   if (solo && has("wounded")) room.seq.push("상처가 힘을 끌어올렸다. 출정 전투력이 15% 올랐다.");
   if (co) room.seq.push("협력자가 파티의 호흡을 맞췄다. 파티 전투력이 " + allyFlat + " 올랐다.");
-  if (stfN) room.seq.push("스태프가 큰 마력을 나눠 파티 전투력이 " + stfN + " 올랐다.");
+  /* 스태프 seq: stfN(최댓값)은 전투력용, 이름은 uid 정렬 첫 스태프. 클라 room.js 와 맞춤. */
+  if (stfN) {
+    const sn = seqOwner(pl, p => Number(p.w) === 6);
+    room.seq.push(sn + "이 스태프를 들고 뒤를 지킨다. 열어준 길 덕분에 마법의 위력이 더욱 올랐다.");
+  }
   const psk = id => ps.filter(p => (p.sk || []).includes(id)).length, wt = psk("water"), wd = psk("wind"), dk = psk("dark"), ea = psk("earth");
-  if (wt) room.seq.push("정화의 물결이 파티를 감쌌다. 이번 출정의 절망도 상승이 줄어든다.");
-  if (dk) room.seq.push("그림자 계약이 맺어졌다. 파티 전투력이 10 올랐다.");
-  if (wd) room.seq.push("바람의 길잡이가 길을 열었다. 파티의 아이템 습득률이 2배가 된다.");
-  if (ea) room.seq.push("대지의 가호가 무기를 감쌌다. 착용한 장비의 효과가 2배가 된다.");
+  /* 마법 seq: sk 보유자 중 uid 정렬 1번 이름. wsk/wmat/ab 는 예전과 동일. */
+  if (wt) {
+    const n = seqOwner(pl, p => (p.sk || []).includes("water"));
+    room.seq.push(n + "이 정화의 물결을 흩뿌렸다. 이번 출정의 절망도 상승이 줄어든다.");
+  }
+  if (dk) {
+    const n = seqOwner(pl, p => (p.sk || []).includes("dark"));
+    room.seq.push(n + "의 어둠이 당신들을 감싼다. 파티 전투력이 10 올랐다.");
+  }
+  if (wd) {
+    const n = seqOwner(pl, p => (p.sk || []).includes("wind"));
+    room.seq.push(n + "이 길잡이가 되어 길을 열었다. 아이템 습득률이 2배가 된다.");
+  }
+  if (ea) {
+    const n = seqOwner(pl, p => (p.sk || []).includes("earth"));
+    room.seq.push(n + "의 마법이 우리를 보조한다. 착용한 장비의 효과가 두 배가 된다.");
+  }
   room.wsk = wt > 0;
   room.wmat = wd > 0;
+  /* 방패 seq 신규: 효과는 marchSide/shPartyPct, 문구만 첫 방패. */
+  if (ps.some(p => Number(p.w) === 3)) {
+    const n = seqOwner(pl, p => Number(p.w) === 3);
+    room.seq.push(n + "이 방패를 들고 한 걸음 앞에 나선다. 그 용기에 절망을 이겨낼 수 있을 것 같다.");
+  }
   const twb = Math.max(0, ...ps.map(p => Math.min(5, Number(p.tw) || 0)));
   if (twb) room.seq.push("감시탑이 마수의 움직임을 미리 알려 주었다. 전투 판정 +" + twb + ".");
   let scyCd = 5;
@@ -69,7 +101,11 @@ function startSim(room) {
     const cd = Array.isArray(p.sk) && p.sk.includes("earth") ? SCY_CRIT / 2 : SCY_CRIT;
     if (cd < scyCd) scyCd = cd;
   });
-  if (scyCd < 5) room.seq.push("낫의 날이 서늘하게 빛난다. 수확의 일격: 대성공이 더 잘 나온다.");
+  /* 낫 seq: scyCd 산식 유지, 문구만 첫 낫. */
+  if (scyCd < 5) {
+    const n = seqOwner(pl, p => Number(p.w) === 2);
+    room.seq.push(n + "이 낫을 들고 걸어나간다. 그 결의에 조금 더 싸울 용기가 났다.");
+  }
   room.sim = { scyCd, i: 1, ok: true, ev: 0, ex: 0, gx: 0, ab: dk ? 10 : 0, tw: twb, rev: false, avg: sum / ps.length + (fl ? 5 : 0) + allyFlat + stfN };
   room.pend = null; room.ch = null; room.fin = false;
   simStep(room);
