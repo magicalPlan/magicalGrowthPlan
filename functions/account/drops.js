@@ -9,9 +9,10 @@ const MAT_DROP = {
   x_hi: [["m_shard", 1, .6], ["m_dew", 1, .15]],
   x_ab: [["m_dew", 1, .6], ["m_ash", 1, 1], ["m_abyss", [1, 3], .1]],
   x_fail: [["m_ash", 1, 1], ["m_shard", 1, .3]],
+  /* 삼림 ★~★★★ 60% · 해안 ★★~★★★ 60% · 골짜기 ★★★ 30% (data/craft.js MAT_DROP 과 동일) */
   x_s1: [["m_forest", [1, 3], .6]],
-  x_s2: [["m_coast", [1, 3], .6]],
-  x_s3: [["m_valley", [1, 3], .3]]
+  x_s2: [["m_forest", [1, 3], .6], ["m_coast", [1, 3], .6]],
+  x_s3: [["m_forest", [1, 3], .6], ["m_coast", [1, 3], .6], ["m_valley", [1, 3], .3]]
 };
 const MAT_VIL = {B: "m_herb", D: "m_ash"};
 
@@ -68,7 +69,7 @@ function rollClp(ok, now, rand) {
   return rand() < p ? 1 : 0;
 }
 
-/* 성공 시 성급 조각: ★→x_s1, ★★→x_s2, ★★★→x_s3(+x_hi), 심연→x_hi+x_ab(심연의 조각 포함).
+/* 성공 시 성급 조각: ★→x_s1(삼림), ★★→x_s2(삼림·해안), ★★★→x_s3(+x_hi, 삼림·해안·골짜기), 심연→x_hi+x_ab.
    x_hi 는 예전처럼 rw≥1.4(★★★·심연)에 붙인다. */
 function marchDropTables(r) {
   if (!r) return [];

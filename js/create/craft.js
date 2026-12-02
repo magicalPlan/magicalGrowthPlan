@@ -86,7 +86,7 @@ const cfHave=id=>((C.inv||{})[id]||0);
 /* 개수 칸: 숫자면 그대로, [min,max]면 그 구간 균등(서버 functions/account/drops.js rollQty 와 같음). */
 function matQty(n){if(Array.isArray(n)){const lo=Math.floor(Number(n[0])||1),hi=Math.floor(Number(n[1])||lo);if(hi<=lo)return Math.max(0,lo);return lo+Math.floor(Math.random()*(hi-lo+1))}return Math.max(0,Math.floor(Number(n)||0))}
 /* 정기 출정 성공·실패에 쓸 MAT_DROP 표 목록. functions/account/drops.js marchDropTables 와 맞춘다.
-   ★→x_s1, ★★→x_s2, ★★★→x_hi+x_s3, 심연→x_hi+x_ab(심연의 조각 포함). */
+   ★→x_s1(삼림 60%), ★★→x_s2(삼림·해안 60%), ★★★→x_hi+x_s3(삼림·해안 60%·골짜기 30%), 심연→x_hi+x_ab. */
 function marchDropTables(r){if(!r)return[];if(!r.ok)return["x_fail"];const rw=Number(r.rw)||1;if(r.ab)return["x_ok","x_hi","x_ab"];if(rw>=1.4)return["x_ok","x_hi","x_s3"];if(rw>=1)return["x_ok","x_s2"];return["x_ok","x_s1"]}
 /* 수집가 무작위 풀: MAT_DROP 에 나오는 재료(공방 전용·왕관 제외). 서버 drops.matPool 과 맞춤. */
 function collectorMatIds(){const ids=[];if(typeof MAT_DROP!=="object")return ids;Object.keys(MAT_DROP).forEach(k=>{(MAT_DROP[k]||[]).forEach(r=>{if(r&&r[0]&&ids.indexOf(r[0])<0)ids.push(r[0])})});return ids}
