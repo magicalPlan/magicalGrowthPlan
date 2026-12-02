@@ -1,20 +1,21 @@
-/* 공지 벨: 운영자 공지 게시 → who 전원 ntin.
+/* 공지 벨: 운영자 공지 게시 → ntin/_pub 공유 칸 1회(O(1)).
    · players/{admin}/ntc 통째 set (현재 클라 게시 경로)
    · notice/{id} 생성 (예전 경로)
-   admins/{uid} 있는 게시만 팬아웃. 클라는 ntin live→note, loadNotice 로 배너만 갱신.
+   admins/{uid} 있는 게시만 올림. 클라는 ntin/_pub + 개인 ntin 과 같은 note 경로.
+   who 전원 팬아웃은 하지 않는다.
    배포: firebase deploy --only functions:noticeNtin,functions:noticeDocNtin */
 "use strict";
 
 const {onValueWritten} = require("firebase-functions/v2/database");
-const {pushNtin, TEXT_MAX} = require("./ntin");
+const {pushNtinPub, TEXT_MAX} = require("./ntin");
 
 const RTDB = {
   instance: "magical-growth-default-rtdb",
   region: "asia-southeast1",
-  timeoutSeconds: 120,
-  memory: "512MiB"
+  timeoutSeconds: 60,
+  memory: "256MiB"
 };
-const CHUNK = 40;
+const PUB_KEEP = 10;
 
 function asList(val) {
   if (Array.isArray(val)) return val.filter(n => n && typeof n === "object");
@@ -35,7 +36,8 @@ async function isAdmin(db, uid) {
   return (await db.ref("admins/" + uid).get()).exists();
 }
 
-async function fanNotice(db, entry, skipUid) {
+/** 공유 벨 1회 쓰기. 예전 fanNotice(who×N) 대체. */
+async function pubNotice(db, entry) {
   if (!entry || !entry.t) return;
   const ts = Number(entry.ts) || Date.now();
   const nid = String(entry.id || ts).replace(/[\/.#$\[\]]/g, "").slice(0, 40);
@@ -46,12 +48,17 @@ async function fanNotice(db, entry, skipUid) {
     u: "",
     ts
   };
-  const sn = await db.ref("who").get();
-  const uids = Object.keys(sn.val() || {}).filter(u => u && u !== skipUid);
-  for (let i = 0; i < uids.length; i += CHUNK) {
-    const slice = uids.slice(i, i + CHUNK);
-    await Promise.all(slice.map(uid => pushNtin(db, uid, id, body).catch(() => {})));
-  }
+  await pushNtinPub(db, id, body);
+  try {
+    const sn = await db.ref("ntin/_pub").get();
+    const tree = sn.val() || {};
+    const rows = Object.keys(tree).map(k => ({k, ts: Number(tree[k] && tree[k].ts) || 0}));
+    if (rows.length <= PUB_KEEP) return;
+    rows.sort((a, b) => b.ts - a.ts);
+    const drop = {};
+    rows.slice(PUB_KEEP).forEach(r => { drop[r.k] = null; });
+    await db.ref("ntin/_pub").update(drop);
+  } catch (e) { /* ignore trim */ }
 }
 
 function createNoticeNtin(getDatabase) {
@@ -69,7 +76,7 @@ function createNoticeNtin(getDatabase) {
     if (beforeTop && Number(beforeTop.ts) >= Number(afterTop.ts)
       && String(beforeTop.id || "") === String(afterTop.id || "")) return;
     try {
-      await fanNotice(db, afterTop, uid);
+      await pubNotice(db, afterTop);
     } catch (e) { /* ignore */ }
   });
 }
@@ -85,9 +92,9 @@ function createNoticeDocNtin(getDatabase) {
     const db = getDatabase();
     const entry = Object.assign({}, after, {id: String(event.params.id || after.id || "")});
     try {
-      await fanNotice(db, entry, null);
+      await pubNotice(db, entry);
     } catch (e) { /* ignore */ }
   });
 }
 
-module.exports = {createNoticeNtin, createNoticeDocNtin, fanNotice};
+module.exports = {createNoticeNtin, createNoticeDocNtin, pubNotice, fanNotice: pubNotice};

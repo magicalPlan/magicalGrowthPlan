@@ -2,7 +2,7 @@
    공지와 시즌 표시는 공지 탭을 열 때 받는다. 목록은 DAY_MS(하루) 동안 메모리에 두어, 탭을 다시 열면 바로 보여 준다.
    멸망 카운트는 접속할 때 한 번 받아, 진행 중이면 모든 화면 오른쪽 위에 보인다. */
 /* 공지: 운영자만 쓰고, 화면 위 배너·공지 탭에 보인다. 기록: players/{운영자}/ntc · notice/{id}.
-   알림함 note 는 noticeNtin → ntin live. loadNotice 는 목록·배너만(클라 note 금지). */
+   알림함 note 는 noticeNtin → ntin/_pub(공유 벨). loadNotice 는 목록·배너만(클라 note 금지). */
 let NTC=[],ntcShown=10,ntcMark=0,ntcAt=0;// 운영자 한 명당 최근 30개까지 보관. 공지 탭은 한 번에 10개.
 const NTC_PAGE=10,NTC_TTL=DAY_MS;
 // 공지 탭: 최근 공지부터 10개씩. 연 순간 읽은 것으로 표시하고, 더 보기로 연 뒤에도 이번 화면의 새 공지 표시는 남긴다.
@@ -24,7 +24,7 @@ async function loadNotice(){if(!C||!XON())return;if(ntcBusy){ntcAgain=true;retur
  for(const u of Object.keys(ADM)){try{const d=(await DB.doc("players/"+u+"/ntc").get()).data();okAny=true;Object.values(d||{}).forEach(n=>{if(n&&typeof n==="object")all.push(Object.assign({},n,{src:"p",by:u}))})}catch(e){}}
  if(okAny)list=all.filter(n=>typeof n.t==="string"&&n.t.trim()&&Number(n.ts)).sort((a,b)=>Number(b.ts)-Number(a.ts)).slice(0,NTC_KEEP);
  if(!list)return;NTC=list;ntcAt=Date.now();const top=NTC[0];try{updNav();if(!$("#v-ntc").hidden)ntcView(true)}catch(e){}
- /* 워터마크만. 알림함·토스트는 ntin(noticeNtin). */
+ /* 워터마크만. 알림함·토스트는 ntin/_pub(noticeNtin). */
  if(C.nts==null){C.nts=top?Number(top.ts)||1:1;save()}
  else if(top&&(Number(top.ts)||0)>C.nts){C.nts=Number(top.ts)||Date.now();save()}
  drawNotice()}while(ntcAgain)}finally{ntcBusy=false}}

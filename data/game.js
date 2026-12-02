@@ -37,8 +37,8 @@
    /* 회귀: 계정당 되돌림+명부 한 흐름 (운영자). js/notice.js accountRstCall. */
    const FB_ACCOUNT_RST_URL="https://asia-southeast1-magical-growth.cloudfunctions.net/accountRst";
    /* POLL_FAST 는 서버와 연결(EventSource)을 연다. 채팅·대련처럼 바로 반영되어야 하는 곳만 쓴다.
-      정기 출정 참가 자리(rooms/xm)는 매지컬 마치 목록이 펼쳐져 보일 때만 묶음 prefix 한 live() 로 지킨다. 거절되면 POLL_FAST 묻기로 받고, 목록을 접거나 화면을 벗어나면 끊는다.
-      타락 명단은 마을에 들어올 때 raid 칸을 한 번 읽고, 머무는 동안은 연결로 바뀐 것만 받는다. 마을을 벗어나면 닫는다. 사람마다 체력을 따로 읽지 않는다.
+      정기 출정 참가 자리(rooms/xm)는 매지컬 마치 목록이 펼쳐져 보일 때만 자리별 live() 로 지킨다. 거절되면 POLL_FAST 묻기로 받고, 목록을 접거나 화면을 벗어나면 끊는다.
+      타락 명단·포탈·단서 합계는 live 없이 POLL_HUB 마다 묻는다(ETag 로 같으면 본문 없음). 마을/해당 화면을 벗어나면 닫는다.
       체력과 공격 기록은 그 레이드에 들어간 뒤에만, 그 한 건을 POLL_MS 마다 읽는다.
       POLL_HUB 를 POLL_FAST 와 같은 값으로 두면 그 간격으로 묻는 읽기에도 연결이 열린다. */
    const POLL_MS=4000,POLL_FAST=2500,POLL_HUB=20000;
@@ -214,8 +214,8 @@
    const XPL=["외곽","폐허","숲길","지하수로","옛 성채","묘지","포탈 흔적","버려진 광산","안개 골짜기","무너진 다리"];
    // 위험도: df = 마수 강함(권장 전투력) 배율, rw = 보상 배율. 숫자만 고치면 바뀐다.
    // 권장 전투력 식·BT_* 는 js/room.js(클라) / scripts/pack-sim.js→functions/sim(서버). 참가 때 올리는 것은 개인 p(me)뿐.
-   const XDF=[null,{n:"위험도 ★",df:.85,rw:.8},{n:"위험도 ★★",df:1,rw:1},{n:"위험도 ★★★",df:1.2,rw:1.4},{n:"위험도 ★★★★ 심연",df:1.45,rw:2,dz:1.5}];
-   /* 심연: 묶음마다 1~2개가 열리는 가장 위험한 출정. 권장 전투력이 훨씬 높고(1.45배), 보상은 2배, 전투에서 오르는 절망도는 1.5배.
+   const XDF=[null,{n:"위험도 ★",df:.85,rw:1},{n:"위험도 ★★",df:1,rw:1.2},{n:"위험도 ★★★",df:1.2,rw:1.4},{n:"위험도 ★★★★ 심연",df:1.45,rw:1.5,dz:1.5}];
+   /* 심연: 묶음마다 1~2개가 열리는 가장 위험한 출정. 권장 전투력이 훨씬 높고(1.45배), 보상은 1.5배, 전투에서 오르는 절망도는 1.5배.
       전투력 ABYSS_MIN 이상만 참가할 수 있다. 끝까지 토벌하면 칭호 '심연을 걷는 자'. 숫자만 고치면 바뀐다. */
    const ABYSS_MIN=450,ABYSS_PL=["심연의 입구","심연 · 잊힌 제단","심연 · 무저갱","심연 · 검은 왕좌","심연 · 끝없는 회랑"];
    // 정기 출정 한 방의 정원. 인원별 보상 배율은 settle()의 [0, 1명 … 7명] 표에서 고친다.
@@ -279,12 +279,32 @@
    어둠:{id:"dark",nm:"그림자 계약",d:"다음 출정에서 파티 전투력이 10 오른다. 대신 내 절망도가 6 더 오른다.",w:"출정"}};
    /* 사역마 출정(무인 상점) 귀환 대사 도감. data/pet-raid.js PEX_EV·PEX_EV_EARLY·PEX_EV_MAP.
       id=pexDexId(제목)(RTDB 안전 키). nm=원제목. 기록은 서버 pexClaim 이 c/dex/px/{id}=1. */
-   const pexDexItems=()=>{const L=[],seen={};const ds=tx=>String(tx||"").replace(/\$\{사역마\s*이름\}/g,"사역마").replace(/\$\{사역마이름\}/g,"사역마");
-    const add=(ti,tx,tag,hint)=>{const id=typeof pexDexId==="function"?pexDexId(ti):String(ti||"");if(!id||seen[id])return;seen[id]=1;L.push({id,nm:String(ti||id),ds:ds(tx),tag,hint})};
-    (typeof PEX_EV!=="undefined"&&PEX_EV||[]).forEach(r=>add(r[0],r[1],"공통","사역마 출정 성공 귀환에서 만날 수 있다."));
-    (typeof PEX_EV_EARLY!=="undefined"&&PEX_EV_EARLY||[]).forEach(r=>add(r[0],r[1],"중도 귀환","출정 중 불러오면 만날 수 있다."));
-    const maps=typeof PEX_EV_MAP!=="undefined"&&PEX_EV_MAP||{};Object.keys(maps).forEach(k=>{(maps[k]||[]).forEach(r=>{const nm=(typeof PEXM!=="undefined"&&PEXM[k]&&PEXM[k][1])||k;add(r[0],r[1],nm,nm+" 출정에서 만날 수 있다.")})});
-    return L};
+   const pexDexItems = () =>{
+      const L = [];
+      const seen = {};
+      
+      const ds = tx => String (tx || "").replace(/\$\{사역마\s*이름\}/g,"사역마").replace(/\$\{사역마이름\}/g,"사역마");
+      const add = (ti, tx, tag, hint) => {
+         const id = typeof pexDexId === "function" ? pexDexId(ti) : String(ti || "");
+         if (!id || seen[id]) return;
+         seen[id] = 1;
+         L.push({id, nm : String(ti || id), ds : ds(tx), tag, hint})
+      };
+      (typeof PEX_EV !== "undefined" && PEX_EV || []).forEach(r => add(r[0], r[1], "공통","사역마 출정 성공 귀환에서 만날 수 있다."));
+      (typeof PEX_EV_EARLY !== "undefined" && PEX_EV_EARLY || []).forEach(r => add(r[0], r[1], "중도 귀환", "출정 중 불러오면 만날 수 있다."));
+      
+      const maps = typeof PEX_EV_MAP !== "undefined" && PEX_EV_MAP || {};
+      Object.keys(maps).forEach(k => {
+         (maps[k] || []).forEach(r => {
+            const nm = (typeof PEXM !== "undefined" && PEXM[k] && PEXM[k][1]) || k;
+            add(r[0], r[1], nm, nm + " 출정에서 만날 수 있다.")
+         })
+      });
+      
+      return L
+   };
+
+
    const DEX=[
    {k:"ev",nm:"출정 이벤트",half:{g:100},full:{g:300,m:5},items:()=>EV.concat(...Object.values(VEV)).map(x=>{const v=evVil(x.id),[n,d]=evName(x,v||"A");return{id:x.id,nm:n,ds:d,tag:v?VL[v].n+" 전용":x.o?"선택지":"일반",hint:v?VL[v].n+" 출신과 함께 출정하면 만날 수 있다.":"출정 중에 만날 수 있다."}}).concat(SOLO_EV.map(x=>{const[n,d]=evName(x,"A");return{id:x.id,nm:n,ds:d,tag:"고독한 출정"+(x.o?" · 선택지":""),hint:"혼자 출발하는 고독한 출정에서만 만날 수 있다."}}))},
    {k:"px",nm:"사역마 출정",half:{g:50},full:{g:150,m:2},items:pexDexItems},
@@ -295,7 +315,7 @@
 
 
    /* 알림함: C.nt에 최근 60개까지 저장한다. 종류마다 최근 30개다. [k: 종류, t: 내용, u: 관련된 사람, ts: 시각, r: 읽음] */
-   const NTI={res:["♡",""],gift:["❀",""],fr:["☍",""],title:["✦",""],warn:["!","bad"],fall:["✕","bad"],boss:["⚔",""],march:["⚑",""],raid:["☾","bad"],quest:["✓",""],dex:["❖",""],dm:["✉",""],notice:["📢",""],portal:["☄","bad"],guard:["♜",""],fac:["🏛",""],board:["📝",""],disaster:["⚠","bad"],wave:["⚔","bad"],duel:["⚔",""]};
+   const NTI = {res:["♡",""],gift:["❀",""],fr:["☍",""],title:["✦",""],warn:["!","bad"],fall:["✕","bad"],boss:["⚔",""],march:["⚑",""],raid:["☾","bad"],quest:["✓",""],dex:["❖",""],dm:["✉",""],notice:["📢",""],portal:["☄","bad"],guard:["♜",""],fac:["🏛",""],board:["📝",""],disaster:["⚠","bad"],wave:["⚔","bad"],duel:["⚔",""]};
    /* 알림 종류별 보기: [키, 이름, 포함되는 알림 종류]. 목록에 없는 종류는 '기타'로 모인다. */
    const NT_CAT=[["all","전체",null],["social","교류",["res","gift","fr","dm","board","duel"]],["battle","전투",["boss","march","raid","portal","wave","disaster","fall","warn"]],
    ["grow","성장·보상",["quest","title","dex","fac","guard"]],["notice","공지",["notice"]],["etc","기타",[]]];
@@ -384,7 +404,7 @@
 
 
    /* 마을 경쟁: 일주일(월요일 0시 시작) 동안 마을 사람들의 점수를 합쳐 순위를 겨룬다. 한 사람의 주간 점수는 최대 1000.
-      점수: 정기 출정 성공 10(위험도에 따라 8~14), 실패 2 · 보스 공격 3 · 마수 포탈 성공 30, 실패 5 · 치유 10 · 일일 의뢰 모두 완료 15 · 타락한 친구 되돌리기 20.
+      점수: 정기 출정 성공 10(위험도에 따라 10~15), 실패 2 · 보스 공격 3 · 마수 포탈 성공 30, 실패 5 · 치유 10 · 일일 의뢰 모두 완료 15 · 타락한 친구 되돌리기 20.
       지난주 1등 마을에서 점수를 낸 사람은 우승 보상을 받는다. 서버 기록: guard/{주}/{마을}/{나} · 허브 합계 guardt/{주}/{마을}={tot,n} */
    const GUARD_WIN={g:150,m:2};
    const NTC_KEEP=30;

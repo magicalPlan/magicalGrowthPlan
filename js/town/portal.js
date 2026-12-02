@@ -1,9 +1,9 @@
 /* 마수 포탈. main.js 다음에 불러야 한다. 집결, 출동, 치유.
    마을 화면은 hubPortal 과 pTick 을, 알림은 portalView 를 그대로 부른다.
-   참가 명단은 열린 포탈에 live 를 먼저 걸고 GET 으로 경주한다. 마을·포탈 화면이 열려 있는 동안만 연결하고, 사람이 늘거나 치유가 바뀔 때만 받는다.
-   치유도 출동과 같이 내 칸(portal/{포탈}/h/{나})만 쓰고, 끝난 뒤 포탈 전체를 다시 받지 않는다. 연결이 옛 내용을 가져와도 내 치유 칸은 덮지 않는다.
-   시작 시각은 서버에도 남기고, 이 기기(C.ph)에도 두어 연결이 늦어도 1분 뒤 완료를 누를 수 있다.
-   포탈 화면은 캐시(pData)로 먼저 그리고, 읽기·연결은 뒤에서 이어서 한다. 치유 시작의 C.ph 는 작은 칸에 바로 두고, 전체 save 는 쓰기 뒤·idle 에 미룬다.
+   참가 명단은 열린 포탈에 POLL_HUB 묻기를 걸고 GET 으로 경주한다(SSE 없음). 마을·포탈 화면이 열려 있는 동안만 묻고, ETag 로 같으면 본문은 받지 않는다.
+   치유도 출동과 같이 내 칸(portal/{포탈}/h/{나})만 쓰고, 끝난 뒤 포탈 전체를 다시 받지 않는다. 묻기 응답이 옛 내용이어도 내 치유 칸은 덮지 않는다.
+   시작 시각은 서버에도 남기고, 이 기기(C.ph)에도 두어 묻기가 늦어도 1분 뒤 완료를 누를 수 있다.
+   포탈 화면은 캐시(pData)로 먼저 그리고, 읽기·묻기는 뒤에서 이어서 한다. 치유 시작의 C.ph 는 작은 칸에 바로 두고, 전체 save 는 쓰기 뒤·idle 에 미룬다.
    캐시로 그리는 동안에는 카드에 갱신 중을 붙여, 숫자가 잠깐 옛것일 수 있음을 알린다. */
 const pDawn=t=>{const hr=Math.floor((t/3600000+9)%24);return hr<6};
 function pInfo(h){const id="p"+h,g=rng(hs32(id)),p=n=>Math.floor(g()*n),m=p(50),v="ABCD"[p(4)],r=p(1000),T0=h*PS+m*60000,rg=pDawn(T0)?P_DAWN:P_DAY,need=rg[0]+r%(rg[1]-rg[0]+1);
@@ -41,7 +41,7 @@ function pMine(id){pPhEnsure();const a=(pData[id]&&pData[id].h&&pData[id].h[UID]
  return{u:a.u||UID,n:a.n||(typeof nmOf==="function"?nmOf():(C&&C.n)||""),k:Number(a.k)||Number(b.k)||0,amt:Number(a.amt)||Number(b.amt)||0,per:Number(a.per)||Number(b.per)||(pHealer()?6:3),s:s}}
 function pStale(id){return!!(pWarm[id]||pRefreshing)}
 function pKeepMine(id,data){if(!UID||!pData[id])return data;data=data&&typeof data==="object"?data:{};
- /* 출동 낙관 확정 뒤에도 서버 live 가 비어 오면 내 칸을 덮지 않는다. */
+ /* 출동 낙관 확정 뒤에도 서버 묻기 값이 비어 오면 내 칸을 덮지 않는다. */
  if((pAct===id+"/j"||pJoinPend[id])&&pData[id].j&&pData[id].j[UID]){data=Object.assign({},data);data.j=Object.assign({},data.j||{},{[UID]:pData[id].j[UID]})}
  const loc=pData[id].h&&pData[id].h[UID],rem=data.h&&data.h[UID];
  if(loc&&typeof loc==="object"){const keep=pAct===id+"/h"||(typeof loc.s==="number"&&(!rem||typeof rem.s!=="number")&&(Number(rem&&rem.k)||0)===(Number(loc.k)||0))||(typeof loc.s!=="number"&&rem&&(Number(rem.k)||0)<(Number(loc.k)||0));
@@ -49,10 +49,9 @@ function pKeepMine(id,data){if(!UID||!pData[id])return data;data=data&&typeof da
  return data}
 function pApply(id,data){pSeen[id]=1;delete pWarm[id];data=pKeepMine(id,data&&typeof data==="object"?data:{});
  pData[id]=data;const x=pInfo(Number(String(id).slice(1)));if(x&&x.id===id)pClaim(x,pState(x,pData[id]));if(!$("#v-portal").hidden)pRender();if(!$("#v-hub").hidden)hubPortal();pBtn()}
-function pLive(id,gen){if(gen!==pWatchGen||pWatch[id]||document.hidden||!$("#v-hub")||!$("#v-portal")||($("#v-hub").hidden&&$("#v-portal").hidden))return;pWatch[id]=DB.doc("portal/"+id).live().onSnapshot(s=>{if(!pWatch[id])return;pApply(id,s.exists?s.data()||{}:{})},()=>{},POLL_HUB)}
+function pLive(id,gen){if(gen!==pWatchGen||pWatch[id]||document.hidden||!$("#v-hub")||!$("#v-portal")||($("#v-hub").hidden&&$("#v-portal").hidden))return;pWatch[id]=DB.doc("portal/"+id).onSnapshot(s=>{if(!pWatch[id])return;pApply(id,s.exists?s.data()||{}:{})},()=>{},POLL_HUB)}
 /* 마을·포탈 화면에서만 지금 열린 포탈을 본다.
-   첫 방문도 live 를 먼저 열고, GET 은 함께 경주한다(예전처럼 GET 끝나야 SSE 를 열던 대기 제거).
-   연결이 거절되면 20초마다 묻는 방식으로 돌아간다. */
+   첫 방문도 POLL_HUB 묻기를 열고, GET 은 함께 경주한다. */
 function pWatchSync(){if(!C||!XON()||!DB||document.hidden||!$("#v-hub")||!$("#v-portal")||($("#v-hub").hidden&&$("#v-portal").hidden)){pWatchStop();return Promise.resolve()}
  const xs=pCur(),ids=xs.map(x=>x.id),key=ids.join(",");
  if(key!==pWatchKey){pWatchGen++;pWatchKey=key;Object.keys(pWatch).forEach(id=>{if(ids.indexOf(id)<0){try{pWatch[id]()}catch(e){}delete pWatch[id]}});Object.keys(pWarm).forEach(id=>{if(ids.indexOf(id)<0)delete pWarm[id]})}
@@ -61,7 +60,7 @@ function pWatchSync(){if(!C||!XON()||!DB||document.hidden||!$("#v-hub")||!$("#v-
  xs.forEach(x=>{const id=x.id;if(pWatch[id])return;if(pSeen[id]){pLive(id,gen);return}
   pWarm[id]=1;pLive(id,gen);
   pFetch(x).then(d=>{if(gen!==pWatchGen)return;if(d!=null)pApply(id,d)}).finally(()=>{delete pWarm[id]})});
- /* live 연결만 열리면 진입 대기는 끝낸다. GET 경주·정산은 뒤에서 이어진다. */
+ /* 묻기만 걸리면 진입 대기는 끝낸다. GET 경주·정산은 뒤에서 이어진다. */
  return Promise.resolve()}
 async function pSettle(){if(!C||!XON())return;const now=pNow(),jobs=[];
  Object.keys(C.pj||{}).forEach(id=>{if(C.pc&&C.pc[id])return;const x=pInfo(Number(String(id).slice(1)));if(!x||x.id!==id||now<x.G)return;

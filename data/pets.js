@@ -36,8 +36,15 @@ const PETS={rabbit:["rabbit","별토끼","🐇",1,"귀에 별가루가 묻은 �
 
 /* PET_LV: 단계 문턱. 다음 칸까지 +10×(칸번호+2) → 0,20,50,90,140,200,… 기본 상한 PET_LV_DEF, 밀크로 PET_LV_HARD까지.
    통조림·특식 친밀도는 PET_CAN_XP / PET_FEAST_XP. 간식 횟수는 q.fd(골드 간식과 공유). */
-const PET_LV=(()=>{const a=[0];for(let i=0;i<14;i++)a.push(a[i]+10*(i+2));return a})();
-const PET_LV_DEF=5,PET_LV_HARD=15;
+const PET_LV = ( () => {
+  const a = [0];
+  for (let i = 0; i < 14; i++) a.push(a[i]+10*(i+2));
+  return a
+}) ();
+
+const PET_LV_DEF = 5;
+const PET_LV_HARD = 15;
+
 /* 종 효과가 스케일되는 친밀도 상한. 그 위(밀크)는 특성·표시용. */
 const PET_EFF_LV=10;
 const PET_RATE=[[1,.70],[2,.27],[3,.03]],PET_HATCH=3600000,PET_EGG_G=500,PET_DROP_X=.02,PET_DROP_LH=.15,PET_PAT=5,PET_FEED=5,PET_CAN_XP=10,PET_FEAST_XP=30,PET_SNACK_G=30,PET_SNACK_N=3,PET_XP_RUN=1,PET_MAX=3;
