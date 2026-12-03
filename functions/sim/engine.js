@@ -66,7 +66,7 @@ function startSim(room) {
   /* 스태프 seq: stfN(최댓값)은 전투력용, 이름은 uid 정렬 첫 스태프. 클라 room.js 와 맞춤. */
   if (stfN) {
     const sn = seqOwner(pl, p => Number(p.w) === 6);
-    room.seq.push(sn + "이 스태프를 들고 뒤를 지킨다. 열어준 길 덕분에 마법의 위력이 더욱 올랐다.");
+    room.seq.push("뒤를 지키는 " + sn + "의 스태프가 마력의 길을 연다. 그 흐름에 마력의 위력이 더욱 올랐다.");
   }
   const psk = id => ps.filter(p => (p.sk || []).includes(id)).length, wt = psk("water"), wd = psk("wind"), dk = psk("dark"), ea = psk("earth");
   /* 마법 seq: sk 보유자 중 uid 정렬 1번 이름. wsk/wmat/ab 는 예전과 동일. */
@@ -91,7 +91,7 @@ function startSim(room) {
   /* 방패 seq 신규: 효과는 marchSide/shPartyPct, 문구만 첫 방패. */
   if (ps.some(p => Number(p.w) === 3)) {
     const n = seqOwner(pl, p => Number(p.w) === 3);
-    room.seq.push(n + "이 방패를 들고 한 걸음 앞에 나선다. 그 용기에 절망을 이겨낼 수 있을 것 같다.");
+    room.seq.push("한 걸음 앞으로 나선 " + n + "의 방패가 빛난다. 그 용기에 절망을 이겨낼 수 있을 것 같다.");
   }
   const twb = Math.max(0, ...ps.map(p => Math.min(5, Number(p.tw) || 0)));
   if (twb) room.seq.push("감시탑이 마수의 움직임을 미리 알려 주었다. 전투 판정 +" + twb + ".");
@@ -104,7 +104,7 @@ function startSim(room) {
   /* 낫 seq: scyCd 산식 유지, 문구만 첫 낫. */
   if (scyCd < 5) {
     const n = seqOwner(pl, p => Number(p.w) === 2);
-    room.seq.push(n + "이 낫을 들고 걸어나간다. 그 결의에 조금 더 싸울 용기가 났다.");
+    room.seq.push("마수들을 위협하는 " + n + "의 낫이 빛난다. 그 결의에 조금 더 싸울 용기가 났다.");
   }
   room.sim = { scyCd, i: 1, ok: true, ev: 0, ex: 0, gx: 0, ab: dk ? 10 : 0, tw: twb, rev: false, avg: sum / ps.length + (fl ? 5 : 0) + allyFlat + stfN };
   room.pend = null; room.ch = null; room.fin = false;
