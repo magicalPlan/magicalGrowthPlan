@@ -136,7 +136,7 @@ function startSim(room){const pl=room.pl,ps=Object.values(pl),has=(id)=>traitPar
  if(mp){room.total=3;room.seq.push("마수 사냥 지도를 따라 전투 3번으로 끝나는 길을 골랐다.")}
  if(fl)room.seq.push("용기의 깃발이 펄럭였다. 파티 전원의 전투력이 5 올랐다.");if(solo&&has("alone"))room.seq.push("홀로 나선 길, 고독이 힘이 되었다. 출정 전투력이 10% 올랐다.");if(solo&&has("wounded"))room.seq.push("상처가 힘을 끌어올렸다. 출정 전투력이 15% 올랐다.");if(co)room.seq.push("협력자가 파티의 호흡을 맞췄다. 파티 전투력이 "+allyFlat+" 올랐다.");
  /* 스태프 seq: 수치 stfN 은 기존과 같고, 문구만 키 정렬 첫 스태프 장착자 이름. */
- if(stfN){const sn=seqOwner(pl,p=>Number(p.w)===6);room.seq.push(sn+"이 스태프를 들고 뒤를 지킨다. 열어준 길 덕분에 마법의 위력이 더욱 올랐다.")}
+ if(stfN){const sn=seqOwner(pl,p=>Number(p.w)===6);room.seq.push("뒤를 지키는 "+sn+"의 스태프가 마력의 길을 연다. 그 흐름에 마력의 위력이 더욱 올랐다.")}
  const psk=id=>ps.filter(p=>(p.sk||[]).includes(id)).length,wt=psk("water"),wd=psk("wind"),dk=psk("dark"),ea=psk("earth");
  /* 마법 seq: 해당 sk 를 가진 pl 키 정렬 1번 이름. 효과(wsk/wmat/ab)는 예전과 동일. */
  if(wt){const n=seqOwner(pl,p=>(p.sk||[]).includes("water"));room.seq.push(n+"이 정화의 물결을 흩뿌렸다. 이번 출정의 절망도 상승이 줄어든다.")}
@@ -145,11 +145,11 @@ function startSim(room){const pl=room.pl,ps=Object.values(pl),has=(id)=>traitPar
  if(ea){const n=seqOwner(pl,p=>(p.sk||[]).includes("earth"));room.seq.push(n+"의 마법이 우리를 보조한다. 착용한 장비의 효과가 두 배가 된다.")}
  room.wsk=wt>0;room.wmat=wd>0;
  /* 방패 seq 추가: 효과는 settle/shPartyPct, 문구만 첫 방패 장착자. */
- if(ps.some(p=>Number(p.w)===3)){const n=seqOwner(pl,p=>Number(p.w)===3);room.seq.push(n+"이 방패를 들고 한 걸음 앞에 나선다. 그 용기에 절망을 이겨낼 수 있을 것 같다.")}
+ if(ps.some(p=>Number(p.w)===3)){const n=seqOwner(pl,p=>Number(p.w)===3);room.seq.push("한 걸음 앞으로 나선 "+n+"의 방패가 빛난다. 그 용기에 절망을 이겨낼 수 있을 것 같다.")}
  const twb=Math.max(0,...ps.map(p=>Math.min(5,Number(p.tw)||0)));if(twb)room.seq.push("감시탑이 마수의 움직임을 미리 알려 주었다. 전투 판정 +"+twb+".");
  let scyCd=5;ps.forEach(p=>{if(Number(p.w)!==2)return;const cd=(p.sk||[]).includes("earth")?(typeof SCY_CRIT==="number"?SCY_CRIT:3.5)/2:(typeof SCY_CRIT==="number"?SCY_CRIT:3.5);if(cd<scyCd)scyCd=cd});
  /* 낫 seq: scyCd 산식은 그대로, 문구만 키 정렬 첫 낫 장착자. */
- if(scyCd<5){const n=seqOwner(pl,p=>Number(p.w)===2);room.seq.push(n+"이 낫을 들고 걸어나간다. 그 결의에 조금 더 싸울 용기가 났다.")}
+ if(scyCd<5){const n=seqOwner(pl,p=>Number(p.w)===2);room.seq.push("마수들을 위협하는 "+n+"의 낫이 빛난다. 그 결의에 조금 더 싸울 용기가 났다.")}
  room.sim={scyCd,i:1,ok:true,ev:0,ex:0,gx:0,ab:dk?10:0,tw:twb,rev:false,avg:sum/ps.length+(fl?5:0)+allyFlat+stfN};room.pend=null;room.ch=null;room.fin=false;simStep(room)}
 const vtx=(t,v)=>String(t).replace(/\{v\}/g,VL[v]?VL[v].n:"마을");
 const fxTxt=x=>{const a=[];if(x.ex)a.push("경험치 +"+x.ex);if(x.gd)a.push("골드 "+(x.gd>0?"+":"")+x.gd);if(x.mm)a.push("마력석 +"+x.mm);if(x.gi)a.push("작은 꽃다발 +"+x.gi);if(x.pw)a.push("이번 출정 전투력 "+(x.pw>0?"+":"")+x.pw);if(x.bt)a.push(x.bt>0?"전투 +"+x.bt:"전투 "+x.bt);if(x.tc)a.push("다음 재계약 시험 판정 +"+x.tc);if(x.rb)a.push("다음 공명 효과 증가");if(x.wa)a.push("오늘 하루 무기 +1");if(x.dh)a.push("절망도 70 이상인 사람만 절망도 "+(x.dh>0?"+":"")+x.dh);if(x.dz>0)a.push("절망도 +"+x.dz);if(x.dz<0)a.push("절망도 "+x.dz);return a.length?" ("+a.join(", ")+")":""};
