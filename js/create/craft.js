@@ -125,7 +125,7 @@ function collectorMatIds(){const ids=[];if(typeof MAT_DROP!=="object")return ids
 /* 재료 얻기: MAT_DROP 의 표 이름 목록을 받아 줄마다 굴린다. times 가 있으면 그 표를 그만큼 반복한다(장기 토벌의 시간마다).
    확률 보정 matPAdj(): 총 −GUN_ITM, 오브 +강화×ORB_ITM. 서버 rollMats pAdj 와 맞춤.
    pMul: 확률 배수(바람의 길잡이 2). 서버 rollMats pMul 과 맞춤. 상한 1.
-   id 배열 줄: 성공 시 균등 픽 후 개수(마치 그룹은 [1,3]).
+   id 배열 줄(성급): 성공 시 균등 픽. 생산 재료는 rollProdMats(x_ok 시).
    C.inv 에만 더하고 저장은 하지 않는다. 부른 쪽이 원래 하던 대로 저장한다. 얻은 것이 없으면 빈 글자를 돌려준다. */
 function matGain(tables,times,pMul,pAdjOpt){if(!C)return "";C.inv=C.inv||{};const got={},bonus=MAT_VIL[C.v],adj=pAdjOpt!=null?Number(pAdjOpt):(typeof matPAdj==="function"?matPAdj():0),mul=Number(pMul)>0?Number(pMul):1;
  (tables||[]).filter(Boolean).forEach(k=>{const tb=MAT_DROP[k]||[];for(let i=0;i<(times||1);i++)tb.forEach(([id,n,p])=>{if(Math.random()<Math.max(0,Math.min(1,(p+adj)*mul))){const pick=matPick(id);if(pick)got[pick]=(got[pick]||0)+matQty(n)}})});
@@ -133,6 +133,8 @@ function matGain(tables,times,pMul,pAdjOpt){if(!C)return "";C.inv=C.inv||{};cons
  if(times&&(tables||[]).includes("lh_hr")&&typeof petEff==="function"){const pe=petEff("lhmat"),ids=(MAT_DROP.lh_hr||[]).map(x=>x[0]);for(let i=0;i<times;i++)if(Math.random()<pe){const id=ids[Math.floor(Math.random()*ids.length)];got[id]=(got[id]||0)+1}}
  /* 특성 mat(공방 재료 획득률): 이번에 굴린 표의 재료 후보 중 하나를 추가 확률로 1개(그룹 flatten). */
  if(typeof petEff==="function"){const mp=petEff("mat");if(mp>0){const ids=[];(tables||[]).filter(Boolean).forEach(k=>{(MAT_DROP[k]||[]).forEach(r=>{matRowIds(r).forEach(id=>{if(id&&ids.indexOf(id)<0)ids.push(id)})})});if(ids.length&&Math.random()<mp){const id=ids[Math.floor(Math.random()*ids.length)];got[id]=(got[id]||0)+1}}}
+ /* 생산 재료(d_*): 마치 성공(x_ok 포함) 때만. rollProdMats 분리. TODO:: 추후 재논의 */
+ if((tables||[]).includes("x_ok")&&typeof rollProdMats==="function"){const prod=rollProdMats();Object.keys(prod).forEach(id=>{got[id]=(got[id]||0)+(Number(prod[id])||0)})}
  if(bonus&&got[bonus])got[bonus]++;
  const ks=Object.keys(got);if(!ks.length)return "";
  ks.forEach(id=>{C.inv[id]=(C.inv[id]||0)+got[id]});C.stats=C.stats||{};C.stats.mats=(C.stats.mats||0)+ks.reduce((s,id)=>s+got[id],0);

@@ -1,22 +1,21 @@
 /* 출정 재료·단서 굴림. 인수인계: data/event/HANDOFF.md
-   MAT_DROP·MAT_VIL ↔ data/craft.js.
+   MAT_DROP·PROD_MAT_DROP·MAT_VIL: data/craft.js → (predeploy) craft-table.js. 여기 하드코딩 금지.
    단서 시즌 일정: data/event/seasons.js → (predeploy) event-seasons.js.
    시드: 출정·uid 고정. EVENT_FORCE 없음. */
 const {CLP_SEASONS, CLP, clpAt} = require("./event-seasons");
+const {MAT_DROP, MAT_VIL, PROD_MAT_DROP} = require("./craft-table");
 
-/* MAT_DROP ↔ data/craft.js.
-   id 칸이 배열이면 성공 시 균등 1개(납품 d_* 포함). x_fail 의 m_ash·m_shard 는 단일 유지. */
-const MAT_DROP = {
-  x_ok: [[["m_shard", "d_leather"], [1, 3], 1], [["m_shard", "d_leather"], [1, 3], .4], [["m_herb", "d_syrup"], [1, 3], .2], [["m_ore", "d_metal"], [1, 3], .2]],
-  x_hi: [[["m_shard", "d_leather"], [1, 3], .6], [["m_dew", "d_thread"], [1, 3], .15]],
-  x_ab: [[["m_dew", "d_thread"], [1, 3], .6], [["m_ash", "d_glitter"], [1, 3], 1], ["m_abyss", [1, 3], .1]],
-  x_fail: [["m_ash", 1, 1], ["m_shard", 1, .3]],
-  /* 삼림 ★~★★★ 60% · 해안 ★★~★★★ 60% · 골짜기 ★★★ 30% (data/craft.js MAT_DROP 과 동일) */
-  x_s1: [["m_forest", [1, 3], .6]],
-  x_s2: [["m_forest", [1, 3], .6], ["m_coast", [1, 3], .6]],
-  x_s3: [["m_forest", [1, 3], .6], ["m_coast", [1, 3], .6], ["m_valley", [1, 3], .3]]
-};
-const MAT_VIL = {B: "m_herb", D: "m_ash"};
+/* 생산 재료만 굴림. 각 id 독립 확률 → 성공 시 +1. 총·오브·바람 보정 없음. TODO:: 추후 재논의 */
+function rollProdMats(rand) {
+  const got = {};
+  const R = typeof rand === "function" ? rand : Math.random;
+  (PROD_MAT_DROP || []).forEach(row => {
+    const id = row && row[0], p = Number(row && row[1]);
+    if (!id) return;
+    if (R() < Math.max(0, Math.min(1, isFinite(p) ? p : .5))) got[id] = (got[id] || 0) + 1;
+  });
+  return got;
+}
 
 function seedHash(str) {
   let h = 2166136261 >>> 0;
@@ -62,7 +61,7 @@ function matRowIds(row) {
 /* 정기 출정 재료. tables: x_ok/x_hi/x_ab/x_s1·2·3 또는 x_fail.
    pAdj: 확률에 더하는 값(총 장착 시 −GUN_ITM). 클라 matGain 의 gunItm 과 맞춤.
    pMul: 확률 배수(바람의 길잡이 2). 상한 1.
-   id 배열 줄: 성공 시 균등 픽 후 개수(마치 그룹은 [1,3]). */
+   id 배열 줄(성급): 성공 시 균등 픽. 생산 재료 d_* 는 rollProdMats. */
 function rollMats(tables, village, rand, pAdj, pMul) {
   const got = {};
   const adj = Number(pAdj) || 0;
@@ -110,7 +109,7 @@ function marchDropTables(r) {
 /* MAT_DROP 에 한 번이라도 나오는 재료 id(중복 없음, 그룹 flatten). 수집가 무작위 풀. */
 function matPool() {
   const ids = [];
-  Object.keys(MAT_DROP).forEach(k => {
+  Object.keys(MAT_DROP || {}).forEach(k => {
     (MAT_DROP[k] || []).forEach(row => {
       matRowIds(row).forEach(id => {
         if (id && ids.indexOf(id) < 0) ids.push(id);
@@ -127,4 +126,4 @@ function pickMat(rand) {
   return ids[Math.floor(r * ids.length)] || "";
 }
 
-module.exports = {MAT_DROP, MAT_VIL, CLP, CLP_SEASONS, clpAt, seedHash, rng, rollQty, matPick, matRowIds, rollMats, rollClp, marchDropTables, matPool, pickMat};
+module.exports = {MAT_DROP, MAT_VIL, PROD_MAT_DROP, CLP, CLP_SEASONS, clpAt, seedHash, rng, rollQty, matPick, matRowIds, rollMats, rollProdMats, rollClp, marchDropTables, matPool, pickMat};

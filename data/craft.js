@@ -24,25 +24,41 @@ const MATM=Object.fromEntries(MAT.map(m=>[m[0],m]));
 const MAT_CROWN_P=.15;
 
 /* 재료를 얻는 곳: [재료 id | id그룹배열, 개수| [최소,최대], 확률(0~1)]. 표의 줄마다 따로 굴린다.
-   · id 가 문자열이면 그 재료. 배열이면 성공 시 후보를 균등 1개 고른다(멤버 추가해도 균등). 납품 d_* 는 data/delivery.js.
-   · 개수가 [min,max]면 확률에 걸린 뒤 그 구간에서 균등. 마치 그룹 줄은 [1,3].
-   · 마치 그룹(x_ok/x_hi/x_ab만): 파편+나뭇빛가죽 / 약초+시럽 / 광석+금속괴 / 이슬+실타래 / 심연 재+윤슬가루.
-     x_fail 의 m_ash·m_shard 는 그룹 아님(실패 재는 기존 고정).
+   · id 가 문자열이면 그 재료. 배열이면 성공 시 후보를 균등 1개(성급 조각 x_s2·x_s3).
+   · 개수가 [min,max]면 확률에 걸린 뒤 그 구간에서 균등.
+   · 파편·약초·광석·이슬·재(m_*)는 단일 id(구 형식). 납품 생산 재료(d_*)는 MAT_DROP 밖 → PROD_MAT_DROP·rollProdMats.
    x_ok: 정기 출정·고독한 출정 토벌 성공 / x_hi: 위험도 ★★★ 이상 성공 때 추가 / x_ab: 심연 성공 때 추가 / x_fail: 토벌 실패
-   x_s1·x_s2·x_s3: 위험도 ★·★★·★★★ 성공 때 성급 조각(삼림 ★~★★★ 60% · 해안 ★★~★★★ 60% · 골짜기 ★★★ 30%)
+   x_s1·x_s2·x_s3: 위험도 ★·★★·★★★ 성공 때 성급 조각. 표마다 줄 1개만(합쳐 한 번 굴림).
+     ★ 삼림 / ★★ 삼림·해안 균등 / ★★★ 삼림·해안·골짜기 균등. 성공 시 [1,3], 확률 0.6.
    / x_ab 안의 m_abyss: 심연 성공 때 심연의 조각
    lh_hr: 장기 토벌 성공 때 시간마다 한 번씩 / lh_fail: 장기 토벌을 끝까지 다녀왔지만 실패 / boss: 보스 레이드 공격 1번 */
 const MAT_DROP={
- x_ok:[[["m_shard","d_leather"],[1,3],1],[["m_shard","d_leather"],[1,3],.4],[["m_herb","d_syrup"],[1,3],.2],[["m_ore","d_metal"],[1,3],.2]],
- x_hi:[[["m_shard","d_leather"],[1,3],.6],[["m_dew","d_thread"],[1,3],.15]],
- x_ab:[[["m_dew","d_thread"],[1,3],.6],[["m_ash","d_glitter"],[1,3],1],["m_abyss",[1,3],.1]],
+ x_ok:[["m_shard",1,1],["m_shard",1,.4],["m_herb",1,.2],["m_ore",1,.2]],
+ x_hi:[["m_shard",1,.6],["m_dew",1,.15]],
+ x_ab:[["m_dew",1,.6],["m_ash",1,1],["m_abyss",[1,3],.1]],
  x_fail:[["m_ash",1,1],["m_shard",1,.3]],
+ /* 성급 조각: 후보를 한 줄로 합쳐 1회만(matPick 균등). */
  x_s1:[["m_forest",[1,3],.6]],
- x_s2:[["m_forest",[1,3],.6],["m_coast",[1,3],.6]],
- x_s3:[["m_forest",[1,3],.6],["m_coast",[1,3],.6],["m_valley",[1,3],.3]],
+ x_s2:[[["m_forest","m_coast"],[1,3],.6]],
+ x_s3:[[["m_forest","m_coast","m_valley"],[1,3],.6]],
  lh_hr:[["m_herb",1,.5],["m_ore",1,.5],["m_shard",1,.3]],
  lh_fail:[["m_ash",2,1]],
  boss:[["m_ore",1,.3],["m_dew",1,.2]]};
+
+/* 생산 재료 드랍(납품 d_*). MAT_DROP·pAdj·바람 배율과 분리. 마치 토벌 성공 시 rollProdMats 로 추가.
+   각 id 마다 독립 확률(기본 .5) → 성공 시 +1. 서버 functions/account/drops.js 와 맞춤.
+   TODO:: 추후 재논의 */
+const PROD_MAT_DROP=[
+ ["d_leather",.5],
+ ["d_syrup",.5],
+ ["d_metal",.5],
+ ["d_thread",.5],
+ ["d_glitter",.5]
+];
+/* 생산 재료만 굴림. 반환 {id:개수}. 총·오브·바람 보정 없음(의도적으로 분리). TODO:: 추후 재논의 */
+function rollProdMats(rand){const got={},R=typeof rand==="function"?rand:Math.random;
+ (PROD_MAT_DROP||[]).forEach(row=>{const id=row&&row[0],p=Number(row&&row[1]);if(!id)return;if(R()<Math.max(0,Math.min(1,isFinite(p)?p:.5)))got[id]=(got[id]||0)+1});
+ return got}
 
 /* 기록 화면의 재료 칸이 이 이름을 그대로 쓴다. 표 키를 더하면 여기에도 한 줄을 넣는다. */
 const MAT_WHERE={
@@ -50,9 +66,9 @@ const MAT_WHERE={
  x_hi:"위험도 ★★★ 이상 토벌 성공 (추가)",
  x_ab:"심연 출정 성공 (추가)",
  x_fail:"토벌 실패",
- x_s1:"위험도 ★ 토벌 성공 (추가)",
- x_s2:"위험도 ★★ 토벌 성공 (추가)",
- x_s3:"위험도 ★★★ 토벌 성공 (추가)",
+ x_s1:"위험도 ★ 토벌 성공 (성급 조각 1회)",
+ x_s2:"위험도 ★★ 토벌 성공 (성급 조각 1회·삼림/해안)",
+ x_s3:"위험도 ★★★ 토벌 성공 (성급 조각 1회·삼림/해안/골짜기)",
  lh_hr:"장기 토벌 성공 (시간마다)",
  lh_fail:"장기 토벌 실패",
  boss:"보스 레이드 공격"};

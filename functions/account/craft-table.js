@@ -1,5 +1,5 @@
 /* 자동 생성. 고치지 말 것. scripts/pack-craft.js 가 배포 직전에 다시 만든다.
-   출처: data/craft.js (RCP · CRAFT_SEASON · CRAFT_C_BONUS · MAT_VIL) */
+   출처: data/craft.js (RCP · CRAFT_SEASON · CRAFT_C_BONUS · MAT_VIL · MAT_DROP · PROD_MAT_DROP) */
 
 "use strict";
 const RCP = [
@@ -310,6 +310,169 @@ const MAT_VIL = {
   "B": "m_herb",
   "D": "m_ash"
 };
+const MAT_DROP = {
+  "x_ok": [
+    [
+      "m_shard",
+      1,
+      1
+    ],
+    [
+      "m_shard",
+      1,
+      0.4
+    ],
+    [
+      "m_herb",
+      1,
+      0.2
+    ],
+    [
+      "m_ore",
+      1,
+      0.2
+    ]
+  ],
+  "x_hi": [
+    [
+      "m_shard",
+      1,
+      0.6
+    ],
+    [
+      "m_dew",
+      1,
+      0.15
+    ]
+  ],
+  "x_ab": [
+    [
+      "m_dew",
+      1,
+      0.6
+    ],
+    [
+      "m_ash",
+      1,
+      1
+    ],
+    [
+      "m_abyss",
+      [
+        1,
+        3
+      ],
+      0.1
+    ]
+  ],
+  "x_fail": [
+    [
+      "m_ash",
+      1,
+      1
+    ],
+    [
+      "m_shard",
+      1,
+      0.3
+    ]
+  ],
+  "x_s1": [
+    [
+      "m_forest",
+      [
+        1,
+        3
+      ],
+      0.6
+    ]
+  ],
+  "x_s2": [
+    [
+      [
+        "m_forest",
+        "m_coast"
+      ],
+      [
+        1,
+        3
+      ],
+      0.6
+    ]
+  ],
+  "x_s3": [
+    [
+      [
+        "m_forest",
+        "m_coast",
+        "m_valley"
+      ],
+      [
+        1,
+        3
+      ],
+      0.6
+    ]
+  ],
+  "lh_hr": [
+    [
+      "m_herb",
+      1,
+      0.5
+    ],
+    [
+      "m_ore",
+      1,
+      0.5
+    ],
+    [
+      "m_shard",
+      1,
+      0.3
+    ]
+  ],
+  "lh_fail": [
+    [
+      "m_ash",
+      2,
+      1
+    ]
+  ],
+  "boss": [
+    [
+      "m_ore",
+      1,
+      0.3
+    ],
+    [
+      "m_dew",
+      1,
+      0.2
+    ]
+  ]
+};
+const PROD_MAT_DROP = [
+  [
+    "d_leather",
+    0.5
+  ],
+  [
+    "d_syrup",
+    0.5
+  ],
+  [
+    "d_metal",
+    0.5
+  ],
+  [
+    "d_thread",
+    0.5
+  ],
+  [
+    "d_glitter",
+    0.5
+  ]
+];
 const RCP_BY_ID = {
   "r_mana": {
     "id": "r_mana",
@@ -613,4 +776,4 @@ const RCP_BY_ID = {
 function recipe(id) {
   return RCP_BY_ID[id] || null;
 }
-module.exports = {RCP, RCP_BY_ID, CRAFT_SEASON, CRAFT_C_BONUS, MAT_VIL, recipe};
+module.exports = {RCP, RCP_BY_ID, CRAFT_SEASON, CRAFT_C_BONUS, MAT_VIL, MAT_DROP, PROD_MAT_DROP, recipe};

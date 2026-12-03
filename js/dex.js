@@ -93,21 +93,29 @@ function pexSrcLines(id){const out=[];if(typeof PEX==="undefined")return out;
 function matLines(id){const lines=[];
  /* 그룹 줄(id 배열)도 멤버면 표시. 서버/클라 matRowIds 와 맞춤. */
  if(typeof MAT_DROP==="object")Object.keys(MAT_DROP).forEach(k=>{const rows=(MAT_DROP[k]||[]).filter(r=>{if(!r)return false;if(r[0]===id)return true;return Array.isArray(r[0])&&r[0].indexOf(id)>=0});if(rows.length)lines.push(matPlace(k)+": "+rows.map(r=>{const g=Array.isArray(r[0])?"그룹 균등 · ":"";return g+matBit(r[1],r[2])}).join(", "))});
+ /* 생산 재료 PROD_MAT_DROP(마치 성공 추가). TODO:: 추후 재논의 */
+ if(typeof PROD_MAT_DROP!=="undefined"){const pr=(PROD_MAT_DROP||[]).filter(r=>r&&r[0]===id);if(pr.length)lines.push("매지컬 마치 토벌 성공(생산 재료): "+pr.map(r=>matBit(1,r[1])).join(", "))}
  if(typeof MAT_VIL==="object")Object.keys(MAT_VIL).forEach(v=>{if(MAT_VIL[v]===id)lines.push((VL[v]?VL[v].n:v)+": 이 재료가 나오면 1개 더")});
  if(typeof RCP!=="undefined"&&RCP.some(r=>r[1]===id))lines.push("공방에서 제작을 통해 획득");
  if(id==="m_crown"&&typeof MAT_CROWN_P==="number")lines.push("절망의 마인 공격: "+matBit(1,MAT_CROWN_P));
  pexSrcLines(id).forEach(t=>lines.push(t));
+ /* 표에 줄이 없으면 MAT·납품(DLVM) 취득처 칸. */
  if(!lines.length&&MATM[id]&&MATM[id][4])lines.push(MATM[id][4]);
+ if(!lines.length&&typeof DLVM!=="undefined"&&DLVM[id]&&DLVM[id][4])lines.push(DLVM[id][4]);
  return lines}
 /* 아이템이 아닌 분류를 열면 재료 칸을 비우고 숨긴다. */
 function hideDexMat(){const box=$("#dex-mat");if(!box)return;box.hidden=true;box.innerHTML=""}
-/* MAT 순서대로 카드를 그린다. 분류 버튼이 이미 여섯 개라 재료는 별도 탭이 아니라 아이템 칸 아래에만 둔다. */
+/* 재료 카드 1장. 공방 MAT · 납품 DLV_MAT 공통. */
+function dexMatCard(id,nm,ds){const c=elT("div","card mat-card"),hd=elT("div","mat-hd"),ic=typeof itIc==="function"?itIc(id,"lg"):null,tx=elT("div","");
+ if(ic)hd.appendChild(ic);tx.append(elT("b","",nm),elT("p","hint",ds||""));hd.appendChild(tx);c.appendChild(hd);
+ const ul=elT("ul","mat-src");matLines(id).forEach(t=>ul.appendChild(elT("li","",t)));c.appendChild(ul);return c}
+/* MAT(공방) 뒤 납품 DLV_MAT 도 같은 목록에 그린다. d_* 는 MAT 에 넣지 않고 여기만(파편화 방지). */
 function drawDexMat(){const box=$("#dex-mat");if(!box||typeof MAT==="undefined")return;box.hidden=false;box.innerHTML="";
  const rule=document.createElement("hr");rule.className="dex-rule";
  box.append(rule,elT("h2","","재료"));
- MAT.forEach(m=>{const c=elT("div","card mat-card"),hd=elT("div","mat-hd"),ic=typeof itIc==="function"?itIc(m[0],"lg"):null,tx=elT("div","");
-  if(ic)hd.appendChild(ic);tx.append(elT("b","",m[1]),elT("p","hint",m[3]));hd.appendChild(tx);c.appendChild(hd);
-  const ul=elT("ul","mat-src");matLines(m[0]).forEach(t=>ul.appendChild(elT("li","",t)));c.appendChild(ul);box.appendChild(c)})}
+ MAT.forEach(m=>box.appendChild(dexMatCard(m[0],m[1],m[3])));
+ if(typeof DLV_MAT!=="undefined"&&DLV_MAT.length){box.appendChild(elT("h2","","납품 재료"));
+  DLV_MAT.forEach(m=>box.appendChild(dexMatCard(m[0],m[1],m[3])))}}
 $("#rec-t").onclick = e => {
    const t = e.target.dataset && e.target.dataset.r;
    if(t === "dex") dex(); else if (t==="ttl") titles()
