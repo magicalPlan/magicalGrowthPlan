@@ -28,12 +28,14 @@
  </div>
 </section>
 
-<!-- ③ 제작: DLV_RCP. 공방(#cfq·#cfl)과 같은 수량·카드 UI. -->
+<!-- ③ 제작: DLV_RCP. 공방(#cfq·#cfl)과 같은 수량·카드 UI. 접기 가능. -->
 <section class="dlv-sec" aria-labelledby="dlv-craft-h">
- <h2 id="dlv-craft-h">제작</h2>
- <p class="hint">뚝딱뚝딱 여러가지 아이템을 만들자.</p>
- <div class="row shopq" id="dlvQnty"></div>
- <div class="wgrid" id="dlvCraft" aria-label="납품 제작"></div>
+ <h2 class="fold-h" id="dlv-craft-h">제작<button class="chip fold-btn" id="dlvCraftTog" type="button" aria-expanded="true" aria-controls="dlvCraftBox">접기 ▲</button></h2>
+ <div id="dlvCraftBox">
+  <p class="hint">뚝딱뚝딱 여러가지 아이템을 만들자.</p>
+  <div class="row shopq" id="dlvQnty"></div>
+  <div class="wgrid" id="dlvCraft" aria-label="납품 제작"></div>
+ </div>
 </section>
 
 <p class="msg" id="cfdmsg" role="alert"></p>

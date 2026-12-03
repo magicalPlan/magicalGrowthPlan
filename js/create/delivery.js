@@ -420,6 +420,7 @@ function drawCraftDelivery(msg){
  dlvBindFold("#dlvMatTog","#dlvMatBox","mgr_dlv_mat");
  dlvBindFold("#dlvGoodTog","#dlvGoodBox","mgr_dlv_goods");
  dlvBindFold("#dlvQTog","#dlvQBox","mgr_dlv_q");
+ dlvBindFold("#dlvCraftTog","#dlvCraftBox","mgr_dlv_craft");
  dlvPaintMats();
  dlvPaintGoods();
 
