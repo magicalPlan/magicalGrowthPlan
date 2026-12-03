@@ -4,27 +4,28 @@
       · accounts/{uid}/c 를 읽어 공개 칸을 Admin SDK multi-path update.
       · 계정/이름 없고 players·who 만 있으면 고아 삭제(duel/roster 포함).
       · on/la/dm/im 은 유지.
-   2) RTDB watch
-      · rosterMirrorWatch: c/{n,g,lv,pet,ti,a,t,v}
+   2) RTDB watch (호출 자체를 줄임)
+      · 예전: c/{field} 와일드카드 → gd·dz·inv 등도 Function 호출만 발생(early return도 과금).
+      · 지금: lv,g,a,t,pet 만 개별 경로(이름·칭호·마을·골드·절망·가방·rn·b·wp·wl 은 호출 없음).
+        무기·각인·영구 b 전투력은 클라 pubSync/whoPut 이 pw 로 보정.
       · rosterMirrorPetsWatch: c/pets (함께하기 요약·슬림 pw 변할 때만 PATCH)
-      · rosterMirrorCreateWatch: c 최초 생성만(before 없음). 루트 set({c}) 보완.
-      · 바뀌면 accounts/c 읽어 buildPlayers/buildWho → players·who PATCH (on/la/dm/im 유지).
-      · 골드·가방 등 미감시 칸 → field 트리거 없음. createWatch 는 before 있으면 return.
+      · rosterMirrorCreateWatch: onValueCreated(c) — 최초 생성만(자식 PATCH로 호출 안 됨).
    부하:
-      · 이름·등급·레벨·함께하기·칭호·속성·특성·마을 변경 → Watch 1회 + c get + players/who update.
-      · 사역마 xp(간식 등) → PetsWatch 1회 + c get. 함께하기 요약·pw 같으면 쓰기 없음.
-      · 캐릭터 첫 생성 → CreateWatch 1회(+ 필드 트리거가 붙으면 멱등 PATCH 추가 가능).
-      · 골드만 변경 → 위 함수들 호출 없음(또는 createWatch no-op).
-   배포: firebase deploy --only functions:rosterMirrorSync,functions:rosterMirrorWatch,functions:rosterMirrorPetsWatch,functions:rosterMirrorCreateWatch */
+      · 레벨·무기·속성·특성·함께하기 펫 등 → 해당 필드 Watch 1회 + c get + players/who update.
+      · 사역마 xp → PetsWatch. 요약·pw 같으면 쓰기 없음.
+      · 골드·절망도·아이템만 변경 → 미러 Function 호출 없음.
+   배포: firebase deploy --only functions:rosterMirrorSync,functions:rosterMirrorWatch,functions:rosterMirrorWatchG,functions:rosterMirrorWatchA,functions:rosterMirrorWatchT,functions:rosterMirrorWatchPet,functions:rosterMirrorPetsWatch,functions:rosterMirrorCreateWatch
+   (구 rosterMirrorWatchB·Wp·Wl·Rn 은 배포 후 콘솔에서 삭제하거나 firebase functions:delete 로 정리) */
 "use strict";
 
 const {onRequest} = require("firebase-functions/v2/https");
-const {onValueWritten} = require("firebase-functions/v2/database");
+const {onValueWritten, onValueCreated} = require("firebase-functions/v2/database");
 const {getAuth} = require("firebase-admin/auth");
 const {traitIs, traitFx} = require("./account/char-traits");
 
-/* c 직하위만. pets 는 별도 트리거(하위 xp 변경도 잡음). */
-const WATCH_FIELDS = {n: 1, g: 1, lv: 1, pet: 1, ti: 1, a: 1, t: 1, v: 1};
+/* 목록 신원·레벨에 필요한 c 직하위만. pets 는 별도 트리거.
+   rn·b·wp·wl·dz·n·ti·v·gd·inv 등은 경로에 없음 → 호출 자체 없음(pw 는 클라 보정). */
+const MIRROR_FIELDS = ["lv", "g", "a", "t", "pet"];
 const RTDB_WATCH = {
   instance: "magical-growth-default-rtdb",
   region: "asia-southeast1",
@@ -453,16 +454,15 @@ function createRosterMirrorSync(getDatabase) {
 }
 
 /**
- * accounts/{uid}/c/{field} — n·g·lv·pet·ti·a·t·v 만(평시 PATCH).
+ * accounts/{uid}/c/{field} 개별 경로. 와일드카드가 아니라 골드·절망도·가방 PATCH 로는 호출되지 않는다.
  * @param {() => import("firebase-admin/database").Database} getDatabase
+ * @param {string} field
  */
-function createRosterMirrorWatch(getDatabase) {
+function createRosterMirrorFieldWatch(getDatabase, field) {
   return onValueWritten({
-    ref: "/accounts/{uid}/c/{field}",
+    ref: "/accounts/{uid}/c/" + field,
     ...RTDB_WATCH
   }, async event => {
-    const field = String(event.params.field || "");
-    if (!WATCH_FIELDS[field]) return;
     const before = event.data.before.exists() ? event.data.before.val() : null;
     const after = event.data.after.exists() ? event.data.after.val() : null;
     if (JSON.stringify(before) === JSON.stringify(after)) return;
@@ -471,17 +471,43 @@ function createRosterMirrorWatch(getDatabase) {
 }
 
 /**
- * accounts/{uid}/c 최초 생성만(before 없음). accounts 루트 set({c:...}) 때 필드 트리거가
- * 안 붙는 경우를 보완. 이후 c 변경은 field·pets 감시가 담당(여기서는 무시).
+ * 하위 호환 export 이름: rosterMirrorWatch = c/lv (출정 정산 등 가장 경로).
+ * @param {() => import("firebase-admin/database").Database} getDatabase
+ */
+function createRosterMirrorWatch(getDatabase) {
+  return createRosterMirrorFieldWatch(getDatabase, "lv");
+}
+
+/**
+ * lv 외 전투력 입력 칸. index 에서 Object.assign 으로 exports 에 붙인다.
+ * @param {() => import("firebase-admin/database").Database} getDatabase
+ */
+function createRosterMirrorWatches(getDatabase) {
+  const names = {
+    lv: "rosterMirrorWatch",
+    g: "rosterMirrorWatchG",
+    a: "rosterMirrorWatchA",
+    t: "rosterMirrorWatchT",
+    pet: "rosterMirrorWatchPet"
+  };
+  const out = {};
+  MIRROR_FIELDS.forEach(f => {
+    out[names[f] || ("rosterMirrorWatch_" + f)] = createRosterMirrorFieldWatch(getDatabase, f);
+  });
+  return out;
+}
+
+/**
+ * accounts/{uid}/c 최초 생성만. onValueWritten(c) 는 자식(gd·dz·inv) 변경에도 호출되어
+ * early return 만으로도 과금이 쌓이므로 onValueCreated 를 쓴다.
  * @param {() => import("firebase-admin/database").Database} getDatabase
  */
 function createRosterMirrorCreateWatch(getDatabase) {
-  return onValueWritten({
+  return onValueCreated({
     ref: "/accounts/{uid}/c",
     ...RTDB_WATCH
   }, async event => {
-    if (event.data.before.exists()) return;
-    if (!event.data.after.exists()) return;
+    if (!event.data.exists()) return;
     await applyRosterMirrorUid(getDatabase(), event.params.uid);
   });
 }
@@ -528,6 +554,8 @@ function createRosterMirrorPetsWatch(getDatabase) {
 module.exports = {
   createRosterMirrorSync,
   createRosterMirrorWatch,
+  createRosterMirrorWatches,
+  createRosterMirrorFieldWatch,
   createRosterMirrorPetsWatch,
   createRosterMirrorCreateWatch,
   applyRosterMirrorUid,
@@ -535,5 +563,6 @@ module.exports = {
   buildPlayers,
   buildWho,
   collectUids,
-  okUid
+  okUid,
+  MIRROR_FIELDS
 };

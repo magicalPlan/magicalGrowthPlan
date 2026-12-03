@@ -22,7 +22,7 @@ const {createMgFlandersSubmit} = require("./mg-flanders");
 const {createAccountLeave} = require("./leave");
 const {
   createRosterMirrorSync,
-  createRosterMirrorWatch,
+  createRosterMirrorWatches,
   createRosterMirrorPetsWatch,
   createRosterMirrorCreateWatch
 } = require("./roster-mirror");
@@ -41,8 +41,8 @@ exports.accountLeave = createAccountLeave(getDatabase);
 
 /* 등록자 미러: 운영자 POST Bearer → accounts/c 기준 players·who 강제 맞춤. */
 exports.rosterMirrorSync = createRosterMirrorSync(getDatabase);
-/* 등록자 미러 자동: c/{n,g,lv,pet,ti,a,t,v} · c/pets · c 최초 생성 → players·who PATCH. */
-exports.rosterMirrorWatch = createRosterMirrorWatch(getDatabase);
+/* 등록자 미러 자동: 레벨·전투력 칸만 개별 경로(골드·절망·가방은 호출 없음). c/pets · c 최초 생성. */
+Object.assign(exports, createRosterMirrorWatches(getDatabase));
 exports.rosterMirrorPetsWatch = createRosterMirrorPetsWatch(getDatabase);
 exports.rosterMirrorCreateWatch = createRosterMirrorCreateWatch(getDatabase);
 
