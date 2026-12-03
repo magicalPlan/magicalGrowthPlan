@@ -145,7 +145,7 @@ function drawDoom () {
 let RST=null;
 /* lh·clue: KEEP에 넣지 않는다. 회귀 때 진행·완료 미수령도 강제 취소(보상 없음). lhGot·clueGot 도 함께 비움.
    egg·eggs·eggsEv·eggsEv2: KEEP에 넣지 않는다. 회귀 때 부화·재고 전부 0.
-   lv·ex·xv·gd 는 KEEP에 넣지 않아 레벨 1·경험 0·골드 100으로 돌아간다. rstn 도 KEEP에 넣지 않는다(회귀마다 알림을 다시 띄우려고). */
+   lv·ex·xv·gd·rp 는 KEEP에 넣지 않아 레벨 1·경험 0·골드 100·평판 0으로 돌아간다. rstn 도 KEEP에 넣지 않는다(회귀마다 알림을 다시 띄우려고). */
 /* scf(시즌 제작 1회 기록)는 KEEP에 넣지 않는다. 회귀하면 다시 만들 수 있다. */
 /* duSeen·duNt·du·duD 는 KEEP에 넣지 않는다. 회귀하면 대련 신청 표시·진행·일일 보상 횟수가 비워진다. stats.duW/duL/duD 는 rstShape 에서 0으로 맞춘다. */
 /* flags(일반·스토리 플래그 가방)는 시즌 회귀에도 남긴다 — 스토리/해금 진행 유지. */
@@ -155,8 +155,8 @@ const RST_KEEP=["n","v","a","t","img","pf","rel","picSig","titles","ti","dex","s
  "fr","fq","fo","fs","flags","cmp","founder","origin","rescued","tut","healOff","ntcl","doom","rst","born","last",
  "rs","gs","nts","ntcSeen","vcSeen","bdSeen","rsn","pn","drn","drw","wvn1","wvn2","pc","wvc","wbc","gwc"];
 const rstOld=p=>!!RST&&!!p&&typeof p==="object"&&(Number(p.rv)||0)<RST.id;
-const rstNoteTxt=one=>one?"🌑 운영자가 이 캐릭터만 회귀시켰다. 이름·사역마·친구·프로필·기록은 남고, 장기 토벌·단서 탐색은 강제 취소되며 알 재고·부화는 비워지고, 레벨·경험치·골드·대련 전적과 시험으로 얻은 속성은 사라지며 등급은 E로 돌아간다.":"🌑 새 시즌이 시작되었다. 이름·사역마·친구·프로필·기록은 남고, 장기 토벌·단서 탐색은 강제 취소되며 알 재고·부화는 비워지고, 레벨·경험치·골드·대련 전적과 시험으로 얻은 속성은 사라지며 등급은 E로 돌아간다.";
-const rstAlertMsg=one=>(one?"운영자가 이 캐릭터만 회귀시켰다.":"운영자가 시즌을 초기화했다.")+"\n\n남은 것: 이름·마을·처음 속성·특성, 프로필, 칭호·도감·기록, 사역마(친밀도·보유 상한), 친구 목록\n처음으로 돌아간 것: 레벨·경험치·골드, 등급(E)·시험으로 얻은 속성·아이템·무기·각인·절망도·대련 전적 등\n강제 취소: 장기 토벌·단서 탐색(진행 중·완료 미수령 포함, 보상 없음), 알 재고·부화 중 알(전부 0)\n\n"+(one?"다른 사람의 기록은 그대로다.":"새로운 이야기를 시작하자.");
+const rstNoteTxt=one=>one?"🌑 운영자가 이 캐릭터만 회귀시켰다. 이름·사역마·친구·프로필·기록은 남고, 장기 토벌·단서 탐색은 강제 취소되며 알 재고·부화는 비워지고, 레벨·경험치·골드·평판·대련 전적과 시험으로 얻은 속성은 사라지며 등급은 E로 돌아간다.":"🌑 새 시즌이 시작되었다. 이름·사역마·친구·프로필·기록은 남고, 장기 토벌·단서 탐색은 강제 취소되며 알 재고·부화는 비워지고, 레벨·경험치·골드·평판·대련 전적과 시험으로 얻은 속성은 사라지며 등급은 E로 돌아간다.";
+const rstAlertMsg=one=>(one?"운영자가 이 캐릭터만 회귀시켰다.":"운영자가 시즌을 초기화했다.")+"\n\n남은 것: 이름·마을·처음 속성·특성, 프로필, 칭호·도감·기록, 사역마(친밀도·보유 상한), 친구 목록\n처음으로 돌아간 것: 레벨·경험치·골드·평판, 등급(E)·시험으로 얻은 속성·아이템·무기·각인·절망도·대련 전적 등\n강제 취소: 장기 토벌·단서 탐색(진행 중·완료 미수령 포함, 보상 없음), 알 재고·부화 중 알(전부 0)\n\n"+(one?"다른 사람의 기록은 그대로다.":"새로운 이야기를 시작하자.");
 async function rstLoad(){if(!XON())return RST;let best=null,ok=false;const us=new Set(Object.keys(ADM));
  for(const u of us){try{const d=(await DB.doc("players/"+u+"/rst").get()).data();ok=true;if(d&&Number(d.id)>0&&(!best||Number(d.id)>Number(best.id)))best={id:Number(d.id),by:u}}catch(e){}}
  if(ok)RST=best;return RST}
@@ -171,7 +171,7 @@ function rstShape(src,id){const base=JSON.parse(JSON.stringify(src||{})),keep={}
  keep.a=rstAttrs(keep.a);
  /* 장기 토벌·단서: 진행 중·완료 미수령도 강제 취소(보상 없음). 정산 중복 방지 칸도 비움. */
  delete keep.lh;delete keep.clue;delete keep.lhGot;delete keep.clueGot;delete keep.egg;delete keep.eggs;delete keep.eggsEv;delete keep.eggsEv2;
- const next=Object.assign({lv:1,ex:0,xv:3,cl:0,dz:0,b:0,gd:100,inv:{},wps:[],wp:-1,wl:{},titles:[],ti:""},keep,{rsv:id,nt:[],g:(typeof GL==="string"&&GL[0])||"E"});
+ const next=Object.assign({lv:1,ex:0,xv:3,rp:0,cl:0,dz:0,b:0,gd:100,inv:{},wps:[],wp:-1,wl:{},titles:[],ti:""},keep,{rsv:id,nt:[],g:(typeof GL==="string"&&GL[0])||"E"});
  next.lh=null;next.clue=null;next.lhGot={};next.clueGot={};
  /* 알: 부화·재고 전부 0(환불 없음). */
  try{if(typeof eggRstAbort==="function")eggRstAbort(next);else{next.egg=null;next.eggs=0;next.eggsEv=0;next.eggsEv2=0}}catch(e){next.egg=null;next.eggs=0;next.eggsEv=0;next.eggsEv2=0}
@@ -331,7 +331,7 @@ function rstFoldCard(title,id,extraClass,defOpen){const c=elT("div","card rst-ca
  return{c,box}}
 function drawRst(){const box=$("#rstbox");if(!box)return;if(box.querySelector(".rst-one input:focus,.adm-grant input:focus,.adm-grant select:focus,.adm-grant textarea:focus"))return;box.innerHTML="";box.hidden=!(C&&ADM[UID]&&XON());if(box.hidden)return;
  const season=rstFoldCard("🌑 시즌 초기화 (운영자 전용)","season","",false);season.c.style.marginTop="0";
- season.box.append(elT("p","hint","버튼을 누르면 서버가 등록된 모든 캐릭터를 계정당 되돌리고, 같은 흐름에서 등록자(players)·명부(who)까지 맞춘다. 이름·마을·처음 속성·특성, 프로필, 칭호·도감·기록, 사역마(친밀도·보유 상한), 친구 목록은 남고, 장기 토벌·단서 탐색은 강제 취소되며 알 재고·부화는 0이 되고, 레벨·경험치·골드·대련 전적과 시험으로 얻은 속성·등급(E)은 돌아간다."),
+ season.box.append(elT("p","hint","버튼을 누르면 서버가 등록된 모든 캐릭터를 계정당 되돌리고, 같은 흐름에서 등록자(players)·명부(who)까지 맞춘다. 이름·마을·처음 속성·특성, 프로필, 칭호·도감·기록, 사역마(친밀도·보유 상한), 친구 목록은 남고, 장기 토벌·단서 탐색은 강제 취소되며 알 재고·부화는 0이 되고, 레벨·경험치·골드·평판·대련 전적과 시험으로 얻은 속성·등급(E)은 돌아간다."),
   elT("p","hint","함께 지우는 것: 단체·마을·1:1 채팅과 1:1 방 목록, 게시판, 친구 신청·공명·선물 우편함(계정 친구 목록은 유지), 마을 경쟁, 마을 시설 단계·기여 순위, 희망의 등대 합계·기여 카드·재해 진압 합계, 보스·웨이브·타락 레이드 기록, 대련 신청·대련·구인 방, 플랜더스 밑그림 랭킹·합계. 캐릭터의 등대·시설 기여와 대련 전적도 0으로 돌아간다. 공지와 '멸망까지', 출정 방은 남는다."),
   elT("p","hint","플레이어 알림(팝업)은 다음 접속 때 한 번만 뜬다. 같은 회귀 번호는 다시 돌리지 않는다."),
   elT("p","hint",RST?"마지막 초기화: "+new Date(RST.id).toLocaleString("ko-KR"):"아직 초기화한 적이 없다."));
@@ -347,7 +347,7 @@ function drawRst(){const box=$("#rstbox");if(!box)return;if(box.querySelector(".
   catch(e){rm.style.color="var(--bad)";rm.textContent="복구하지 못했다. 운영자 계정인지, 마을 단계 규칙이 서버에 올라갔는지 확인해 보자."}rb.disabled=false};
  vfac.box.append(rb,rm);box.appendChild(vfac.c);
  const one=rstFoldCard("👤 개인 회귀 (운영자 전용)","one","rst-one",false);
- one.box.append(elT("p","hint","UID 한 명을 서버에서 되돌리고, 같은 흐름에서 그 사람 등록자·명부도 맞춘다(시즌과 동일 경로). 이름·마을·처음 속성·특성, 프로필, 칭호·도감·기록, 사역마(친밀도·보유 상한), 친구 목록은 남고, 장기 토벌·단서 탐색은 강제 취소되며 알 재고·부화는 0이 되고, 레벨·경험치·골드·대련 전적과 시험으로 얻은 속성은 사라지며 등급은 E로 돌아간다."),
+ one.box.append(elT("p","hint","UID 한 명을 서버에서 되돌리고, 같은 흐름에서 그 사람 등록자·명부도 맞춘다(시즌과 동일 경로). 이름·마을·처음 속성·특성, 프로필, 칭호·도감·기록, 사역마(친밀도·보유 상한), 친구 목록은 남고, 장기 토벌·단서 탐색은 강제 취소되며 알 재고·부화는 0이 되고, 레벨·경험치·골드·평판·대련 전적과 시험으로 얻은 속성은 사라지며 등급은 E로 돌아간다."),
   elT("p","hint","접속 중이 아니어도 서버 기록은 바로 바뀐다. 그 사람의 팝업 알림은 다음 접속 때 한 번. 채팅·게시판·선물·마을·보스·공용 대련 방과 다른 사람의 기록은 그대로 둔다."));
  const row=elT("div","row");row.style.marginTop="8px";const inp=elT("input");inp.type="text";inp.maxLength=128;inp.placeholder="계정 UID";inp.setAttribute("aria-label","회귀할 계정 UID");inp.autocomplete="off";inp.spellcheck=false;inp.style.flex="1";
  const pb=elT("button","btn","이 사람만 회귀"),pm=elT("p","msg","");pb.type="button";pb.style.cssText="width:auto;margin:0;padding:9px 14px";pb.onclick=()=>rstOne(pb,inp,pm);row.append(inp,pb);one.box.append(row,pm);box.appendChild(one.c);

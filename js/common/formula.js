@@ -83,6 +83,15 @@ function xpCurve(ex,xv){ex=Math.max(0,Number(ex)||0);xv=Number(xv)||0;if(xv>=3)r
 // 캐릭터의 경험치를 지금 곡선으로 옮긴다. 레벨은 그대로 두고, 그 레벨 안에서 채운 비율도 그대로 옮긴다. 한 번만.
 function xpMigrate(){if(!C||Number(C.xv)>=3)return false;const ex=xpCurve(C.ex,C.xv),lv=lvOf(ex);if(C.ex===ex&&C.lv===lv&&Number(C.xv)===3)return false;C.ex=ex;C.lv=lv;C.xv=3;return true}
 
+/* 평판. C.rp 누적 경험(최초 0). 회귀 때 rstShape 가 0으로 되돌린다.
+   레벨 0~REP_MAX(10). 한 칸에 REP_XP(100). 만렙이면 바는 가득·「만렙」. */
+function repXp(){return Math.max(0,Number(C&&C.rp)||0)}
+function repLvOf(xp){const cap=typeof REP_MAX==="number"?REP_MAX:10,step=typeof REP_XP==="number"?REP_XP:100;return Math.min(cap,Math.floor(Math.max(0,Number(xp)||0)/Math.max(1,step)))}
+function repNeed(){return typeof REP_XP==="number"?REP_XP:100}
+function repInto(xp){const step=repNeed(),n=Math.max(0,Number(xp)||0);if(repMaxed(repLvOf(n)))return step;return n%step}
+const repMaxed=lv=>{const cap=typeof REP_MAX==="number"?REP_MAX:10;return Math.min(cap,Math.max(0,Number(lv)||0))>=cap};
+function repGain(n){if(!C||!(n>0))return;const cap=typeof REP_MAX==="number"?REP_MAX:10,step=repNeed(),maxXp=cap*step;C.rp=Math.min(maxXp,repXp()+Math.round(n));save();if(typeof paintRep==="function")paintRep()}
+
 /* 경험치 ex 와 절망도 dz 를 캐릭터에 반영한다. 양수는 오름, 음수는 내림.
    타락 중에는 절망도가 내려가지 않고, 경험치도 0 이 된다.
    절망도가 오를 때: 냉정 ×0.8, 평온 각인 단계마다 4% 감소,

@@ -54,10 +54,10 @@ const WORLD_STORY_OPEN=[
  {id: "shard-4",open:true },
  {id: "shady-merchant-1", open:true },
  {id: "flanders-1", open:true },
- {id: "flanders-2", open:false },
- {id: "flanders-3", open:false },
+ {id: "flanders-2", open:true },
+ {id: "flanders-3", open:true },
  {id: "flanders-side", open:false },
- {id: "flanders-4", open: false },
+ {id: "flanders-4", open: true },
  {id: "flanders-5", open: false },
  {id: "flanders-side2", open: false },
  {id: "flanders-side3", open:false }

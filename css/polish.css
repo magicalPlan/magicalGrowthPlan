@@ -151,7 +151,7 @@ b,strong{font-weight:700}
 .log p{margin:0 0 8px}
 
 /* 너무 작던 글씨(0.7rem대)를 읽을 수 있는 크기로 */
-.hc-grid small,.hc-dz small,.hc-xp small,.hc-next,.nt-tm,.fac-tile small,.du-act small,.du-cand small,
+.hc-grid small,.hc-dz small,.hc-xp small,.hc-rep small,.hc-next,.nt-tm,.fac-tile small,.du-act small,.du-cand small,
 .ros-meta,.ros-ti,.ros-chip,.ttl-chip,.bd-pin,.wv-steps span,.wf-vil div,.dex-tag,.fold-sum{font-size:.8rem!important}
 .dq-copy small,.xm-copy small,.sk-tx small,.chip.sq small,.chip.sq .item-feature,.boss-info,.pet-body small,
 .title-card small,.profile-stat small,.fr-dz,.hc-more summary,.nt-day{font-size:.85rem!important;line-height:1.6}

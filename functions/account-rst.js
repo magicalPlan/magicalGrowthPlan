@@ -48,7 +48,7 @@ function rstShape(src, id) {
   delete keep.eggsEv;
   delete keep.eggsEv2;
   const next = Object.assign({
-    lv: 1, ex: 0, xv: 3, cl: 0, dz: 0, b: 0, gd: 100,
+    lv: 1, ex: 0, xv: 3, rp: 0, cl: 0, dz: 0, b: 0, gd: 100,
     inv: {}, wps: [], wp: -1, wl: {}, titles: [], ti: ""
   }, keep, {rsv: id, nt: [], g: "E"});
   next.lh = null;
