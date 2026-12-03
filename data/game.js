@@ -111,6 +111,9 @@
       LV_MAX: 기획 만렙(200). js/common/formula.js lvOf · functions/account/xp.js 가 레벨만 막는다.
       누적 경험(C.ex)은 만렙 이후에도 더해질 수 있고, 넘친 경험을 잘라 내지 않는다. */
    const XP_BASE=40,XP_STEP=10,XP_BEND=20,XP_BEND_DIV=4,LV_MAX=200;
+   /* 평판(C.rp). 회귀 시 0으로 돌아간다. 최초 0레벨, 만렙 REP_MAX(10).
+      1레벨 올릴 때마다 REP_XP(100) 경험. js/common/formula.js repLvOf · repGain. */
+   const REP_MAX=10,REP_XP=100;
 
 
    // 키, 이름, 시간, 권장 전투력, 골드 노브, 경험치 노브, 완주 절망도, 마력석, 설명, 단계

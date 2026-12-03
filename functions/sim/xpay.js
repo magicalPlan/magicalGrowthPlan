@@ -53,6 +53,14 @@ function corePay(r, uid, seedKey, now, boost) {
   }
   /* 바람의 길잡이(wmat): 파티 재료 습득률 ×2. 클라 matGain pMul 과 맞춤. */
   const inv = acc.rollMats(tables, seat.v, rand, matAdj, r.wmat ? 2 : 1);
+  /* 생산 재료(d_*): 토벌 성공 시만. MAT_DROP 과 별도 rollProdMats. TODO:: 추후 재논의 */
+  if (r.ok && typeof acc.rollProdMats === "function") {
+    const prod = acc.rollProdMats(rand) || {};
+    Object.keys(prod).forEach(id => {
+      const n = Number(prod[id]) || 0;
+      if (n > 0) inv[id] = (inv[id] || 0) + n;
+    });
+  }
   /* 특성 mat: 출정 재료 표 후보 중 1개를 추가 확률로. 클라 matGain 과 맞춤. */
   try {
     const c = c0;
@@ -62,10 +70,17 @@ function corePay(r, uid, seedKey, now, boost) {
     const matP = q && typeof acc.petEff === "function" ? acc.petEff(q, "mat")
       : (q && typeof acc.petTraitEff === "function" ? acc.petTraitEff(q, "mat") : 0);
     if (matP > 0 && rand() < matP) {
+      /* 그룹 id 배열 flatten. 클라 matGain · drops.matRowIds 와 맞춤. */
       const ids = [];
+      const rowIds = typeof acc.matRowIds === "function" ? acc.matRowIds : (row => {
+        if (!row || row[0] == null) return [];
+        return Array.isArray(row[0]) ? row[0].filter(Boolean) : [row[0]];
+      });
       (tables || []).filter(Boolean).forEach(k => {
         ((acc.MAT_DROP && acc.MAT_DROP[k]) || []).forEach(row => {
-          if (row && row[0] && ids.indexOf(row[0]) < 0) ids.push(row[0]);
+          rowIds(row).forEach(id => {
+            if (id && ids.indexOf(id) < 0) ids.push(id);
+          });
         });
       });
       if (ids.length) {

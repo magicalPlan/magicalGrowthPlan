@@ -48,7 +48,7 @@ async function pexStart(){if(pexBusy||!C||!DB||!UID)return;
  if(C.pet===petId){toast("함께하는 사역마는 보낼 수 없다.");return}
  if(pexAway(q)){toast("이미 출정 중인 사역마다.");return}
  const runs=pexRuns(); if(runs.length>=(typeof PEX_MAX==="number"?PEX_MAX:3)){toast("동시에 세 마리까지만 보낼 수 있다.");return}
- if(!confirm(q.nm+"을(를) "+row[1]+"("+row[2]+"시간)으로 보낼까?\n돌아오면 성장 기록 › 무인 상점에서 보상을 받는다."))return;
+ if(!confirm(q.nm+"을(를) "+row[1]+"("+row[2]+"시간)으로 보낼까?\n돌아오면 성장 기록 › ??의 작업실에서 보상을 받는다."))return;
  pexBusy=true;drawPex();
  try{if(typeof loadingShow==="function")loadingShow("사역마에게 가야 할 길을 알려주는 중..")}catch(e){}
  const reqId="r"+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36);
@@ -72,6 +72,7 @@ async function pexClaim(run,early){if(pexBusy||!run||!DB||!UID)return;
  if(!done&&!early)return;
  if(early){if(!confirm("지금 불러올까? 중도 귀환이면 보상을 받지 못한다."))return}
  pexBusy=true;drawPex();
+ try{if(typeof loadingShow==="function")loadingShow("사역마가 뛰어들어오는 중..")}catch(e){}
  try{
   await DB.doc("pex/take/"+UID+"/"+run.id).set({early:early?1:0,ts:Date.now()});
   const res=await pexWait("pex/take/"+UID+"/"+run.id,25000);
@@ -85,7 +86,9 @@ async function pexClaim(run,early){if(pexBusy||!run||!DB||!UID)return;
    try{if(typeof drawPets==="function"&&$("#gr-pet")&&!$("#gr-pet").hidden)drawPets()}catch(e){}
   });
  }catch(e){toast("귀환 요청을 보내지 못했다.")}
- finally{pexBusy=false;drawPex();try{if(typeof drawPets==="function"&&$("#gr-pet")&&!$("#gr-pet").hidden)drawPets()}catch(e){}}}
+ finally{
+  try{if(typeof loadingHide==="function")loadingHide()}catch(e){}
+  pexBusy=false;drawPex();try{if(typeof drawPets==="function"&&$("#gr-pet")&&!$("#gr-pet").hidden)drawPets()}catch(e){}}}
 /* 화면 그리기.
    UI 정리(2026-11): 긴 안내 문단을 한 줄+용량 뱃지로 줄이고,
    출정 중 / 보내기(펫·맵·버튼) 구역을 나눔. 맵은 이름·시간·보상 줄을 분리. */

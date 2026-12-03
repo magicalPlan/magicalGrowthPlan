@@ -114,8 +114,13 @@ function ntinWatch(){if(!AUTH.uid||!C||!DB||LOCAL)return;
   try{once(DB.collection("ntin/"+UID)).then(take).catch(()=>{})}catch(e){}
   unNtin=DB.collection("ntin/"+UID).live().onSnapshot(take,()=>{},30000)}
  if(!unNtinPub){const gen=ntinGen||(++ntinGen);
-  /* 공유 공지: live 없이 POLL_HUB(또는 30초) 묻기. ETag 로 같으면 본문 없음. */
-  unNtinPub=DB.collection("ntin/_pub").onSnapshot(sn=>ntinPubTake(gen,sn),()=>{},typeof POLL_HUB==="number"?POLL_HUB:30000)}}
+  /* 공유 공지: collection+orderBy="$key" 는 규칙/인덱스에 막혀 400이 난다.
+     문서 통째 묻기(ETag)로 받고 id→칸을 docs 로 바꾼다. */
+  unNtinPub=DB.doc("ntin/_pub").onSnapshot(sn=>{
+   const v=sn&&sn.exists?sn.data():null,raw=v&&typeof v==="object"?v:{};
+   const docs=Object.keys(raw).map(k=>({id:k,data:()=>raw[k]}));
+   ntinPubTake(gen,{docs})
+  },()=>{},typeof POLL_HUB==="number"?POLL_HUB:30000)}}
 function checkNtin(){if(!AUTH.uid||!C||!DB||LOCAL)return;ntinWatch()}
 
 function inbox(keep){const fresh=$("#v-inbox").hidden;show("inbox");if(fresh&&typeof checkNtin==="function")checkNtin();if(!keep||fresh)ntShown=NT_PAGE;if(ntTrim())save();C.nt=Array.isArray(C.nt)?C.nt:[];const l=$("#ntl");l.innerHTML="";
