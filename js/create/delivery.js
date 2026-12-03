@@ -87,12 +87,12 @@ function dlvRwTxt(q){
 }
 
 /* ─── 활성 슬롯 C.dlv.s ────────────────────────────────────
-   내 마을+공통 풀에서 3 id. 완료 칸만 다른 id 로 교체(중복 없음). */
+   전 마을 공통 풀(DLV_QUESTS 전부). vil 은 표시 라벨일 뿐 필터하지 않는다.
+   완료 칸만 다른 id 로 교체(중복 없음). */
 function dlvById(id){return(typeof DLV_QUESTS!=="undefined"&&DLV_QUESTS||[]).find(q=>q&&q.id===id)||null}
 function dlvPool(exclude){
- const ex=new Set(exclude||[]),v=C&&C.v,all=typeof DLV_QUESTS!=="undefined"&&DLV_QUESTS||[];
- const match=all.filter(q=>q&&q.id&&!ex.has(q.id)&&(q.vil==="*"||!v||q.vil===v));
- return match.length?match:all.filter(q=>q&&q.id&&!ex.has(q.id))
+ const ex=new Set(exclude||[]),all=typeof DLV_QUESTS!=="undefined"&&DLV_QUESTS||[];
+ return all.filter(q=>q&&q.id&&!ex.has(q.id))
 }
 function dlvPick(exclude){
  const pool=dlvPool(exclude);if(!pool.length)return null;
@@ -425,7 +425,7 @@ function drawCraftDelivery(msg){
  dlvPaintMats();
  dlvPaintGoods();
 
- /* ② 납품 카드: C.dlv.s (내 마을+공통 3칸). */
+ /* ② 납품 카드: C.dlv.s (전 의뢰 풀에서 3칸). */
  const box=$("#dlvQ");
  if(box){
   box.innerHTML="";
