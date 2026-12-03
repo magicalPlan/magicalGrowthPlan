@@ -276,7 +276,6 @@ function dlvMatChip(id){
  const c=elT("button","chip cf-mat");c.type="button";
  c.title=meta.nm+(meta.ds?" — "+meta.ds:"")+(meta.src?" · "+meta.src:"");
  c.setAttribute("aria-label",meta.nm+" "+n+"개");
- c.onclick=()=>dlvMsg(meta.ic+" "+meta.nm+": "+(meta.ds||"재료")+(meta.src?" 얻는 곳: "+meta.src:"")+" · 보유 "+n+"개");
  const pic=typeof itIc==="function"?itIc(id,"sm"):null;
  c.append(pic||elT("span","cf-ic",meta.ic||"·"),elT("b",null,meta.nm),elT("span","cf-n",String(n)));
  return c
@@ -296,7 +295,6 @@ function dlvGoodChip(g){
  const c=elT("button","chip cf-mat");c.type="button";
  c.title=(cat?cat+" · ":"")+nm+(ds?" — "+ds:"");
  c.setAttribute("aria-label",nm+" "+n+"개"+(cat?" ("+cat+")":""));
- c.onclick=()=>dlvMsg((cat?"["+cat+"] ":"")+ic+" "+nm+": "+(ds||"가공품")+" · 보유 "+n+"개");
  /* 그림 파일이 있으면 itIc, 없으면 표 이모지. */
  const pic=typeof itIc==="function"?itIc(id,"sm"):null;
  c.append(pic||elT("span","cf-ic",ic||"·"),elT("b",null,nm),elT("span","cf-n",String(n)));
@@ -442,7 +440,8 @@ function drawCraftDelivery(msg){
  dlvPaintQnty();
  dlvPaintCraft();
 
- if(msg!=null&&msg!=="")dlvMsg(msg);else if(!$("#cfdmsg")||!$("#cfdmsg").textContent)dlvMsg("")
+ /* 재료·가공품 칩 클릭 안내는 다시 그릴 때 지운다(공방 cfmsg 와 같음). */
+ if(msg!=null&&msg!=="")dlvMsg(msg);else dlvMsg("")
 }
 
 /* 탭 등록 · 이전「납품」선택·접힘 복원 · 마크업 부착 */
