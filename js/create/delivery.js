@@ -385,12 +385,13 @@ function dlvPaintCraft(){
   host.appendChild(dlvCraftCard(r))
  })
 }
-/* 클라 제작. 서버 delivery/craft 가 생기면 공방 doCraft 경로로 옮긴다. */
+/* 클라 제작. 서버 delivery/craft 가 생기면 공방 doCraft 경로로 옮긴다.
+   busy 중에는 버튼을 막고, 다시 그리기 전에 busy 를 풀어 비활성으로 굳지 않게 한다. */
 function dlvDoCraft(rid){
  if(!C||dlvCraftBusy)return;
  const r=(typeof DLV_RCP!=="undefined"&&DLV_RCP||[]).find(x=>x&&x[0]===rid);if(!r)return;
  const mx=dlvRcpMax(r),k=Math.min(dlvQ,mx);if(k<=0){dlvMsg("재료가 모자라다.",1);drawCraftDelivery();return}
- dlvCraftBusy=true;
+ dlvCraftBusy=true;let msg="";
  try{
   C.inv=C.inv||{};C.stats=C.stats||{};
   Object.entries(r[3]||{}).forEach(([id,n])=>{
@@ -406,9 +407,9 @@ function dlvDoCraft(rid){
   try{if(typeof titleState==="function")titleState()}catch(e){}
   try{if(typeof checkTitles==="function")checkTitles()}catch(e){}
   try{if(typeof save==="function")save()}catch(e){}
-  const msg="🔨 "+dlvOutNm(oid)+" "+out+"개를 만들었다."+(extra?" (C마을의 솜씨로 "+extra+"개 더!)":"")+(doje?" (도제: "+doje+"개 더!)":"");
-  drawCraftDelivery(msg)
+  msg="🔨 "+dlvOutNm(oid)+" "+out+"개를 만들었다."+(extra?" (C마을의 솜씨로 "+extra+"개 더!)":"")+(doje?" (도제: "+doje+"개 더!)":"")
  }finally{dlvCraftBusy=false}
+ drawCraftDelivery(msg)
 }
 
 function drawCraftDelivery(msg){
