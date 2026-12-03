@@ -413,6 +413,43 @@ html[data-theme="light"] .world-mark{color:#7a5f22;border-color:#c4a15a}
 .cf-need span.ok{color:#9fd8a8;border-color:#9fd8a855}
 .cf-need span.no{color:#ff8da0;border-color:#ff8da055}
 .cf-r.lock{opacity:.55}
+/* 납품 탭 (마을 › 제작 › 납품) */
+.dlv-sec{margin:0 0 18px}
+.dlv-subh{margin:10px 0 4px;font-size:.95rem;color:var(--mu);font-weight:600}
+.dlv-cat{margin:0 0 12px}
+.dlv-cat-h{margin:8px 0 4px;font-size:.88rem;font-weight:600;color:var(--mu)}
+.dlv-cat .cf-mats{margin-top:4px}
+/* 납품 카드
+   · 좁은 화면: 한 장 중앙 스냅 · 좌우 peek(양 끝은 한쪽만) · 순환 없음 · 스크롤바 숨김
+   · 넓은 화면(≥821px): 3×1 그리드 */
+.dlv-qgrid{display:flex;flex-direction:row;flex-wrap:nowrap;gap:10px;margin:8px 0;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scroll-snap-type:x mandatory;scroll-padding-inline:10%;padding:4px 10% 6px;scrollbar-width:none;-ms-overflow-style:none;touch-action:pan-x;cursor:grab}
+.dlv-qgrid:active{cursor:grabbing}
+.dlv-qgrid::-webkit-scrollbar{display:none;width:0;height:0}
+/* 카드 본문: 내부 스크롤·텍스트 선택/복붙 불가(좁은 화면 스와이프 방해 방지). */
+.dlv-card{display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:14px;border:1px solid var(--ln);background:#ffffff08;flex:0 0 80%;width:80%;max-width:80%;min-width:80%;box-sizing:border-box;scroll-snap-align:center;scroll-snap-stop:always;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
+.dlv-card .btn{-webkit-user-select:none;user-select:none}
+@media(min-width:821px){
+ .dlv-qgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;overflow:visible;scroll-snap-type:none;scroll-padding:0;padding:0;margin:8px 0;touch-action:auto;cursor:auto}
+ .dlv-qgrid:active{cursor:auto}
+ .dlv-card{flex:none;width:auto;min-width:0;max-width:none;scroll-snap-align:none;scroll-snap-stop:normal;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
+}
+.dlv-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0}
+.dlv-nm{flex:1;min-width:0;font-size:1.05rem;line-height:1.3}
+.dlv-vil{flex:0 0 auto;margin:0;padding:0;border:0;border-radius:0;font-size:.78rem;font-weight:500;color:var(--mu);opacity:.72;white-space:nowrap}
+/* 제목 ↔ 대사 간격(~30dp). */
+.dlv-say{margin:8px 0 0;color:var(--mu);font-size:.9rem;line-height:1.45}
+.dlv-need{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.dlv-need li{font-size:.85rem;padding:4px 8px;border-radius:8px;border:1px solid #ffffff22}
+.dlv-need li.ok{color:#9fd8a8;border-color:#9fd8a855}
+.dlv-need li.no{color:#ff8da0;border-color:#ff8da055}
+/* 보상은 카드 하단·납품하기 바로 위(constraintBottom_toTopOf 버튼). */
+.dlv-rw{margin:auto 0 0;padding-top:8px;font-size:.85rem;color:var(--mu)}
+.dlv-card .btn{margin-top:0;width:100%}
+html[data-theme="light"] .dlv-card{background:var(--pn)}
+html[data-theme="light"] .dlv-vil{color:var(--mu);opacity:.75}
+html[data-theme="light"] .dlv-need li{border-color:var(--ln)}
+html[data-theme="light"] .dlv-need li.ok{color:#2e7d3a;border-color:#2e7d3a66}
+html[data-theme="light"] .dlv-need li.no{color:#b8304a;border-color:#b8304a66}
 html[data-theme="light"] .cf-n{color:#7a5f22}
 html[data-theme="light"] .cf-need span{border-color:var(--ln)}
 html[data-theme="light"] .cf-need span.ok{color:#2e7d3a;border-color:#2e7d3a66}

@@ -62,10 +62,17 @@ function corePay(r, uid, seedKey, now, boost) {
     const matP = q && typeof acc.petEff === "function" ? acc.petEff(q, "mat")
       : (q && typeof acc.petTraitEff === "function" ? acc.petTraitEff(q, "mat") : 0);
     if (matP > 0 && rand() < matP) {
+      /* 그룹 id 배열 flatten. 클라 matGain · drops.matRowIds 와 맞춤. */
       const ids = [];
+      const rowIds = typeof acc.matRowIds === "function" ? acc.matRowIds : (row => {
+        if (!row || row[0] == null) return [];
+        return Array.isArray(row[0]) ? row[0].filter(Boolean) : [row[0]];
+      });
       (tables || []).filter(Boolean).forEach(k => {
         ((acc.MAT_DROP && acc.MAT_DROP[k]) || []).forEach(row => {
-          if (row && row[0] && ids.indexOf(row[0]) < 0) ids.push(row[0]);
+          rowIds(row).forEach(id => {
+            if (id && ids.indexOf(id) < 0) ids.push(id);
+          });
         });
       });
       if (ids.length) {

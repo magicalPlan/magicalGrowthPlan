@@ -3,23 +3,51 @@
    재료와 제작법 숫자는 data/craft.js 에 있다. 캐릭터 제작은 js/create.js 와 html/create/create.html 이다.
    온라인 제작: 확정분 낙관 반영 → craft/go → Functions craftGo. 보너스·확정은 서버(LOCAL 만 클라 지급).
    출정(js/room.js 의 settle), 장기 토벌(js/main.js 의 lhClaim), 보스 레이드(js/boss.js)는 matGain 을 그대로 부른다. */
+/* 마을 › 제작 하위 탭. 기본은 공방「제작」만.
+   납품 탭·플래그·패널은 js/create/delivery.js 가 CRAFT_TABS 에 붙이고 craftTryShowDelivery 로 그린다. */
 let craftTab="build",craftOpen=false;
-/* 납품 탭: 잠시 숨김. true 로 바꾸면 다시 보인다. */
-const CRAFT_DELIVERY_ON=false;
-const CRAFT_TABS=[["build","제작"]].concat(CRAFT_DELIVERY_ON?[["delivery","납품"]]:[]);
-const craftTabKey=()=>CRAFT_DELIVERY_ON&&craftTab==="delivery"?"delivery":"build";
-function craftOpenSave(){try{localStorage.setItem("mgr_cfopen",craftOpen?"1":"0")}catch(e){}}
-function craftOpenSet(v){craftOpen=!!v;craftOpenSave()}
-function craftSetTab(k){
- if(!CRAFT_TABS.some(t=>t[0]===k))return;
- if(craftTab===k){craftOpenSet(!craftOpen);drawCraftTabs();return}
- craftTab=k;craftOpenSet(false);
- try{localStorage.setItem("mgr_craft_tab",k)}catch(e){}
- craft()
+const CRAFT_TABS=[["build","제작"]];
+const craftTabKey=()=>craftTab==="delivery"?"delivery":"build";
+
+function craftOpenSave () {
+   try {
+      localStorage.setItem("mgr_cfopen", craftOpen ? "1" : "0")
+   } catch (e) {}
 }
-function drawCraftTabs(){
- const row=document.querySelector('#nav .nav-sec[data-for="craft"]');if(!row)return;row.innerHTML="";
- row.classList.toggle("open",craftOpen);row.setAttribute("data-open",craftOpen?"1":"0");row.dataset.active=craftTabKey();
+
+function craftOpenSet (v) {
+   craftOpen=!!v;
+   craftOpenSave();
+   /* main.js 가 open 만 토글하고 drawCraftTabs 를 안 부르는 경로가 있다.
+      그때 납품 버튼에 남은 hidden 을 풀려면 여기서 다시 그려야 한다. */
+   try{drawCraftTabs()}catch(e){}
+}
+
+function craftSetTab (k) {
+   if (!CRAFT_TABS.some(t => t[0] === k)) return;
+   if (craftTab === k) {
+      craftOpenSet(!craftOpen);
+      drawCraftTabs();
+      return
+   }
+   
+   craftTab = k;
+   craftOpenSet(false);
+   
+   try {
+      localStorage.setItem("mgr_craft_tab",k)
+   }catch (e) {}
+   
+   craft()
+}
+
+function drawCraftTabs () {
+   const row = document.querySelector('#nav .nav-sec[data-for="craft"]');
+   if (!row) return;
+   row.innerHTML = "";
+   row.classList.toggle("open", craftOpen);
+   row.setAttribute("data-open",craftOpen ? "1" : "0");
+   row.dataset.active = craftTabKey();
  CRAFT_TABS.forEach(([k,lab])=>{
   const b=elT("button","",lab);b.type="button";b.dataset.cf=k;
   b.setAttribute("role","tab");b.setAttribute("aria-pressed",craftTab===k?"true":"false");
@@ -77,29 +105,34 @@ function craftApplyLocal(r,res){if(!C||!r||!res||!res.ok)return;C.inv=C.inv||{};
  if(res.season){C.scf=C.scf&&typeof C.scf==="object"?C.scf:{};C.scf[r[1]]=1}
  if(kk)C.stats.crafts=(C.stats.crafts||0)+kk}
 
-// 이름표: 아이템이면 ITM, 재료면 MAT 에서 찾는다.
-const cfName=id=>{const m=MATM[id];if(m)return m[2]+" "+m[1];const x=ITM.find(t=>t[0]===id);return x?x[1]:id};
+// 이름표: 공방 MAT → 납품 DLVM(d_*) → ITM. 마치 그룹 드롭 d_* 영수증용.
+const cfName=id=>{const m=MATM[id];if(m)return m[2]+" "+m[1];if(typeof DLVM!=="undefined"&&DLVM[id])return(DLVM[id][2]?DLVM[id][2]+" ":"")+DLVM[id][1];const x=ITM.find(t=>t[0]===id);return x?x[1]:id};
 // 화면용 이름: 도트 그림이 있으면 이모지 없이 이름만(그림을 따로 붙인다).
-const cfNm=id=>{const m=MATM[id];if(m&&typeof ITEM_IMG!=="undefined"&&ITEM_IMG[id])return m[1];return cfName(id)};
+const cfNm=id=>{const m=MATM[id];if(m&&typeof ITEM_IMG!=="undefined"&&ITEM_IMG[id])return m[1];if(typeof DLVM!=="undefined"&&DLVM[id])return DLVM[id][1];return cfName(id)};
 const cfHave=id=>((C.inv||{})[id]||0);
 
 /* 개수 칸: 숫자면 그대로, [min,max]면 그 구간 균등(서버 functions/account/drops.js rollQty 와 같음). */
 function matQty(n){if(Array.isArray(n)){const lo=Math.floor(Number(n[0])||1),hi=Math.floor(Number(n[1])||lo);if(hi<=lo)return Math.max(0,lo);return lo+Math.floor(Math.random()*(hi-lo+1))}return Math.max(0,Math.floor(Number(n)||0))}
+/* 줄 id: 문자열 그대로, 배열이면 균등 1개. 서버 drops.matPick 과 맞춤. */
+function matPick(id){if(!Array.isArray(id))return id;const list=id.filter(Boolean);if(!list.length)return"";return list[Math.floor(Math.random()*list.length)]||list[0]}
+/* 그룹 배열을 개별 id 로 펼침. 서버 drops.matRowIds 와 맞춤. */
+function matRowIds(row){if(!row||row[0]==null)return[];return Array.isArray(row[0])?row[0].filter(Boolean):[row[0]]}
 /* 정기 출정 성공·실패에 쓸 MAT_DROP 표 목록. functions/account/drops.js marchDropTables 와 맞춘다.
    위험도 인덱스 d: 1→x_s1, 2→x_s2, 3→x_hi+x_s3, 4→x_hi+x_ab. 구 결과(d 없음)만 ab/rw 추정. */
 function marchDropTables(r){if(!r)return[];if(!r.ok)return["x_fail"];let d=Number(r.d);if(!(d>=1&&d<=4)){if(r.ab)d=4;else{const rw=Number(r.rw)||1;d=rw>=1.4?3:rw>=1.2?2:1}}if(d>=4)return["x_ok","x_hi","x_ab"];if(d>=3)return["x_ok","x_hi","x_s3"];if(d>=2)return["x_ok","x_s2"];return["x_ok","x_s1"]}
-/* 수집가 무작위 풀: MAT_DROP 에 나오는 재료(공방 전용·왕관 제외). 서버 drops.matPool 과 맞춤. */
-function collectorMatIds(){const ids=[];if(typeof MAT_DROP!=="object")return ids;Object.keys(MAT_DROP).forEach(k=>{(MAT_DROP[k]||[]).forEach(r=>{if(r&&r[0]&&ids.indexOf(r[0])<0)ids.push(r[0])})});return ids}
+/* 수집가 무작위 풀: MAT_DROP 재료(그룹 flatten). 서버 drops.matPool 과 맞춤. */
+function collectorMatIds(){const ids=[];if(typeof MAT_DROP!=="object")return ids;Object.keys(MAT_DROP).forEach(k=>{(MAT_DROP[k]||[]).forEach(r=>{matRowIds(r).forEach(id=>{if(id&&ids.indexOf(id)<0)ids.push(id)})})});return ids}
 /* 재료 얻기: MAT_DROP 의 표 이름 목록을 받아 줄마다 굴린다. times 가 있으면 그 표를 그만큼 반복한다(장기 토벌의 시간마다).
    확률 보정 matPAdj(): 총 −GUN_ITM, 오브 +강화×ORB_ITM. 서버 rollMats pAdj 와 맞춤.
    pMul: 확률 배수(바람의 길잡이 2). 서버 rollMats pMul 과 맞춤. 상한 1.
+   id 배열 줄: 성공 시 균등 픽 후 개수(마치 그룹은 [1,3]).
    C.inv 에만 더하고 저장은 하지 않는다. 부른 쪽이 원래 하던 대로 저장한다. 얻은 것이 없으면 빈 글자를 돌려준다. */
 function matGain(tables,times,pMul,pAdjOpt){if(!C)return "";C.inv=C.inv||{};const got={},bonus=MAT_VIL[C.v],adj=pAdjOpt!=null?Number(pAdjOpt):(typeof matPAdj==="function"?matPAdj():0),mul=Number(pMul)>0?Number(pMul):1;
- (tables||[]).filter(Boolean).forEach(k=>{const tb=MAT_DROP[k]||[];for(let i=0;i<(times||1);i++)tb.forEach(([id,n,p])=>{if(Math.random()<Math.max(0,Math.min(1,(p+adj)*mul)))got[id]=(got[id]||0)+matQty(n)})});
+ (tables||[]).filter(Boolean).forEach(k=>{const tb=MAT_DROP[k]||[];for(let i=0;i<(times||1);i++)tb.forEach(([id,n,p])=>{if(Math.random()<Math.max(0,Math.min(1,(p+adj)*mul))){const pick=matPick(id);if(pick)got[pick]=(got[pick]||0)+matQty(n)}})});
  // 북극광 순록(기간 한정 사역마): 장기 토벌 시간마다 재료 1개 더
  if(times&&(tables||[]).includes("lh_hr")&&typeof petEff==="function"){const pe=petEff("lhmat"),ids=(MAT_DROP.lh_hr||[]).map(x=>x[0]);for(let i=0;i<times;i++)if(Math.random()<pe){const id=ids[Math.floor(Math.random()*ids.length)];got[id]=(got[id]||0)+1}}
- /* 특성 mat(공방 재료 획득률): 이번에 굴린 표의 재료 후보 중 하나를 추가 확률로 1개. */
- if(typeof petEff==="function"){const mp=petEff("mat");if(mp>0){const ids=[];(tables||[]).filter(Boolean).forEach(k=>{(MAT_DROP[k]||[]).forEach(r=>{if(r&&r[0]&&ids.indexOf(r[0])<0)ids.push(r[0])})});if(ids.length&&Math.random()<mp){const id=ids[Math.floor(Math.random()*ids.length)];got[id]=(got[id]||0)+1}}}
+ /* 특성 mat(공방 재료 획득률): 이번에 굴린 표의 재료 후보 중 하나를 추가 확률로 1개(그룹 flatten). */
+ if(typeof petEff==="function"){const mp=petEff("mat");if(mp>0){const ids=[];(tables||[]).filter(Boolean).forEach(k=>{(MAT_DROP[k]||[]).forEach(r=>{matRowIds(r).forEach(id=>{if(id&&ids.indexOf(id)<0)ids.push(id)})})});if(ids.length&&Math.random()<mp){const id=ids[Math.floor(Math.random()*ids.length)];got[id]=(got[id]||0)+1}}}
  if(bonus&&got[bonus])got[bonus]++;
  const ks=Object.keys(got);if(!ks.length)return "";
  ks.forEach(id=>{C.inv[id]=(C.inv[id]||0)+got[id]});C.stats=C.stats||{};C.stats.mats=(C.stats.mats||0)+ks.reduce((s,id)=>s+got[id],0);
@@ -119,13 +152,15 @@ async function craftRead(){if(craftBusy||!C||!XON()||typeof loadFac!=="function"
 const craftMatOpen=()=>{try{return localStorage.getItem("mgr_craft_mat")!=="0"}catch(e){return true}};
 function craftMatFold(open){const b=$("#cfmtog"),box=$("#cfmbox");if(!b||!box)return;box.hidden=!open;b.textContent=open?"접기 ▲":"펼치기 ▼";b.setAttribute("aria-expanded",open?"true":"false");try{localStorage.setItem("mgr_craft_mat",open?"1":"0")}catch(e){}}
 
-function craft(msg){if(!C)return;C.inv=C.inv||{};if(!CRAFT_DELIVERY_ON&&craftTab==="delivery"){craftTab="build";craftOpenSet(false)}
+function craft(msg){if(!C)return;C.inv=C.inv||{};
+ /* 납품 스크립트가 없거나 꺼졌는데 delivery 에 남아 있으면 공방으로. */
+ if(craftTab==="delivery"&&(typeof CRAFT_DELIVERY_ON==="undefined"||!CRAFT_DELIVERY_ON)){craftTab="build";craftOpenSet(false)}
  const fresh=$("#v-craft").hidden,again=!fresh,y=window.scrollY;show("craft");if(again)window.scrollTo(0,y);
  drawCraftTabs();
+ /* 납품 패널은 delivery.js 의 craftTryShowDelivery 가 담당. true 면 공방 UI 를 그리지 않는다. */
+ if(typeof craftTryShowDelivery==="function"&&craftTryShowDelivery(msg))return;
  const build=$("#cf-build"),delivery=$("#cf-delivery");
- if(build)build.hidden=craftTab!=="build";
- if(delivery)delivery.hidden=!CRAFT_DELIVERY_ON||craftTab!=="delivery";
- if(CRAFT_DELIVERY_ON&&craftTab==="delivery"){if(typeof drawCraftDelivery==="function")drawCraftDelivery(msg);const mm=$("#cfmsg");if(mm){mm.style.color="var(--mu)";mm.textContent=""}return}
+ if(build)build.hidden=false;if(delivery)delivery.hidden=true;
  const lv=facLv("workshop"),vb={B:"B마을 주민은 치유의 약초를 1개 더 얻는다.",C:"C마을 주민은 제작할 때 "+Math.round(CRAFT_C_BONUS*100)+"% 확률로 하나를 더 만든다.",D:"D마을 주민은 절망의 재를 1개 더 얻는다."}[C.v]||"";
  $("#cfh").textContent=(VL[C.v]?VL[C.v].n+" ":"")+"공방 "+lv+"단계. 마을 사람들이 공방을 지을수록 만들 수 있는 것이 늘어난다. "+vb;
  const mm=$("#cfmsg");mm.style.color="var(--mu)";mm.textContent=msg||"";if(msg&&again)toast(msg);
@@ -253,10 +288,9 @@ async function vtownUse(){const to=vtownPick,from=C.v;if(vtownBusy||!to||!VL[to]
  if(typeof loadFac==="function")loadFac(true).catch(()=>{});
  if(typeof hub==="function")hub();else bag()}
 
+/* 공방 탭·접힘만 복원. 납품 선택 복원은 delivery.js. */
 (()=>{try{
  const s=localStorage.getItem("mgr_craft_tab"),o=localStorage.getItem("mgr_cfopen");
- if(CRAFT_DELIVERY_ON&&s==="delivery")craftTab="delivery";
- else craftTab="build";
- if(!CRAFT_DELIVERY_ON)craftOpen=false;
- else if(o==="1")craftOpen=true;else if(o==="0")craftOpen=false;
+ if(s==="build")craftTab="build";
+ if(o==="1")craftOpen=true;else if(o==="0")craftOpen=false;
 }catch(e){}})();
