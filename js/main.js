@@ -768,14 +768,14 @@ async function bigPic(uid){if(!uid)return "";if(uid===UID&&C&&C.img)return HIRES
 async function picOpen(uid,small,cap){imgOpen(small,cap);const big=await bigPic(uid);if(big&&!$("#imgo").hidden&&$("#imgoi").src===small)$("#imgoi").src=big}
 function thumb(src,cb){if(!src)return cb("");const im=new Image();im.onload=()=>{try{const c=document.createElement("canvas");cb(sq(im,AV_SMALL,.8))}catch(e){cb("")}};im.onerror=()=>cb("");im.src=src}
 /* 공개 카드는 사진과 통째로 다시 쓰지 않는다. 이번 접속에서 바뀐 칸만 고친다.
-   신원 칸(n·g·lv·pet·ti·tn·a·t·v)은 서버 rosterMirrorWatch 가 accounts/c 기준으로 players·who 에 쓴다.
-   클라는 그 칸을 PATCH 하지 않는다. 절망도·타락·사진·전투력(정밀)·접속 등은 클라가 유지.
+   서버 미러(g·lv·pet·a·t + 동반 펫 xp): 등급·레벨·함께하기·속성·특성.
+   클라가 씀: n·v·ti·tn·절망·타락·사진·전투력(정밀)·접속 등.
    players.pw / who.pw 는 표시용 캐시. pw 동일 시 그 칸 생략, who 는 WHO_MS 디바운스. */
 let pubLast=null,whoT=null,whoLastSent=null;
 const WHO_MS=3000;
-/* 서버 미러 소유. pubSync·regPlayer·who 클라 PATCH 에서 뺀다. */
-const ROSTER_SERVER={n:1,g:1,lv:1,pet:1,ti:1,tn:1,a:1,t:1,v:1};
-/* 세션당 1회: 서버 create 트리거가 놓친 첫 공개 카드를 클라가 심는다. 이후 신원은 서버만. */
+/* 서버 미러 소유. pubSync·regPlayer 에서 이 칸은 PATCH 하지 않는다(n·v·ti·tn 은 클라). */
+const ROSTER_SERVER={g:1,lv:1,pet:1,a:1,t:1};
+/* 세션당 1회: 서버 create 가 놓친 서버 소유 칸을 클라가 심는다. */
 let rosterSeeded=false;
 const pubCopy=o=>JSON.parse(JSON.stringify(o));
 function pubCard(){if(!C)return{};let power=0,q=null;try{power=typeof pw==="function"?pw():0}catch(e){power=0}try{q=typeof petCur==="function"?petCur():null}catch(e){q=null}
@@ -797,11 +797,11 @@ function pubSync(){if(!DB||!C||!pubLast)return;const body=pubCard(),patch={};
 /* 사진 없는 명부. 목록·접속·보스는 이 칸만 읽고, 프로필 사진은 players/{나}/im 만 따로 받는다.
    whoPut(): 일반 저장은 WHO_MS(3초) 모아 한 번. 본문(JSON)이 직전과 같으면 patch 생략.
    whoPut(true): 타락·프로필·접속·회귀 직후만 즉시 flush.
-   신원 칸은 서버 미러. 클라는 on·la·접속·대련·타락·절망·pw·ev 만 PATCH(set 금지 → 서버 n 등을 덮지 않음).
+   서버 소유(g·lv·pet·a·t)는 who 에 안 씀. n·v·ti·tn·on·la·대련·타락·절망·pw·ev 는 클라 PATCH.
    허브 전투력·출정 자리 p 는 여기와 무관(pw()·참가 스냅샷). */
 /* who 클라 칸. la=마지막 활동(휴면 판정용), on=이번 세션 접속 스탬프(접속 중 표시용).
    dm 해제는 접속 시 players/who dm:null 경로(goOnline)가 담당. */
-function whoClientBody(){const b=pubCard(),o={pw:Math.max(0,Number(b.pw)||0),on:onlineStamp(),la:ensureLa(),du:b.du||{w:0,l:0},db:Math.max(0,Number(b.db)||0),fl:b.fl?1:0,dz:Math.max(0,Number(b.dz)||0)};if(b.ev)o.ev=b.ev;return o}
+function whoClientBody(){const b=pubCard(),o={n:String(b.n||"").slice(0,20),v:String(b.v||"").slice(0,24),ti:String(b.ti||"").slice(0,40),tn:String(b.tn||"").slice(0,40),pw:Math.max(0,Number(b.pw)||0),on:onlineStamp(),la:ensureLa(),du:b.du||{w:0,l:0},db:Math.max(0,Number(b.db)||0),fl:b.fl?1:0,dz:Math.max(0,Number(b.dz)||0)};if(b.ev)o.ev=b.ev;return o}
 /* 대련장 전용 슬림 명부. 이름·전적·접속/대련중만. 이벤트 점수(ev)는 서버(duelDevScore)만 쓴다. */
 function duRosterBody(){const b=pubCard();return{n:String(b.n||"").slice(0,20),du:b.du||{w:0,l:0},db:Math.max(0,Number(b.db)||0),on:onlineStamp()}}
 function whoFlush(){if(!DB||!C||!UID||!C.n)return;const b=whoClientBody();

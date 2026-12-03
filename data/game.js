@@ -30,7 +30,7 @@
    /* 회원 탈퇴 Cloud Function (asia-southeast1). js/setting/setting.js leaveAccount 가 호출. */
    const FB_LEAVE_URL="https://asia-southeast1-magical-growth.cloudfunctions.net/accountLeave";
    /* 등록자 미러 강제 맞춤 (운영자). js/notice.js rosterMirrorCall. 캐릭터는 안 바꿈.
-      평시 신원 칸(n·g·lv·pet·ti·a·t·v)은 functions rosterMirrorWatch·PetsWatch 가 accounts/c 변경으로 players·who 를 쓴다. */
+      평시: g·lv·pet·a·t 와 동반 펫 xp 는 rosterMirror* 가, n·v·ti 는 클라 pubSync/whoPut 이 players·who 를 쓴다. */
    const FB_ROSTER_MIRROR_URL="https://asia-southeast1-magical-growth.cloudfunctions.net/rosterMirrorSync";
    /* 마을 경쟁 합계 맞춤 (운영자). js/notice.js guardSyncCall. guard → guardt. */
    const FB_GUARD_SYNC_URL="https://asia-southeast1-magical-growth.cloudfunctions.net/guardSync";

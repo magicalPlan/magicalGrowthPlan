@@ -8,14 +8,15 @@
       · 예전: c/{field} 와일드카드 → gd·dz·inv 등도 Function 호출만 발생(early return도 과금).
       · 지금: lv,g,a,t,pet 만 개별 경로(이름·칭호·마을·골드·절망·가방·rn·b·wp·wl 은 호출 없음).
         무기·각인·영구 b 전투력은 클라 pubSync/whoPut 이 pw 로 보정.
-      · rosterMirrorPetsWatch: c/pets (함께하기 요약·슬림 pw 변할 때만 PATCH)
-      · rosterMirrorCreateWatch: onValueCreated(c) — 최초 생성만(자식 PATCH로 호출 안 됨).
+      · rosterMirrorPetsWatch: c/pets/{idx}/xp 만. 동반(c/pet) 펫 xp 일 때만 players/who PATCH.
+        pettr·다른 펫 간식은 조기 return(또는 xp 경로가 아니라 호출 없음).
+      · rosterMirrorCreateWatch: onValueCreated(c) — 최초 생성만.
+      · n·v·ti 는 클라 pubSync/whoPut. 서버 미러는 g·lv·a·t·pet(+동반 xp) 중심.
    부하:
-      · 레벨·무기·속성·특성·함께하기 펫 등 → 해당 필드 Watch 1회 + c get + players/who update.
-      · 사역마 xp → PetsWatch. 요약·pw 같으면 쓰기 없음.
-      · 골드·절망도·아이템만 변경 → 미러 Function 호출 없음.
-   배포: firebase deploy --only functions:rosterMirrorSync,functions:rosterMirrorWatch,functions:rosterMirrorWatchG,functions:rosterMirrorWatchA,functions:rosterMirrorWatchT,functions:rosterMirrorWatchPet,functions:rosterMirrorPetsWatch,functions:rosterMirrorCreateWatch
-   (구 rosterMirrorWatchB·Wp·Wl·Rn 은 배포 후 콘솔에서 삭제하거나 firebase functions:delete 로 정리) */
+      · 레벨·등급·속성·특성·함께하기 → 필드 Watch 1회 + c get + players/who update.
+      · 동반 펫 xp → PetsWatch. 비동반·특성(tr)은 호출 없거나 즉시 return.
+      · 골드·절망·가방·이름·마을·칭호만 → 미러 Function 호출 없음.
+   배포: firebase deploy --only functions:rosterMirrorSync,functions:rosterMirrorWatch,functions:rosterMirrorWatchG,functions:rosterMirrorWatchA,functions:rosterMirrorWatchT,functions:rosterMirrorWatchPet,functions:rosterMirrorPetsWatch,functions:rosterMirrorCreateWatch */
 "use strict";
 
 const {onRequest} = require("firebase-functions/v2/https");
@@ -513,41 +514,41 @@ function createRosterMirrorCreateWatch(getDatabase) {
 }
 
 /**
- * accounts/{uid}/c/pets — 함께하기 펫 요약(s/n/l)·슬림 pw 가 바뀔 때만 PATCH.
- * 다른 사역마 간식만이면 get 1회 후 조기 return.
+ * accounts/{uid}/c/pets/{idx}/xp — 동반 펫 경험치만. 등록자란 pet 요약·슬림 pw 용.
+ * tr(특성)·다른 인덱스 펫은 이 경로가 아니거나 together 불일치로 즉시 return.
  * @param {() => import("firebase-admin/database").Database} getDatabase
  */
 function createRosterMirrorPetsWatch(getDatabase) {
   return onValueWritten({
-    ref: "/accounts/{uid}/c/pets",
+    ref: "/accounts/{uid}/c/pets/{idx}/xp",
     ...RTDB_WATCH
   }, async event => {
     const uid = okUid(event.params.uid);
     if (!uid) return;
+    const before = event.data.before.exists() ? event.data.before.val() : null;
+    const after = event.data.after.exists() ? event.data.after.val() : null;
+    if (JSON.stringify(before) === JSON.stringify(after)) return;
+    const idx = String(event.params.idx || "");
+    if (!idx) return;
     const db = getDatabase();
-    let c = null;
+    let together = "";
+    let row = null;
     try {
-      const sn = await db.ref("accounts/" + uid + "/c").get();
-      c = sn.exists() ? sn.val() : null;
+      const [petSn, rowSn] = await Promise.all([
+        db.ref("accounts/" + uid + "/c/pet").get(),
+        db.ref("accounts/" + uid + "/c/pets/" + idx).get()
+      ]);
+      together = String(petSn.exists() ? petSn.val() || "" : "");
+      row = rowSn.exists() ? rowSn.val() : null;
     } catch (e) {
       return;
     }
-    if (!c || typeof c !== "object" || !c.n) return;
-    const beforePets = event.data.before.exists() ? event.data.before.val() : null;
-    const afterPets = event.data.after.exists() ? event.data.after.val() : null;
-    const attrs = asAttrs(c.a);
-    const cBefore = Object.assign({}, c, {pets: asPets(beforePets), a: attrs});
-    const cAfter = Object.assign({}, c, {pets: asPets(afterPets), a: attrs});
-    if (mirrorDirtySig(cBefore) === mirrorDirtySig(cAfter)) return;
-    const ts = Date.now();
-    const pl = buildPlayers(cAfter, "sync", ts);
-    const wh = buildWho(cAfter, "sync", pl);
-    const patch = {};
-    Object.keys(pl).forEach(k => { patch["players/" + uid + "/" + k] = pl[k]; });
-    Object.keys(wh).forEach(k => { patch["who/" + uid + "/" + k] = wh[k]; });
-    try {
-      await db.ref().update(patch);
-    } catch (e) { /* ignore */ }
+    if (!together || !row || typeof row !== "object" || String(row.id || "") !== together) return;
+    const row0 = Object.assign({}, row, {xp: Math.max(0, Number(before) || 0)});
+    const row1 = Object.assign({}, row, {xp: Math.max(0, Number(after) || 0)});
+    /* 목록 pet.l·슬림 petPw 는 레벨 문턱만. xp만 오르고 레벨 같으면 미러 생략. */
+    if (petLvSlim(row0) === petLvSlim(row1)) return;
+    await applyRosterMirrorUid(db, uid);
   });
 }
 
