@@ -15,19 +15,19 @@ const DLV_MAT=[
 ["d_maple","별단풍 원목","🪵","별빛이 스민 단풍 원목. 목공의 뼈대.","상점 (5개 / 20골드)",{shop:{n:5,gold:20},useHint:3}],
 ["d_tea","요정의 찻잎","🍃","요정이 말린 찻잎. 향이 길게 남는다.","상점 (5개 / 20골드)",{shop:{n:5,gold:20},useHint:2}],
 ["d_belief","신념담은 무기재료","⚔","신념을 벼려 넣은 단조 소재.","상점 (5개 / 20골드)",{shop:{n:5,gold:20},useHint:2}],
-/* 아래 5종: 공방 MAT 에 넣지 않음. 마치 성공 시 PROD_MAT_DROP·rollProdMats(각 50%·+1). TODO:: 추후 재논의 */
-["d_syrup","반짝이는 시럽","✨","달콤하고 반짝이는 농축 시럽.","매지컬 마치 (생산 재료)",{useHint:4}],
-["d_glitter","윤슬 가루","✧","요리·약제에 쓰는 고운 윤슬.","매지컬 마치 (생산 재료)",{useHint:0}],
-["d_leather","나뭇빛 가죽","🟫","나뭇결이 비치는 부드러운 가죽.","매지컬 마치 (생산 재료)",{useHint:0}],
-["d_thread","물줄기 실타래","🧵","물결처럼 흐르는 질긴 실.","매지컬 마치 (생산 재료)",{useHint:0}],
-["d_metal","밤하늘빛 금속괴","🌑","밤하늘 빛을 머금은 금속 괴.","매지컬 마치 (생산 재료)",{useHint:0}]
+/* 마치 성공 시 PROD_MAT_DROP·rollProdMats(각 50%·+1). TODO:: 추후 재논의 */
+["d_syrup","반짝이는 시럽","✨","달콤하고 반짝이는 농축 시럽.","매지컬 마치",{useHint:4}],
+["d_glitter","윤슬 가루","✧","요리·약제에 쓰는 고운 윤슬.","매지컬 마치",{useHint:2}],
+["d_leather","나뭇빛 가죽","🟫","나뭇결이 비치는 부드러운 가죽.","매지컬 마치",{useHint:2}],
+["d_thread","물줄기 실타래","🧵","물결처럼 흐르는 질긴 실.","매지컬 마치",{useHint:2}],
+["d_metal","밤하늘빛 금속괴","🌑","밤하늘 빛을 머금은 금속 괴.","매지컬 마치",{useHint:2}]
 ];
 const DLVM=Object.fromEntries(DLV_MAT.map(m=>[m[0],m]));
 
 /* 공방 재료를 납품·가공에서 그대로 쓸 때의 메모(표 ‘사용 갯수’). id 는 data/craft.js MAT. */
 const DLV_MAT_REF={
  m_dew:{nm:"꿈의 이슬",src:"매지컬 마치",useHint:2},
- m_herb:{nm:"치유의 약초",src:"장기 토벌 등",useHint:0},
+ m_herb:{nm:"치유의 약초",src:"-",useHint:2},
  m_ore:{nm:"요새 철광석",src:"-",useHint:3},
  m_shard:{nm:"마수의 파편",src:"-",useHint:3},
  m_ash:{nm:"절망의 재",src:"-",useHint:4}
@@ -41,7 +41,7 @@ const DLV_INV_MAT=[
 
 /* ─── 가공품(결과물) ───────────────────────────────────────
    [id, 이름, 아이콘, 분류(요리|목공|약제|단조), 설명]
-   제작 UI·서버는 아직 없다. 납품 요구·인벤 표시용 데이터. */
+   제작 UI: js/create/delivery.js · 납품 탭 하단. */
 const DLV_GOODS=[
 ["d_stew","따끈 스튜","🍲","요리","따뜻한 스튜. 마을 식탁에 오른다."],
 ["d_fairtea","요정찻잎 홍차","🍵","요리","요정찻잎으로 우린 홍차."],
@@ -58,9 +58,10 @@ const DLV_GOODS=[
 ];
 const DLVG=Object.fromEntries(DLV_GOODS.map(g=>[g[0],g]));
 
-/* ─── 가공 제작표(납품 탭 하단 ‘제작’용 · UI 비움) ───────────
+/* ─── 가공 제작표(납품 탭 하단 ‘제작’) ───────────────────────
    [id, 결과물 id, 개수, 필요 {재료id:개수}, 분류, 한 줄]
-   빈 행(분류만 있던 칸)은 넣지 않았다. 숫자만 고치면 된다. */
+   재료는 항상 1개씩(표에 수량 칸 없음). 빈 분류 행은 넣지 않는다.
+   UI는 공방 chip.sq.cf-r 과 같다. 서버 API 없음 → 클라 차감·지급. */
 const DLV_RCP=[
 ["dr_stew","d_stew",1,{d_meat:1,d_glitter:1,m_herb:1},"요리","고기를 윤슬·약초와 끓인다."],
 ["dr_fairtea","d_fairtea",1,{d_tea:1,d_syrup:1,d_glitter:1},"요리","찻잎에 시럽과 윤슬을 올린다."],
@@ -77,8 +78,9 @@ const DLV_RCP=[
 ];
 
 /* ─── 납품 의뢰 리스트 ─────────────────────────────────────
-   화면 카드는 js/create/delivery.js 가 이 배열에서 최대 3칸을 고른다.
-   실제 차감·지급 API 는 아직 없다(미리보기). 보유량만 검사한다.
+   활성 3칸은 C.dlv.s = [id,id,id] (회귀 시 KEEP 밖이라 비움 → 다시 뽑음).
+   풀: 내 마을(vil===C.v) + 공통(vil==="*"). 완료 시 그 칸만 다른 id 로 교체.
+   지급: 골드·평판은 increment(c/gd·c/rp), 재료는 inv 절대값 PATCH. 한 번 apiAccountWrite.
 
    ▸ 한 줄 필드
      id   — 고유 키(dq_…)
@@ -88,9 +90,9 @@ const DLV_RCP=[
      need — {아이템id: 개수}. 최대 2종. id 는 DLV_GOODS·DLV_MAT·MAT
             (빈 둘째 칸은 need 에 안 넣으면 된다)
 
-   ▸ 보상(표의 골드·평판 칸 → 코드에서는 고정 rw 없이 계산)
+   ▸ 보상(고정 rw 없이 계산)
      요구 개수 합 N = need 값들의 합
-     · 평판: N  (납품 아이템 1개마다 +1)
+     · 평판: N  (납품 아이템 1개마다 +1, C.rp 만렙 상한)
      · 골드: floor(N * DLV_GD_PER * (1 + 평판레벨 * DLV_GD_REP))
        평판레벨은 C.rp → repLvOf (0~REP_MAX).
        DLV_GD_PER=100, DLV_GD_REP=0.025(2.5%).

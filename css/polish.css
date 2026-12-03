@@ -419,6 +419,7 @@ html[data-theme="light"] .world-mark{color:#7a5f22;border-color:#c4a15a}
 .dlv-cat{margin:0 0 12px}
 .dlv-cat-h{margin:8px 0 4px;font-size:.88rem;font-weight:600;color:var(--mu)}
 .dlv-cat .cf-mats{margin-top:4px}
+#dlvCraft .dlv-cat-h{grid-column:1/-1;margin:10px 0 2px}
 /* 납품 카드
    · 좁은 화면: 한 장 중앙 스냅 · 좌우 peek(양 끝은 한쪽만) · 순환 없음 · 스크롤바 숨김
    · 넓은 화면(≥821px): 3×1 그리드 */

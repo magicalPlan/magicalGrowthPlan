@@ -2,11 +2,14 @@
    · 표: data/delivery.js · 화면: html/create/delivery.html (#cf-delivery)
    · craft.js 다음에 불러야 한다. 여기서 CRAFT_TABS 에「납품」을 붙이고,
      craft() 가 부르는 craftTryShowDelivery 로 패널만 그린다(공방 로직과 분리).
-   · 인벤·하단 제작 UI는 자리만(비움). 카드 3칸·납품하기 활성 조건만.
-   · 차감·보상 서버 API 없음. 버튼은 보유량 검사 후 안내만(인벤 변경 없음). */
+   · ①재료·가공품 ②납품 카드 3칸(C.dlv.s) ③가공 제작(공방 chip.sq 방식, DLV_RCP).
+   · 납품하기: 재료 차감 + 골드·평판 increment + 슬롯 id 교체(한 번 apiAccountWrite).
+   · 가공 제작은 클라 차감·지급(서버 craft 경로 없음). */
 
 /* 1203:: 개발용. false 면 탭을 붙이지 않는다. TODO:: 정식 공개 후 플래그 정리 */
 const CRAFT_DELIVERY_ON=true;
+const DLV_SLOT_N=3;
+let dlvQ=1,dlvCraftBusy=false,dlvBusy=false;
 
 /* 마을 › 제작 하위 탭에「납품」등록. craft.js 의 CRAFT_TABS 를 확장한다. */
 function craftDeliveryRegister(){
@@ -81,6 +84,38 @@ function dlvRwTxt(q){
  });
  if(rw&&rw.note)parts.push(rw.note);
  return parts.length?parts.join(" · "):"보상 없음"
+}
+
+/* ─── 활성 슬롯 C.dlv.s ────────────────────────────────────
+   내 마을+공통 풀에서 3 id. 완료 칸만 다른 id 로 교체(중복 없음). */
+function dlvById(id){return(typeof DLV_QUESTS!=="undefined"&&DLV_QUESTS||[]).find(q=>q&&q.id===id)||null}
+function dlvPool(exclude){
+ const ex=new Set(exclude||[]),v=C&&C.v,all=typeof DLV_QUESTS!=="undefined"&&DLV_QUESTS||[];
+ const match=all.filter(q=>q&&q.id&&!ex.has(q.id)&&(q.vil==="*"||!v||q.vil===v));
+ return match.length?match:all.filter(q=>q&&q.id&&!ex.has(q.id))
+}
+function dlvPick(exclude){
+ const pool=dlvPool(exclude);if(!pool.length)return null;
+ const i=typeof R==="function"?R(pool.length):Math.floor(Math.random()*pool.length);
+ return pool[i].id
+}
+/* 슬롯 보정. dirty 면 {dlv} 를 돌려 호출 쪽에서 PATCH. */
+function ensureDlv(){
+ if(!C)return null;
+ C.dlv=C.dlv&&typeof C.dlv==="object"?C.dlv:{};
+ let s=Array.isArray(C.dlv.s)?C.dlv.s.map(String):[],dirty=false;
+ const ok=s.filter(id=>!!dlvById(id));
+ if(ok.length!==s.length){s=ok;dirty=true}
+ const uniq=[];s.forEach(id=>{if(!uniq.includes(id))uniq.push(id)});
+ if(uniq.length!==s.length){s=uniq;dirty=true}
+ while(s.length<DLV_SLOT_N){const n=dlvPick(s);if(!n)break;s.push(n);dirty=true}
+ if(s.length>DLV_SLOT_N){s=s.slice(0,DLV_SLOT_N);dirty=true}
+ C.dlv.s=s;
+ return dirty?{dlv:C.dlv}:null
+}
+function dlvActiveQuests(){
+ ensureDlv();
+ return(C.dlv&&C.dlv.s||[]).map(dlvById).filter(Boolean)
 }
 
 function dlvMsg(t,bad){
@@ -180,12 +215,51 @@ function dlvCard(q){
  return card
 }
 
-/* 납품하기: 서버 전. 보유만 재확인 후 안내. C.inv 는 건드리지 않는다. */
+/* 납품하기: 재료 차감 + 골드·평판 increment + 슬롯 교체. 한 PATCH. */
 function dlvSubmit(q){
- if(!C||!q)return;
+ if(!C||!q||!q.id||dlvBusy)return;
  if(!dlvNeedOk(q.need)){dlvMsg("재료가 모자라다.",1);drawCraftDelivery();return}
- dlvMsg("「"+(q.nm||"의뢰")+"」— 납품 처리는 곧 서버에 연결된다. (지금은 미리보기)");
- /* TODO: craft/go 와 같이 delivery/go → Functions 로 차감·보상 */
+ ensureDlv();
+ const slot=(C.dlv.s||[]).indexOf(q.id);
+ if(slot<0){dlvMsg("이 의뢰는 이미 바뀌었다.",1);drawCraftDelivery();return}
+ dlvBusy=true;
+ try{
+  const rw=dlvRwOf(q),gd=Math.max(0,Math.floor(Number(rw.gd)||0)),rpWant=Math.max(0,Math.floor(Number(rw.rp)||0));
+  C.inv=C.inv||{};C.stats=C.stats||{};
+  const fields={};
+  Object.keys(q.need||{}).forEach(id=>{
+   const want=Math.max(0,Math.floor(Number(q.need[id])||0));
+   if(want<=0)return;
+   C.inv[id]=Math.max(0,(Number(C.inv[id])||0)-want);
+   fields["inv/"+id]=C.inv[id]
+  });
+  const cap=(typeof REP_MAX==="number"?REP_MAX:10)*(typeof REP_XP==="number"?REP_XP:100);
+  const before=typeof repXp==="function"?repXp():Math.max(0,Number(C.rp)||0);
+  const rpGot=Math.max(0,Math.min(rpWant,cap-before));
+  C.gd=(Number(C.gd)||0)+gd;
+  C.rp=before+rpGot;
+  C.stats.dlvDone=(Number(C.stats.dlvDone)||0)+1;
+  C.stats.maxGold=Math.max(Number(C.stats.maxGold)||0,C.gd||0);
+  fields["stats/dlvDone"]=C.stats.dlvDone;
+  fields["stats/maxGold"]=C.stats.maxGold;
+  const hold=C.dlv.s.slice(),next=dlvPick(hold);
+  const news=hold.slice();
+  if(next)news[slot]=next;else news.splice(slot,1);
+  C.dlv={s:news};fields.dlv=C.dlv;
+  const inc={};if(gd)inc.gd=gd;if(rpGot)inc.rp=rpGot;
+  const write=typeof apiAccountWrite==="function"
+   ?apiAccountWrite(fields,Object.keys(inc).length?inc:null)
+   :Promise.resolve();
+  write.catch(()=>{try{if(typeof save==="function")save()}catch(e){}}).finally(()=>{
+   dlvBusy=false;
+   const bits=[];
+   if(gd)bits.push("골드 +"+gd);
+   if(rpGot)bits.push("평판 +"+rpGot);
+   drawCraftDelivery("「"+(q.nm||"의뢰")+"」 납품 완료!"+(bits.length?" "+bits.join(" · "):""));
+   try{if(typeof paintRep==="function")paintRep()}catch(e){}
+   try{if(typeof checkTitles==="function")checkTitles()}catch(e){}
+  })
+ }catch(e){dlvBusy=false;dlvMsg("납품하지 못했다.",1);drawCraftDelivery()}
 }
 
 /* 재료·가공품 공통: 표시용 {id,nm,ic,ds,src}. d_→DLVM, m_→MATM(+DLV_MAT_REF). */
@@ -254,6 +328,91 @@ function dlvPaintGoods(){
  }
 }
 
+/* ─── 가공 제작(공방 craft UI 와 동일 패턴) ─────────────────
+   DLV_RCP[id, outId, outN, need{}, cat, blurb]. 골드·시즌·공방단계 잠금 없음. */
+function dlvRcpMax(r){
+ if(!r||!r[3])return 0;let n=99;
+ Object.entries(r[3]).forEach(([id,k])=>{n=Math.min(n,Math.floor(dlvHave(id)/Math.max(1,Math.floor(Number(k)||0))))});
+ return Math.max(0,n)
+}
+function dlvOutNm(id){
+ if(typeof DLVG!=="undefined"&&DLVG[id])return DLVG[id][1];
+ return dlvName(id)
+}
+function dlvOutIc(id){
+ const pic=typeof itIc==="function"?itIc(id,"lg"):null;if(pic)return pic;
+ if(typeof DLVG!=="undefined"&&DLVG[id])return elT("span","cf-ic",DLVG[id][2]||"·");
+ return null
+}
+function dlvPaintQnty(){
+ const qb=$("#dlvQnty");if(!qb)return;qb.innerHTML="";
+ qb.appendChild(elT("span","shopq-l","만들 수량"));
+ [1,5,10,99].forEach(n=>{
+  const b=elT("button","chip",n===99?"최대":n+"개");b.type="button";
+  b.setAttribute("aria-pressed",dlvQ===n?"true":"false");
+  b.onclick=()=>{dlvQ=n;drawCraftDelivery()};
+  qb.appendChild(b)
+ })
+}
+function dlvCraftCard(r){
+ const mx=dlvRcpMax(r),k=Math.min(dlvQ,mx),outId=r[1],outN=r[2]||1,ds=(typeof DLVG!=="undefined"&&DLVG[outId]&&DLVG[outId][4])||"";
+ const b=document.createElement("button");b.type="button";b.className="chip sq cf-r";
+ const ic=dlvOutIc(outId);if(ic)b.appendChild(ic);
+ b.appendChild(elT("b",null,dlvOutNm(outId)+(outN>1?" ×"+outN:"")));
+ b.appendChild(elT("small","item-feature",(r[5]?r[5]+" ":"")+ds));
+ const need=elT("small","cf-need");
+ Object.entries(r[3]||{}).forEach(([id,n])=>{
+  const want=Math.max(1,Math.floor(Number(n)||0)),have=dlvHave(id);
+  const s=elT("span",have>=want?"ok":"no",dlvName(id)+" "+have+"/"+want);
+  const pic=typeof itIc==="function"?itIc(id,"xs"):null;if(pic)s.prepend(pic);
+  need.appendChild(s)
+ });
+ b.appendChild(need);
+ const st=mx<=0?"재료가 모자라다":"지금 "+mx+"개까지 만들 수 있다"+(k>1?" · "+k+"개 만들기":"");
+ b.appendChild(elT("small",null,st));
+ b.appendChild(elT("small",null,"보유 "+dlvHave(outId)));
+ b.setAttribute("aria-label",dlvOutNm(outId)+" 만들기. "+st+(r[5]?". "+r[5]:""));
+ b.disabled=mx<=0||dlvCraftBusy;b.onclick=()=>dlvDoCraft(r[0]);
+ return b
+}
+function dlvPaintCraft(){
+ const host=$("#dlvCraft");if(!host)return;host.innerHTML="";
+ const list=typeof DLV_RCP!=="undefined"&&Array.isArray(DLV_RCP)?DLV_RCP:[];
+ if(!list.length){host.appendChild(elT("p","hint","등록된 제작법이 없다."));return}
+ let last="";
+ list.forEach(r=>{
+  if(!r)return;
+  const cat=r[4]||"";
+  if(cat&&cat!==last){last=cat;host.appendChild(elT("h4","dlv-cat-h",cat))}
+  host.appendChild(dlvCraftCard(r))
+ })
+}
+/* 클라 제작. 서버 delivery/craft 가 생기면 공방 doCraft 경로로 옮긴다. */
+function dlvDoCraft(rid){
+ if(!C||dlvCraftBusy)return;
+ const r=(typeof DLV_RCP!=="undefined"&&DLV_RCP||[]).find(x=>x&&x[0]===rid);if(!r)return;
+ const mx=dlvRcpMax(r),k=Math.min(dlvQ,mx);if(k<=0){dlvMsg("재료가 모자라다.",1);drawCraftDelivery();return}
+ dlvCraftBusy=true;
+ try{
+  C.inv=C.inv||{};C.stats=C.stats||{};
+  Object.entries(r[3]||{}).forEach(([id,n])=>{
+   const want=Math.max(0,Math.floor(Number(n)||0))*k;
+   C.inv[id]=Math.max(0,(C.inv[id]||0)-want)
+  });
+  let out=(r[2]||1)*k,extra=0,doje=0;
+  if(C.v==="C"&&typeof CRAFT_C_BONUS==="number")for(let i=0;i<k;i++)if(Math.random()<CRAFT_C_BONUS)extra+=r[2]||1;
+  if(typeof traitIs==="function"&&traitIs(C,"apprentice")){const dp=(typeof traitFx==="function"&&traitFx(C).craftDupP)||.05;for(let i=0;i<k;i++)if(Math.random()<dp)doje+=1}
+  out+=extra+doje;
+  const oid=r[1];C.inv[oid]=(C.inv[oid]||0)+out;
+  C.stats.crafts=(C.stats.crafts||0)+k;
+  try{if(typeof titleState==="function")titleState()}catch(e){}
+  try{if(typeof checkTitles==="function")checkTitles()}catch(e){}
+  try{if(typeof save==="function")save()}catch(e){}
+  const msg="🔨 "+dlvOutNm(oid)+" "+out+"개를 만들었다."+(extra?" (C마을의 솜씨로 "+extra+"개 더!)":"")+(doje?" (도제: "+doje+"개 더!)":"");
+  drawCraftDelivery(msg)
+ }finally{dlvCraftBusy=false}
+}
+
 function drawCraftDelivery(msg){
  if(typeof includeHeal==="function"&&!$("#cf-delivery-inner")){includeHeal();return}
  craftDeliveryMount();
@@ -266,18 +425,22 @@ function drawCraftDelivery(msg){
  dlvPaintMats();
  dlvPaintGoods();
 
- /* ② 납품 카드 최대 3칸. */
+ /* ② 납품 카드: C.dlv.s (내 마을+공통 3칸). */
  const box=$("#dlvQ");
  if(box){
   box.innerHTML="";
-  const list=(typeof DLV_QUESTS!=="undefined"&&Array.isArray(DLV_QUESTS)?DLV_QUESTS:[]).slice(0,3);
+  const seed=ensureDlv();
+  if(seed&&typeof apiAccountWrite==="function")apiAccountWrite(seed).catch(()=>{try{if(typeof save==="function")save()}catch(e){}});
+  else if(seed&&typeof save==="function")try{save()}catch(e){}
+  const list=dlvActiveQuests();
   if(!list.length)box.appendChild(elT("p","hint","등록된 납품 의뢰가 없다."));
   else list.forEach(q=>box.appendChild(dlvCard(q)));
   dlvBindSwipe(box)
  }
 
- /* ③ 제작: 비움. DLV_RCP 는 data 만. */
- const craftBox=$("#dlvCraft");if(craftBox)craftBox.innerHTML="";
+ /* ③ 제작: 수량 + DLV_RCP 카드(공방과 동일 UI). */
+ dlvPaintQnty();
+ dlvPaintCraft();
 
  if(msg!=null&&msg!=="")dlvMsg(msg);else if(!$("#cfdmsg")||!$("#cfdmsg").textContent)dlvMsg("")
 }
