@@ -52,18 +52,34 @@ function dlvNeedOk(need){
  return Object.keys(need).every(id=>dlvHave(id)>=Math.max(0,Math.floor(Number(need[id])||0)))
 }
 function dlvVilLab(v){
+ if(v==="*"||v==null||v==="")return"공통";
  if(typeof VL!=="undefined"&&VL[v]&&VL[v].n)return VL[v].n;
  return({A:"A마을",B:"B마을",C:"C마을",D:"D마을"})[v]||(v+"마을")
 }
-/* 보상 한 줄 표시. rw.gd · rw.inv · rw.note */
-function dlvRwTxt(rw){
- if(!rw)return"보상 없음";
- const parts=[];
- if(rw.gd)parts.push("골드 "+rw.gd);
- if(rw.inv&&typeof rw.inv==="object")Object.keys(rw.inv).forEach(id=>{
+/* 요구 개수 합 N. 평판 보상 = N(+1/개). 골드 = floor(N×DLV_GD_PER×(1+평판Lv×DLV_GD_REP)). */
+function dlvNeedN(need){
+ if(!need||typeof need!=="object")return 0;
+ return Object.keys(need).reduce((s,id)=>s+Math.max(0,Math.floor(Number(need[id])||0)),0)
+}
+function dlvRepLv(){
+ if(typeof repLvOf==="function")return repLvOf(typeof repXp==="function"?repXp():(C&&C.rp)||0);
+ const step=typeof REP_XP==="number"?REP_XP:100,cap=typeof REP_MAX==="number"?REP_MAX:10;
+ return Math.min(cap,Math.floor(Math.max(0,Number(C&&C.rp)||0)/Math.max(1,step)))
+}
+function dlvRwOf(q){
+ const n=dlvNeedN(q&&q.need),per=typeof DLV_GD_PER==="number"?DLV_GD_PER:100,rate=typeof DLV_GD_REP==="number"?DLV_GD_REP:.025;
+ const gd=Math.floor(n*per*(1+dlvRepLv()*rate));
+ return{n,gd,rp:n}
+}
+/* 보상 한 줄. 계산값 우선, 옛 rw.inv·rw.note 가 있으면 덧붙인다. */
+function dlvRwTxt(q){
+ const calc=dlvRwOf(q),rw=q&&q.rw,parts=[];
+ if(calc.gd)parts.push("골드 "+calc.gd);
+ if(calc.rp)parts.push("평판 +"+calc.rp);
+ if(rw&&rw.inv&&typeof rw.inv==="object")Object.keys(rw.inv).forEach(id=>{
   const n=Math.max(0,Math.floor(Number(rw.inv[id])||0));if(n)parts.push(dlvName(id)+" ×"+n)
  });
- if(rw.note)parts.push(rw.note);
+ if(rw&&rw.note)parts.push(rw.note);
  return parts.length?parts.join(" · "):"보상 없음"
 }
 
@@ -149,7 +165,7 @@ function dlvCard(q){
   need.appendChild(li)
  });
  card.appendChild(need);
- card.appendChild(elT("p","dlv-rw","보상: "+dlvRwTxt(q.rw)));
+ card.appendChild(elT("p","dlv-rw","보상: "+dlvRwTxt(q)));
  const btn=elT("button","btn"+(ok?"":" g"),"납품하기");btn.type="button";btn.disabled=!ok;
  btn.setAttribute("aria-label",(q.nm||"의뢰")+" 납품하기");
  btn.onclick=()=>dlvSubmit(q);
