@@ -10,6 +10,16 @@
 const CRAFT_DELIVERY_ON=true;
 const DLV_SLOT_N=3;
 let dlvQ=1,dlvCraftBusy=false,dlvBusy=false;
+/* 시드·납품 PATCH 를 한 줄로 잇는다. 늦는 시드가 방금 교체한 c/dlv 를 되돌리지 않게. */
+let dlvWriteChain=Promise.resolve();
+function dlvWrite(fields,inc){
+ const go=()=>typeof apiAccountWrite==="function"
+  ?apiAccountWrite(fields,inc||null)
+  :Promise.resolve();
+ const p=dlvWriteChain.then(go,go);
+ dlvWriteChain=p.catch(()=>{});
+ return p
+}
 
 /* 마을 › 제작 하위 탭에「납품」등록. craft.js 의 CRAFT_TABS 를 확장한다. */
 function craftDeliveryRegister(){
@@ -88,8 +98,18 @@ function dlvRwTxt(q){
 
 /* ─── 활성 슬롯 C.dlv.s ────────────────────────────────────
    전 마을 공통 풀(DLV_QUESTS 전부). vil 은 표시 라벨일 뿐 필터하지 않는다.
-   완료 칸만 다른 id 로 교체(중복 없음). */
+   완료 칸만 다른 id 로 교체(중복 없음).
+   RTDB 가 배열을 객체({0,1,2})로 돌려줘도 칸으로 읽는다. */
 function dlvById(id){return(typeof DLV_QUESTS!=="undefined"&&DLV_QUESTS||[]).find(q=>q&&q.id===id)||null}
+function dlvSlotsOf(v){
+ if(Array.isArray(v))return v.map(String);
+ if(v&&typeof v==="object")return Object.keys(v).sort((a,b)=>{
+  const na=Number(a),nb=Number(b);
+  if(Number.isFinite(na)&&Number.isFinite(nb)&&String(na)===String(a)&&String(nb)===String(b))return na-nb;
+  return String(a).localeCompare(String(b))
+ }).map(k=>String(v[k]||"")).filter(Boolean);
+ return[]
+}
 function dlvPool(exclude){
  const ex=new Set(exclude||[]),all=typeof DLV_QUESTS!=="undefined"&&DLV_QUESTS||[];
  return all.filter(q=>q&&q.id&&!ex.has(q.id))
@@ -99,11 +119,11 @@ function dlvPick(exclude){
  const i=typeof R==="function"?R(pool.length):Math.floor(Math.random()*pool.length);
  return pool[i].id
 }
-/* 슬롯 보정. dirty 면 {dlv} 를 돌려 호출 쪽에서 PATCH. */
+/* 슬롯 보정. dirty 면 {dlv} 스냅샷을 돌려 호출 쪽에서 PATCH(참조 공유 금지). */
 function ensureDlv(){
  if(!C)return null;
  C.dlv=C.dlv&&typeof C.dlv==="object"?C.dlv:{};
- let s=Array.isArray(C.dlv.s)?C.dlv.s.map(String):[],dirty=false;
+ let s=dlvSlotsOf(C.dlv.s),dirty=false;
  const ok=s.filter(id=>!!dlvById(id));
  if(ok.length!==s.length){s=ok;dirty=true}
  const uniq=[];s.forEach(id=>{if(!uniq.includes(id))uniq.push(id)});
@@ -111,7 +131,7 @@ function ensureDlv(){
  while(s.length<DLV_SLOT_N){const n=dlvPick(s);if(!n)break;s.push(n);dirty=true}
  if(s.length>DLV_SLOT_N){s=s.slice(0,DLV_SLOT_N);dirty=true}
  C.dlv.s=s;
- return dirty?{dlv:C.dlv}:null
+ return dirty?{dlv:JSON.parse(JSON.stringify(C.dlv))}:null
 }
 function dlvActiveQuests(){
  ensureDlv();
@@ -155,25 +175,29 @@ function dlvCardGo(card){
   try{box.scrollLeft=card.offsetLeft-(box.clientWidth-card.offsetWidth)/2}catch(e2){}
  }
 }
-/* 좁은 화면 가로 스와이프 → 이전/다음 카드. 세로 스크롤은 페이지에 맡긴다. */
+/* 좁은 화면 가로 스와이프 → 이전/다음 카드. 세로 스크롤은 페이지에 맡긴다.
+   버튼(납품하기) 위에서는 capture 하지 않는다 — 누르면 click 이 삼켜진다. */
 function dlvBindSwipe(box){
  if(!box||box._dlvSwipe)return;box._dlvSwipe=1;
- let pid=null,x0=0,y0=0,axis=null;
+ let pid=null,x0=0,y0=0,axis=null,capt=false;
+ const onBtn=t=>!!(t&&t.closest&&t.closest("button"));
  box.addEventListener("pointerdown",e=>{
   if(!dlvCarouselNarrow())return;
   if(e.pointerType==="mouse"&&e.button!==0)return;
-  pid=e.pointerId;x0=e.clientX;y0=e.clientY;axis=null;
-  try{box.setPointerCapture(e.pointerId)}catch(err){}
+  if(onBtn(e.target)){pid=null;return}
+  pid=e.pointerId;x0=e.clientX;y0=e.clientY;axis=null;capt=false
  });
  box.addEventListener("pointermove",e=>{
   if(pid!==e.pointerId)return;
   const dx=e.clientX-x0,dy=e.clientY-y0;
   if(axis==null&&(Math.abs(dx)>10||Math.abs(dy)>10))axis=Math.abs(dx)>Math.abs(dy)?"x":"y";
+  /* 가로 스와이프로 확정된 뒤에만 capture. 버튼·세로 스크롤 click 을 막지 않는다. */
+  if(axis==="x"&&!capt){capt=true;try{box.setPointerCapture(e.pointerId)}catch(err){}}
  },{passive:true});
  const end=e=>{
   if(pid!==e.pointerId)return;
-  const dx=e.clientX-x0,was=axis;pid=null;axis=null;
-  try{box.releasePointerCapture(e.pointerId)}catch(err){}
+  const dx=e.clientX-x0,was=axis,had=capt;pid=null;axis=null;capt=false;
+  if(had)try{box.releasePointerCapture(e.pointerId)}catch(err){}
   if(!dlvCarouselNarrow()||was!=="x"||Math.abs(dx)<48)return;
   const cards=Array.prototype.slice.call(box.querySelectorAll(".dlv-card"));
   let i=cards.findIndex(c=>dlvCardActive(c,box));if(i<0)i=0;
@@ -201,13 +225,14 @@ function dlvCard(q){
  });
  card.appendChild(need);
  card.appendChild(elT("p","dlv-rw","보상: "+dlvRwTxt(q)));
- const btn=elT("button","btn"+(ok?"":" g"),"납품하기");btn.type="button";btn.disabled=!ok;
+ const btn=elT("button","btn"+(ok?"":" g"),"납품하기");btn.type="button";btn.disabled=!ok||dlvBusy;
  btn.setAttribute("aria-label",(q.nm||"의뢰")+" 납품하기");
- btn.onclick=()=>dlvSubmit(q);
+ btn.onclick=e=>{e.stopPropagation();dlvSubmit(q)};
  card.appendChild(btn);
- /* 좁은 화면: 현재 장이 아닌 카드(옆 peek)를 누르면 이동. 납품하기는 활성 장에서만. */
+ /* 좁은 화면: 옆 peek 카드 탭 → 그 장으로. 버튼 클릭은 가로채지 않는다. */
  card.addEventListener("click",e=>{
   if(!dlvCarouselNarrow())return;
+  if(e.target&&e.target.closest&&e.target.closest("button"))return;
   const box=$("#dlvQ");if(!box||dlvCardActive(card,box))return;
   e.preventDefault();e.stopPropagation();
   dlvCardGo(card)
@@ -215,14 +240,27 @@ function dlvCard(q){
  return card
 }
 
-/* 납품하기: 재료 차감 + 골드·평판 increment + 슬롯 교체. 한 PATCH. */
+/* 납품하기: 재료 차감 + 골드·평판 increment + 슬롯 교체. 한 PATCH.
+   실패 시 로컬 롤백. 성공일 때만 완료 문구·카드 교체 확정. */
 function dlvSubmit(q){
  if(!C||!q||!q.id||dlvBusy)return;
  if(!dlvNeedOk(q.need)){dlvMsg("재료가 모자라다.",1);drawCraftDelivery();return}
  ensureDlv();
- const slot=(C.dlv.s||[]).indexOf(q.id);
+ const slot=dlvSlotsOf(C.dlv&&C.dlv.s).indexOf(q.id);
  if(slot<0){dlvMsg("이 의뢰는 이미 바뀌었다.",1);drawCraftDelivery();return}
  dlvBusy=true;
+ const snap={
+  inv:JSON.parse(JSON.stringify(C.inv||{})),
+  gd:Number(C.gd)||0,
+  rp:typeof repXp==="function"?repXp():Math.max(0,Number(C.rp)||0),
+  dlv:JSON.parse(JSON.stringify(C.dlv||{s:[]})),
+  dlvDone:Number(C.stats&&C.stats.dlvDone)||0,
+  maxGold:Number(C.stats&&C.stats.maxGold)||0
+ };
+ const rollback=()=>{
+  C.inv=snap.inv;C.gd=snap.gd;C.rp=snap.rp;C.dlv=snap.dlv;
+  C.stats=C.stats||{};C.stats.dlvDone=snap.dlvDone;C.stats.maxGold=snap.maxGold
+ };
  try{
   const rw=dlvRwOf(q),gd=Math.max(0,Math.floor(Number(rw.gd)||0)),rpWant=Math.max(0,Math.floor(Number(rw.rp)||0));
   C.inv=C.inv||{};C.stats=C.stats||{};
@@ -234,23 +272,20 @@ function dlvSubmit(q){
    fields["inv/"+id]=C.inv[id]
   });
   const cap=(typeof REP_MAX==="number"?REP_MAX:10)*(typeof REP_XP==="number"?REP_XP:100);
-  const before=typeof repXp==="function"?repXp():Math.max(0,Number(C.rp)||0);
+  const before=snap.rp;
   const rpGot=Math.max(0,Math.min(rpWant,cap-before));
-  C.gd=(Number(C.gd)||0)+gd;
+  C.gd=snap.gd+gd;
   C.rp=before+rpGot;
-  C.stats.dlvDone=(Number(C.stats.dlvDone)||0)+1;
-  C.stats.maxGold=Math.max(Number(C.stats.maxGold)||0,C.gd||0);
+  C.stats.dlvDone=snap.dlvDone+1;
+  C.stats.maxGold=Math.max(snap.maxGold,C.gd||0);
   fields["stats/dlvDone"]=C.stats.dlvDone;
   fields["stats/maxGold"]=C.stats.maxGold;
-  const hold=C.dlv.s.slice(),next=dlvPick(hold);
+  const hold=dlvSlotsOf(C.dlv.s),next=dlvPick(hold);
   const news=hold.slice();
   if(next)news[slot]=next;else news.splice(slot,1);
-  C.dlv={s:news};fields.dlv=C.dlv;
+  C.dlv={s:news};fields.dlv=JSON.parse(JSON.stringify(C.dlv));
   const inc={};if(gd)inc.gd=gd;if(rpGot)inc.rp=rpGot;
-  const write=typeof apiAccountWrite==="function"
-   ?apiAccountWrite(fields,Object.keys(inc).length?inc:null)
-   :Promise.resolve();
-  write.catch(()=>{try{if(typeof save==="function")save()}catch(e){}}).finally(()=>{
+  dlvWrite(fields,Object.keys(inc).length?inc:null).then(()=>{
    dlvBusy=false;
    const bits=[];
    if(gd)bits.push("골드 +"+gd);
@@ -258,8 +293,13 @@ function dlvSubmit(q){
    drawCraftDelivery("「"+(q.nm||"의뢰")+"」 납품 완료!"+(bits.length?" "+bits.join(" · "):""));
    try{if(typeof paintRep==="function")paintRep()}catch(e){}
    try{if(typeof checkTitles==="function")checkTitles()}catch(e){}
+  }).catch(()=>{
+   rollback();
+   dlvBusy=false;
+   dlvMsg("납품하지 못했다. 다시 시도해 주세요.",1);
+   drawCraftDelivery()
   })
- }catch(e){dlvBusy=false;dlvMsg("납품하지 못했다.",1);drawCraftDelivery()}
+ }catch(e){rollback();dlvBusy=false;dlvMsg("납품하지 못했다.",1);drawCraftDelivery()}
 }
 
 /* 재료·가공품 공통: 표시용 {id,nm,ic,ds,src}. d_→DLVM, m_→MATM(+DLV_MAT_REF). */
@@ -430,8 +470,7 @@ function drawCraftDelivery(msg){
  if(box){
   box.innerHTML="";
   const seed=ensureDlv();
-  if(seed&&typeof apiAccountWrite==="function")apiAccountWrite(seed).catch(()=>{try{if(typeof save==="function")save()}catch(e){}});
-  else if(seed&&typeof save==="function")try{save()}catch(e){}
+  if(seed)dlvWrite(seed).catch(()=>{try{if(typeof save==="function")save()}catch(e){}});
   const list=dlvActiveQuests();
   if(!list.length)box.appendChild(elT("p","hint","등록된 납품 의뢰가 없다."));
   else list.forEach(q=>box.appendChild(dlvCard(q)));

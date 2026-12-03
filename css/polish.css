@@ -428,7 +428,8 @@ html[data-theme="light"] .world-mark{color:#7a5f22;border-color:#c4a15a}
 .dlv-qgrid::-webkit-scrollbar{display:none;width:0;height:0}
 /* 카드 본문: 내부 스크롤·텍스트 선택/복붙 불가(좁은 화면 스와이프 방해 방지). */
 .dlv-card{display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:14px;border:1px solid var(--ln);background:#ffffff08;flex:0 0 80%;width:80%;max-width:80%;min-width:80%;box-sizing:border-box;scroll-snap-align:center;scroll-snap-stop:always;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
-.dlv-card .btn{-webkit-user-select:none;user-select:none}
+/* 납품하기는 그리드 pan-x/grab 과 무관하게 바로 눌리게. */
+.dlv-card .btn{-webkit-user-select:none;user-select:none;touch-action:manipulation;cursor:pointer;position:relative;z-index:1}
 @media(min-width:821px){
  .dlv-qgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;overflow:visible;scroll-snap-type:none;scroll-padding:0;padding:0;margin:8px 0;touch-action:auto;cursor:auto}
  .dlv-qgrid:active{cursor:auto}
