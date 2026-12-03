@@ -597,7 +597,7 @@ let plazaOpen=false;
 const plazaChNow=()=>typeof gCh==="string"&&gCh==="h"?"h":"g";
 const plazaChLab=ch=>ch==="h"?"화원":"광장";
 const growthTabNow=()=>typeof grTab==="string"&&grTab==="shop"?"shop":"pet";
-const growthTabLab=k=>k==="shop"?"네로의 작업실":"사역마";
+const growthTabLab=k=>k==="shop"?"??의 작업실":"사역마";
 const craftTabNow=()=>typeof craftTab==="string"&&craftTab==="delivery"?"delivery":"build";
 const craftTabLab=k=>k==="delivery"?"납품":"제작";
 function plazaGateLabel(){const gate=document.querySelector("#nav .nav-plaza-gate");if(!gate)return;const lab=plazaChLab(plazaChNow());if(gate.textContent!==lab)gate.textContent=lab}
