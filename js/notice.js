@@ -444,8 +444,8 @@ async function rstOne(btn,inp,msg){if(!ADM[UID]||!XON())return;const uid=String(
  btn.disabled=false}
 
 /* ── 전체·개인 보상 지급 (운영자 전용) ──
-   공지 탭 하단. 전체는 accounts 등록자 전원, 개인은 UID 한 명. 접속 여부와 상관없이 서버 기록에 바로 더한다.
-   골드·경험치·마력석·사역마 알·이벤트 알·가방 아이템·재료(이벤트 재료 포함)를 고르고 개수를 정한다.
+   공지 탭 하단. 전체는 accounts 등록자 전원(휴면 제외), 개인은 UID 한 명. 접속 여부와 상관없이 서버 기록에 바로 더한다.
+   골드·경험치·마력석·사역마 알·이벤트 알·가방 아이템·공방 재료·납품 재료·가공품을 고르고 개수를 정한다.
    이벤트 알: shadyEvEgg()/eventLive() 로 현 시점 칸(eggsEv|eggsEv2). 시즌 밖이면 일반 알. 서버 통신 없음.
    원격 지급: 캐릭터 통째 GET/PATCH 금지. 이름·(경험 시)ex·nt 만 읽고, 재화·가방은 increment 칸 PATCH. */
 function admGrantNum(v,max){const n=Math.floor(Number(v)||0);if(!isFinite(n)||n<=0)return 0;return Math.min(max||999999,n)}
@@ -456,10 +456,18 @@ function admGrantEvEgg(){if(typeof shadyEvEgg==="function")return shadyEvEgg();
  if(inv==="eggsEv")return{inv:"eggsEv",meta:typeof PET_EV!=="undefined"?PET_EV:null};
  return null}
 function admGrantEvNm(){const e=admGrantEvEgg();return e&&e.meta&&e.meta.nm?e.meta.nm:(e?"시즌 알":"사역마의 알")}
+function admGrantInvNm(id){
+ const it=typeof ITM!=="undefined"&&ITM.find(t=>t&&t[0]===id);if(it)return it[1];
+ const mat=typeof MAT!=="undefined"&&MAT.find(t=>t&&t[0]===id);if(mat)return mat[1];
+ if(typeof DLVM!=="undefined"&&DLVM[id])return DLVM[id][1];
+ if(typeof DLVG!=="undefined"&&DLVG[id])return DLVG[id][1];
+ const dm=typeof DLV_MAT!=="undefined"&&DLV_MAT.find(t=>t&&t[0]===id);if(dm)return dm[1];
+ const dg=typeof DLV_GOODS!=="undefined"&&DLV_GOODS.find(t=>t&&t[0]===id);if(dg)return dg[1];
+ return id
+}
 function admGrantTxt(r){const a=[];if(r.g)a.push("골드 +"+r.g);if(r.ex)a.push("경험치 +"+r.ex);if(r.m)a.push("마력석 +"+r.m);if(r.eggs)a.push("사역마의 알 +"+r.eggs);
  if(r.eggsEv)a.push(admGrantEvNm()+" +"+r.eggsEv);
- Object.entries(r.inv||{}).forEach(([id,n])=>{if(!(n>0))return;const it=typeof ITM!=="undefined"&&ITM.find(t=>t[0]===id);if(it){a.push(it[1]+" +"+n);return}
-  const mat=typeof MAT!=="undefined"&&MAT.find(t=>t[0]===id);a.push((mat?mat[1]:id)+" +"+n)});
+ Object.entries(r.inv||{}).forEach(([id,n])=>{if(!(n>0))return;a.push(admGrantInvNm(id)+" +"+n)});
  return a.join(", ")||"없음"}
 function admGrantApplyEv(ch,n){n=n|0;if(!(n>0)||!ch)return;const e=admGrantEvEgg();
  if(e&&e.inv==="eggsEv2"){ch.eggsEv2=(Number(ch.eggsEv2)||0)+n;return}
@@ -552,21 +560,28 @@ function admGrantFields(gc){const evNm=admGrantEvNm(),evOn=!!admGrantEvEgg();
  const itOpts=(typeof ITM!=="undefined"?ITM:[]).filter(t=>t[0]!=="mana").map(t=>[t[0],t[1]]);
  const addIt=()=>{const x=admGrantRow(itOpts,"가방 아이템");itRows.push(x);itBox.appendChild(x.row)};addIt();
  const itAdd=elT("button","chip","아이템 칸 추가");itAdd.type="button";itAdd.style.cssText="margin-top:6px;padding:5px 12px;font-size:.8rem";itAdd.onclick=()=>addIt();itBox.appendChild(itAdd);gc.appendChild(itBox);
- const matBox=elT("div");matBox.style.marginTop="10px";matBox.appendChild(elT("p","hint","재료·이벤트 아이템"));const matRows=[];
+ const matBox=elT("div");matBox.style.marginTop="10px";matBox.appendChild(elT("p","hint","공방 재료·이벤트 아이템"));const matRows=[];
  const matOpts=(typeof MAT!=="undefined"?MAT:[]).map(t=>[t[0],t[1]]);
  const addMat=()=>{const x=admGrantRow(matOpts,"재료 아이템");matRows.push(x);matBox.appendChild(x.row)};if(matOpts.length){addMat();
   const matAdd=elT("button","chip","재료 칸 추가");matAdd.type="button";matAdd.style.cssText="margin-top:6px;padding:5px 12px;font-size:.8rem";matAdd.onclick=()=>addMat();matBox.appendChild(matAdd);gc.appendChild(matBox)}
+ const dlvBox=elT("div");dlvBox.style.marginTop="10px";dlvBox.appendChild(elT("p","hint","납품 재료·가공품"));const dlvRows=[];
+ const dlvOpts=[].concat(
+  (typeof DLV_MAT!=="undefined"?DLV_MAT:[]).map(t=>[t[0],t[1]+" (재료)"]),
+  (typeof DLV_GOODS!=="undefined"?DLV_GOODS:[]).map(t=>[t[0],t[1]+" (가공)"])
+ );
+ const addDlv=()=>{const x=admGrantRow(dlvOpts,"납품 아이템");dlvRows.push(x);dlvBox.appendChild(x.row)};if(dlvOpts.length){addDlv();
+  const dlvAdd=elT("button","chip","납품 칸 추가");dlvAdd.type="button";dlvAdd.style.cssText="margin-top:6px;padding:5px 12px;font-size:.8rem";dlvAdd.onclick=()=>addDlv();dlvBox.appendChild(dlvAdd);gc.appendChild(dlvBox)}
  return()=>{const inv={};const take=(rows)=>{rows.forEach(({sel,qty})=>{const id=String(sel.value||"");const n=admGrantNum(qty.value,9999);if(!id||!n)return;inv[id]=(inv[id]||0)+n})};
-  take(itRows);take(matRows);const r={g:admGrantNum(gIn.inp.value),ex:admGrantNum(exIn.inp.value),m:admGrantNum(mIn.inp.value),eggs:admGrantNum(egIn.inp.value,9999),eggsEv:admGrantNum(evIn.inp.value,9999),inv};
+  take(itRows);take(matRows);take(dlvRows);const r={g:admGrantNum(gIn.inp.value),ex:admGrantNum(exIn.inp.value),m:admGrantNum(mIn.inp.value),eggs:admGrantNum(egIn.inp.value,9999),eggsEv:admGrantNum(evIn.inp.value,9999),inv};
   if(!r.g&&!r.ex&&!r.m&&!r.eggs&&!r.eggsEv&&!Object.keys(inv).length)return null;return r}}
 function drawAdmGrant(box){const evNm=admGrantEvNm(),evOn=!!admGrantEvEgg();
  const all=rstFoldCard("🎁 전체 보상 지급 (운영자 전용)","grant_all","adm-grant",false);
  all.box.append(elT("p","hint","accounts 에 캐릭터가 있는 등록자에게 보상을 바로 더한다. 휴면(화원)은 제외한다. 접속 여부와 상관없다. 알림함에도 '운영자 보상'이 남는다."),
-  elT("p","hint","골드·경험치·마력석·사역마 알·"+(evOn?evNm:"시즌 알(기간 밖이면 일반 알)")+"·가방 아이템·재료를 고르고 개수를 정한 뒤 지급한다. 시즌 알은 현 시점 eventLive 칸(eggsEv/eggsEv2)으로 들어간다."));
+  elT("p","hint","골드·경험치·마력석·사역마 알·"+(evOn?evNm:"시즌 알(기간 밖이면 일반 알)")+"·가방 아이템·공방 재료·납품 재료·가공품을 고르고 개수를 정한 뒤 지급한다. 시즌 알은 현 시점 eventLive 칸(eggsEv/eggsEv2)으로 들어간다."));
  const getAll=admGrantFields(all.box);const gb=elT("button","btn","전체에게 지급"),gm=elT("p","msg","");gb.type="button";gb.style.marginTop="12px";gb.onclick=()=>admGrantRun(gb,gm,getAll);all.box.append(gb,gm);box.appendChild(all.c);
  const one=rstFoldCard("🎁 개인 보상 지급 (운영자 전용)","grant_one","adm-grant",false);
  one.box.append(elT("p","hint","UID 한 명의 캐릭터에만 보상을 더한다. 접속 중이 아니어도 서버 기록에 바로 반영된다. 보상 종류는 전체 지급과 같다."),
-  elT("p","hint","골드·경험치·마력석·사역마 알·"+(evOn?evNm:"시즌 알(기간 밖이면 일반 알)")+"·가방 아이템·재료를 고르고 개수를 정한 뒤, 대상 UID를 넣고 지급한다."));
+  elT("p","hint","골드·경험치·마력석·사역마 알·"+(evOn?evNm:"시즌 알(기간 밖이면 일반 알)")+"·가방 아이템·공방 재료·납품 재료·가공품을 고르고 개수를 정한 뒤, 대상 UID를 넣고 지급한다."));
  const urow=elT("div","row");urow.style.cssText="margin-top:8px;gap:6px";const uinp=elT("input");uinp.type="text";uinp.maxLength=128;uinp.placeholder="계정 UID";uinp.setAttribute("aria-label","보상 받을 계정 UID");uinp.autocomplete="off";uinp.spellcheck=false;uinp.style.flex="1";urow.appendChild(uinp);one.box.appendChild(urow);
  const getOne=admGrantFields(one.box);const pb=elT("button","btn","이 사람에게 지급"),pm=elT("p","msg","");pb.type="button";pb.style.marginTop="12px";pb.onclick=()=>admGrantOne(pb,pm,getOne,uinp);one.box.append(pb,pm);box.appendChild(one.c)}
 (()=>{const t=$("#ntctog");if(t)t.onclick=()=>ntcListFold($("#ntcbox")&&$("#ntcbox").hidden);
