@@ -155,17 +155,20 @@ function paint(el,ms,th,pinTop){th=th==null?"":String(th);ms=ms.filter(m=>m&&!m.
   row.append(bub,tm);body.append(head,row);p.append(av,body);el.appendChild(p)});if(need)avLoadSoon();keep()}
 /* 채팅 프로필 사진: 화면에 나온 사람의 players/{uid}/im 만 받는다. 등록자 전체를 받지 않는다.
    말풍선을 먼저 그린 뒤 idle/다음 프레임에 사진을 받는다. 받은 값은 메모리와 sessionStorage(짧은·용량 제한)에 두어
-   같은 탭에서 다시 열 때 프로필 사진 GET 을 줄인다. 큰 data URL 은 세션에 넣지 않는다. */
-const AVC={},AVT={},AV_SS="mgr_avc",AV_SS_MAX=40,AV_SS_BYTES=180000;
+   같은 탭에서 다시 열 때 프로필 사진 GET 을 줄인다. 큰 data URL 은 세션에 넣지 않는다.
+   AV_TTL 지나면 다시 받아, 바꾼 사진이 옛 캐시에 묶이지 않게 한다. */
+const AVC={},AVT={},AV_AT={},AV_SS="mgr_avc",AV_SS_MAX=40,AV_SS_BYTES=180000,AV_TTL=180000;
 let avBusy=false,avSched=null;
-(function avHydrate(){try{const j=JSON.parse(sessionStorage.getItem(AV_SS)||"{}");if(!j||typeof j!=="object")return;Object.keys(j).forEach(u=>{if(AVC[u]==null&&typeof j[u]==="string")AVC[u]=j[u]})}catch(e){}})();
+(function avHydrate(){try{const j=JSON.parse(sessionStorage.getItem(AV_SS)||"{}");if(!j||typeof j!=="object")return;Object.keys(j).forEach(u=>{if(AVC[u]==null&&typeof j[u]==="string"){AVC[u]=j[u];AV_AT[u]=Date.now()}})}catch(e){}})();
 function avPersist(){try{const o={};let n=0,bytes=0;Object.keys(AVC).forEach(u=>{const v=AVC[u];if(typeof v!=="string")return;if(v.indexOf("data:")===0&&v.length>8000)return;if(n>=AV_SS_MAX||bytes+v.length>AV_SS_BYTES)return;o[u]=v;n++;bytes+=v.length});sessionStorage.setItem(AV_SS,JSON.stringify(o))}catch(e){}}
-function avPaint(av,im){if(!im||av.querySelector("img"))return;const i=document.createElement("img");i.src=im;i.alt="";i.loading="lazy";av.textContent="";av.appendChild(i);av.classList.add("has")}
-function avSet(av,u){if(!u)return true;if(AVC[u]==null)return false;avPaint(av,AVC[u]);return true}
+function avPaint(av,im){if(!im)return;const cur=av.querySelector("img");if(cur){if(cur.getAttribute("src")!==im)cur.src=im;av.classList.add("has");return}
+ const i=document.createElement("img");i.src=im;i.alt="";i.loading="lazy";av.textContent="";av.appendChild(i);av.classList.add("has")}
+function avFresh(u){return AVC[u]!=null&&(AV_AT[u]||0)+AV_TTL>Date.now()}
+function avSet(av,u){if(!u)return true;if(!avFresh(u))return false;avPaint(av,AVC[u]);return true}
 function avApply(){document.querySelectorAll(".cm-av[data-u]").forEach(a=>avSet(a,a.dataset.u))}
 function avLoadSoon(){if(avSched!=null)return;const run=()=>{avSched=null;avLoad()};if(typeof requestIdleCallback==="function")avSched=requestIdleCallback(run,{timeout:400});else avSched=requestAnimationFrame(()=>{avSched=setTimeout(run,0)})}
-function avLoad(){if(!DB||avBusy)return;const now=Date.now(),ids=[];document.querySelectorAll(".cm-av[data-u]").forEach(a=>{const u=a.dataset.u;if(!u||AVC[u]!=null||(AVT[u]&&AVT[u]>now)||ids.indexOf(u)>=0)return;ids.push(u)});if(!ids.length)return;avBusy=true;
- Promise.all(ids.slice(0,8).map(async u=>{try{const d=(await DB.doc("players/"+u+"/im").get()).data();AVC[u]=typeof d==="string"&&/^(data:image\/|https:)/.test(d)?d:""}catch(e){AVT[u]=Date.now()+20000}})).then(()=>{avBusy=false;avPersist();avApply();avLoad()},()=>{avBusy=false})}
+function avLoad(){if(!DB||avBusy)return;const now=Date.now(),ids=[];document.querySelectorAll(".cm-av[data-u]").forEach(a=>{const u=a.dataset.u;if(!u||avFresh(u)||(AVT[u]&&AVT[u]>now)||ids.indexOf(u)>=0)return;ids.push(u)});if(!ids.length)return;avBusy=true;
+ Promise.all(ids.slice(0,8).map(async u=>{try{const d=(await DB.doc("players/"+u+"/im").get()).data();AVC[u]=typeof d==="string"&&/^(data:image\/|https:)/.test(d)?d:"";AV_AT[u]=Date.now()}catch(e){AVT[u]=Date.now()+20000}})).then(()=>{avBusy=false;avPersist();avApply();avLoad()},()=>{avBusy=false})}
 /* 광장 채널(g|h). 내비 3단(nav-sec)과 #cg data-ch·로그·실시간 연결을 맞춘다. */
 function setGCh(ch,force){ch=ch==="h"?"h":"g";if(!force&&gCh===ch&&ct==="g"&&chatLiveKey===ch&&unC){gCh=ch;if(typeof navSync==="function")navSync("chat",false);return}gCh=ch;
  const box=$("#cg");if(box)box.dataset.ch=ch;

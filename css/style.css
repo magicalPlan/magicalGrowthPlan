@@ -50,6 +50,12 @@ a.btn{display:block;text-align:center;text-decoration:none}
 .choice-q{margin:0 0 10px;font-family:"Gowun Batang",serif;color:#efe6cf;font-size:1.05rem}
 .choice .hint{margin:10px 0 0}
 [hidden]{display:none!important}
+/* 알림·확인·프로필 오버레이. display:flex 를 인라인에 두면 CSS 로드 전 hidden 이 깨져
+   새로고침마다「공명하기」등이 잠깐 보인다. 레이아웃은 여기만. */
+.ovl{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:18px}
+.ovl-alo{background:#000c;z-index:60}
+.ovl-dask{background:#000c;z-index:70}
+.ovl-pfo{background:#000b;z-index:80}
 
 /* 다크 판타지 테마: 어두운 보랏빛 밤, 마른 피의 붉은색, 바랜 금색 */
 body{background:radial-gradient(120% 70% at 50% -10%,#2a1230 0%,transparent 60%),radial-gradient(90% 60% at 100% 100%,#1b0f22 0%,transparent 60%),var(--bg);background-attachment:fixed}

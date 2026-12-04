@@ -132,14 +132,10 @@ function dlvRfDo(q){
   return Promise.reject(e)
  })
 }
-/* 요구 개수 합 N. 평판 = ceil(N/3)(1~3→+1, 4~6→+2…). 골드 = floor(N×DLV_GD_PER×(1+평판Lv×DLV_GD_REP)). */
+/* 요구 개수 합 N. 평판 보상 = N(+1/개). 골드 = floor(N×DLV_GD_PER×(1+평판Lv×DLV_GD_REP)). */
 function dlvNeedN(need){
  if(!need||typeof need!=="object")return 0;
  return Object.keys(need).reduce((s,id)=>s+Math.max(0,Math.floor(Number(need[id])||0)),0)
-}
-function dlvRepOf(n){
- n=Math.max(0,Math.floor(Number(n)||0));
- return n?Math.ceil(n/3):0
 }
 function dlvRepLv(){
  if(typeof repLvOf==="function")return repLvOf(typeof repXp==="function"?repXp():(C&&C.rp)||0);
@@ -147,9 +143,9 @@ function dlvRepLv(){
  return Math.min(cap,Math.floor(Math.max(0,Number(C&&C.rp)||0)/Math.max(1,step)))
 }
 function dlvRwOf(q){
- const n=dlvNeedN(q&&q.need),per=typeof DLV_GD_PER==="number"?DLV_GD_PER:100,rate=typeof DLV_GD_REP==="number"?DLV_GD_REP:.025;
+ const n=dlvNeedN(q&&q.need),per=typeof DLV_GD_PER==="number"?DLV_GD_PER:50,rate=typeof DLV_GD_REP==="number"?DLV_GD_REP:.025;
  const gd=Math.floor(n*per*(1+dlvRepLv()*rate));
- return{n,gd,rp:dlvRepOf(n)}
+ return{n,gd,rp:n}
 }
 /* 보상 한 줄. 계산값 우선, 옛 rw.inv·rw.note 가 있으면 덧붙인다. */
 function dlvRwTxt(q){

@@ -1,14 +1,36 @@
 /* 앱 버전. 설정 화면·화면 HTML 캐시·CSS ?v= 접미가 이 값을 쓴다.
    화면 HTML·CSS 를 고친 배포에서는 이 문자열과 index.html 의 include.js 주소 뒤 버전을 같이 올린다.
    CSS 는 includeCss(경로, 파일버전) — 실제 URL 은 경로?v=파일버전.APP_VER 이라 앱 버전만 올려도 캐시가 갱신된다. */
-var APP_VER="1.0.2.42";
+var APP_VER="1.0.2.45";
 
-/* head 에서 스타일시트 한 줄. 파일별 버전 + APP_VER 로 캐시를 가른다. */
+/* head 에서 스타일시트 한 줄. 파일별 버전 + APP_VER 로 캐시를 가른다. link 요소를 돌려 준다. */
 function includeCss(href, fileVer){
  var l=document.createElement("link");
  l.rel="stylesheet";
  l.href=href+"?v="+encodeURIComponent(String(fileVer||"0")+"."+APP_VER);
  document.head.appendChild(l);
+ return l;
+}
+/* 핵심 CSS 가 오기 전 본문 깜빡임(FOUC) 막기. html.css-pending 을 지운다.
+   links: includeCss 가 돌려 준 link 배열. 실패·3초 타임아웃이어도 화면은 연다. */
+function cssPaintWhen(links){
+ var list=links||[],left=0,done=false;
+ function go(){
+  if(done)return;done=true;
+  try{document.documentElement.classList.remove("css-pending")}catch(e){}
+ }
+ for(var i=0;i<list.length;i++)if(list[i])left++;
+ if(!left){go();return}
+ function one(){if(--left<=0)go()}
+ for(var j=0;j<list.length;j++){
+  (function(l){
+   if(!l)return;
+   try{if(l.sheet){one();return}}catch(e){}
+   l.addEventListener("load",one);
+   l.addEventListener("error",one);
+  })(list[j]);
+ }
+ setTimeout(go,3000);
 }
 
 /* 화면 HTML을 지금 읽고 있는 자리에 붙인다.

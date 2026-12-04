@@ -754,18 +754,74 @@ let pfU=null,pfOpenAt=0;
    (매지컬 마치 파티 칩처럼 큰 행에서 특히 자주 난다. get 은 성공해도 pfU 가 비어 본문을 그리지 않는다.) */
 const PF_GUARD_MS=450;
 /* 크게 보기용 사진: 내 사진을 320픽셀로 줄여 wboss/pic/{나}에 따로 올려 둔다. 목록(players)에는 작은 사진만 있어서 데이터를 아끼고,
-   누군가 사진을 눌러 크게 볼 때만 이 큰 사진 한 장을 받아 온다(사람마다 한 번만 받고 기억한다). */
-const PICC={},PICM={};
+   누군가 사진을 눌러 크게 볼 때만 이 큰 사진 한 장을 받아 온다(사람마다 한 번만 받고 기억한다).
+   PICM/PICC 는 ts(PICMT/PICCT)와 같이 둔다. players.ts 가 더 새면 옛 캐시로 덮지 않는다. */
+const PICC={},PICM={},PICMT={},PICCT={};
+let picOpenUid=null;
+function picCacheForget(uid){
+ if(!uid)return;
+ try{delete PICM[uid];delete PICC[uid];delete PICMT[uid];delete PICCT[uid]}catch(e){}
+ try{if(typeof AVC!=="undefined"){delete AVC[uid];delete AVT[uid]}if(typeof AV_AT!=="undefined")delete AV_AT[uid]}catch(e){}
+}
 function pubPic(){if(!C||!C.img||!XON()||!UID)return;const sig=String(C.img.length)+":"+C.img.slice(-32);if(C.picSig===sig)return;
+ picCacheForget(UID);
  const hi=HIRES[C.img]||C.img,im=new Image();im.onload=()=>{try{const md=sq(im,Math.min(PIC_MD,im.width,im.height),.9),ts=Date.now();
-  Promise.all([DB.doc("wboss/pic/"+UID).set({im:hi,ts}),DB.doc("wboss/picm/"+UID).set({im:md,ts})]).then(()=>{C.picSig=sig;PICC[UID]=hi;PICM[UID]=md;save()}).catch(()=>{})}catch(e){}};im.src=hi}
-// 카드용 중간 크기 사진(200픽셀): 화면에 보이는 사진만 받아 와서 작은 사진을 바꿔 끼운다.
-async function midPic(uid){if(!uid)return "";if(PICM[uid]!=null)return PICM[uid];if(uid===UID&&C&&C.img)return C.img;try{const d=(await DB.doc("wboss/picm/"+uid).get()).data();PICM[uid]=d&&typeof d.im==="string"&&d.im.startsWith("data:image")?d.im:""}catch(e){return ""}return PICM[uid]}
-const PIO=typeof IntersectionObserver!=="undefined"?new IntersectionObserver(es=>{es.forEach(e=>{if(!e.isIntersecting)return;const t=e.target;PIO.unobserve(t);midPic(t.dataset.u).then(m=>{if(m&&t.isConnected)t.src=m})})},{rootMargin:"200px"}):null;
-function hiAv(img,uid){if(!img||!uid)return;img.dataset.u=uid;if(PICM[uid]){img.src=PICM[uid];return}if(PIO)PIO.observe(img);else midPic(uid).then(m=>{if(m)img.src=m})}
-async function bigPic(uid){if(!uid)return "";if(uid===UID&&C&&C.img)return HIRES[C.img]||PICC[UID]||C.img;if(PICC[uid])return PICC[uid];if(PICC[uid]!=null)return PICC[uid];try{const d=(await DB.doc("wboss/pic/"+uid).get()).data();PICC[uid]=d&&typeof d.im==="string"&&d.im.startsWith("data:image")?d.im:""}catch(e){return ""}return PICC[uid]}
-// 작은 사진으로 먼저 열고, 큰 사진을 받아 오면 바꿔 끼운다.
-async function picOpen(uid,small,cap){imgOpen(small,cap);const big=await bigPic(uid);if(big&&!$("#imgo").hidden&&$("#imgoi").src===small)$("#imgoi").src=big}
+  Promise.all([DB.doc("wboss/pic/"+UID).set({im:hi,ts}),DB.doc("wboss/picm/"+UID).set({im:md,ts})]).then(()=>{C.picSig=sig;PICC[UID]=hi;PICCT[UID]=ts;PICM[UID]=md;PICMT[UID]=ts;save()}).catch(()=>{})}catch(e){}};im.src=hi}
+/* 카드용 중간 크기(200). wantTs(players.ts)보다 옛 캐시·서버면 쓰지 않는다(방금 바꾼 사진을 옛 그림으로 덮지 않음). */
+async function midPic(uid,wantTs){
+ if(!uid)return "";
+ const need=Number(wantTs)||0;
+ if(PICM[uid]!=null&&(!need||(PICMT[uid]||0)>=need))return PICM[uid];
+ if(PICM[uid]!=null){delete PICM[uid];delete PICMT[uid]}
+ try{
+  const d=(await DB.doc("wboss/picm/"+uid).get()).data();
+  const im=d&&typeof d.im==="string"&&d.im.startsWith("data:image")?d.im:"";
+  const dts=Number(d&&d.ts)||0;
+  if(im&&(!need||dts>=need)){PICM[uid]=im;PICMT[uid]=dts||Date.now();return im}
+  if(need&&dts&&dts<need)return""
+  if(im){PICM[uid]=im;PICMT[uid]=dts||Date.now();return im}
+ }catch(e){}
+ if(uid===UID&&C&&C.img)return C.img;
+ return""
+}
+const PIO=typeof IntersectionObserver!=="undefined"?new IntersectionObserver(es=>{es.forEach(e=>{if(!e.isIntersecting)return;const t=e.target;PIO.unobserve(t);const u=t.dataset.u,need=Number(t.dataset.pts)||0;
+ midPic(u,need).then(m=>{if(!m||!t.isConnected)return;if(need&&(PICMT[u]||0)<need)return;t.src=m})})},{rootMargin:"200px"}):null;
+function hiAv(img,uid,wantTs){
+ if(!img||!uid)return;
+ img.dataset.u=uid;
+ const need=Number(wantTs)||0;
+ if(need)img.dataset.pts=String(need);
+ if(PICM[uid]&&(!need||(PICMT[uid]||0)>=need)){img.src=PICM[uid];return}
+ if(PICM[uid]!=null&&need&&(PICMT[uid]||0)<need){delete PICM[uid];delete PICMT[uid]}
+ if(PIO)PIO.observe(img);else midPic(uid,need).then(m=>{if(!m||!img.isConnected)return;if(need&&(PICMT[uid]||0)<need)return;img.src=m})
+}
+async function bigPic(uid,wantTs){
+ if(!uid)return"";
+ const need=Number(wantTs)||0;
+ if(uid===UID&&C&&C.img){
+  const hi=HIRES[C.img];if(hi)return hi;
+  if(PICC[uid]&&(!need||(PICCT[uid]||0)>=need))return PICC[uid]
+ }
+ if(PICC[uid]!=null&&(!need||(PICCT[uid]||0)>=need))return PICC[uid];
+ if(PICC[uid]!=null){delete PICC[uid];delete PICCT[uid]}
+ try{
+  const d=(await DB.doc("wboss/pic/"+uid).get()).data();
+  const im=d&&typeof d.im==="string"&&d.im.startsWith("data:image")?d.im:"";
+  const dts=Number(d&&d.ts)||0;
+  if(im&&(!need||dts>=need)){PICC[uid]=im;PICCT[uid]=dts||Date.now();return im}
+  if(need&&dts&&dts<need)return uid===UID&&C&&C.img?(HIRES[C.img]||C.img):"";
+  if(im){PICC[uid]=im;PICCT[uid]=dts||Date.now();return im}
+ }catch(e){}
+ return uid===UID&&C&&C.img?(HIRES[C.img]||C.img):""
+}
+/* 작은 사진으로 먼저 열고, 큰 사진을 받아 오면 바꿔 끼운다. data URL 비교 대신 uid 로 맞춘다. */
+async function picOpen(uid,small,cap,wantTs){
+ picOpenUid=uid||null;imgOpen(small,cap);
+ let need=Number(wantTs)||0;
+ if(!need&&uid){const el=document.querySelector('img.av[data-u="'+uid+'"]');need=Number(el&&el.dataset.pts)||0}
+ const big=await bigPic(uid,need);
+ if(big&&picOpenUid===uid&&!$("#imgo").hidden)$("#imgoi").src=big
+}
 function thumb(src,cb){if(!src)return cb("");const im=new Image();im.onload=()=>{try{const c=document.createElement("canvas");cb(sq(im,AV_SMALL,.8))}catch(e){cb("")}};im.onerror=()=>cb("");im.src=src}
 /* 공개 카드는 사진과 통째로 다시 쓰지 않는다. 이번 접속에서 바뀐 칸만 고친다.
    서버 미러(g·lv·pet·a·t + 동반 펫 xp): 등급·레벨·함께하기·속성·특성.
@@ -815,7 +871,17 @@ function whoPut(now){if(!DB||!C||!UID)return;if(now){if(whoT){clearTimeout(whoT)
    공개 카드는 이번 접속에서 바뀐 칸만 고치므로, 타락 표시를 지우는 저장이 한 번 빠지면 다음 접속은 이미 지워진 것으로 기억하고 다시 쓰지 않는다.
    그래서 타락이 아닐 때는 fl 칸을 지우고, 타락 중일 때는 1로 다시 적는다. null 은 그 칸을 지운다. */
 function pubFall(){if(!DB||!C||!UID)return;const on=!!C.fall;DB.doc("players/"+UID).patch({fl:on?1:null}).catch(()=>{});if(pubLast)pubLast.fl=on?1:0;whoPut(true)}
-function regPlayer(pic){if(!DB||!C)return;if(!pic){pubSync();return}try{pubPic()}catch(e){}thumb(C.img,im=>{try{const body=pubCard();body.im=im||"";body.ts=Date.now();const prev=pubLast,next=pubCopy(body);pubLast=next;const patch=pubSeedServer(pubStripServer(pubCopy(body)),body);DB.doc("players/"+UID).patch(patch).catch(()=>{if(pubLast===next)pubLast=prev});whoPut(true)}catch(e){}})}
+function regPlayer(pic){if(!DB||!C)return;if(!pic){pubSync();return}
+ const sig=C.img?String(C.img.length)+":"+C.img.slice(-32):"";
+ if(C.img&&C.picSig!==sig)picCacheForget(UID);
+ try{pubPic()}catch(e){}
+ thumb(C.img,im=>{try{
+  const body=pubCard();body.im=im||"";body.ts=Date.now();
+  const prev=pubLast,next=pubCopy(body);pubLast=next;
+  const patch=pubSeedServer(pubStripServer(pubCopy(body)),body);
+  DB.doc("players/"+UID).patch(patch).catch(()=>{if(pubLast===next)pubLast=prev});whoPut(true);
+  try{if(typeof AVC!=="undefined"){AVC[UID]=im||"";if(typeof AV_AT!=="undefined")AV_AT[UID]=Date.now();if(typeof avPersist==="function")avPersist();if(typeof avApply==="function")avApply()}}catch(e2){}
+ }catch(e){}})}
 /* 운영자 프로필용. C.born(캐릭터 생성 ms)을 한국 시각 날짜 문구로. */
 function admBornTxt(ms){const t=Number(ms);if(!Number.isFinite(t)||!(t>0))return "";const k=new Date(t+9*3600000);return k.getUTCFullYear()+"년 "+(k.getUTCMonth()+1)+"월 "+k.getUTCDate()+"일"}
 function openProfile(uid){if(!DB||!uid)return;pfU=uid;pfOpenAt=Date.now();$("#pfo").hidden=false;$("#pfm").textContent="";$("#pfr").hidden=uid===UID;$("#pfr").disabled=true;$("#pff").hidden=true;$("#pfg").hidden=true;$("#pfdm").hidden=true;$("#gbox").hidden=true;{const rb=$("#pfrel"),rx=$("#relbox");if(rb)rb.hidden=true;if(rx)rx.hidden=true}$("#pfb").textContent="프로필을 불러오는 중...";
@@ -825,7 +891,7 @@ function openProfile(uid){if(!DB||!uid)return;pfU=uid;pfOpenAt=Date.now();$("#pf
   const hero=document.createElement("div");hero.className="profile-hero";
   /* 휴면(dm): 공개 사진은 스윕에서 하드 삭제됨. 남아 있어도 표시하지 않는다. */
   const dormant=typeof isDm==="function"?isDm(p):Number(p.dm)===1;
-  if(!dormant&&typeof p.im==="string"&&p.im.length<20000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(p.im)){const i=document.createElement("img");i.className="av";i.alt="프로필 이미지";i.src=p.im;hero.appendChild(i);hiAv(i,uid)}
+  if(!dormant&&typeof p.im==="string"&&p.im.length<20000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(p.im)){const i=document.createElement("img");i.className="av";i.alt="프로필 이미지";i.src=p.im;hero.appendChild(i);hiAv(i,uid,Number(p.ts)||0)}
   const intro=document.createElement("div"),h=document.createElement("h2");h.className="profile-name";h.textContent=cn(uid,p.n||"이름 없는 캐릭터");intro.appendChild(h);
   const sub=document.createElement("p");sub.className="profile-sub";sub.textContent=VL[p.v]?VL[p.v].n:"소속 미상";intro.appendChild(sub);if(tiName(p.ti,p.tn)){const ti=document.createElement("p");ti.className="ttl-tag";ti.style.margin="6px 0 0";ti.textContent="✦ "+tiName(p.ti,p.tn);intro.appendChild(ti)}
   if(dormant){const hw=document.createElement("p");hw.className="ttl-tag";hw.style.margin="6px 0 0";hw.textContent="화원 · 휴면 계정";intro.appendChild(hw)}
@@ -1138,7 +1204,7 @@ function ensureLa(){if(!laAt)laAt=Date.now();return laAt}
 /* 휴면 해제 후 공개 사진 복구. 원본 C.img 는 계정에 남아 있고, 스윕이 지운 것은 players.im·wboss/pic* 뿐이다.
    picSig 를 비워야 pubPic 이 wboss 에 다시 올린다. */
 function dmRepubPic(){if(!C||!C.img||!UID||!DB||LOCAL||typeof XON!=="function"||!XON())return;
- try{delete C.picSig}catch(e){C.picSig=null}try{delete PICC[UID];delete PICM[UID]}catch(e){}
+ try{delete C.picSig}catch(e){C.picSig=null}picCacheForget(UID);
  try{regPlayer(true)}catch(e){}}
 /* 휴면(dm)이면 풀고 la 를 지금으로 맞춘다. accounts c/dm 은 save diff 로 null. 공개 사진 재업로드. */
 function wakeDm(){if(!C||!C.dm)return false;delete C.dm;laAt=Date.now();try{save()}catch(e){}

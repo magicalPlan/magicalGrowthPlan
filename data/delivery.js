@@ -102,10 +102,10 @@ const DLV_RCP=[
 
    ▸ 보상(고정 rw 없이 계산)
      요구 개수 합 N = need 값들의 합
-     · 평판: ceil(N/3) — 1~3개 +1, 4~6개 +2 (C.rp 만렙 상한)
+     · 평판: N  (납품 아이템 1개마다 +1, C.rp 만렙 상한)
      · 골드: floor(N * DLV_GD_PER * (1 + 평판레벨 * DLV_GD_REP))
        평판레벨은 C.rp → repLvOf (0~REP_MAX).
-       DLV_GD_PER=100, DLV_GD_REP=0.025(2.5%).
+       DLV_GD_PER=50, DLV_GD_REP=0.025(2.5%).
    ▸ 운영 표 대응(마을 / 명 / 요구… → N·평판)
      A  따뜻한 한 끼                    스튜2+홍차1     → N3
      A  먼 바다 항해                    육포6           → N6
@@ -137,7 +137,7 @@ const DLV_RCP=[
      *  따끈따끈                        홍차2+물주머니2 → N4
      *  마법이 없더라도                 목책3+방패3     → N6
      ※ 표에서 마을이 비어 있던 건은 표시용 공통(*)이다. 출현 조건은 전부 동일. */
-const DLV_GD_PER=100,DLV_GD_REP=.025;
+const DLV_GD_PER=50,DLV_GD_REP=.025;
 /* 카드 갱신: 하루 합산 DLV_RF_MAX(3)회. 골드 1회차 50 → 2회 100 → 3회 150.
    횟수 C.dlv.rf · 날짜 C.dlv.rfD(today()). 3회 쓰면 그날은 더 이상 불가.
    자정: 클라 today≠rfD 이면 0 · 서버는 dlvrf/{어제}/{uid} 갱신자만 c/dlv/rf=0 (rfReset). */
