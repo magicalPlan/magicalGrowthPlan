@@ -12,11 +12,20 @@
                 }
             } catch(e) {
             }
+            /* includeCss 가 link 를 붙이기 전·다운로드 전에 본문이 그려지지 않게. */
+            document.documentElement.classList.add("css-pending");
         </script>
+        <!-- CSS 로드 전 FOUC·오버레이 노출 방지. style/polish 로드 후 css-pending 제거. -->
+        <style>
+            html.css-pending,html.css-pending body{visibility:hidden!important}
+            [hidden]{display:none!important}
+        </style>
         <!-- APP_VER·includeCss·includeHtml. CSS 는 아래에서 APP_VER 와 함께 ?v= 가 붙는다. 배포 시 APP_VER 와 이 주소 버전을 같이 올린다. -->
-        <script src="js/common/include.js?v=1.0.2.42"></script>
+        <script src="js/common/include.js?v=1.0.2.45"></script>
         <script>
-            includeCss("css/style.css","1.0.0.123");
+            /* FOUC 방지는 style.css 한 장만 기다린다. (theme·polish·시즌은 병렬 로드, 화면은 막지 않음)
+               ?v=파일버전.APP_VER 로 브라우저 캐시. APP_VER 를 올리면 URL 이 바뀌어 다시 받는다. */
+            var _cssPaint=includeCss("css/style.css","1.0.0.124");
             includeCss("css/theme-light.css","1.0.0.4");    /* 라이트 모드. docs/theme.md */
             includeCss("css/polish.css","1.0.0.120");    /* UI 다듬기: 이 한 줄을 지우면 예전 모습으로 돌아간다 */
             includeCss("css/common/info-sheet.css","1.0.0.3");    /* 공용 인포 시트. html/common/info-sheet/ */
@@ -24,6 +33,7 @@
             /* 장기 의뢰 시즌 테마. #v-ord[data-event] ← ordPaint · EVENT.key. HANDOFF.md */
             includeCss("css/event/snow.css","1.0.0.1");
             includeCss("css/event/flanders.css","1.0.0.1");
+            cssPaintWhen([_cssPaint]);
         </script>
     </head>
 
