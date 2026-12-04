@@ -80,7 +80,7 @@ function startSim(room) {
   }
   if (wd) {
     const n = seqOwner(pl, p => (p.sk || []).includes("wind"));
-    room.seq.push(n + "이 길잡이가 되어 길을 열었다. 아이템 습득률이 2배가 된다.");
+    room.seq.push(n + "(이)가 길잡이가 되어 길을 열었다. 아이템 습득률이 2배가 된다.");
   }
   if (ea) {
     const n = seqOwner(pl, p => (p.sk || []).includes("earth"));
