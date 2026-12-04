@@ -1,0 +1,50 @@
+[debug] [2026-12-04T05:43:10.286Z] ----------------------------------------------------------------------
+[debug] [2026-12-04T05:43:10.290Z] Command:       C:\Program Files\nodejs\node.exe C:\Users\srnb1\AppData\Roaming\npm\node_modules\firebase-tools\lib\bin\firebase.js deploy --only functions:rfReset
+[debug] [2026-12-04T05:43:10.291Z] CLI Version:   15.34.2
+[debug] [2026-12-04T05:43:10.291Z] Platform:      win32
+[debug] [2026-12-04T05:43:10.291Z] Node Version:  v22.14.0
+[debug] [2026-12-04T05:43:10.291Z] Detected Agent: unknown
+[debug] [2026-12-04T05:43:10.291Z] Time:          Fri Dec 04 2026 14:43:10 GMT+0900 (대한민국 표준시)
+[debug] [2026-12-04T05:43:10.292Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-12-04T05:43:13.015Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-12-04T05:43:13.015Z] > authorizing via signed-in user (hanihani0421@gmail.com)
+[debug] [2026-12-04T05:43:13.015Z] [iam] checking project magical-growth for permissions ["cloudfunctions.functions.create","cloudfunctions.functions.delete","cloudfunctions.functions.get","cloudfunctions.functions.list","cloudfunctions.functions.update","cloudfunctions.operations.get","firebase.projects.get"]
+[debug] [2026-12-04T05:43:13.026Z] Checked if tokens are valid: true, expires at: 1796364997694
+[debug] [2026-12-04T05:43:13.026Z] Checked if tokens are valid: true, expires at: 1796364997694
+[debug] [2026-12-04T05:43:13.027Z] >>> [apiv2][query] POST https://cloudresourcemanager.googleapis.com/v1/projects/magical-growth:testIamPermissions [none]
+[debug] [2026-12-04T05:43:13.027Z] >>> [apiv2][(partial)header] POST https://cloudresourcemanager.googleapis.com/v1/projects/magical-growth:testIamPermissions  x-goog-user-project=magical-growth
+[debug] [2026-12-04T05:43:13.028Z] >>> [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/magical-growth:testIamPermissions {"permissions":["cloudfunctions.functions.create","cloudfunctions.functions.delete","cloudfunctions.functions.get","cloudfunctions.functions.list","cloudfunctions.functions.update","cloudfunctions.operations.get","firebase.projects.get"]}
+[debug] [2026-12-04T05:43:13.352Z] <<< [apiv2][status] POST https://cloudresourcemanager.googleapis.com/v1/projects/magical-growth:testIamPermissions 200
+[debug] [2026-12-04T05:43:13.352Z] <<< [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/magical-growth:testIamPermissions {"permissions":["cloudfunctions.functions.create","cloudfunctions.functions.delete","cloudfunctions.functions.get","cloudfunctions.functions.list","cloudfunctions.functions.update","cloudfunctions.operations.get","firebase.projects.get"]}
+[debug] [2026-12-04T05:43:13.353Z] Checked if tokens are valid: true, expires at: 1796364997694
+[debug] [2026-12-04T05:43:13.353Z] Checked if tokens are valid: true, expires at: 1796364997694
+[debug] [2026-12-04T05:43:13.353Z] >>> [apiv2][query] POST https://iam.googleapis.com/v1/projects/magical-growth/serviceAccounts/magical-growth@appspot.gserviceaccount.com:testIamPermissions [none]
+[debug] [2026-12-04T05:43:13.353Z] >>> [apiv2][body] POST https://iam.googleapis.com/v1/projects/magical-growth/serviceAccounts/magical-growth@appspot.gserviceaccount.com:testIamPermissions {"permissions":["iam.serviceAccounts.actAs"]}
+[debug] [2026-12-04T05:43:13.707Z] <<< [apiv2][status] POST https://iam.googleapis.com/v1/projects/magical-growth/serviceAccounts/magical-growth@appspot.gserviceaccount.com:testIamPermissions 200
+[debug] [2026-12-04T05:43:13.708Z] <<< [apiv2][body] POST https://iam.googleapis.com/v1/projects/magical-growth/serviceAccounts/magical-growth@appspot.gserviceaccount.com:testIamPermissions {"permissions":["iam.serviceAccounts.actAs"]}
+[info] 
+[info] === Deploying to 'magical-growth'...
+[info] 
+[info] i  deploying functions 
+[info] Running command: node scripts/pack-sim.js
+[info] Running command: node scripts/pack-event-seasons.js
+[info] Running command: node scripts/pack-craft.js
+[info] +  functions: Finished running predeploy script. 
+[debug] [2026-12-04T05:43:14.404Z] Checked if tokens are valid: true, expires at: 1796364997694
+[debug] [2026-12-04T05:43:14.404Z] Checked if tokens are valid: true, expires at: 1796364997694
+[debug] [2026-12-04T05:43:14.404Z] >>> [apiv2][query] GET https://cloudresourcemanager.googleapis.com/v1/projects/magical-growth [none]
+[debug] [2026-12-04T05:43:14.622Z] <<< [apiv2][status] GET https://cloudresourcemanager.googleapis.com/v1/projects/magical-growth 200
+[debug] [2026-12-04T05:43:14.623Z] <<< [apiv2][body] GET https://cloudresourcemanager.googleapis.com/v1/projects/magical-growth {"projectNumber":"648834330160","projectId":"magical-growth","lifecycleState":"ACTIVE","name":"magical-growth","labels":{"firebase":"enabled","firebase-core":"disabled"},"createTime":"2026-10-13T05:07:09.982Z"}
+[info] i  functions: preparing codebase default for deployment 
+[info] i  functions: ensuring required API cloudfunctions.googleapis.com is enabled... 
+[info] i  functions: ensuring required API cloudbuild.googleapis.com is enabled... 
+[info] i  artifactregistry: ensuring required API artifactregistry.googleapis.com is enabled... 
+[debug] [2026-12-04T05:43:14.630Z] Checked if tokens are valid: true, expires at: 1796364997694
+[debug] [2026-12-04T05:43:14.631Z] Checked if tokens are valid: true, expires at: 1796364997694
+[debug] [2026-12-04T05:43:14.631Z] >>> [apiv2][query] GET https://firebase.googleapis.com/v1beta1/projects/magical-growth/adminSdkConfig [none]
+[debug] [2026-12-04T05:43:15.125Z] <<< [apiv2][status] GET https://firebase.googleapis.com/v1beta1/projects/magical-growth/adminSdkConfig 200
+[debug] [2026-12-04T05:43:15.125Z] <<< [apiv2][body] GET https://firebase.googleapis.com/v1beta1/projects/magical-growth/adminSdkConfig {"projectId":"magical-growth","databaseURL":"https://magical-growth-default-rtdb.asia-southeast1.firebasedatabase.app","storageBucket":"magical-growth.firebasestorage.app"}
+[debug] [2026-12-04T05:43:15.125Z] Checked if tokens are valid: true, expires at: 1796364997694
+[debug] [2026-12-04T05:43:15.126Z] Checked if tokens are valid: true, expires at: 1796364997694
+[debug] [2026-12-04T05:43:15.126Z] >>> [apiv2][query] GET https://runtimeconfig.googleapis.com/v1beta1/projects/magical-growth/configs [none]

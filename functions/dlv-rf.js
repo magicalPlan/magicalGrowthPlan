@@ -1,8 +1,14 @@
 /* 납품 카드 갱신 횟수 일일 리셋(본문).
-   · who 명부를 키 순으로 배치해 accounts/{uid}/c/dlv/rf=0, rfD=오늘(KST).
-   · 같은 날 두 번 돌지 않게 tally/dlv/rfDay 가 오늘이면 no-op.
-   · 스케줄 진입점은 functions/rf-reset.js · rfReset → runDlvRfDailyReset. */
-const BATCH = 200;
+   · 인덱스: dlvrf/{ymd}/{uid} (클라가 갱신 성공 시 기록).
+   · 자정: 오늘이 아닌 날짜 칸만 읽어 해당 uid 의 c/dlv/rf=0 · rfD=오늘, 인덱스 삭제.
+   · 오늘 이미 갱신한 사람(dlvrf/오늘)은 건드리지 않는다.
+   · tally/dlv/rfDay 로 같은 날 재실행 no-op.
+   · 스케줄: functions/rf-reset.js · rfReset → runDlvRfDailyReset.
+   규칙 조각(콘솔에 추가):
+     "dlvrf": { ".read": false, ".write": false,
+       "$day": { "$uid": {
+         ".write": "auth != null && auth.uid === $uid && (!newData.exists() || newData.isNumber())"
+       } } } } */
 const CHUNK = 80;
 
 function ymdKst(ms) {
@@ -19,35 +25,26 @@ async function flushPatch(db, patch) {
   }
 }
 
-/* who 한 배치: 각 uid 의 갱신 횟수만 0으로. s(슬롯)는 건드리지 않는다. */
-async function resetBatch(db, day, cursor) {
-  let q = db.ref("who").orderByKey().limitToFirst(BATCH);
-  if (cursor) q = db.ref("who").orderByKey().startAfter(cursor).limitToFirst(BATCH);
-  const snap = await q.get();
+/* 오늘 이외 dlvrf/{day}/{uid} → 계정 rf 리셋 + 인덱스 삭제. */
+async function resetFromIndex(db, today) {
+  const snap = await db.ref("dlvrf").get();
+  if (!snap.exists()) return 0;
   const patch = {};
-  let n = 0, last = cursor || "";
-  snap.forEach(child => {
-    n++;
-    last = child.key;
-    const uid = child.key;
-    if (!uid) return;
-    patch["accounts/" + uid + "/c/dlv/rf"] = 0;
-    patch["accounts/" + uid + "/c/dlv/rfD"] = day;
+  let n = 0;
+  snap.forEach(dayNode => {
+    const d = dayNode.key;
+    if (!d || d === today) return;
+    dayNode.forEach(uidNode => {
+      const uid = uidNode.key;
+      if (!uid) return;
+      patch["accounts/" + uid + "/c/dlv/rf"] = 0;
+      patch["accounts/" + uid + "/c/dlv/rfD"] = today;
+      patch["dlvrf/" + d + "/" + uid] = null;
+      n++;
+    });
   });
   if (Object.keys(patch).length) await flushPatch(db, patch);
-  return {n, last, patched: Object.keys(patch).length / 2};
-}
-
-async function resetAllWho(db, day) {
-  let cursor = null, total = 0;
-  for (;;) {
-    const {n, last, patched} = await resetBatch(db, day, cursor);
-    total += patched;
-    if (n < BATCH) break;
-    cursor = last;
-  }
-  await db.ref("tally/dlv/rfDay").set(day);
-  return total;
+  return n;
 }
 
 async function runDlvRfDailyReset(db) {
@@ -55,7 +52,9 @@ async function runDlvRfDailyReset(db) {
   const day = ymdKst(now);
   const done = String((await db.ref("tally/dlv/rfDay").get()).val() || "");
   if (done === day) return 0;
-  return resetAllWho(db, day);
+  const n = await resetFromIndex(db, day);
+  await db.ref("tally/dlv/rfDay").set(day);
+  return n;
 }
 
-module.exports = {runDlvRfDailyReset, ymdKst, BATCH};
+module.exports = {runDlvRfDailyReset, ymdKst};

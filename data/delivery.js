@@ -119,7 +119,7 @@ const DLV_RCP=[
 const DLV_GD_PER=100,DLV_GD_REP=.025;
 /* 카드 갱신 골드: 오늘 1회차 50 → 2회 100 → 3회부터 150.
    횟수 C.dlv.rf · 날짜 C.dlv.rfD(today()).
-   자정: 클라 today≠rfD 이면 0 · 서버 rfReset→runDlvRfDailyReset(00:05 KST)이 c/dlv/rf=0. */
+   자정: 클라 today≠rfD 이면 0 · 서버는 dlvrf/{어제}/{uid} 갱신자만 c/dlv/rf=0 (rfReset). */
 const DLV_RF_GOLD=[50,100,150];
 const DLV_RF_GOLD_CAP=150;
 const DLV_QUESTS=[

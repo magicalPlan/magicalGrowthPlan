@@ -71,7 +71,7 @@ function dlvVilLab(v){
 }
 /* 오늘 카드 갱신 횟수·다음 비용. 날짜가 바뀌면(자정) rf 를 0으로 본다.
    클릭 시 골드 차감 + 해당 슬롯 의뢰 교체 + rf++ (50→100→150…).
-   서버: rfReset → runDlvRfDailyReset (매일 00:05 KST, who→c/dlv/rf=0). */
+   서버: rfReset → runDlvRfDailyReset (매일 00:05 KST, dlvrf 인덱스에 있는 갱신자만 rf=0). */
 function dlvRfEnsure(){
  if(!C)return;
  C.dlv=C.dlv&&typeof C.dlv==="object"?C.dlv:{};
@@ -89,7 +89,16 @@ function dlvRefreshG(){
  return cap
 }
 /* 카드 갱신: 골드 차감 + 해당 슬롯을 풀에서 새 의뢰로 교체(다른 칸·자신과 중복 없음) + rf++.
-   한 번 apiAccountWrite(dlv 절대값, gd increment). */
+   apiAccountWrite(dlv·gd) 후 일일 인덱스 dlvrf/{rfD}/{uid}=rf (자정 리셋이 오늘 갱신자만 찾도록). */
+function dlvRfMarkDay(){
+ try{
+  if(!DB||!AUTH||!AUTH.uid||!C||!C.dlv)return;
+  const day=String(C.dlv.rfD||"");
+  if(!day)return;
+  const n=Math.max(0,Math.floor(Number(C.dlv.rf)||0));
+  DB.doc("dlvrf/"+day+"/"+AUTH.uid).set(n).catch(()=>{})
+ }catch(e){}
+}
 function dlvRfDo(q){
  if(!C||!q||!q.id||dlvRfBusy)return Promise.reject(new Error("busy"));
  ensureDlv();dlvRfEnsure();
@@ -109,6 +118,7 @@ function dlvRfDo(q){
  const nq=dlvById(next);
  return dlvWrite(fields,{gd:-cost}).then(()=>{
   dlvRfBusy=false;
+  dlvRfMarkDay();
   return{cost,nm:(nq&&nq.nm)||"의뢰"}
  }).catch(e=>{
   C.gd=gd0;C.dlv=snapDlv;
