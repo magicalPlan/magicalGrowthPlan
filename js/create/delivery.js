@@ -70,7 +70,7 @@ function dlvVilLab(v){
  return({A:"A마을",B:"B마을",C:"C마을",D:"D마을"})[v]||(v+"마을")
 }
 /* 오늘 카드 갱신 횟수·다음 비용. 날짜가 바뀌면(자정) rf 를 0으로 본다.
-   클릭 시 골드 차감 + 해당 슬롯 의뢰 교체 + rf++ (50→100→150…).
+   하루 합산 DLV_RF_MAX(3)회. 클릭 시 골드 차감 + 해당 슬롯 의뢰 교체 + rf++ (50→100→150).
    서버: rfReset → runDlvRfDailyReset (매일 00:05 KST, dlvrf 인덱스에 있는 갱신자만 rf=0). */
 function dlvRfEnsure(){
  if(!C)return;
@@ -78,12 +78,16 @@ function dlvRfEnsure(){
  const day=typeof today==="function"?today():"";
  if(C.dlv.rfD!==day){C.dlv.rfD=day;C.dlv.rf=0}
 }
+function dlvRfMax(){return typeof DLV_RF_MAX==="number"?DLV_RF_MAX:3}
 function dlvRfN(){
  dlvRfEnsure();
  return Math.max(0,Math.floor(Number(C&&C.dlv&&C.dlv.rf)||0))
 }
+function dlvRfLeft(){return Math.max(0,dlvRfMax()-dlvRfN())}
 function dlvRefreshG(){
- const n=dlvRfN(),ladder=typeof DLV_RF_GOLD!=="undefined"&&DLV_RF_GOLD||[50,100,150];
+ const n=dlvRfN();
+ if(n>=dlvRfMax())return 0;
+ const ladder=typeof DLV_RF_GOLD!=="undefined"&&DLV_RF_GOLD||[50,100,150];
  const cap=typeof DLV_RF_GOLD_CAP==="number"?DLV_RF_GOLD_CAP:150;
  if(n<ladder.length)return Math.max(0,Math.floor(Number(ladder[n])||0));
  return cap
@@ -102,12 +106,13 @@ function dlvRfMarkDay(){
 function dlvRfDo(q){
  if(!C||!q||!q.id||dlvRfBusy)return Promise.reject(new Error("busy"));
  ensureDlv();dlvRfEnsure();
+ if(dlvRfLeft()<=0){dlvMsg("오늘은 갱신을 모두 썼다. (하루 "+dlvRfMax()+"회)",1);return Promise.reject(new Error("limit"))}
  const hold=dlvSlotsOf(C.dlv.s),slot=hold.indexOf(q.id);
  if(slot<0){dlvMsg("이 의뢰는 이미 바뀌었다.",1);return Promise.reject(new Error("slot"))}
  const next=dlvPick(hold);
  if(!next){dlvMsg("바꿀 의뢰가 없다.",1);return Promise.reject(new Error("pool"))}
  const cost=dlvRefreshG(),gd0=Number(C.gd)||0,snapDlv=JSON.parse(JSON.stringify(C.dlv));
- if(cost<=0)return Promise.reject(new Error("cost"));
+ if(cost<=0){dlvMsg("오늘은 갱신을 모두 썼다. (하루 "+dlvRfMax()+"회)",1);return Promise.reject(new Error("limit"))}
  if(gd0<cost){dlvMsg(cost+"골드가 필요하다.",1);return Promise.reject(new Error("gold"))}
  dlvRfBusy=true;
  const news=hold.slice();news[slot]=next;
@@ -127,10 +132,14 @@ function dlvRfDo(q){
   return Promise.reject(e)
  })
 }
-/* 요구 개수 합 N. 평판 보상 = N(+1/개). 골드 = floor(N×DLV_GD_PER×(1+평판Lv×DLV_GD_REP)). */
+/* 요구 개수 합 N. 평판 = ceil(N/3)(1~3→+1, 4~6→+2…). 골드 = floor(N×DLV_GD_PER×(1+평판Lv×DLV_GD_REP)). */
 function dlvNeedN(need){
  if(!need||typeof need!=="object")return 0;
  return Object.keys(need).reduce((s,id)=>s+Math.max(0,Math.floor(Number(need[id])||0)),0)
+}
+function dlvRepOf(n){
+ n=Math.max(0,Math.floor(Number(n)||0));
+ return n?Math.ceil(n/3):0
 }
 function dlvRepLv(){
  if(typeof repLvOf==="function")return repLvOf(typeof repXp==="function"?repXp():(C&&C.rp)||0);
@@ -140,7 +149,7 @@ function dlvRepLv(){
 function dlvRwOf(q){
  const n=dlvNeedN(q&&q.need),per=typeof DLV_GD_PER==="number"?DLV_GD_PER:100,rate=typeof DLV_GD_REP==="number"?DLV_GD_REP:.025;
  const gd=Math.floor(n*per*(1+dlvRepLv()*rate));
- return{n,gd,rp:n}
+ return{n,gd,rp:dlvRepOf(n)}
 }
 /* 보상 한 줄. 계산값 우선, 옛 rw.inv·rw.note 가 있으면 덧붙인다. */
 function dlvRwTxt(q){
@@ -236,21 +245,22 @@ function dlvCardGo(card){
 /* 가로 스와이프는 CSS overflow-x + scroll-snap 네이티브에 맡긴다.
    (JS pointer capture 는 세로 페이지 스크롤·네이티브 가로 스크롤을 같이 막았다.) */
 
-/* 갱신 버튼(우측 상단). 클릭 → 골드 차감(50→100→150…) + 이 칸 의뢰 교체 + 아이콘 회전. */
+/* 갱신 버튼(우측 상단). 클릭 → 골드 차감(50→100→150) + 이 칸 의뢰 교체 + 아이콘 회전. 하루 합산 3회. */
 function dlvRfBtn(q){
- const refreshG=dlvRefreshG();
- const b=elT("button","dlv-rf");b.type="button";
- b.setAttribute("aria-label","카드 갱신 "+refreshG+"골드");
- b.title="카드 갱신";
- b.disabled=!!dlvRfBusy;
+ const left=dlvRfLeft(),refreshG=dlvRefreshG(),maxed=!left;
+ const b=elT("button","dlv-rf"+(maxed?" g":""));b.type="button";
+ b.setAttribute("aria-label",maxed?"오늘 갱신 소진":"카드 갱신 "+refreshG+"골드 · 남은 "+left+"회");
+ b.title=maxed?"오늘 갱신 "+dlvRfMax()+"회 모두 사용":"카드 갱신 (남은 "+left+"/"+dlvRfMax()+"회)";
+ b.disabled=!!dlvRfBusy||maxed;
  const im=document.createElement("img");
  im.src="assets/resource/refresh.png"+(typeof APP_VER==="string"&&APP_VER?"?v="+encodeURIComponent(APP_VER):"");
  im.alt="";im.width=22;im.height=22;im.decoding="async";im.draggable=false;
  b.appendChild(im);
- b.appendChild(elT("small","",refreshG+"골드"));
+ b.appendChild(elT("small","",maxed?"소진":refreshG+"골드"));
  b.onclick=e=>{
   e.preventDefault();e.stopPropagation();
   if(b.classList.contains("spin")||dlvRfBusy||dlvBusy)return;
+  if(dlvRfLeft()<=0){dlvMsg("오늘은 갱신을 모두 썼다. (하루 "+dlvRfMax()+"회)",1);return}
   const cost=dlvRefreshG();
   if((Number(C&&C.gd)||0)<cost){dlvMsg(cost+"골드가 필요하다.",1);return}
   b.classList.add("spin");
@@ -258,7 +268,8 @@ function dlvRfBtn(q){
   im.addEventListener("transitionend",done);
   setTimeout(done,700);
   dlvRfDo(q).then(r=>{
-   drawCraftDelivery("「"+(r.nm||"의뢰")+"」(으)로 바꿨다. "+r.cost+"골드 (다음 "+dlvRefreshG()+"골드)")
+   const leftN=dlvRfLeft();
+   drawCraftDelivery("「"+(r.nm||"의뢰")+"」(으)로 바꿨다. "+r.cost+"골드"+(leftN?" (다음 "+dlvRefreshG()+"골드 · 남은 "+leftN+"회)":" (오늘 갱신 소진)"))
   }).catch(()=>{try{drawCraftDelivery()}catch(err){}})
  };
  return b
