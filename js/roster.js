@@ -41,7 +41,7 @@ async function rsLoad(){if(rsBusy||rsDone||!DB)return 0;const gen=rsGen,field=rs
  catch(e){if(gen===rsGen)rsDone=true;return -1}finally{rsBusy=false}}
 function rsCard(p,dormant){const c=document.createElement("button");c.type="button";c.className="ros-card"+(p.u===UID?" me":"")+(dormant?" dm":"");c.onclick=()=>openProfile(p.u);
   const top=elT("div","ros-top"),av=elT("div","ros-av");
-  if(!dormant&&typeof p.im==="string"&&/^(data:image|https:)/.test(p.im)){const im=document.createElement("img");im.src=p.im;im.alt=String(p.n)+" 프로필 사진";im.loading="lazy";av.appendChild(im);hiAv(im,p.u);av.classList.add("has");av.title="사진 크게 보기";av.onclick=e=>{e.stopPropagation();picOpen(p.u,p.im,String(p.n))}}
+  if(!dormant&&typeof p.im==="string"&&/^(data:image|https:)/.test(p.im)){const im=document.createElement("img");im.src=p.im;im.alt=String(p.n)+" 프로필 사진";im.loading="lazy";av.appendChild(im);hiAv(im,p.u,Number(p.ts)||0);av.classList.add("has");av.title="사진 크게 보기";av.onclick=e=>{e.stopPropagation();picOpen(p.u,p.im,String(p.n),Number(p.ts)||0)}}
   else av.textContent=String(p.n).slice(0,1);
   if(!dormant&&isOn(p)){const o=elT("i","ros-on","");o.title="접속 중";av.appendChild(o)}
   top.append(av,elT("b","ros-g g"+p.g,p.g+"등급"));
