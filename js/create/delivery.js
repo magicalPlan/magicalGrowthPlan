@@ -339,7 +339,9 @@ function dlvSubmit(q){
   const hold=dlvSlotsOf(C.dlv.s),next=dlvPick(hold);
   const news=hold.slice();
   if(next)news[slot]=next;else news.splice(slot,1);
-  C.dlv={s:news};fields.dlv=JSON.parse(JSON.stringify(C.dlv));
+  /* s 만 교체. rf·rfD 를 지우면 다음 그리기에서 dlvRfEnsure 가 50골드로 되돌린다. */
+  C.dlv=C.dlv&&typeof C.dlv==="object"?C.dlv:{};C.dlv.s=news;
+  fields.dlv=JSON.parse(JSON.stringify(C.dlv));
   const inc={};if(gd)inc.gd=gd;if(rpGot)inc.rp=rpGot;
   dlvWrite(fields,Object.keys(inc).length?inc:null).then(()=>{
    dlvBusy=false;
