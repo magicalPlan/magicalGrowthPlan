@@ -426,6 +426,7 @@ function dlvPaintCraft(){
  })
 }
 /* 클라 제작. 서버 delivery/craft 가 생기면 공방 doCraft 경로로 옮긴다.
+   C마을 CRAFT_C_BONUS 는 공방(RCP) 전용 — 납품(DLV_RCP)에는 적용하지 않는다.
    busy 중에는 버튼을 막고, 다시 그리기 전에 busy 를 풀어 비활성으로 굳지 않게 한다. */
 function dlvDoCraft(rid){
  if(!C||dlvCraftBusy)return;
@@ -438,16 +439,16 @@ function dlvDoCraft(rid){
    const want=Math.max(0,Math.floor(Number(n)||0))*k;
    C.inv[id]=Math.max(0,(C.inv[id]||0)-want)
   });
-  let out=(r[2]||1)*k,extra=0,doje=0;
-  if(C.v==="C"&&typeof CRAFT_C_BONUS==="number")for(let i=0;i<k;i++)if(Math.random()<CRAFT_C_BONUS)extra+=r[2]||1;
+  /* 납품 제작: C마을 추가 제작(CRAFT_C_BONUS) 없음. 도제 특성만 유지. */
+  let out=(r[2]||1)*k,doje=0;
   if(typeof traitIs==="function"&&traitIs(C,"apprentice")){const dp=(typeof traitFx==="function"&&traitFx(C).craftDupP)||.05;for(let i=0;i<k;i++)if(Math.random()<dp)doje+=1}
-  out+=extra+doje;
+  out+=doje;
   const oid=r[1];C.inv[oid]=(C.inv[oid]||0)+out;
   C.stats.crafts=(C.stats.crafts||0)+k;
   try{if(typeof titleState==="function")titleState()}catch(e){}
   try{if(typeof checkTitles==="function")checkTitles()}catch(e){}
   try{if(typeof save==="function")save()}catch(e){}
-  msg="🔨 "+dlvOutNm(oid)+" "+out+"개를 만들었다."+(extra?" (C마을의 솜씨로 "+extra+"개 더!)":"")+(doje?" (도제: "+doje+"개 더!)":"")
+  msg="🔨 "+dlvOutNm(oid)+" "+out+"개를 만들었다."+(doje?" (도제: "+doje+"개 더!)":"")
  }finally{dlvCraftBusy=false}
  drawCraftDelivery(msg)
 }

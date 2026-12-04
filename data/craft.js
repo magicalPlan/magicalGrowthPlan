@@ -79,7 +79,8 @@ const MAT_WHERE={
  boss:"보스 레이드 공격"};
  
 /* 마을 특권: B마을은 약초가 나올 때 1개 더, D마을은 절망의 재가 나올 때 1개 더.
-   C마을은 오래 전 여왕과의 약속대로 제작할 때 CRAFT_C_BONUS 확률로 하나를 더 만든다. 제작 골드는 RCP 정가만(상점 pr 할인·할증 없음). */
+   C마을은 오래 전 여왕과의 약속대로 공방 제작(RCP) 때 CRAFT_C_BONUS 확률로 하나를 더 만든다.
+   납품 가공(DLV_RCP·dlvDoCraft)에는 적용하지 않는다. 제작 골드는 RCP 정가만(상점 pr 할인·할증 없음). */
 const MAT_VIL={B:"m_herb",D:"m_ash"},CRAFT_C_BONUS=.15;
 
 /* 시즌(회귀)당 1회만 제작할 수 있는 결과물 id.
