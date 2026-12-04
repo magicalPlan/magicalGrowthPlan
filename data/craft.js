@@ -26,7 +26,8 @@ const MAT_CROWN_P=.15;
 /* 재료를 얻는 곳: [재료 id | id그룹배열, 개수| [최소,최대], 확률(0~1)]. 표의 줄마다 따로 굴린다.
    · id 가 문자열이면 그 재료. 배열이면 성공 시 후보를 균등 1개(성급 조각 x_s2·x_s3).
    · 개수가 [min,max]면 확률에 걸린 뒤 그 구간에서 균등.
-   · 파편·약초·광석·이슬·재(m_*)는 단일 id(구 형식). 납품 생산 재료(d_*)는 MAT_DROP 밖 → PROD_MAT_DROP·rollProdMats.
+   · 파편·약초·광석·이슬·재(m_*)는 단일 id(구 형식). 오브·총·바람·펫(mat)·수집가 보정이 붙는 칸이다(꿈의 이슬 등).
+   · 납품 전용 생활 재료(d_*)는 이 표에 넣지 않는다 → PROD_MAT_DROP·rollProdMats(보정 없음).
    x_ok: 정기 출정·고독한 출정 토벌 성공 / x_hi: 위험도 ★★★ 이상 성공 때 추가 / x_ab: 심연 성공 때 추가 / x_fail: 토벌 실패
    x_s1·x_s2·x_s3: 위험도 ★·★★·★★★ 성공 때 성급 조각. 표마다 줄 1개만(합쳐 한 번 굴림).
      ★ 삼림 / ★★ 삼림·해안 균등 / ★★★ 삼림·해안·골짜기 균등. 성공 시 [1,3], 확률 0.6.
@@ -45,9 +46,10 @@ const MAT_DROP={
  lh_fail:[["m_ash",2,1]],
  boss:[["m_ore",1,.3],["m_dew",1,.2]]};
 
-/* 생산 재료 드랍(납품 d_*). MAT_DROP·pAdj·바람 배율과 분리. 마치 토벌 성공 시 rollProdMats 로 추가.
-   각 id 마다 독립 확률(기본 .5) → 성공 시 +1. 서버 functions/account/drops.js 와 맞춤.
-   TODO:: 추후 재논의 */
+/* 납품 전용 생활 재료 드랍(d_* 만). 공방 MAT_DROP 과 별 카테고리.
+   · 적용 안 함: 오브(ORB_ITM)·총(GUN_ITM)·바람의 길잡이(pMul)·펫 mat·수집가·마을 MAT_VIL.
+   · 꿈의 이슬(m_dew) 등 공방 재료는 MAT_DROP 에 남아 위 보정을 그대로 받는다.
+   마치 토벌 성공 시 rollProdMats 로만 추가. 서버 functions/account/drops.js 와 맞춤. */
 const PROD_MAT_DROP=[
  ["d_leather",.5],
  ["d_syrup",.5],
@@ -55,9 +57,12 @@ const PROD_MAT_DROP=[
  ["d_thread",.5],
  ["d_glitter",.5]
 ];
-/* 생산 재료만 굴림. 반환 {id:개수}. 총·오브·바람 보정 없음(의도적으로 분리). TODO:: 추후 재논의 */
+/* 납품 d_* 만 굴림. 반환 {id:개수}. pAdj/pMul/펫 인수를 받지 않는다(보정 경로와 격리). */
 function rollProdMats(rand){const got={},R=typeof rand==="function"?rand:Math.random;
- (PROD_MAT_DROP||[]).forEach(row=>{const id=row&&row[0],p=Number(row&&row[1]);if(!id)return;if(R()<Math.max(0,Math.min(1,isFinite(p)?p:.5)))got[id]=(got[id]||0)+1});
+ (PROD_MAT_DROP||[]).forEach(row=>{const id=row&&row[0],p=Number(row&&row[1]);
+  /* d_ 만 허용. MAT_DROP 혼입·오기재 방지. */
+  if(!id||String(id).indexOf("d_")!==0)return;
+  if(R()<Math.max(0,Math.min(1,isFinite(p)?p:.5)))got[id]=(got[id]||0)+1});
  return got}
 
 /* 기록 화면의 재료 칸이 이 이름을 그대로 쓴다. 표 키를 더하면 여기에도 한 줄을 넣는다. */

@@ -38,7 +38,8 @@ const shPartyLv=pl=>Object.values(pl||{}).reduce((s,p)=>{if(!(p&&Number(p.w)===3
 const shPartyPct=pl=>shPartyLv(pl)*(typeof SHIELD_DZ==="number"?SHIELD_DZ:.01);
 /* 스태프(6) 파티 전투력. w===6 좌석 중 (wu×대지가호) 최댓값. startSim avg 에 더함. 서버 engine 과 맞춤. */
 const stfParty=pl=>Object.values(pl||{}).reduce((m,p)=>{if(!(p&&Number(p.w)===6))return m;const lv=Math.max(0,Math.floor(Number(p.wu)||0))*wpSkMul(p.sk);return Math.max(m,lv)},0);
-/* 재료 줄 확률 보정: 총 −gunItm + 오브 +orbItm. 서버 rollMats pAdj 와 맞춤. */
+/* 공방 MAT_DROP 줄 확률 보정: 총 −gunItm + 오브 +orbItm. 서버 rollMats pAdj 와 맞춤.
+   납품 전용 d_*(PROD_MAT_DROP·rollProdMats)에는 쓰지 않는다. */
 const matPAdj=()=>(typeof gunItm==="function"?-gunItm():0)+(typeof orbItm==="function"?orbItm():0);
 /* 전투력.
    1) 평탄 합 = 10 + 특성 평탄(tpw) + 등급×8 + 레벨×3 + C.b + 무기·강화·임시
