@@ -879,8 +879,9 @@ function updNav(){const cb=document.querySelector("#nav [data-g=chat]");if(cb&&C
 const charmToday=()=>C.daily&&C.daily.d===today()?C.daily.charm||0:0;
 const pfcandyToday=()=>C.daily&&C.daily.d===today()?Number(C.daily.pfcandy)||0:0;
 const armed=id=>!!(C.arm&&C.arm[id]&&((C.inv||{})[id]||0)>0);
-// 준비해 둔 소모품을 1개 쓴다. 실제로 썼으면 true.
-const useItem=id=>{C.arm=C.arm||{};C.inv=C.inv||{};const ok=armed(id);if(ok)C.inv[id]--;delete C.arm[id];return ok};
+/* 준비해 둔 소모품을 1개 쓴다. 실제로 썼으면 true.
+   남은 개수가 있으면 arm 유지(매번 다시 준비하지 않음). 0이 되면 해제. */
+const useItem=id=>{C.arm=C.arm||{};C.inv=C.inv||{};const ok=armed(id);if(!ok)return false;C.inv[id]--;if((C.inv[id]||0)<=0){C.inv[id]=0;delete C.arm[id]}return true};
 /* 가방 소지품·무기 접기. 기본 펼침. "0" 이면 접힘(mgr_bag_it · mgr_bag_wp). */
 const bagInvOpen=()=>{try{return localStorage.getItem("mgr_bag_it")!=="0"}catch(e){return true}};
 const bagWpOpen=()=>{try{return localStorage.getItem("mgr_bag_wp")!=="0"}catch(e){return true}};
