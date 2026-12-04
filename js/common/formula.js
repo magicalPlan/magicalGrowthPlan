@@ -85,7 +85,7 @@ function xpCurve(ex,xv){ex=Math.max(0,Number(ex)||0);xv=Number(xv)||0;if(xv>=3)r
 function xpMigrate(){if(!C||Number(C.xv)>=3)return false;const ex=xpCurve(C.ex,C.xv),lv=lvOf(ex);if(C.ex===ex&&C.lv===lv&&Number(C.xv)===3)return false;C.ex=ex;C.lv=lv;C.xv=3;return true}
 
 /* 평판. C.rp 누적 경험(최초 0). 회귀 때 rstShape 가 0으로 되돌린다.
-   레벨 0~REP_MAX(10). 한 칸에 REP_XP(100). 허브 바는 절망도처럼 현재 레벨만(칸 진행 into/nx 아님). */
+   레벨 0~REP_MAX(10). 한 칸에 REP_XP(100). 허브 바는 경험치처럼 칸 진행 into/nx, 뱃지만 레벨. */
 function repXp(){return Math.max(0,Number(C&&C.rp)||0)}
 function repLvOf(xp){const cap=typeof REP_MAX==="number"?REP_MAX:10,step=typeof REP_XP==="number"?REP_XP:100;return Math.min(cap,Math.floor(Math.max(0,Number(xp)||0)/Math.max(1,step)))}
 function repNeed(){return typeof REP_XP==="number"?REP_XP:100}
