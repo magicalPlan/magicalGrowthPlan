@@ -117,7 +117,7 @@ textarea::placeholder{color:#6f6785}
 .hc-dz .bar{flex:1;margin:0;height:8px}
 #hc .hc-dz .bar{position:relative}
 #hc .hc-dz .bar::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--dz-floor,0%);border-radius:6px 0 0 6px;background:linear-gradient(90deg,#55358a,#a77aff);pointer-events:none}
-.hc-dz b{font-size:.85rem;flex:0 0 auto;min-width:2.2em;text-align:right}
+.hc-dz b{font-size:.8rem;flex:0 0 auto;min-width:2.2em;text-align:right}
 .hc-more{margin-top:8px;font-size:.88rem}
 .hc-more summary{cursor:pointer;color:var(--mu);font-size:.8rem;padding:2px 0}
 .hc-more summary:hover{color:#d8c79a}
@@ -254,17 +254,20 @@ textarea::placeholder{color:#6f6785}
 .shopq-l{color:var(--mu);font-size:.9rem;margin-right:4px}
 #shopqn,#shopmqn{flex:0 0 auto;width:64px;min-width:64px;max-width:64px;box-sizing:border-box;padding:8px;font:inherit;text-align:center;color:var(--ink);background:#0f0c1a;border:1px solid var(--ln);border-radius:10px}
 
+/* 경험치·평판·절망도: 라벨·숫자 칸 폭을 맞춰 막대 시작·끝이 한 줄로 보이게 */
+.hc-xp,.hc-rep,.hc-dz{display:flex;align-items:center;gap:8px}
+.hc-xp small,.hc-rep small,.hc-dz small{flex:0 0 3.25em;width:3.25em;min-width:3.25em;box-sizing:border-box;color:var(--mu);font-size:.75rem;line-height:1.2;white-space:nowrap}
+.hc-xp b,.hc-rep b,.hc-dz b{flex:0 0 5.2em;width:5.2em;min-width:5.2em;box-sizing:border-box;font-size:.8rem;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* 평판·절망도: hcNum3 뒤 nbsp 3칸 고정(경험치는 그대로). */
+.hc-rep b,.hc-dz b{white-space:pre;font-variant-numeric:tabular-nums}
+.hc-xp .bar,.hc-rep .bar,.hc-dz .bar{flex:1 1 auto;min-width:0;margin:0;height:8px}
 /* 경험치 막대(절망도 위): 레벨이 오를수록 필요한 경험치가 늘어난다 */
-.hc-xp{display:flex;align-items:center;gap:8px;margin-top:8px}
-.hc-xp small{color:var(--mu);font-size:.75rem;flex:0 0 auto}
-.hc-xp .bar{flex:1;margin:0;height:8px}.hc-xp .bar i{background:linear-gradient(90deg,#4a3a8a,#a98bff)}
-.hc-xp b{font-size:.8rem;flex:0 0 auto;min-width:3.6em;text-align:right}
+.hc-xp{margin-top:8px}
+.hc-xp .bar i{background:linear-gradient(90deg,#4a3a8a,#a98bff)}
 .hc-xp+.hc-dz,.hc-xp+.hc-next+.hc-dz,.hc-xp+.hc-rep,.hc-xp+.hc-next+.hc-rep,.hc-rep+.hc-dz{margin-top:6px}
 .hc-xp.scar .bar i{background:linear-gradient(90deg,#4a2a3a,#9a5a6e)}
-.hc-rep{display:flex;align-items:center;gap:8px;margin-top:8px}
-.hc-rep small{color:var(--mu);font-size:.75rem;flex:0 0 auto}
-.hc-rep .bar{flex:1;margin:0;height:8px}.hc-rep .bar i{background:linear-gradient(90deg,#3a5a4a,#7ec9a0)}
-.hc-rep b{font-size:.8rem;flex:0 0 auto;min-width:3.6em;text-align:right}
+.hc-rep{margin-top:8px}
+.hc-rep .bar i{background:linear-gradient(90deg,#3a5a4a,#7ec9a0)}
 .hc-next{margin:4px 0 0;color:var(--mu);font-size:.72rem;text-align:right}
 .hc-next:empty{display:none}
 

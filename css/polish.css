@@ -331,15 +331,17 @@ main{flex:1 0 auto;width:100%}
 html[data-theme="light"] .doom-form input[type=date]{color-scheme:light}
 html[data-theme="light"] .doom-card{border-color:#c46a7a;background:radial-gradient(140% 120% at 100% 0%,#f5c6cf88,transparent 60%),linear-gradient(180deg,#fff3f4,#fbe7ea);box-shadow:0 4px 18px #a8283f1a}
 html[data-theme="light"] .doom-t{color:#a8283f}html[data-theme="light"] .doom-s,html[data-theme="light"] .doom-g{color:#7a4450}
-html[data-theme="light"] .doom-n{color:#7d1a2e;text-shadow:none}html[data-theme="light"] .doom-bar{background:#a8283f1a}
+html[data-theme="light"] .doom-bar{background:#a8283f1a}
 html[data-theme="light"] .doom-card.day{border-color:#c48a30;background:radial-gradient(140% 120% at 100% 0%,#ffe2a888,transparent 60%),linear-gradient(180deg,#fff8ec,#f7ebda);box-shadow:0 4px 18px #c47a2e22}
 html[data-theme="light"] .doom-card.day .doom-t{color:#9a5a10}html[data-theme="light"] .doom-card.day .doom-s,html[data-theme="light"] .doom-card.day .doom-g{color:#7a5a30}
-html[data-theme="light"] .doom-card.day .doom-n{color:#7a3e08}
 html[data-theme="light"] .doom-card.night{border-color:#5a7aaa;background:radial-gradient(140% 120% at 100% 0%,#c8d8f088,transparent 60%),linear-gradient(180deg,#eef3fa,#dde6f2);box-shadow:0 4px 18px #3d5a8a22}
 html[data-theme="light"] .doom-card.night .doom-t{color:#2e4a78}html[data-theme="light"] .doom-card.night .doom-s,html[data-theme="light"] .doom-card.night .doom-g{color:#4a5e78}
-html[data-theme="light"] .doom-card.night .doom-n{color:#1e3458}
 @media (max-width:440px){.doom-n{font-size:1.2rem}.doom-t{letter-spacing:.12em}.doom-s,.doom-g{font-size:.68rem}}
-html[data-theme="light"] .doom-card.dday .doom-n{color:#b8302a;text-shadow:0 0 14px #ffb36b88}
+ /* D-n: 라이트 배경용 진한 글씨 + 다크와 같은 글로우색(검정 오프셋 그림자는 빼 중복 깨짐 방지). */
+html[data-theme="light"] .doom-n{color:#a8283f;text-shadow:0 0 18px #e0405a99}
+html[data-theme="light"] .doom-card.day .doom-n{color:#9a5a10;text-shadow:0 0 18px #e8a04099}
+html[data-theme="light"] .doom-card.night .doom-n{color:#2e4a78;text-shadow:0 0 18px #6a8ec899}
+html[data-theme="light"] .doom-card.dday .doom-n{color:#b8302a;text-shadow:0 0 22px #ff6a3d}
 
 /* 시즌 초기화 (운영자 전용) */
 #rstbox{margin-top:28px}

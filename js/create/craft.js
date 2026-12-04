@@ -120,7 +120,7 @@ function matRowIds(row){if(!row||row[0]==null)return[];return Array.isArray(row[
 /* 정기 출정 성공·실패에 쓸 MAT_DROP 표 목록. functions/account/drops.js marchDropTables 와 맞춘다.
    위험도 인덱스 d: 1→x_s1, 2→x_s2, 3→x_hi+x_s3, 4→x_hi+x_ab. 구 결과(d 없음)만 ab/rw 추정. */
 function marchDropTables(r){if(!r)return[];if(!r.ok)return["x_fail"];let d=Number(r.d);if(!(d>=1&&d<=4)){if(r.ab)d=4;else{const rw=Number(r.rw)||1;d=rw>=1.4?3:rw>=1.2?2:1}}if(d>=4)return["x_ok","x_hi","x_ab"];if(d>=3)return["x_ok","x_hi","x_s3"];if(d>=2)return["x_ok","x_s2"];return["x_ok","x_s1"]}
-/* 수집가 무작위 풀: 공방 MAT_DROP 만(그룹 flatten). 납품 d_*/PROD_MAT_DROP 제외. 서버 matPool 과 맞춤. */
+/* 수집가 무작위 풀: 공방 MAT_DROP 만(그룹 flatten). 납품 d_* · PROD_MAT_DROP 제외. 서버 matPool 과 맞춤. */
 function collectorMatIds(){const ids=[];if(typeof MAT_DROP!=="object")return ids;Object.keys(MAT_DROP).forEach(k=>{(MAT_DROP[k]||[]).forEach(r=>{matRowIds(r).forEach(id=>{if(id&&String(id).indexOf("d_")!==0&&ids.indexOf(id)<0)ids.push(id)})})});return ids}
 /* 재료 얻기: MAT_DROP 표 이름 목록을 줄마다 굴린다. times 면 그 표를 반복(장기 토벌 시간마다).
    · 공방 m_*(꿈의 이슬 등): matPAdj(총·오브)·pMul(바람)·펫 mat·수집가·MAT_VIL 보정 대상.
