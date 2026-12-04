@@ -91,7 +91,7 @@ function repLvOf(xp){const cap=typeof REP_MAX==="number"?REP_MAX:10,step=typeof 
 function repNeed(){return typeof REP_XP==="number"?REP_XP:100}
 function repInto(xp){const step=repNeed(),n=Math.max(0,Number(xp)||0);if(repMaxed(repLvOf(n)))return step;return n%step}
 const repMaxed=lv=>{const cap=typeof REP_MAX==="number"?REP_MAX:10;return Math.min(cap,Math.max(0,Number(lv)||0))>=cap};
-function repGain(n){if(!C||!(n>0))return;const cap=typeof REP_MAX==="number"?REP_MAX:10,step=repNeed(),maxXp=cap*step;C.rp=Math.min(maxXp,repXp()+Math.round(n));save();if(typeof paintRep==="function")paintRep()}
+function repGain(n){if(!C||!(n>0))return;const cap=typeof REP_MAX==="number"?REP_MAX:10,step=repNeed(),maxXp=cap*step;C.rp=Math.min(maxXp,repXp()+Math.round(n));save();if(typeof paintRep==="function")paintRep();try{if(typeof checkTitles==="function")checkTitles()}catch(e){}}
 
 /* 경험치 ex 와 절망도 dz 를 캐릭터에 반영한다. 양수는 오름, 음수는 내림.
    타락 중에는 절망도가 내려가지 않고, 경험치도 0 이 된다.
