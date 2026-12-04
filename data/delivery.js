@@ -16,21 +16,21 @@ const DLV_MAT=[
 ["d_meat","쫀득쫀득 고기","🍖","싱싱하고 말랑쫄깃한 고기. 마수의 고기는 아니다.","상점 (5개 / 20골드)",{shop:{n:5,gold:20},useHint:2}],
 ["d_maple","별단풍 원목","🪵","강하고 단단하여 활용할 여지 높은 별단풍 원목","상점 (5개 / 20골드)",{shop:{n:5,gold:20},useHint:3}],
 ["d_tea","요정의 찻잎","🍃","요정이 말린 찻잎. 어떻게 말렸는지는 비밀이야!","상점 (5개 / 20골드)",{shop:{n:5,gold:20},useHint:2}],
-["d_belief","신념담은 무기재료","⚔","칼로웰에서 생산된 무기 재료","상점 (5개 / 20골드)",{shop:{n:5,gold:20},useHint:2}],
+["d_belief","신념담은 무기재료","⚔","칼로웰에서 생산된 무기 재료","상점 (5개 / 20골드)",{shop:{n:5,gold:20},useHint:3}],
 /* 마치 성공 시 PROD_MAT_DROP·rollProdMats(각 50%·+1). 오브·바람·펫 보정 없음. */
 ["d_syrup","반짝이는 시럽","✨","먹으면 꿀처럼 달콤하다.","매지컬 마치",{useHint:4}],
-["d_glitter","윤슬 가루","✧","이슬이 굳은 것 마냥 반짝인다.","매지컬 마치",{useHint:2}],
-["d_leather","나뭇빛 가죽","🟫","목제 장비와 활용하기 좋다.","매지컬 마치",{useHint:2}],
-["d_thread","물줄기 실타래","🧵","촉감이 좋고 질긴 실. 누가 만드는 걸까?","매지컬 마치",{useHint:2}],
-["d_metal","밤하늘빛 금속괴","🌑","짙은 빛의 금속. 어디서 났는지는 알 수 없어도 참 단단하다.","매지컬 마치",{useHint:2}]
+["d_glitter","윤슬 가루","✧","이슬이 굳은 것 마냥 반짝인다.","매지컬 마치",{useHint:4}],
+["d_leather","나뭇빛 가죽","🟫","목제 장비와 활용하기 좋다.","매지컬 마치",{useHint:4}],
+["d_thread","물줄기 실타래","🧵","촉감이 좋고 질긴 실. 누가 만드는 걸까?","매지컬 마치",{useHint:4}],
+["d_metal","밤하늘빛 금속괴","🌑","짙은 빛의 금속. 어디서 났는지는 알 수 없어도 참 단단하다.","매지컬 마치",{useHint:4}]
 ];
 const DLVM=Object.fromEntries(DLV_MAT.map(m=>[m[0],m]));
 
 /* 공방 재료를 납품·가공에서 그대로 쓸 때의 메모(표 ‘사용 갯수’). id 는 data/craft.js MAT. */
 const DLV_MAT_REF={
- m_dew:{nm:"꿈의 이슬",src:"매지컬 마치",useHint:2},
- m_herb:{nm:"치유의 약초",src:"-",useHint:2},
- m_ore:{nm:"요새 철광석",src:"-",useHint:3},
+ m_dew:{nm:"꿈의 이슬",src:"매지컬 마치",useHint:4},
+ m_herb:{nm:"치유의 약초",src:"-",useHint:3},
+ m_ore:{nm:"요새 철광석",src:"-",useHint:4},
  m_shard:{nm:"마수의 파편",src:"-",useHint:3},
  m_ash:{nm:"절망의 재",src:"-",useHint:4}
 };
@@ -48,15 +48,19 @@ const DLV_GOODS=[
 ["d_stew","따끈 스튜","🍲","요리","따뜻한 스튜. 몸과 마음을 데워준다."],
 ["d_fairtea","요정찻잎 홍차","🍵","요리","요정찻잎으로 우린 홍차. 마음이 그윽해지는 기분."],
 ["d_jerky","쫀득쫀득 육포","🥓","요리","시럽과 이슬로 재운 육포."],
+["d_tart","마기아 타르트","🥧","요리","식사 대용으로도 먹을 수 있는 타르트. 의외로 달달하다고 한다."],
 ["d_fence","단단한 목책","🚧","목공","마을 울타리에 쓰는 단단한 목책."],
 ["d_door","방비의 문틀","🚪","목공","침입을 막는 문틀. 물론 건물에도 쓴다."],
 ["d_cart","친절한 수레","🛒","목공","짐을 실어 나르는 수레. 튼튼하다!"],
+["d_practice","수련용 목검","🪵","목공","언제나 도움만 받을 수는 없으니까. 시간은 원형이나 의지는 선형. "],
 ["d_bandage","신성한 붕대","🩹","약제","상처를 감싸는 성스러운 붕대. 치료가 빠르다."],
 ["d_elixir","바틸리카 엘릭서","🧪","약제","바틸리카 전승의 회복 엘릭서."],
 ["d_throw","밤빛 투척형 물약","🍾","약제","마수를 막는 데에 효과적이다."],
+["d_pouch","따끈 물주머니","💧","약제","따뜻하게 데운 물주머니. 손과 마음을 녹여 준다."],
 ["d_shield","결의의 방패","🛡","단조","결의를 담아 벼린 방패. 계약직 마법사가 아닌 이들을 위한 것."],
 ["d_blade","다스리는 검날","🗡","단조","결국 모든 것을 이기는 것은 힘이다."],
-["d_chain","신성한 사슬","⛓","단조","성스러운 힘으로 엮은 사슬. 그 빛은 희망을 닮았다."]
+["d_chain","신성한 사슬","⛓","단조","성스러운 힘으로 엮은 사슬. 그 빛은 희망을 닮았다."],
+["d_locket","기원 담은 로켓","💫","단조","금속과 실로 감싼 로켓. 작은 기원이 담겨 있다."]
 ];
 const DLVG=Object.fromEntries(DLV_GOODS.map(g=>[g[0],g]));
 
@@ -68,15 +72,19 @@ const DLV_RCP=[
 ["dr_stew","d_stew",1,{d_meat:1,d_glitter:1,m_herb:1},"요리",""],
 ["dr_fairtea","d_fairtea",1,{d_tea:1,d_syrup:1,d_glitter:1},"요리",""],
 ["dr_jerky","d_jerky",1,{d_meat:1,d_syrup:1,m_dew:1},"요리",""],
+["dr_tart","d_tart",1,{m_dew:1,m_herb:1,d_glitter:1},"요리",""],
 ["dr_fence","d_fence",1,{d_metal:1,d_maple:1,m_ore:1},"목공",""],
 ["dr_door","d_door",1,{m_ore:1,m_ash:1,d_maple:1},"목공",""],
 ["dr_cart","d_cart",1,{d_maple:1,d_leather:1,m_shard:1},"목공",""],
+["dr_practice","d_practice",1,{d_leather:1,d_belief:1,d_metal:1},"목공",""],
 ["dr_bandage","d_bandage",1,{d_thread:1,d_tea:1,m_dew:1},"약제",""],
 ["dr_elixir","d_elixir",1,{d_syrup:1,m_dew:1,m_herb:1},"약제",""],
 ["dr_throw","d_throw",1,{m_ash:1,m_shard:1,d_syrup:1},"약제",""],
+["dr_pouch","d_pouch",1,{d_glitter:1,d_thread:1,d_leather:1},"약제",""],
 ["dr_shield","d_shield",1,{d_metal:1,d_leather:1,d_belief:1},"단조",""],
 ["dr_blade","d_blade",1,{d_belief:1,m_ash:1,m_shard:1},"단조",""],
-["dr_chain","d_chain",1,{d_thread:1,m_ore:1,m_ash:1},"단조",""]
+["dr_chain","d_chain",1,{d_thread:1,m_ore:1,m_ash:1},"단조",""],
+["dr_locket","d_locket",1,{d_metal:1,m_ore:1,d_thread:1},"단조",""]
 ];
 
 /* ─── 납품 의뢰 리스트 ─────────────────────────────────────
