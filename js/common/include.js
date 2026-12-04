@@ -1,6 +1,15 @@
-/* 앱 버전. 설정 화면과 화면 HTML 캐시가 이 값을 쓴다.
-   화면 HTML을 고친 배포에서는 이 문자열과 index.html 의 include.js 주소 뒤 버전을 같이 올린다. */
-var APP_VER="1.0.2.39";
+/* 앱 버전. 설정 화면·화면 HTML 캐시·CSS ?v= 접미가 이 값을 쓴다.
+   화면 HTML·CSS 를 고친 배포에서는 이 문자열과 index.html 의 include.js 주소 뒤 버전을 같이 올린다.
+   CSS 는 includeCss(경로, 파일버전) — 실제 URL 은 경로?v=파일버전.APP_VER 이라 앱 버전만 올려도 캐시가 갱신된다. */
+var APP_VER="1.0.2.41";
+
+/* head 에서 스타일시트 한 줄. 파일별 버전 + APP_VER 로 캐시를 가른다. */
+function includeCss(href, fileVer){
+ var l=document.createElement("link");
+ l.rel="stylesheet";
+ l.href=href+"?v="+encodeURIComponent(String(fileVer||"0")+"."+APP_VER);
+ document.head.appendChild(l);
+}
 
 /* 화면 HTML을 지금 읽고 있는 자리에 붙인다.
    이 호출은 본문을 읽는 동안 끝나야 한다. 아래 게임 스크립트는 버튼과 칸을 바로 찾는다.

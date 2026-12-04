@@ -175,38 +175,8 @@ function dlvCardGo(card){
   try{box.scrollLeft=card.offsetLeft-(box.clientWidth-card.offsetWidth)/2}catch(e2){}
  }
 }
-/* 좁은 화면 가로 스와이프 → 이전/다음 카드. 세로 스크롤은 페이지에 맡긴다.
-   버튼(납품하기) 위에서는 capture 하지 않는다 — 누르면 click 이 삼켜진다. */
-function dlvBindSwipe(box){
- if(!box||box._dlvSwipe)return;box._dlvSwipe=1;
- let pid=null,x0=0,y0=0,axis=null,capt=false;
- const onBtn=t=>!!(t&&t.closest&&t.closest("button"));
- box.addEventListener("pointerdown",e=>{
-  if(!dlvCarouselNarrow())return;
-  if(e.pointerType==="mouse"&&e.button!==0)return;
-  if(onBtn(e.target)){pid=null;return}
-  pid=e.pointerId;x0=e.clientX;y0=e.clientY;axis=null;capt=false
- });
- box.addEventListener("pointermove",e=>{
-  if(pid!==e.pointerId)return;
-  const dx=e.clientX-x0,dy=e.clientY-y0;
-  if(axis==null&&(Math.abs(dx)>10||Math.abs(dy)>10))axis=Math.abs(dx)>Math.abs(dy)?"x":"y";
-  /* 가로 스와이프로 확정된 뒤에만 capture. 버튼·세로 스크롤 click 을 막지 않는다. */
-  if(axis==="x"&&!capt){capt=true;try{box.setPointerCapture(e.pointerId)}catch(err){}}
- },{passive:true});
- const end=e=>{
-  if(pid!==e.pointerId)return;
-  const dx=e.clientX-x0,was=axis,had=capt;pid=null;axis=null;capt=false;
-  if(had)try{box.releasePointerCapture(e.pointerId)}catch(err){}
-  if(!dlvCarouselNarrow()||was!=="x"||Math.abs(dx)<48)return;
-  const cards=Array.prototype.slice.call(box.querySelectorAll(".dlv-card"));
-  let i=cards.findIndex(c=>dlvCardActive(c,box));if(i<0)i=0;
-  if(dx<0&&i<cards.length-1)dlvCardGo(cards[i+1]);
-  else if(dx>0&&i>0)dlvCardGo(cards[i-1])
- };
- box.addEventListener("pointerup",end);
- box.addEventListener("pointercancel",end)
-}
+/* 가로 스와이프는 CSS overflow-x + scroll-snap 네이티브에 맡긴다.
+   (JS pointer capture 는 세로 페이지 스크롤·네이티브 가로 스크롤을 같이 막았다.) */
 
 /* 납품 카드 1장. 상단: 제목(좌) · 분류(우, 희미). need 충족 시에만 버튼 활성. */
 function dlvCard(q){
@@ -229,14 +199,14 @@ function dlvCard(q){
  btn.setAttribute("aria-label",(q.nm||"의뢰")+" 납품하기");
  btn.onclick=e=>{e.stopPropagation();dlvSubmit(q)};
  card.appendChild(btn);
- /* 좁은 화면: 옆 peek 카드 탭 → 그 장으로. 버튼 클릭은 가로채지 않는다. */
+ /* 좁은 화면: 옆 peek 탭 → 그 장으로(버블). 스와이프 직후 click 오발은 짧은 이동이면 활성 판정으로 걸러짐. */
  card.addEventListener("click",e=>{
   if(!dlvCarouselNarrow())return;
   if(e.target&&e.target.closest&&e.target.closest("button"))return;
   const box=$("#dlvQ");if(!box||dlvCardActive(card,box))return;
-  e.preventDefault();e.stopPropagation();
+  e.preventDefault();
   dlvCardGo(card)
- },true);
+ });
  return card
 }
 
@@ -474,8 +444,7 @@ function drawCraftDelivery(msg){
   if(seed)dlvWrite(seed).catch(()=>{try{if(typeof save==="function")save()}catch(e){}});
   const list=dlvActiveQuests();
   if(!list.length)box.appendChild(elT("p","hint","등록된 납품 의뢰가 없다."));
-  else list.forEach(q=>box.appendChild(dlvCard(q)));
-  dlvBindSwipe(box)
+  else list.forEach(q=>box.appendChild(dlvCard(q)))
  }
 
  /* ③ 제작: 수량 + DLV_RCP 카드(공방과 동일 UI). */

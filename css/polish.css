@@ -425,17 +425,16 @@ html[data-theme="light"] .world-mark{color:#7a5f22;border-color:#c4a15a}
 /* 납품 카드
    · 좁은 화면: 한 장 중앙 스냅 · 좌우 peek(양 끝은 한쪽만) · 순환 없음 · 스크롤바 숨김
    · 넓은 화면(≥821px): 3×1 그리드 */
-.dlv-qgrid{display:flex;flex-direction:row;flex-wrap:nowrap;gap:10px;margin:8px 0;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scroll-snap-type:x mandatory;scroll-padding-inline:10%;padding:4px 10% 6px;scrollbar-width:none;-ms-overflow-style:none;touch-action:pan-x;cursor:grab}
-.dlv-qgrid:active{cursor:grabbing}
+/* pan-x 만 쓰면 카드 위에서 세로 페이지 스크롤이 죽는다 → pan-x pan-y.
+   가로는 overflow-x + scroll-snap 네이티브 스와이프, 세로는 페이지로 넘긴다. */
+.dlv-qgrid{display:flex;flex-direction:row;flex-wrap:nowrap;gap:10px;margin:8px 0;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scroll-snap-type:x mandatory;scroll-padding-inline:10%;padding:4px 10% 6px;scrollbar-width:none;-ms-overflow-style:none;touch-action:pan-x pan-y}
 .dlv-qgrid::-webkit-scrollbar{display:none;width:0;height:0}
-/* 카드 본문: 내부 스크롤·텍스트 선택/복붙 불가(좁은 화면 스와이프 방해 방지). */
-.dlv-card{display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:14px;border:1px solid var(--ln);background:#ffffff08;flex:0 0 80%;width:80%;max-width:80%;min-width:80%;box-sizing:border-box;scroll-snap-align:center;scroll-snap-stop:always;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
-/* 납품하기는 그리드 pan-x/grab 과 무관하게 바로 눌리게. */
+/* 카드: 내부 스크롤·복붙만 막고, 터치는 그리드 스크롤에 맡긴다. */
+.dlv-card{display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:14px;border:1px solid var(--ln);background:#ffffff08;flex:0 0 80%;width:80%;max-width:80%;min-width:80%;box-sizing:border-box;scroll-snap-align:center;scroll-snap-stop:always;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none;touch-action:manipulation}
 .dlv-card .btn{-webkit-user-select:none;user-select:none;touch-action:manipulation;cursor:pointer;position:relative;z-index:1}
 @media(min-width:821px){
- .dlv-qgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;overflow:visible;scroll-snap-type:none;scroll-padding:0;padding:0;margin:8px 0;touch-action:auto;cursor:auto}
- .dlv-qgrid:active{cursor:auto}
- .dlv-card{flex:none;width:auto;min-width:0;max-width:none;scroll-snap-align:none;scroll-snap-stop:normal;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
+ .dlv-qgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;overflow:visible;scroll-snap-type:none;scroll-padding:0;padding:0;margin:8px 0;touch-action:auto}
+ .dlv-card{flex:none;width:auto;min-width:0;max-width:none;scroll-snap-align:none;scroll-snap-stop:normal;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default;touch-action:auto}
 }
 .dlv-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0}
 .dlv-nm{flex:1;min-width:0;font-size:1.05rem;line-height:1.3}
