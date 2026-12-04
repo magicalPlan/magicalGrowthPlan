@@ -38,7 +38,7 @@
    const FB_ACCOUNT_RST_URL="https://asia-southeast1-magical-growth.cloudfunctions.net/accountRst";
    /* POLL_FAST 는 서버와 연결(EventSource)을 연다. 채팅·대련처럼 바로 반영되어야 하는 곳만 쓴다.
       정기 출정 참가 자리(rooms/xm)는 매지컬 마치 목록이 펼쳐져 보일 때만 자리별 live() 로 지킨다. 거절되면 POLL_FAST 묻기로 받고, 목록을 접거나 화면을 벗어나면 끊는다.
-      타락 명단·포탈·단서 합계는 live 없이 POLL_HUB 마다 묻는다(ETag 로 같으면 본문 없음). 마을/해당 화면을 벗어나면 닫는다.
+      타락 명단(raid)은 마을에서 live() 로 바뀐 것만 받고, 거절되면 30초 묻기(RAID_POLL_MS). 포탈·단서 합계는 POLL_HUB 묻기(ETag).
       체력과 공격 기록은 그 레이드에 들어간 뒤에만, 그 한 건을 POLL_MS 마다 읽는다.
       POLL_HUB 를 POLL_FAST 와 같은 값으로 두면 그 간격으로 묻는 읽기에도 연결이 열린다. */
    const POLL_MS=4000,POLL_FAST=2500,POLL_HUB=20000;
