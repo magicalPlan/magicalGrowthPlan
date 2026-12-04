@@ -35,9 +35,11 @@ function petEffSp(k){const q=petCur();if(!q)return 0;const L=petEffLv(q),sp=q.sp
    mana 까마귀: 마력석 확률 +3% × L
    up  고슴도치: 강화 확률 +2% × L
    res 나비: 공명 절망도 감소 +2 × L, 얼음장미 +1 × L
-   mat 검은 고양이: 출정 재료 +3% × L (특성 mat 과 합산)
+   mat 검은 고양이: 공방 MAT_DROP 재료 +3% × L (특성 mat 합산). 납품 d_* 미적용
    wave 매지컬 하운드: 몬스터 웨이브 피해 +4% × L (특성 wave 와 합산)
    pwp 올베르스네이크: 절망도≥60 이면 전투력 +1% × L
    (기간 한정) lh 북극광 순록 +2% × L, lhmat 순록: 장기 토벌 시간마다 재료 1개 더 10% × L
    boss 거울파편 요정: 보스 레이드 피해 +4% × L / raid 얼음장미 정령: 타락 레이드 피해 +5% × L */
-function petEff(k){return petEffSp(k)+(typeof petTraitEff==="function"?petTraitEff(k):0)}
+function petEff (k) {
+   return petEffSp(k)+(typeof petTraitEff==="function"?petTraitEff(k):0)
+}

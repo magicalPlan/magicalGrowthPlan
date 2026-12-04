@@ -51,9 +51,10 @@ function corePay(r, uid, seedKey, now, boost) {
       : Math.max(0, Math.floor(Number((c0.wl && c0.wl.w4) || 0) || 0));
     matAdj += orbLv * (typeof acc.ORB_ITM === "number" ? acc.ORB_ITM : .02) * wMul;
   }
-  /* 바람의 길잡이(wmat): 파티 재료 습득률 ×2. 클라 matGain pMul 과 맞춤. */
+  /* 바람의 길잡이(wmat): 공방 MAT_DROP 습득률 ×2. 납품 d_* 에는 적용하지 않는다. */
   const inv = acc.rollMats(tables, seat.v, rand, matAdj, r.wmat ? 2 : 1);
-  /* 생산 재료(d_*): 토벌 성공 시만. MAT_DROP 과 별도 rollProdMats. TODO:: 추후 재논의 */
+  /* 납품 전용 생활 재료(d_*): 토벌 성공 시만. matAdj/wmat 없이 rollProdMats(고정 표).
+     꿈의 이슬 등 m_* 는 위 rollMats 경로. */
   if (r.ok && typeof acc.rollProdMats === "function") {
     const prod = acc.rollProdMats(rand) || {};
     Object.keys(prod).forEach(id => {
@@ -61,16 +62,14 @@ function corePay(r, uid, seedKey, now, boost) {
       if (n > 0) inv[id] = (inv[id] || 0) + n;
     });
   }
-  /* 특성 mat: 출정 재료 표 후보 중 1개를 추가 확률로. 클라 matGain 과 맞춤. */
+  /* 펫 mat: 공방 MAT_DROP 후보만. 납품 d_* / PROD_MAT_DROP 제외. 클라 matGain 과 맞춤. */
   try {
     const c = c0;
     const pets = Array.isArray(c.pets) ? c.pets : [];
     const q = pets.find(p => p && p.id === c.pet) || null;
-    /* 종(mat)+특성 mat. 클라 matGain 의 petEff("mat") 와 맞춤. */
     const matP = q && typeof acc.petEff === "function" ? acc.petEff(q, "mat")
       : (q && typeof acc.petTraitEff === "function" ? acc.petTraitEff(q, "mat") : 0);
     if (matP > 0 && rand() < matP) {
-      /* 그룹 id 배열 flatten. 클라 matGain · drops.matRowIds 와 맞춤. */
       const ids = [];
       const rowIds = typeof acc.matRowIds === "function" ? acc.matRowIds : (row => {
         if (!row || row[0] == null) return [];
@@ -79,7 +78,7 @@ function corePay(r, uid, seedKey, now, boost) {
       (tables || []).filter(Boolean).forEach(k => {
         ((acc.MAT_DROP && acc.MAT_DROP[k]) || []).forEach(row => {
           rowIds(row).forEach(id => {
-            if (id && ids.indexOf(id) < 0) ids.push(id);
+            if (id && String(id).indexOf("d_") !== 0 && ids.indexOf(id) < 0) ids.push(id);
           });
         });
       });

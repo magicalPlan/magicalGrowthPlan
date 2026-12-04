@@ -120,20 +120,21 @@ function matRowIds(row){if(!row||row[0]==null)return[];return Array.isArray(row[
 /* 정기 출정 성공·실패에 쓸 MAT_DROP 표 목록. functions/account/drops.js marchDropTables 와 맞춘다.
    위험도 인덱스 d: 1→x_s1, 2→x_s2, 3→x_hi+x_s3, 4→x_hi+x_ab. 구 결과(d 없음)만 ab/rw 추정. */
 function marchDropTables(r){if(!r)return[];if(!r.ok)return["x_fail"];let d=Number(r.d);if(!(d>=1&&d<=4)){if(r.ab)d=4;else{const rw=Number(r.rw)||1;d=rw>=1.4?3:rw>=1.2?2:1}}if(d>=4)return["x_ok","x_hi","x_ab"];if(d>=3)return["x_ok","x_hi","x_s3"];if(d>=2)return["x_ok","x_s2"];return["x_ok","x_s1"]}
-/* 수집가 무작위 풀: MAT_DROP 재료(그룹 flatten). 서버 drops.matPool 과 맞춤. */
-function collectorMatIds(){const ids=[];if(typeof MAT_DROP!=="object")return ids;Object.keys(MAT_DROP).forEach(k=>{(MAT_DROP[k]||[]).forEach(r=>{matRowIds(r).forEach(id=>{if(id&&ids.indexOf(id)<0)ids.push(id)})})});return ids}
-/* 재료 얻기: MAT_DROP 의 표 이름 목록을 받아 줄마다 굴린다. times 가 있으면 그 표를 그만큼 반복한다(장기 토벌의 시간마다).
-   확률 보정 matPAdj(): 총 −GUN_ITM, 오브 +강화×ORB_ITM. 서버 rollMats pAdj 와 맞춤.
-   pMul: 확률 배수(바람의 길잡이 2). 서버 rollMats pMul 과 맞춤. 상한 1.
-   id 배열 줄(성급): 성공 시 균등 픽. 생산 재료는 rollProdMats(x_ok 시).
-   C.inv 에만 더하고 저장은 하지 않는다. 부른 쪽이 원래 하던 대로 저장한다. 얻은 것이 없으면 빈 글자를 돌려준다. */
+/* 수집가 무작위 풀: 공방 MAT_DROP 만(그룹 flatten). 납품 d_* · PROD_MAT_DROP 제외. 서버 matPool 과 맞춤. */
+function collectorMatIds(){const ids=[];if(typeof MAT_DROP!=="object")return ids;Object.keys(MAT_DROP).forEach(k=>{(MAT_DROP[k]||[]).forEach(r=>{matRowIds(r).forEach(id=>{if(id&&String(id).indexOf("d_")!==0&&ids.indexOf(id)<0)ids.push(id)})})});return ids}
+/* 재료 얻기: MAT_DROP 표 이름 목록을 줄마다 굴린다. times 면 그 표를 반복(장기 토벌 시간마다).
+   · 공방 m_*(꿈의 이슬 등): matPAdj(총·오브)·pMul(바람)·펫 mat·수집가·MAT_VIL 보정 대상.
+   · 납품 전용 d_*: MAT_DROP 에 넣지 않는다. x_ok 때만 rollProdMats(고정 확률, 위 보정 없음).
+   서버 rollMats + rollProdMats(xpay) 와 맞춤. C.inv 만 더하고 저장은 호출 쪽이 한다. */
 function matGain(tables,times,pMul,pAdjOpt){if(!C)return "";C.inv=C.inv||{};const got={},bonus=MAT_VIL[C.v],adj=pAdjOpt!=null?Number(pAdjOpt):(typeof matPAdj==="function"?matPAdj():0),mul=Number(pMul)>0?Number(pMul):1;
- (tables||[]).filter(Boolean).forEach(k=>{const tb=MAT_DROP[k]||[];for(let i=0;i<(times||1);i++)tb.forEach(([id,n,p])=>{if(Math.random()<Math.max(0,Math.min(1,(p+adj)*mul))){const pick=matPick(id);if(pick)got[pick]=(got[pick]||0)+matQty(n)}})});
- // 북극광 순록(기간 한정 사역마): 장기 토벌 시간마다 재료 1개 더
- if(times&&(tables||[]).includes("lh_hr")&&typeof petEff==="function"){const pe=petEff("lhmat"),ids=(MAT_DROP.lh_hr||[]).map(x=>x[0]);for(let i=0;i<times;i++)if(Math.random()<pe){const id=ids[Math.floor(Math.random()*ids.length)];got[id]=(got[id]||0)+1}}
- /* 특성 mat(공방 재료 획득률): 이번에 굴린 표의 재료 후보 중 하나를 추가 확률로 1개(그룹 flatten). */
- if(typeof petEff==="function"){const mp=petEff("mat");if(mp>0){const ids=[];(tables||[]).filter(Boolean).forEach(k=>{(MAT_DROP[k]||[]).forEach(r=>{matRowIds(r).forEach(id=>{if(id&&ids.indexOf(id)<0)ids.push(id)})})});if(ids.length&&Math.random()<mp){const id=ids[Math.floor(Math.random()*ids.length)];got[id]=(got[id]||0)+1}}}
- /* 생산 재료(d_*): 마치 성공(x_ok 포함) 때만. rollProdMats 분리. TODO:: 추후 재논의 */
+ /* d_ 가 MAT_DROP 에 섞여 있어도 보정 경로에서 제외(납품 전용은 rollProdMats 만). */
+ const skipD=id=>!id||String(id).indexOf("d_")==0;
+ (tables||[]).filter(Boolean).forEach(k=>{const tb=MAT_DROP[k]||[];for(let i=0;i<(times||1);i++)tb.forEach(([id,n,p])=>{if(Math.random()<Math.max(0,Math.min(1,(p+adj)*mul))){const pick=matPick(id);if(pick&&!skipD(pick))got[pick]=(got[pick]||0)+matQty(n)}})});
+ // 북극광 순록(기간 한정 사역마): 장기 토벌 시간마다 공방 재료 1개 더(MAT_DROP.lh_hr 만, d_* 없음)
+ if(times&&(tables||[]).includes("lh_hr")&&typeof petEff==="function"){const pe=petEff("lhmat"),ids=(MAT_DROP.lh_hr||[]).map(x=>x[0]).filter(id=>!skipD(id));for(let i=0;i<times;i++)if(ids.length&&Math.random()<pe){const id=ids[Math.floor(Math.random()*ids.length)];got[id]=(got[id]||0)+1}}
+ /* 펫 mat: 이번 MAT_DROP 표 후보만(공방). 납품 d_*·PROD_MAT_DROP 풀에 넣지 않는다. */
+ if(typeof petEff==="function"){const mp=petEff("mat");if(mp>0){const ids=[];(tables||[]).filter(Boolean).forEach(k=>{(MAT_DROP[k]||[]).forEach(r=>{matRowIds(r).forEach(id=>{if(id&&!skipD(id)&&ids.indexOf(id)<0)ids.push(id)})})});if(ids.length&&Math.random()<mp){const id=ids[Math.floor(Math.random()*ids.length)];got[id]=(got[id]||0)+1}}}
+ /* 납품 생활 재료(d_*): 마치 성공(x_ok)만. 오브·바람·펫 보정 없이 rollProdMats. */
  if((tables||[]).includes("x_ok")&&typeof rollProdMats==="function"){const prod=rollProdMats();Object.keys(prod).forEach(id=>{got[id]=(got[id]||0)+(Number(prod[id])||0)})}
  if(bonus&&got[bonus])got[bonus]++;
  const ks=Object.keys(got);if(!ks.length)return "";

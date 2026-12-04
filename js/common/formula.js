@@ -38,7 +38,8 @@ const shPartyLv=pl=>Object.values(pl||{}).reduce((s,p)=>{if(!(p&&Number(p.w)===3
 const shPartyPct=pl=>shPartyLv(pl)*(typeof SHIELD_DZ==="number"?SHIELD_DZ:.01);
 /* 스태프(6) 파티 전투력. w===6 좌석 중 (wu×대지가호) 최댓값. startSim avg 에 더함. 서버 engine 과 맞춤. */
 const stfParty=pl=>Object.values(pl||{}).reduce((m,p)=>{if(!(p&&Number(p.w)===6))return m;const lv=Math.max(0,Math.floor(Number(p.wu)||0))*wpSkMul(p.sk);return Math.max(m,lv)},0);
-/* 재료 줄 확률 보정: 총 −gunItm + 오브 +orbItm. 서버 rollMats pAdj 와 맞춤. */
+/* 공방 MAT_DROP 줄 확률 보정: 총 −gunItm + 오브 +orbItm. 서버 rollMats pAdj 와 맞춤.
+   납품 전용 d_*(PROD_MAT_DROP·rollProdMats)에는 쓰지 않는다. */
 const matPAdj=()=>(typeof gunItm==="function"?-gunItm():0)+(typeof orbItm==="function"?orbItm():0);
 /* 전투력.
    1) 평탄 합 = 10 + 특성 평탄(tpw) + 등급×8 + 레벨×3 + C.b + 무기·강화·임시
@@ -84,7 +85,7 @@ function xpCurve(ex,xv){ex=Math.max(0,Number(ex)||0);xv=Number(xv)||0;if(xv>=3)r
 function xpMigrate(){if(!C||Number(C.xv)>=3)return false;const ex=xpCurve(C.ex,C.xv),lv=lvOf(ex);if(C.ex===ex&&C.lv===lv&&Number(C.xv)===3)return false;C.ex=ex;C.lv=lv;C.xv=3;return true}
 
 /* 평판. C.rp 누적 경험(최초 0). 회귀 때 rstShape 가 0으로 되돌린다.
-   레벨 0~REP_MAX(10). 한 칸에 REP_XP(100). 만렙이면 바는 가득·「만렙」. */
+   레벨 0~REP_MAX(10). 한 칸에 REP_XP(100). 허브 바는 절망도처럼 현재 레벨만(칸 진행 into/nx 아님). */
 function repXp(){return Math.max(0,Number(C&&C.rp)||0)}
 function repLvOf(xp){const cap=typeof REP_MAX==="number"?REP_MAX:10,step=typeof REP_XP==="number"?REP_XP:100;return Math.min(cap,Math.floor(Math.max(0,Number(xp)||0)/Math.max(1,step)))}
 function repNeed(){return typeof REP_XP==="number"?REP_XP:100}

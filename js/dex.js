@@ -93,8 +93,8 @@ function pexSrcLines(id){const out=[];if(typeof PEX==="undefined")return out;
 function matLines(id){const lines=[];
  /* 그룹 줄(id 배열)도 멤버면 표시. 서버/클라 matRowIds 와 맞춤. */
  if(typeof MAT_DROP==="object")Object.keys(MAT_DROP).forEach(k=>{const rows=(MAT_DROP[k]||[]).filter(r=>{if(!r)return false;if(r[0]===id)return true;return Array.isArray(r[0])&&r[0].indexOf(id)>=0});if(rows.length)lines.push(matPlace(k)+": "+rows.map(r=>{const g=Array.isArray(r[0])?"그룹 균등 · ":"";return g+matBit(r[1],r[2])}).join(", "))});
- /* 생산 재료 PROD_MAT_DROP(마치 성공 추가). TODO:: 추후 재논의 */
- if(typeof PROD_MAT_DROP!=="undefined"){const pr=(PROD_MAT_DROP||[]).filter(r=>r&&r[0]===id);if(pr.length)lines.push("매지컬 마치 토벌 성공(생산 재료): "+pr.map(r=>matBit(1,r[1])).join(", "))}
+ /* 납품 전용 d_*: PROD_MAT_DROP(마치 성공). 오브·바람·펫 보정 없는 고정 확률. */
+ if(typeof PROD_MAT_DROP!=="undefined"){const pr=(PROD_MAT_DROP||[]).filter(r=>r&&r[0]===id);if(pr.length)lines.push("매지컬 마치 토벌 성공(납품 재료·보정 없음): "+pr.map(r=>matBit(1,r[1])).join(", "))}
  if(typeof MAT_VIL==="object")Object.keys(MAT_VIL).forEach(v=>{if(MAT_VIL[v]===id)lines.push((VL[v]?VL[v].n:v)+": 이 재료가 나오면 1개 더")});
  if(typeof RCP!=="undefined"&&RCP.some(r=>r[1]===id))lines.push("공방에서 제작을 통해 획득");
  if(id==="m_crown"&&typeof MAT_CROWN_P==="number")lines.push("절망의 마인 공격: "+matBit(1,MAT_CROWN_P));
