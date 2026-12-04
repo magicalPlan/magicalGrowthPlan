@@ -86,7 +86,7 @@ const DLV_RCP=[
 
    ▸ 한 줄 필드
      id   — 고유 키(dq_…)
-     vil  — "A"|"B"|"C"|"D"|"*" 표시용 라벨(필터 아님. 카드에 A마을·공통 등으로만 보임)
+     vil  — "A"|"B"|"C"|"D"|"*" (데이터·필터용. 카드 UI 우측은 갱신 버튼으로 대체)
      nm   — 퀘스트 명
      say  — 대사(따옴표 없이 본문만)
      need — {아이템id: 개수}. 최대 2종. id 는 DLV_GOODS·DLV_MAT·MAT
@@ -117,6 +117,11 @@ const DLV_RCP=[
      D  희망의 벽                       목책5           → N5
      ※ 표에서 마을이 비어 있던 4건은 표시용 공통(*)이다. 출현 조건은 전부 동일. */
 const DLV_GD_PER=100,DLV_GD_REP=.025;
+/* 카드 갱신 골드: 오늘 1회차 50 → 2회 100 → 3회부터 150.
+   횟수 C.dlv.rf · 날짜 C.dlv.rfD(today()).
+   자정: 클라 today≠rfD 이면 0 · 서버 rfReset→runDlvRfDailyReset(00:05 KST)이 c/dlv/rf=0. */
+const DLV_RF_GOLD=[50,100,150];
+const DLV_RF_GOLD_CAP=150;
 const DLV_QUESTS=[
 {id:"dq_a1",vil:"A",nm:"따뜻한 한 끼",
  say:"집이 부서진 사람들을 위해 도와주지 않으련?",

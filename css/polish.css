@@ -436,8 +436,14 @@ html[data-theme="light"] .world-mark{color:#7a5f22;border-color:#c4a15a}
  .dlv-qgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;overflow:visible;scroll-snap-type:none;scroll-padding:0;padding:0;margin:8px 0;touch-action:auto}
  .dlv-card{flex:none;width:auto;min-width:0;max-width:none;scroll-snap-align:none;scroll-snap-stop:normal;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default;touch-action:auto}
 }
-.dlv-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0}
-.dlv-nm{flex:1;min-width:0;font-size:1.05rem;line-height:1.3}
+/* 제목(좌) ↔ 갱신 묶음(우) 세로 중앙 정렬. */
+.dlv-head{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+.dlv-nm{flex:1;min-width:0;margin:0;font-size:1.05rem;line-height:1.3;display:flex;align-items:center}
+/* 갱신 아이콘+골드 한 덩어리. 클릭 시 img 360° 회전. */
+.dlv-rf{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:2.75em;margin:0;padding:2px 4px;border:0;border-radius:8px;background:transparent;color:var(--mu);font:inherit;line-height:1.1;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.dlv-rf img{width:22px;height:22px;display:block;object-fit:contain;opacity:.78;filter:brightness(0) invert(1);transition:transform .55s ease}
+.dlv-rf.spin img{transform:rotate(360deg)}
+.dlv-rf small{display:block;font-size:.72rem;font-weight:500;opacity:.8;white-space:nowrap;letter-spacing:-.02em;text-align:center}
 .dlv-vil{flex:0 0 auto;margin:0;padding:0;border:0;border-radius:0;font-size:.78rem;font-weight:500;color:var(--mu);opacity:.72;white-space:nowrap}
 /* 제목 ↔ 대사 간격(~30dp). */
 .dlv-say{margin:8px 0 0;color:var(--mu);font-size:.9rem;line-height:1.45}
@@ -449,6 +455,8 @@ html[data-theme="light"] .world-mark{color:#7a5f22;border-color:#c4a15a}
 .dlv-rw{margin:auto 0 0;padding-top:8px;font-size:.85rem;color:var(--mu)}
 .dlv-card .btn{margin-top:0;width:100%}
 html[data-theme="light"] .dlv-card{background:var(--pn)}
+html[data-theme="light"] .dlv-rf{color:var(--mu)}
+html[data-theme="light"] .dlv-rf img{filter:none;opacity:.7}
 html[data-theme="light"] .dlv-vil{color:var(--mu);opacity:.75}
 html[data-theme="light"] .dlv-need li{border-color:var(--ln)}
 html[data-theme="light"] .dlv-need li.ok{color:#2e7d3a;border-color:#2e7d3a66}
