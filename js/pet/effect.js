@@ -40,4 +40,6 @@ function petEffSp(k){const q=petCur();if(!q)return 0;const L=petEffLv(q),sp=q.sp
    pwp 올베르스네이크: 절망도≥60 이면 전투력 +1% × L
    (기간 한정) lh 북극광 순록 +2% × L, lhmat 순록: 장기 토벌 시간마다 재료 1개 더 10% × L
    boss 거울파편 요정: 보스 레이드 피해 +4% × L / raid 얼음장미 정령: 타락 레이드 피해 +5% × L */
-function petEff(k){return petEffSp(k)+(typeof petTraitEff==="function"?petTraitEff(k):0)}
+function petEff (k) {
+   return petEffSp(k)+(typeof petTraitEff==="function"?petTraitEff(k):0)
+}
