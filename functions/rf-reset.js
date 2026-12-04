@@ -1,0 +1,25 @@
+/* 자정 일일 작업 묶음 (매일 00:05 Asia/Seoul).
+   rfReset 한 스케줄 안에서:
+     1) runGuardTallyReconcile — 마을 경쟁 guardt 재맞춤
+     2) runDlvRfDailyReset — 납품 카드 갱신 횟수 c/dlv/rf=0
+   배포: firebase deploy --only functions:rfReset
+   (옛 guardTallyReconcile · dlvRfDailyReset 은 콘솔에서 삭제) */
+const {onSchedule} = require("firebase-functions/v2/scheduler");
+const {runGuardTallyReconcile} = require("./guard");
+const {runDlvRfDailyReset} = require("./dlv-rf");
+
+function createRfReset(getDatabase) {
+  return onSchedule({
+    schedule: "every day 00:05",
+    timeZone: "Asia/Seoul",
+    region: "asia-southeast1",
+    timeoutSeconds: 300,
+    memory: "256MiB"
+  }, async () => {
+    const db = getDatabase();
+    await runGuardTallyReconcile(db);
+    await runDlvRfDailyReset(db);
+  });
+}
+
+module.exports = {createRfReset};

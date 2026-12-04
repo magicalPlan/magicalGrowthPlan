@@ -38,7 +38,7 @@
    const FB_ACCOUNT_RST_URL="https://asia-southeast1-magical-growth.cloudfunctions.net/accountRst";
    /* POLL_FAST 는 서버와 연결(EventSource)을 연다. 채팅·대련처럼 바로 반영되어야 하는 곳만 쓴다.
       정기 출정 참가 자리(rooms/xm)는 매지컬 마치 목록이 펼쳐져 보일 때만 자리별 live() 로 지킨다. 거절되면 POLL_FAST 묻기로 받고, 목록을 접거나 화면을 벗어나면 끊는다.
-      타락 명단·포탈·단서 합계는 live 없이 POLL_HUB 마다 묻는다(ETag 로 같으면 본문 없음). 마을/해당 화면을 벗어나면 닫는다.
+      타락 명단(raid)은 마을에서 live() 로 바뀐 것만 받고, 거절되면 30초 묻기(RAID_POLL_MS). 포탈·단서 합계는 POLL_HUB 묻기(ETag).
       체력과 공격 기록은 그 레이드에 들어간 뒤에만, 그 한 건을 POLL_MS 마다 읽는다.
       POLL_HUB 를 POLL_FAST 와 같은 값으로 두면 그 간격으로 묻는 읽기에도 연결이 열린다. */
    const POLL_MS=4000,POLL_FAST=2500,POLL_HUB=20000;
@@ -153,7 +153,7 @@
    const PET_ONLY={bond:1};
    /* 속성의 프리즘: 사용하면 속성 하나를 바꾸고 절망도가 PRISM_DZ 오른다. 동작은 js/create/craft.js 의 prism… */
    const PRISM_DZ=10;
-   /* 마을 이동권: 가방에서 쓰면 C.v 를 A·B·C·D 중 다른 마을로 바꾸고, 시설 기여(vfac/vfactop)는 즉시 이관한다. 이용 기록(fu)은 유지. js/create/craft.js vtown… */
+   /* 마을 이동권: 가방에서 쓰면 C.v 만 바꾼다(시설 기여·vfac 이관 없음). 이용 기록(fu)은 유지. js/create/craft.js vtown… */
    // 소모품: 가방에서 '사용 준비'를 눌러 두면 다음 출정이나 시험에서 쓰인다.
    const USE={charm:"출정",map:"출정",flag:"출정",seal:"시험",candle:"시험",whet:"강화"},CHARM_MAX=3,PFCANDY_MAX=2;
    // 강화 성공 확률(%): 현재 단계 0→+1, +1→+2 ... +4→+5 순서. 숫자만 고치면 바뀐다. 실패하면 마력석만 사라지고 단계는 그대로다(보호의 숫돌을 준비하면 마력석도 지켜 준다).

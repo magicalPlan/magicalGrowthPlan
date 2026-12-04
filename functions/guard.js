@@ -4,10 +4,10 @@
    · onWrite: pt 증감분만 guardt 에 반영.
    · 매일 00:05 Asia/Seoul: 이번·지난 주를 guard 합으로 맞춘다.
    · 운영자 POST /guardSync: 수동 재집계 (공지 탭 버튼).
-   배포: firebase deploy --only functions:guardTally,functions:guardTallyReconcile,functions:guardSync
+   배포: firebase deploy --only functions:guardTally,functions:guardSync,functions:rfReset
+   (일일 guardt 재맞춤은 rfReset → runGuardTallyReconcile)
    규칙: scripts/guardt-rules-fragment.txt (클라 .write false). */
 const {onValueWritten} = require("firebase-functions/v2/database");
-const {onSchedule} = require("firebase-functions/v2/scheduler");
 const {onRequest} = require("firebase-functions/v2/https");
 const {getAuth} = require("firebase-admin/auth");
 const {ServerValue} = require("firebase-admin/database");
@@ -194,26 +194,18 @@ function createGuardTally(getDatabase) {
   });
 }
 
-/* 자정 직후: 이번 주·지난 주 guardt 를 guard 합과 비교, 다르면 덮어씀. */
-function createGuardTallyReconcile(getDatabase) {
-  return onSchedule({
-    schedule: "every day 00:05",
-    timeZone: "Asia/Seoul",
-    region: "asia-southeast1",
-    timeoutSeconds: 120,
-    memory: "256MiB"
-  }, async () => {
-    const db = getDatabase();
-    const now = Date.now();
-    const weeks = [wkKeyKst(0, now), wkKeyKst(1, now)];
-    for (const wk of weeks) await reconcileWeek(db, wk);
-  });
+/* 이번 주·지난 주 guardt 를 guard 합과 비교, 다르면 덮어씀.
+   스케줄 진입점은 functions/rf-reset.js · rfReset. */
+async function runGuardTallyReconcile(db) {
+  const now = Date.now();
+  const weeks = [wkKeyKst(0, now), wkKeyKst(1, now)];
+  for (const wk of weeks) await reconcileWeek(db, wk);
 }
 
 module.exports = {
   createGuardTally,
-  createGuardTallyReconcile,
   createGuardSync,
+  runGuardTallyReconcile,
   sumVillage,
   wkKeyKst,
   ymdKst,

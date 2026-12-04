@@ -9,7 +9,7 @@
 /* 1203:: 개발용. false 면 탭을 붙이지 않는다. TODO:: 정식 공개 후 플래그 정리 */
 const CRAFT_DELIVERY_ON=true;
 const DLV_SLOT_N=3;
-let dlvQ=1,dlvCraftBusy=false,dlvBusy=false;
+let dlvQ=1,dlvCraftBusy=false,dlvBusy=false,dlvRfBusy=false;
 /* 시드·납품 PATCH 를 한 줄로 잇는다. 늦는 시드가 방금 교체한 c/dlv 를 되돌리지 않게. */
 let dlvWriteChain=Promise.resolve();
 function dlvWrite(fields,inc){
@@ -68,6 +68,64 @@ function dlvVilLab(v){
  if(v==="*"||v==null||v==="")return"공통";
  if(typeof VL!=="undefined"&&VL[v]&&VL[v].n)return VL[v].n;
  return({A:"A마을",B:"B마을",C:"C마을",D:"D마을"})[v]||(v+"마을")
+}
+/* 오늘 카드 갱신 횟수·다음 비용. 날짜가 바뀌면(자정) rf 를 0으로 본다.
+   클릭 시 골드 차감 + 해당 슬롯 의뢰 교체 + rf++ (50→100→150…).
+   서버: rfReset → runDlvRfDailyReset (매일 00:05 KST, dlvrf 인덱스에 있는 갱신자만 rf=0). */
+function dlvRfEnsure(){
+ if(!C)return;
+ C.dlv=C.dlv&&typeof C.dlv==="object"?C.dlv:{};
+ const day=typeof today==="function"?today():"";
+ if(C.dlv.rfD!==day){C.dlv.rfD=day;C.dlv.rf=0}
+}
+function dlvRfN(){
+ dlvRfEnsure();
+ return Math.max(0,Math.floor(Number(C&&C.dlv&&C.dlv.rf)||0))
+}
+function dlvRefreshG(){
+ const n=dlvRfN(),ladder=typeof DLV_RF_GOLD!=="undefined"&&DLV_RF_GOLD||[50,100,150];
+ const cap=typeof DLV_RF_GOLD_CAP==="number"?DLV_RF_GOLD_CAP:150;
+ if(n<ladder.length)return Math.max(0,Math.floor(Number(ladder[n])||0));
+ return cap
+}
+/* 카드 갱신: 골드 차감 + 해당 슬롯을 풀에서 새 의뢰로 교체(다른 칸·자신과 중복 없음) + rf++.
+   apiAccountWrite(dlv·gd) 후 일일 인덱스 dlvrf/{rfD}/{uid}=rf (자정 리셋이 오늘 갱신자만 찾도록). */
+function dlvRfMarkDay(){
+ try{
+  if(!DB||!AUTH||!AUTH.uid||!C||!C.dlv)return;
+  const day=String(C.dlv.rfD||"");
+  if(!day)return;
+  const n=Math.max(0,Math.floor(Number(C.dlv.rf)||0));
+  DB.doc("dlvrf/"+day+"/"+AUTH.uid).set(n).catch(()=>{})
+ }catch(e){}
+}
+function dlvRfDo(q){
+ if(!C||!q||!q.id||dlvRfBusy)return Promise.reject(new Error("busy"));
+ ensureDlv();dlvRfEnsure();
+ const hold=dlvSlotsOf(C.dlv.s),slot=hold.indexOf(q.id);
+ if(slot<0){dlvMsg("이 의뢰는 이미 바뀌었다.",1);return Promise.reject(new Error("slot"))}
+ const next=dlvPick(hold);
+ if(!next){dlvMsg("바꿀 의뢰가 없다.",1);return Promise.reject(new Error("pool"))}
+ const cost=dlvRefreshG(),gd0=Number(C.gd)||0,snapDlv=JSON.parse(JSON.stringify(C.dlv));
+ if(cost<=0)return Promise.reject(new Error("cost"));
+ if(gd0<cost){dlvMsg(cost+"골드가 필요하다.",1);return Promise.reject(new Error("gold"))}
+ dlvRfBusy=true;
+ const news=hold.slice();news[slot]=next;
+ C.gd=gd0-cost;
+ C.dlv.s=news;
+ C.dlv.rf=Math.max(0,Math.floor(Number(C.dlv.rf)||0))+1;
+ const fields={dlv:JSON.parse(JSON.stringify(C.dlv))};
+ const nq=dlvById(next);
+ return dlvWrite(fields,{gd:-cost}).then(()=>{
+  dlvRfBusy=false;
+  dlvRfMarkDay();
+  return{cost,nm:(nq&&nq.nm)||"의뢰"}
+ }).catch(e=>{
+  C.gd=gd0;C.dlv=snapDlv;
+  dlvRfBusy=false;
+  dlvMsg("갱신하지 못했다. 다시 시도해 주세요.",1);
+  return Promise.reject(e)
+ })
 }
 /* 요구 개수 합 N. 평판 보상 = N(+1/개). 골드 = floor(N×DLV_GD_PER×(1+평판Lv×DLV_GD_REP)). */
 function dlvNeedN(need){
@@ -178,13 +236,41 @@ function dlvCardGo(card){
 /* 가로 스와이프는 CSS overflow-x + scroll-snap 네이티브에 맡긴다.
    (JS pointer capture 는 세로 페이지 스크롤·네이티브 가로 스크롤을 같이 막았다.) */
 
-/* 납품 카드 1장. 상단: 제목(좌) · 분류(우, 희미). need 충족 시에만 버튼 활성. */
+/* 갱신 버튼(우측 상단). 클릭 → 골드 차감(50→100→150…) + 이 칸 의뢰 교체 + 아이콘 회전. */
+function dlvRfBtn(q){
+ const refreshG=dlvRefreshG();
+ const b=elT("button","dlv-rf");b.type="button";
+ b.setAttribute("aria-label","카드 갱신 "+refreshG+"골드");
+ b.title="카드 갱신";
+ b.disabled=!!dlvRfBusy;
+ const im=document.createElement("img");
+ im.src="assets/resource/refresh.png"+(typeof APP_VER==="string"&&APP_VER?"?v="+encodeURIComponent(APP_VER):"");
+ im.alt="";im.width=22;im.height=22;im.decoding="async";im.draggable=false;
+ b.appendChild(im);
+ b.appendChild(elT("small","",refreshG+"골드"));
+ b.onclick=e=>{
+  e.preventDefault();e.stopPropagation();
+  if(b.classList.contains("spin")||dlvRfBusy||dlvBusy)return;
+  const cost=dlvRefreshG();
+  if((Number(C&&C.gd)||0)<cost){dlvMsg(cost+"골드가 필요하다.",1);return}
+  b.classList.add("spin");
+  const done=()=>{b.classList.remove("spin");im.removeEventListener("transitionend",done)};
+  im.addEventListener("transitionend",done);
+  setTimeout(done,700);
+  dlvRfDo(q).then(r=>{
+   drawCraftDelivery("「"+(r.nm||"의뢰")+"」(으)로 바꿨다. "+r.cost+"골드 (다음 "+dlvRefreshG()+"골드)")
+  }).catch(()=>{try{drawCraftDelivery()}catch(err){}})
+ };
+ return b
+}
+/* 납품 카드 1장. 상단: 제목(좌) · 갱신 버튼(우). need 충족 시에만 납품 버튼 활성. */
 function dlvCard(q){
  const ok=dlvNeedOk(q.need);
  const card=elT("article","dlv-card");card.setAttribute("role","listitem");
+ if(q.vil)card.dataset.vil=String(q.vil);
  const head=elT("div","dlv-head");
  head.appendChild(elT("b","dlv-nm",q.nm||"의뢰"));
- head.appendChild(elT("span","dlv-vil",dlvVilLab(q.vil)));
+ head.appendChild(dlvRfBtn(q));
  card.appendChild(head);
  if(q.say)card.appendChild(elT("p","dlv-say",q.say));
  const need=elT("ul","dlv-need");need.setAttribute("aria-label","요구 아이템");

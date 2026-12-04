@@ -22,6 +22,11 @@ const TITLE_TOWN=[
 ["savior","구원의 일격","타락한 친구에게 마지막 일격을 넣어 되돌렸다.",c=>(c.stats?.raidKills||0)>=1],
 ["abyss_1","심연을 걷는 자","심연 출정을 끝까지 토벌했다.",c=>(c.stats?.abyssWins||0)>=1],
 ["abyss_10","심연의 주인","심연 출정을 10번 토벌했다.",c=>(c.stats?.abyssWins||0)>=10],
+/* 평판(C.rp). 단계 = floor(rp/REP_XP), 만렙 REP_MAX(10). */
+["rep_2","자애로운","평판 2단계를 달성했다.",c=>(typeof repLvOf==="function"?repLvOf(c.rp):Math.floor(Math.max(0,Number(c.rp)||0)/100))>=2],
+["rep_5","손이 야무진","평판 5단계를 달성했다.",c=>(typeof repLvOf==="function"?repLvOf(c.rp):Math.floor(Math.max(0,Number(c.rp)||0)/100))>=5],
+["rep_8","사랑받는","평판 8단계를 달성했다.",c=>(typeof repLvOf==="function"?repLvOf(c.rp):Math.floor(Math.max(0,Number(c.rp)||0)/100))>=8],
+["s_saint","성자","평판 10단계를 달성했다.",c=>(typeof repLvOf==="function"?repLvOf(c.rp):Math.floor(Math.max(0,Number(c.rp)||0)/100))>=10,"secret","아, 그 마법소녀 말이야? 정말 대단하신 분이지. 우리 마을에 계셔서 다행이야!"],
 ["fac_1","마을의 기둥","마을 시설에 1000점 이상 기여했다.",c=>(c.stats?.facGive||0)>=1000],
 ["wave_5","방어선의 일원","몬스터 웨이브에서 5웨이브 이상을 함께 막아 냈다.",c=>(c.stats?.waveBest||0)>=5],
 ["wave_10","파도를 가른 자","몬스터 웨이브의 10웨이브를 모두 막아 냈다.",c=>(c.stats?.waveFull||0)>=1],

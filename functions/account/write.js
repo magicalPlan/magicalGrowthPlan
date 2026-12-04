@@ -20,9 +20,11 @@ async function accountExists(db, uid) {
   return n.exists();
 }
 
-function consumeGear(bump, id) {
+/* 부적·깃발·지도 1개 소모. 남은 개수가 있으면 arm 유지(클라 useItem 과 동일). */
+async function consumeGear(bump, root, id) {
+  const cur = Math.max(0, Number((await root.child("c/inv/" + id).get()).val()) || 0);
   bump["c/inv/" + id] = ServerValue.increment(-1);
-  bump["c/arm/" + id] = null;
+  if (cur <= 1) bump["c/arm/" + id] = null;
 }
 
 /* grantKey: 출정 1회 고유 키(예 x{s}_{i}_{endAt}). 있으면 accounts/{uid}/xpay/{key}=1 을
@@ -217,9 +219,9 @@ async function applyMarchPay(db, uid, pay, grantKey, noteText) {
     const curTc = Math.max(0, Number((await root.child("c/tcb").get()).val()) || 0);
     if (tc > curTc) { bump["c/tcb"] = tc; any = true; }
   }
-  if (pay.charm) { consumeGear(bump, "charm"); any = true; }
-  if (pay.flag) { consumeGear(bump, "flag"); any = true; }
-  if (pay.map) { consumeGear(bump, "map"); any = true; }
+  if (pay.charm) { await consumeGear(bump, root, "charm"); any = true; }
+  if (pay.flag) { await consumeGear(bump, root, "flag"); any = true; }
+  if (pay.map) { await consumeGear(bump, root, "map"); any = true; }
   if (pay.rb) { bump["c/rsb"] = 1; any = true; }
   /* 요새 무기고(wa): 대장간 등 기존 임시 강화를 덮지 않고, 같은 날이면 v+1. */
   if (pay.wa && day) {
