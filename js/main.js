@@ -217,7 +217,19 @@ const ACC_SID_SERVER={xpay:1,frsync:1,pettr:1,pex:1,shady:1,craft:1,dev:1,"fr-gh
 async function accSyncIfNewer(){if(!AUTH.uid||!C||!DB||accSeen==null)return false;
  let remoteTs=0;try{const sn=await DB.doc("accounts/"+AUTH.uid+"/ts").get();remoteTs=sn.exists?Number(sn.data())||0:0}catch(e){return false}
  if(!(remoteTs>Number(accSeen)))return false;
- const full=await DB.doc("accounts/"+AUTH.uid).get();if(!full.exists)return false;const d=full.data()||{},rem=d.c;if(!rem||typeof rem!=="object"){accSeen=remoteTs;return false}
+ /* 계정 루트(accounts/{uid}) 통째 GET 하지 않는다. sync 가 쓰는 칸만 경로를 나눠 받는다(다운로드·과금 절약).
+    쪼개 받기:
+      1) ts   — 위에서 이미 GET. 변경 여부·accSeen 기준.
+      2) c    — 캐릭터 본문. rem 으로 C 병합(경험·골드·절망·가방…).
+      3) sid  — 마지막 쓰기 주체. xpay·다른 기기 토스트 quiet 판정.
+    안 받는 것: jc·xpay 이력·기타 루트 형제. prog 는 village readProg 등 별도 경로. */
+ let rem=null,sidRaw="";
+ try{
+  const base="accounts/"+AUTH.uid;
+  const[cSn,sidSn]=await Promise.all([DB.doc(base+"/c").get(),DB.doc(base+"/sid").get()]);
+  rem=cSn.exists?cSn.data():null;sidRaw=sidSn.exists?sidSn.data():""}catch(e){return false}
+ if(!rem||typeof rem!=="object"){accSeen=remoteTs;return false}
+ const d={c:rem,sid:sidRaw,ts:remoteTs};
  const mine=JSON.parse(JSON.stringify(C)),base=accBase;
  /* 서버 rsv 가 더 크면 시즌·개인 회귀다. 옛 탭으로 회귀를 되돌리지 않는다. */
  const rstNewer=(Number(rem.rsv)||0)>(Number(mine.rsv)||0);
