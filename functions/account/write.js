@@ -302,13 +302,12 @@ async function applyMarchPay(db, uid, pay, grantKey, noteText, opts) {
     await root.update({"c/lv": lv, "prog/lv": lv, ts: Date.now(), sid: "xpay"});
   }
 
-  /* dz 가 이번 pay 로 100에 닿았거나 이미 100인데 fall 이 없으면 타락. */
-  if (dzAdd) {
-    try {
-      const nextDz = Math.max(0, Math.min(100, Number((await root.child("c/dz").get()).val()) || 0));
-      if (nextDz >= 100) await applyFallIfNeeded(db, uid);
-    } catch (e) { /* 보상은 유지. 클라도 fallCheck */ }
-  }
+  /* dz 가 이번 pay 로 100에 닿았거나 이미 100인데 fall 이 없으면 타락.
+     dzAdd 가 0이어도 고아(dz=100·무 fall)면 고친다. 클라도 fallCheck. */
+  try {
+    const nextDz = Math.max(0, Math.min(100, Number((await root.child("c/dz").get()).val()) || 0));
+    if (nextDz >= 100) await applyFallIfNeeded(db, uid);
+  } catch (e) { /* 보상은 유지. 클라도 fallCheck */ }
 
   if (pay.clp > 0) {
     try {
