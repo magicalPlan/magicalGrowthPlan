@@ -23,6 +23,7 @@ function relSection(b,p,uid){const L=uid===UID?relList():relClean(p.rel);if(!L.l
   ul.appendChild(row);
   // 상대의 사진과 지금 이름을 한 번 읽어 채운다.
   DB.doc("players/"+x.u).get().then(s=>{const q=s.exists?s.data():null;if(!q){nm.textContent=cn(x.u,x.n||"떠난 마법사");return}
+   try{if(typeof avNotePlayer==="function")avNotePlayer(x.u,q)}catch(e){}
    if(q.n){nm.textContent=cn(x.u,q.n);av.textContent=String(q.n).slice(0,1)}
    if(typeof q.im==="string"&&q.im.length<20000&&/^data:image\/(jpeg|png|webp);base64,/.test(q.im)){av.textContent="";const im=document.createElement("img");im.src=q.im;im.alt="";av.appendChild(im)}}).catch(()=>{})});
  sec.appendChild(ul);b.appendChild(sec)}
