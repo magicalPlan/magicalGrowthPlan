@@ -783,7 +783,9 @@ function pubPic(){if(!C||!C.img||!XON()||!UID)return;const sig=String(C.img.leng
  picCacheForget(UID);picSeedSelf();
  const hi=HIRES[C.img]||C.img,im=new Image();im.onload=()=>{try{const md=sq(im,Math.min(PIC_MD,im.width,im.height),.9),ts=Date.now();
   Promise.all([DB.doc("wboss/pic/"+UID).set({im:hi,ts}),DB.doc("wboss/picm/"+UID).set({im:md,ts})]).then(()=>{C.picSig=sig;PICC[UID]=hi;PICCT[UID]=ts;PICM[UID]=md;PICMT[UID]=ts;save();picPaintSelf()}).catch(()=>{})}catch(e){}};im.src=hi}
-/* 카드용 중간 크기. 본인은 C.img 우선. 남은 wantTs 보다 옛 캐시·서버면 쓰지 않는다. */
+/* 카드용 중간 크기(wboss/picm, PIC_MD). 본인은 C.img 우선.
+   wantTs 는 로컬 캐시만 무효화한다. players.ts 는 절망 등으로도 오르므로,
+   서버 picm.ts 가 그보다 오래됐다고 사진을 버리지 않는다(64px 썸네일에 묶이는 현상 방지). */
 async function midPic(uid,wantTs){
  if(!uid)return "";
  if(uid===UID&&C&&C.img)return C.img;
@@ -794,15 +796,13 @@ async function midPic(uid,wantTs){
   const d=(await DB.doc("wboss/picm/"+uid).get()).data();
   const im=d&&typeof d.im==="string"&&d.im.startsWith("data:image")?d.im:"";
   const dts=Number(d&&d.ts)||0;
-  if(im&&(!need||dts>=need)){PICM[uid]=im;PICMT[uid]=dts||Date.now();return im}
-  if(need&&dts&&dts<need)return""
   if(im){PICM[uid]=im;PICMT[uid]=dts||Date.now();return im}
  }catch(e){}
  return""
 }
 const PIO=typeof IntersectionObserver!=="undefined"?new IntersectionObserver(es=>{es.forEach(e=>{if(!e.isIntersecting)return;const t=e.target;PIO.unobserve(t);const u=t.dataset.u,need=Number(t.dataset.pts)||0;
  if(u===UID&&C&&C.img){t.src=C.img;return}
- midPic(u,need).then(m=>{if(!m||!t.isConnected)return;if(need&&(PICMT[u]||0)<need)return;t.src=m})})},{rootMargin:"200px"}):null;
+ midPic(u,need).then(m=>{if(m&&t.isConnected)t.src=m})})},{rootMargin:"200px"}):null;
 function hiAv(img,uid,wantTs){
  if(!img||!uid)return;
  img.dataset.u=uid;
@@ -811,9 +811,10 @@ function hiAv(img,uid,wantTs){
  if(uid===UID&&C&&C.img){img.src=C.img;return}
  if(PICM[uid]&&(!need||(PICMT[uid]||0)>=need)){img.src=PICM[uid];return}
  if(PICM[uid]!=null&&need&&(PICMT[uid]||0)<need){delete PICM[uid];delete PICMT[uid]}
- if(PIO)PIO.observe(img);else midPic(uid,need).then(m=>{if(!m||!img.isConnected)return;if(need&&(PICMT[uid]||0)<need)return;img.src=m})
+ if(PIO)PIO.observe(img);else midPic(uid,need).then(m=>{if(m&&img.isConnected)img.src=m})
 }
-/* force: 크게 보기 때 서버 원본을 다시 받는다(썸네일은 새것인데 PICC 옛 원본이 남는 경우). 본인은 항상 HIRES·C.img. */
+/* 크게 보기(wboss/pic, PIC_PX). force: 눌러 볼 때 서버 원본을 다시 맞춘다.
+   wantTs 불일치로 원본을 버리지 않는다 — 없으면 작은 사진이 520px로 늘어나 뭉갠다. 본인은 HIRES·C.img. */
 async function bigPic(uid,wantTs,force){
  if(!uid)return"";
  if(uid===UID&&C&&C.img)return HIRES[C.img]||C.img;
@@ -825,13 +826,11 @@ async function bigPic(uid,wantTs,force){
   const d=(await DB.doc("wboss/pic/"+uid).get()).data();
   const im=d&&typeof d.im==="string"&&d.im.startsWith("data:image")?d.im:"";
   const dts=Number(d&&d.ts)||0;
-  if(im&&(!need||dts>=need)){PICC[uid]=im;PICCT[uid]=dts||Date.now();return im}
-  if(need&&dts&&dts<need)return"";
   if(im){PICC[uid]=im;PICCT[uid]=dts||Date.now();return im}
  }catch(e){}
  return""
 }
-/* 작은 사진으로 먼저 열고, 원본을 받아 오면 바꿔 끼운다. 크게 보기는 항상 원본을 다시 맞춘다. */
+/* 작은 사진으로 먼저 열고, 원본(wboss/pic)을 받아 바꿔 끼운다. */
 async function picOpen(uid,small,cap,wantTs){
  picOpenUid=uid||null;
  const local=uid===UID&&C&&C.img?(HIRES[C.img]||C.img):"";
