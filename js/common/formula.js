@@ -2,8 +2,10 @@
    사역마가 보태는 값은 js/pet/effect.js 의 petEff 를 부른다.
    등대·시설·재해·사역마는 이 파일보다 뒤에 읽히므로, 없거나 아직 없으면 0으로 본다(wfLv is not defined 로 로그인이 깨지지 않게). */
 
-// 등급 칸. GL 은 "EDCBAS" 라서 E 는 0, S 는 5 다. 전투력은 칸마다 8 이 더해진다.
-const gi=()=>GL.indexOf(C.g);
+/* 등급 칸. GL="EDCBAS" → E=0 … S=5.
+   전투력 가산(gi×8)은 S 칸까지만(E→S 다섯 번 상승분). 재계약 시험을 더 해도 S 이상 gi×8 은 오르지 않는다. */
+const giMax=()=>Math.max(0,(typeof GL==="string"?GL.length:6)-1);
+const gi=()=>{const i=(C&&typeof GL==="string")?GL.indexOf(C.g):-1;return i<0?0:Math.min(i,giMax())};
 const _fn=(n,f)=>{try{return typeof f==="function"?f():0}catch(e){return 0}};
 const _wfLv=()=>_fn("wfLv",typeof wfLv!=="undefined"?wfLv:0);
 const _petEff=k=>_fn("petEff",typeof petEff!=="undefined"?()=>petEff(k):0);
@@ -42,7 +44,7 @@ const stfParty=pl=>Object.values(pl||{}).reduce((m,p)=>{if(!(p&&Number(p.w)===6)
    납품 전용 d_*(PROD_MAT_DROP·rollProdMats)에는 쓰지 않는다. */
 const matPAdj=()=>(typeof gunItm==="function"?-gunItm():0)+(typeof orbItm==="function"?orbItm():0);
 /* 전투력.
-   1) 평탄 합 = 10 + 특성 평탄(tpw) + 등급×8 + 레벨×3 + C.b + 무기·강화·임시
+   1) 평탄 합 = 10 + 특성 평탄(tpw) + min(gi,S)×8 + 레벨×3 + C.b + 무기·강화·임시
       + 불 6 + 힘의 각인×4 + 등대5 WF_PW + 사역마 평탄 pw
    2) 비율 곱 = 평탄 합 × (1 + 사역마 pwp + 천재 0.05 + 폭주(절망≥60) 0.08 + 어둠(절망≥50) 0.05), 반올림
       · %는 더해서 한 번만 곱한다(예: 천재+어둠 → ×1.10).

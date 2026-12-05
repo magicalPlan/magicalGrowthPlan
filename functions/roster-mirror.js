@@ -76,7 +76,8 @@ function asAttrs(raw) {
 function mirrorPw(c) {
   if (!c || typeof c !== "object") return 0;
   const lv = Math.max(1, Number(c.lv) || 1);
-  const gi = Math.max(0, GL.indexOf(String(c.g || "E")));
+  /* 등급 전투력은 S(GL 마지막) 칸까지. 시험 반복으로도 S 이상 gi×8 은 안 오른다. */
+  const gi = Math.min(Math.max(0, GL.indexOf(String(c.g || "E"))), Math.max(0, GL.length - 1));
   const b = Math.max(0, Number(c.b) || 0);
   const dz = Math.max(0, Number(c.dz) || 0);
   /* 특성 평탄만. 천재·폭주 %는 아래 비율 곱. js/common/formula.js 와 맞춤. */

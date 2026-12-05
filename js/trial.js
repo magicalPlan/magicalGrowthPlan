@@ -18,13 +18,14 @@ const trPend=()=>!!(C&&C.rcp);
 // 재계약 시험 도전 조건: 등급이 오를수록 필요한 레벨과 토벌 횟수가 늘어난다. 숫자만 고치면 바뀐다.
 const need=()=>({lv:Math.max(1,6+4*gi()),cl:Math.max(1,3+2*gi())});
 /* 타락만 막는다. C.rcp 이면 최고 등급·레벨·토벌·쿨을 넘긴다. */
-function trCan(){if(!C||C.fall)return false;if(trPend())return true;const lv=typeof hubLv==="function"?hubLv():(C.lv||1),n=need();return gi()<5&&lv>=n.lv&&(C.cl||0)>=n.cl&&trLeft()<=0}
+function trCan(){if(!C||C.fall)return false;if(trPend())return true;const lv=typeof hubLv==="function"?hubLv():(C.lv||1),n=need(),gMax=typeof giMax==="function"?giMax():5;return gi()<gMax&&lv>=n.lv&&(C.cl||0)>=n.cl&&trLeft()<=0}
 
 let T=null;
 const trGoal=()=>31+gi()*22+T.f*4+(T.f+1===T.n?12:0);
 /* 계약 화면의 재계약 시험 버튼 글·활성. html/pact/pact.html 의 #b-trial. */
 function trBtnPaint(bt){if(!bt||!C||typeof need!=="function")return;const lv=typeof hubLv==="function"?hubLv():(C.lv||1),n=need(),ok=lv>=n.lv&&(C.cl||0)>=n.cl,cd=trLeft()>0,pend=trPend(),can=trCan();
- bt.disabled=!can;bt.textContent=C.fall?"재계약 시험 (타락 중에는 할 수 없다)":pend?"재계약 시험 도전":gi()>=5?"재계약 시험 (최고 등급)":!ok?"재계약 시험 (레벨 "+n.lv+", 토벌 "+n.cl+"회 필요)":cd?"재계약 시험 (약 "+trLeftTxt()+" 뒤에 다시 볼 수 있다)":"재계약 시험 도전"}
+ const gMax=typeof giMax==="function"?giMax():5;
+ bt.disabled=!can;bt.textContent=C.fall?"재계약 시험 (타락 중에는 할 수 없다)":pend?"재계약 시험 도전":gi()>=gMax?"재계약 시험 (최고 등급)":!ok?"재계약 시험 (레벨 "+n.lv+", 토벌 "+n.cl+"회 필요)":cd?"재계약 시험 (약 "+trLeftTxt()+" 뒤에 다시 볼 수 있다)":"재계약 시험 도전"}
 {const bt=$("#b-trial");if(bt)bt.onclick=()=>{if(!trCan())return;T={f:0,n:3+gi(),l:[],cd:0,started:false};show("trial");tr()}}
 /* 시작·성공은 낙관적(로컬 즉시) + saveNow(즉시 PATCH). save() 600ms 지연은 나가기·새로고침에 약하다. */
 function trStart(){if(T.started)return;T.started=true;C.trT=Date.now();
@@ -42,7 +43,9 @@ $("#tg").onclick=()=>{if(T.end)return;trStart();const v=VL[C.v],last=T.f+1===T.n
  else{titleState();C.stats.trialFails=(C.stats.trialFails||0)+1;T.fails=(T.fails||0)+1;if(useItem("seal")){T.l.push("시련에 밀려났지만 여왕의 인장이 마음을 지켜 주었다. 절망도가 오르지 않았다.");save()}else{/* 방패 옛 시험 실패 완화(12) 삭제. 방패는 출정 파티 절망만. */T.l.push("시련에 밀려났다. 절망도가 오른다.");gain(0,20)}
   if(T.fails>TRIAL_LIVES&&!C.fall){if(C.rcp){C.rcp=0;if(typeof saveNow==="function")saveNow();else save()}T.l.push("시련에 "+T.fails+"번 밀려났다. 여왕님이 조용히 고개를 저으며 시험을 끝냈다. "+trCdTxt()+" 뒤에 다시 도전할 수 있다.");note("quest","재계약 시험에서 탈락했다. "+trCdTxt()+" 뒤에 다시 도전할 수 있다.");T.end=1}}
  if(C.fall){if(C.rcp){C.rcp=0;if(typeof saveNow==="function")saveNow();else save()}T.l.push("절망이 한계를 넘었다. 시련의 문 앞에서 타락이 시작되었다.");T.end=1}
- else if(T.f>=T.n){titleState();C.stats.trialWins=(C.stats.trialWins||0)+1;const old=C.g,atMax=gi()>=GL.length-1,pend=!!C.rcp;if(!atMax)C.g=GL[gi()+1];C.cl=0;if(pend)C.rcp=0;let r;const miss=AT.filter(a=>!C.a.includes(a[0]));
+ else if(T.f>=T.n){titleState();C.stats.trialWins=(C.stats.trialWins||0)+1;const old=C.g,gMax=typeof giMax==="function"?giMax():GL.length-1,atMax=gi()>=gMax,pend=!!C.rcp;
+  /* 등급은 S(gMax)까지만. 그 이상 시험 성공은 속성·C.b 보상만(gi×8 은 더 안 오름). */
+  if(!atMax)C.g=GL[Math.min(gi()+1,gMax)];C.cl=0;if(pend)C.rcp=0;let r;const miss=AT.filter(a=>!C.a.includes(a[0]));
   /* 새 속성: 기본 15%(펜듈럼 50%). 계약의 가호 +10%p. 없는 속성 중 균등. */
   let attrP=pend?(typeof TRIAL_ATTR_P_RCP==="number"?TRIAL_ATTR_P_RCP:.5):(typeof TRIAL_ATTR_P==="number"?TRIAL_ATTR_P:.15);
   if(traitIs(C,"pactbless"))attrP=Math.min(1,attrP+(traitFx(C).trialAttrP||.1));
