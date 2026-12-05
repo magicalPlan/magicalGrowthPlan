@@ -74,7 +74,10 @@ async function craftWait(path,ms){ms=ms||25000;const t0=Date.now();
  while(Date.now()-t0<ms){try{const s=await DB.doc(path).get(),v=s.exists?s.data():null;if(v&&v.done)return v}catch(e){}
   await new Promise(r=>setTimeout(r,Date.now()-t0<1500?100:300))}
  return null}
-async function craftSyncBg(after){
+/* done 직후 계정 sync. accTs=서버가 accounts 에 쓴 ts(done.accTs).
+   accSyncAfterServer: 워터마크 대기 → sync, 실패 시에만 accSeen=0. 대기 중 저장 잠금. */
+async function craftSyncBg(after,accTs){
+ if(typeof accSyncAfterServer==="function"){await accSyncAfterServer(accTs,after);return}
  try{if(typeof accSeen!=="undefined")accSeen=0;if(typeof accSyncIfNewer==="function")await accSyncIfNewer()}catch(e){}
  try{if(typeof after==="function")after()}catch(e){}}
 function craftFail(msg){const mm=$("#cfmsg");if(mm){mm.style.color="var(--bad)";mm.textContent=msg||craftWhy.err}else if(typeof toast==="function")toast(msg||craftWhy.err)}
@@ -211,7 +214,7 @@ async function doCraft(rid){const r=RCP.find(x=>x[0]===rid);if(!r||!C||craftGoBu
  try{craft();craftBusyUI()}catch(e){craftBusyUI()}
  const reqId="r"+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36);
  const path="craft/go/"+AUTH.uid+"/"+reqId;
- let doneMsg="",failMsg="";
+ let doneMsg="",failMsg="",accTs=0;
  try{
   await DB.doc(path).set({rid:r[0],k,ts:Date.now()});
   const res=await craftWait(path,25000);
@@ -219,6 +222,8 @@ async function doCraft(rid){const r=RCP.find(x=>x[0]===rid);if(!r||!C||craftGoBu
   if(!res.ok){craftRestore(snap);failMsg=craftWhy[res.why]||craftWhy.err;return}
   if(res.why==="dup"){craftRestore(snap);failMsg=craftWhy.dup;return}
   craftRestore(snap);craftApplyLocal(r,res);
+  /* 성공 시 서버 계정 ts 워터마크. 없(구 배포)면 SyncBg 가 강제 sync. */
+  accTs=Math.floor(Number(res.accTs)||0);
   const out=Math.max(0,Math.floor(Number(res.n)||0)),extra=Math.max(0,Math.floor(Number(res.extra)||0)),doje=Math.max(0,Math.floor(Number(res.doje)||0)),g=Math.max(0,Math.floor(Number(res.gold)||0));
   try{if(typeof MATM!=="undefined"&&MATM[r[1]])dexAdd("mat",r[1]);else if(ITM.some(t=>t[0]===r[1]))dexAdd("it",r[1])}catch(e){}
   doneMsg="🔨 "+cfName(r[1])+" "+out+"개를 만들었다."+(extra?" (C마을의 솜씨로 "+extra+"개 더!)":"")+(doje?" (도제: "+doje+"개 더!)":"")+(g?" (골드 "+g+")":"")+(res.season?" (시즌 1회)":"");
@@ -229,11 +234,12 @@ async function doCraft(rid){const r=RCP.find(x=>x[0]===rid);if(!r||!C||craftGoBu
    if(doneMsg)craft(doneMsg);
    else{craft();if(failMsg)craftFail(failMsg)}
   }catch(e){}
+  /* hold 를 SyncBg 첫 줄에서 잡은 뒤 saveCloud — 덮어쓰기 레이스 방지. */
   craftSyncBg(()=>{
    if(!doneMsg)return;
    try{if(typeof titleState==="function")titleState()}catch(e){}
    try{if(typeof checkTitles==="function")checkTitles()}catch(e){}
-  });
+  },accTs);
   try{if(typeof savePending!=="undefined"&&savePending&&typeof saveCloud==="function")saveCloud()}catch(e){}
  }}
 

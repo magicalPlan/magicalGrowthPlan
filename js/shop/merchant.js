@@ -2,7 +2,8 @@
    화면: html/shop/shop.html #shdbox.
    · 10회 열기 = SHADY_COST(2000)골드 · 보상 10칸.
    · 굴림·차감·지급은 Functions(shadyPull). 클라는 요청·표시·확률표만.
-   · 요청: shady/go/{uid}/{reqId} → done·show. 계정은 sid:"shady" sync. */
+   · 요청: shady/go/{uid}/{reqId} → done·show·accTs. 계정 sid:"shady".
+   · sync: done.accTs 대기 후 accSyncAfterServer(실패 시에만 accSeen=0). */
 const SHADY_COST=2000,SHADY_N=10,SHADY_UNIT=SHADY_COST/SHADY_N;
 const SHADY_TIER_P=[.67,.28,.04,.01];
 const SHADY_POOL=[
@@ -47,7 +48,9 @@ function shadyPaintGrid(list){const grid=$("#shdgrid");if(!grid)return;
 async function shadyWait(path,ms){ms=ms||25000;const t0=Date.now();
  while(Date.now()-t0<ms){try{const s=await DB.doc(path).get(),v=s.exists?s.data():null;if(v&&v.done)return v}catch(e){}await new Promise(r=>setTimeout(r,400))}
  return null}
-async function shadySyncBg(after){
+/* done.accTs 워터마크 sync. 없으면 강제 sync 안전망(구 서버·실패 경로). */
+async function shadySyncBg(after,accTs){
+ if(typeof accSyncAfterServer==="function"){await accSyncAfterServer(accTs,after);return}
  try{if(typeof accSeen!=="undefined")accSeen=0;if(typeof accSyncIfNewer==="function")await accSyncIfNewer()}catch(e){}
  try{if(typeof after==="function")after()}catch(e){}}
 function shadyFail(msg){const sm=$("#sm");if(sm){sm.style.color="var(--bad)";sm.textContent=msg||shadyWhy.err}shadyPaintGold();shadyPaintBtns()}
@@ -61,9 +64,10 @@ async function shadyPull(){if(shadyBusy||!C)return;const cost=SHADY_COST;
  try{
   await DB.doc(path).set({ts:Date.now()});
   const res=await shadyWait(path,25000);
-  if(!res||!res.done){shadyFail("서버 응답이 늦다. 잠시 뒤 다시 시도해 보자.");await shadySyncBg(()=>{shadyPaintGold();shadyPaintBtns()});return}
-  if(!res.ok){shadyFail(shadyWhy[res.why]||shadyWhy.err);await shadySyncBg(()=>{shadyPaintGold();shadyPaintBtns()});return}
-  if(res.why==="dup"||!Array.isArray(res.show)){await shadySyncBg(()=>{shadyPaintGold();shadyPaintBtns()});
+  const accTs=res?Math.floor(Number(res.accTs)||0):0;
+  if(!res||!res.done){shadyFail("서버 응답이 늦다. 잠시 뒤 다시 시도해 보자.");await shadySyncBg(()=>{shadyPaintGold();shadyPaintBtns()},accTs);return}
+  if(!res.ok){shadyFail(shadyWhy[res.why]||shadyWhy.err);await shadySyncBg(()=>{shadyPaintGold();shadyPaintBtns()},accTs);return}
+  if(res.why==="dup"||!Array.isArray(res.show)){await shadySyncBg(()=>{shadyPaintGold();shadyPaintBtns()},accTs);
    const sm=$("#sm");if(sm){sm.style.color="var(--mu)";sm.textContent="이미 처리된 요청이다."}return}
   shadyPaintGrid(res.show);
   const sm=$("#sm");if(sm){sm.style.color="var(--mu)";
@@ -75,8 +79,8 @@ async function shadyPull(){if(shadyBusy||!C)return;const cost=SHADY_COST;
    try{if(typeof titleState==="function")titleState()}catch(e){}
    try{if(typeof checkTitles==="function")checkTitles()}catch(e){}
    shadyPaintGold();shadyPaintBtns()
-  });
- }catch(e){shadyFail(shadyWhy.err);await shadySyncBg(()=>{shadyPaintGold();shadyPaintBtns()})}
+  },accTs);
+ }catch(e){shadyFail(shadyWhy.err);await shadySyncBg(()=>{shadyPaintGold();shadyPaintBtns()},0)}
  finally{shadyBusy=false;shadyPaintBtns();try{if(typeof savePending!=="undefined"&&savePending&&typeof saveCloud==="function")saveCloud()}catch(e){}}}
 function shadyStoryFail(msg){const sm=$("#sm");if(sm){sm.style.color="var(--bad)";sm.textContent=msg||"이야기를 열지 못했다."}else if(typeof toast==="function")toast(msg||"이야기를 열지 못했다.")}
 function shadyStoryPlay(){if(typeof storyLoad!=="function"||typeof vnOpen!=="function"){shadyStoryFail("이야기 기능을 불러오지 못했다.");return}

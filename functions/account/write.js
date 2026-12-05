@@ -1,6 +1,7 @@
 /* 서버 → accounts/{uid} 작은 경로 PATCH.
    통째 트랜잭션 금지. 토벌·지급으로 느는 칸만 ServerValue.increment / 소수 필드 update.
-   마치 pay: 경제·재료·단서·절망·전 fx·부적/깃발/지도/스킬 소모·펫 XP·알. */
+   마치 pay: 경제·재료·단서·절망·전 fx·부적/깃발/지도/스킬 소모·펫 XP·알.
+   절망·petXp 는 opts.c(loadMarchBoost 슬라이스) 재사용 — 참가자당 c 이중 GET·pets 전체 GET 피함. */
 const {ServerValue} = require("firebase-admin/database");
 const {xpAt, lvOf} = require("./xp");
 const {clpAt} = require("./drops");
@@ -147,10 +148,45 @@ async function applyFallIfNeeded(db, uid) {
    · 클라: settle(serverPay) 는 절망을 올리지 않는다. xpay sync 는 서버 절망을 그대로 쓴다(dDz 로 회복 재차감 금지).
    · grantKey: accounts/{uid}/xpay/{key}=1 과 보상을 같은 update 에 넣어 재시도·이중 호출에도 한 번만.
    · sid:"xpay": 클라 accSync 가 '다른 기기' 토스트를 생략하고 서버본을 받게 한다.
-   · noteText: 지급 성공 시에만 c/nt 에 march 알림(이미 xpay 된 재시도에서는 넣지 않음). */
-async function applyMarchPay(db, uid, pay, grantKey, noteText) {
+   · noteText: 지급 성공 시에만 c/nt 에 march 알림(이미 xpay 된 재시도에서는 넣지 않음).
+   · opts.c / opts.cache: loadMarchBoost 슬라이스·출정 공용 캐시. 있으면 절망·petXp 가 c 재 GET 안 함. */
+/* RTDB pets 배열·객체 모두 {key,q} 목록으로. */
+function petsEntries(raw) {
+  if (Array.isArray(raw)) {
+    return raw.map((q, i) => ({key: String(i), q}))
+      .filter(x => x.q && typeof x.q === "object");
+  }
+  if (raw && typeof raw === "object") {
+    return Object.keys(raw).map(k => ({key: k, q: raw[k]}))
+      .filter(x => x.q && typeof x.q === "object");
+  }
+  return [];
+}
+/* 동반 펫 칸 키·행. cHint.pets 우선(정산 시 loadMarchBoost.c). 없으면 pet id 후 pets 폴백 GET. */
+async function companionPetEntry(root, cHint) {
+  let petId = cHint && cHint.pet != null ? String(cHint.pet || "") : "";
+  if (!petId) {
+    try { petId = String((await root.child("c/pet").get()).val() || ""); } catch (e) { petId = ""; }
+  }
+  if (!petId) return null;
+  if (cHint && cHint.pets != null) {
+    const hit = petsEntries(cHint.pets).find(x => String(x.q.id || "") === petId);
+    if (hit) return hit;
+  }
+  /* 폴백: pets 트리 GET. grantMarchCore 정상 경로에서는 cHint 로 거의 안 탄다. */
+  try {
+    const sn = await root.child("c/pets").get();
+    if (!sn.exists()) return null;
+    return petsEntries(sn.val()).find(x => String(x.q.id || "") === petId) || null;
+  } catch (e) {
+    return null;
+  }
+}
+async function applyMarchPay(db, uid, pay, grantKey, noteText, opts) {
   if (!pay || !(await accountExists(db, uid))) return false;
   const root = db.ref("accounts/" + uid);
+  const cHint = opts && opts.c && typeof opts.c === "object" ? opts.c : null;
+  const sharedCache = opts && opts.cache && typeof opts.cache === "object" ? opts.cache : null;
   const gk = xpayKey(grantKey);
   if (gk) {
     const had = await root.child("xpay/" + gk).get();
@@ -197,12 +233,13 @@ async function applyMarchPay(db, uid, pay, grantKey, noteText) {
   const sk = Array.isArray(pay.sk) ? pay.sk.filter(id => id && String(id).indexOf("/") < 0) : [];
 
   if (dzAdd) {
+    /* curDz 만 신선 GET(지급 직전 서버 절망). heal 메타(dzT·healOff·펫·마을)는 cHint 재사용. */
     const curDz = Math.max(0, Math.min(100, Number((await root.child("c/dz").get()).val()) || 0));
     let base = curDz;
     let dzT = null;
     try {
       const seatDz = pay.seatDz != null && isFinite(Number(pay.seatDz)) ? Number(pay.seatDz) : null;
-      const start = await resolveMarchStartDz(db, uid, curDz, seatDz, Date.now());
+      const start = await resolveMarchStartDz(db, uid, curDz, seatDz, Date.now(), sharedCache, cHint);
       base = Math.max(0, Math.min(100, Number(start.dz) || 0));
       if (start.ticks > 0) dzT = Number(start.dzT) || null;
     } catch (e) { base = curDz; }
@@ -242,31 +279,15 @@ async function applyMarchPay(db, uid, pay, grantKey, noteText) {
     any = true;
   }
 
+  /* 동반 펫 XP: c/pets 전체 GET 금지. cHint(동반 id+pets)에서 1행만 쓰거나, 폴백 시 companionPetEntry. */
   const petXp = Math.max(0, Math.floor(Number(pay.petXp) || 0));
   if (petXp > 0) {
-    const petId = (await root.child("c/pet").get()).val();
-    const petsSnap = await root.child("c/pets").get();
-    const pets = petsSnap.exists() ? petsSnap.val() : null;
-    if (petId && Array.isArray(pets)) {
-      const i = pets.findIndex(q => q && q.id === petId);
-      if (i >= 0) {
-        const cap = typeof petXpCap === "function" ? petXpCap(pets[i]) : PET_XP_CAP;
-        const xp = Math.min(cap, (Number(pets[i].xp) || 0) + petXp);
-        bump["c/pets/" + i + "/xp"] = xp;
-        any = true;
-      }
-    } else if (petId && pets && typeof pets === "object") {
-      const keys = Object.keys(pets);
-      for (let k = 0; k < keys.length; k++) {
-        const q = pets[keys[k]];
-        if (q && q.id === petId) {
-          const cap = typeof petXpCap === "function" ? petXpCap(q) : PET_XP_CAP;
-          const xp = Math.min(cap, (Number(q.xp) || 0) + petXp);
-          bump["c/pets/" + keys[k] + "/xp"] = xp;
-          any = true;
-          break;
-        }
-      }
+    const hit = await companionPetEntry(root, cHint);
+    if (hit && hit.q) {
+      const cap = typeof petXpCap === "function" ? petXpCap(hit.q) : PET_XP_CAP;
+      const xp = Math.min(cap, (Number(hit.q.xp) || 0) + petXp);
+      bump["c/pets/" + hit.key + "/xp"] = xp;
+      any = true;
     }
   }
 

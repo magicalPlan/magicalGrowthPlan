@@ -144,7 +144,8 @@ async function applyShadyPull(db, uid, reqId) {
   const netGd = -SHADY_COST + pay.goldGain;
   const gdAfter = have + netGd;
 
-  /* 4. 차감·보상골드·알·가방·통계를 한 번에 (pex claim 과 동일 패턴) */
+  /* 4. 차감·보상골드·알·가방·통계를 한 번에 (pex claim 과 동일 패턴).
+     accTs=now → done 에 실어 클라 워터마크 sync. */
   const now = Date.now();
   const bump = {
     "c/gd": ServerValue.increment(netGd),
@@ -173,8 +174,8 @@ async function applyShadyPull(db, uid, reqId) {
     return {ok: 0, why: "err", cost: SHADY_COST};
   }
 
-  /* 5. 결과 */
-  return {ok: 1, show: slimShow(show), cost: SHADY_COST, eggInv: eggInv || ""};
+  /* 5. 결과. accTs = 계정에 쓴 ts. */
+  return {ok: 1, show: slimShow(show), cost: SHADY_COST, eggInv: eggInv || "", accTs: now};
 }
 
 module.exports = {

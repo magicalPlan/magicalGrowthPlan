@@ -1,6 +1,7 @@
 /* 수상한 상인 상자 RTDB 트리거.
    · shady/go/{uid}/{reqId} = { ts }
-   · 서버: 골드 판단 → 굴림 → 차감·지급 → 이 칸에 done·show
+   · 서버: 골드 판단 → 굴림 → 계정 update(ts·sid:"shady") → 이 칸에 done·show
+   · done.accTs = 계정 ts. 클라는 워터마크 대기 후 sync(accSeen=0 상시 금지).
    · 배포: firebase deploy --only functions:shadyPull */
 "use strict";
 
@@ -40,6 +41,7 @@ function createShadyPull(getDatabase) {
         cost: res.cost || 0,
         eggInv: res.eggInv || "",
         show: res.show || null,
+        accTs: Number(res.accTs) || 0,
         ts: Date.now()
       });
     } catch (e2) { /* ignore */ }

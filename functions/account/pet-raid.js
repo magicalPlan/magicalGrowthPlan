@@ -3,7 +3,8 @@
    · 출발: pex/go/{uid}/{reqId} → c/pex/{runId} 스탬프만(타이머 스케줄 없음).
    · 귀환: pex/take/{uid}/{runId} → 시드 굴림 · 지급 · c/pex 제거 · c/dex/px/{제목키}=1. 롤백 없음.
    · 이중 지급 방지: accounts/{uid}/pexpay/{sd}=1 을 보상과 같은 update 에.
-   · 도감 px 는 서버만 씀(클라 PATCH 금지). sid:"pex" → 클라 accSync 가 서버 지급·도감을 받는다. */
+   · 도감 px 는 서버만 씀(클라 PATCH 금지). sid:"pex" → 클라 accSync 가 서버 지급·도감을 받는다.
+   · 계정 update 의 ts 를 accTs 로 반환 → done.accTs → 클라 워터마크 sync(accSeen=0 상시 금지). */
 "use strict";
 
 const {ServerValue} = require("firebase-admin/database");
@@ -242,7 +243,8 @@ async function applyPexStart(db, uid, body) {
     ts: now,
     sid: "pex"
   });
-  return {ok: 1, id, run, nm: row[1], hr};
+  /* accTs=now → done 워터마크. */
+  return {ok: 1, id, run, nm: row[1], hr, accTs: now};
 }
 
 /* 귀환. early=1 이면 완료 전 중도 귀환(언제든 가능, 보상 없음). */
@@ -271,7 +273,7 @@ async function applyPexClaim(db, uid, runIdKey, body) {
   const paid = await root.child("pexpay/" + sd).get();
   if (paid.exists() && paid.val()) {
     await root.update({["c/pex/" + id]: null, ts: now, sid: "pex"}).catch(() => {});
-    return {ok: 1, why: "dup", early: early ? 1 : 0};
+    return {ok: 1, why: "dup", early: early ? 1 : 0, accTs: now};
   }
 
   const pets = petsArr((await root.child("c/pets").get()).val());
@@ -319,7 +321,8 @@ async function applyPexClaim(db, uid, runIdKey, body) {
     lines: pay.lines,
     sc: pay.sc,
     head,
-    rw
+    rw,
+    accTs: now
   };
 }
 

@@ -1,6 +1,7 @@
 /* 공방 제작 — 서버 권위.
    흐름: craftpay 잠금 → 레시피·재고·골드·공방단계·시즌 판단 → 차감·지급 한 update → 결과.
    · 요청: craft/go/{uid}/{reqId} = { rid, k, ts }
+   · 성공 update 의 ts 를 accTs 로 반환 → craftGo done.accTs → 클라 워터마크 sync.
    · 표: data/craft.js → scripts/pack-craft.js → craft-table.js
    · c 통째 트랜잭션 금지(클라 PATCH 충돌). */
 "use strict";
@@ -134,8 +135,10 @@ async function applyCraft(db, uid, reqId, body) {
   const outN = r.n * k + extra + doje;
   const goldPay = goldUnit * k;
 
+  /* accTs: 계정에 쓴 ts. done 에 실어 클라가 이 값 이상 보일 때까지 기다린다. */
+  const accTs = Date.now();
   const bump = {
-    ts: Date.now(),
+    ts: accTs,
     sid: "craft",
     "c/stats/crafts": ServerValue.increment(k)
   };
@@ -164,7 +167,8 @@ async function applyCraft(db, uid, reqId, body) {
     gold: goldPay,
     extra,
     doje,
-    season: season ? 1 : 0
+    season: season ? 1 : 0,
+    accTs
   };
 }
 

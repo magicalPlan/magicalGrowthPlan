@@ -1,6 +1,7 @@
 /* 공방 제작 RTDB 트리거.
    · craft/go/{uid}/{reqId} = { rid, k, ts }
-   · 서버: 재고·골드·공방단계·시즌 판단 → 차감·지급 → 이 칸에 done·결과
+   · 서버: 재고·골드·공방단계·시즌 판단 → 계정 update(ts·sid:"craft") → 이 칸에 done·결과
+   · done.accTs = 계정에 쓴 ts. 클라는 이 값 이상이 보일 때까지 기다린 뒤 sync(강제 accSeen=0 상시 금지).
    · 배포: firebase deploy --only functions:craftGo
    · RTDB 규칙: craft/go 는 auth.uid==uid 쓰기 허용 필요(scripts/craft-rules-fragment.txt). */
 "use strict";
@@ -48,6 +49,8 @@ function createCraftGo(getDatabase) {
         season: res.season || 0,
         needWs: res.needWs || 0,
         ws: res.ws || 0,
+        /* 계정 bump.ts. 없거나 0 이면 클라가 강제 sync 안전망. */
+        accTs: Number(res.accTs) || 0,
         ts: Date.now()
       });
     } catch (e2) { /* ignore */ }
