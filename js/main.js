@@ -762,7 +762,7 @@ let picOpenUid=null;
 function picCacheForget(uid){
  if(!uid)return;
  try{delete PICM[uid];delete PICC[uid];delete PICMT[uid];delete PICCT[uid]}catch(e){}
- try{if(typeof AVC!=="undefined"){delete AVC[uid];delete AVT[uid]}if(typeof AV_AT!=="undefined")delete AV_AT[uid]}catch(e){}
+ try{if(typeof AVC!=="undefined"){delete AVC[uid];delete AVT[uid]}if(typeof AV_TS!=="undefined")delete AV_TS[uid];if(typeof AV_CHK!=="undefined")delete AV_CHK[uid]}catch(e){}
 }
 /* 마을 허브·열린 프로필·채팅 아바타에 내 사진을 즉시 반영. */
 function picPaintSelf(){
@@ -770,7 +770,7 @@ function picPaintSelf(){
  const src=C.img,ts=Date.now();
  const hc=$("#hc img.av");if(hc){hc.src=src;hc.dataset.u=UID;hc.dataset.pts=String(ts)}
  document.querySelectorAll('img.av[data-u="'+UID+'"]').forEach(im=>{im.src=src;im.dataset.pts=String(ts)});
- try{if(typeof AVC!=="undefined"){AVC[UID]=src;if(typeof AV_AT!=="undefined")AV_AT[UID]=ts;if(typeof avPersist==="function")avPersist();if(typeof avApply==="function")avApply()}}catch(e){}
+ try{if(typeof AVC!=="undefined"){AVC[UID]=src;if(typeof AV_TS!=="undefined")AV_TS[UID]=ts;if(typeof AV_CHK!=="undefined")AV_CHK[UID]=ts;if(typeof avPersist==="function")avPersist();if(typeof avApply==="function")avApply()}}catch(e){}
 }
 /* 업로드 전에 로컬 원본을 캐시에 심어, 크게 보기·허브가 옛 서버 사진을 쓰지 않게. */
 function picSeedSelf(){
@@ -899,7 +899,7 @@ function regPlayer(pic){if(!DB||!C)return;if(!pic){pubSync();return}
   const prev=pubLast,next=pubCopy(body);pubLast=next;
   const patch=pubSeedServer(pubStripServer(pubCopy(body)),body);
   DB.doc("players/"+UID).patch(patch).catch(()=>{if(pubLast===next)pubLast=prev});whoPut(true);
-  try{if(typeof AVC!=="undefined"){AVC[UID]=im||"";if(typeof AV_AT!=="undefined")AV_AT[UID]=Date.now();if(typeof avPersist==="function")avPersist();if(typeof avApply==="function")avApply()}}catch(e2){}
+  try{if(typeof AVC!=="undefined"){AVC[UID]=im||"";if(typeof AV_TS!=="undefined")AV_TS[UID]=body.ts||Date.now();if(typeof AV_CHK!=="undefined")AV_CHK[UID]=Date.now();if(typeof avPersist==="function")avPersist();if(typeof avApply==="function")avApply()}}catch(e2){}
   picPaintSelf()
  }catch(e){}})}
 /* 운영자 프로필용. C.born(캐릭터 생성 ms)을 한국 시각 날짜 문구로. */

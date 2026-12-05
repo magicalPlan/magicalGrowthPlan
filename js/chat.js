@@ -147,7 +147,7 @@ function paint(el,ms,th,pinTop){th=th==null?"":String(th);ms=ms.filter(m=>m&&!m.
   if(dk&&dk!==pd){const sep=elT("div","cm-day",(d.getMonth()+1)+"월 "+d.getDate()+"일");el.appendChild(sep);pu=null}pd=dk||pd;
   const cont=pu===m.u&&ts-pt<180000;pu=m.u;pt=ts;
   const p=elT("div","cm"+(me?" me":"")+(cont?" cont":""));
-  const nm=cn(m.u,m.n),av=elT("span","cm-av",(nm||"?").slice(0,1));if(!me&&m.u){av.dataset.u=m.u;if(!avSet(av,m.u))need=true}
+  const nm=cn(m.u,m.n),av=elT("span","cm-av",(nm||"?").slice(0,1));if(!me&&m.u){av.dataset.u=m.u;if(!avSet(av,m.u))need=true;else if(avDue(m.u))need=true}
   const body=elT("div","cm-body"),head=elT("div","cm-head"),b=elT("b","cm-n",nm+(me?" (나)":""));
   if(m.u&&!me){b.tabIndex=0;b.setAttribute("role","button");b.classList.add("link");b.onclick=()=>openProfile(m.u);b.onkeydown=e=>{if(e.key==="Enter")openProfile(m.u)};av.onclick=()=>openProfile(m.u);av.classList.add("link")}
   head.appendChild(b);if(typeof m.t==="string"&&m.t)head.appendChild(elT("span","ttl-chip",m.t.slice(0,20)));
@@ -156,19 +156,33 @@ function paint(el,ms,th,pinTop){th=th==null?"":String(th);ms=ms.filter(m=>m&&!m.
 /* 채팅 프로필 사진: 화면에 나온 사람의 players/{uid}/im 만 받는다. 등록자 전체를 받지 않는다.
    말풍선을 먼저 그린 뒤 idle/다음 프레임에 사진을 받는다. 받은 값은 메모리와 sessionStorage(짧은·용량 제한)에 두어
    같은 탭에서 다시 열 때 프로필 사진 GET 을 줄인다. 큰 data URL 은 세션에 넣지 않는다.
-   AV_TTL 지나면 다시 받아, 바꾼 사진이 옛 캐시에 묶이지 않게 한다. */
-const AVC={},AVT={},AV_AT={},AV_SS="mgr_avc",AV_SS_MAX=40,AV_SS_BYTES=180000,AV_TTL=180000;
+   시간 TTL 로 im(data URL)을 주기적으로 다시 받지 않는다.
+   대신 AV_CHK_MS 마다 players/{uid}/ts 만 보고, 캐시해 둔 AV_TS 보다 새면 그때만 im 을 받는다.
+   사진 올릴 때 regPlayer 가 players.ts 를 갱신한다. 절망 등 다른 칸이 ts 를 올려도 im 을 한 번 더 받을 수 있으나,
+   화면에 보이는 전원에게 무거운 im 을 주기적으로 받는 것보다 RTDB 부담이 적다. */
+const AVC={},AVT={},AV_TS={},AV_CHK={},AV_SS="mgr_avc",AV_SS_MAX=40,AV_SS_BYTES=180000,AV_CHK_MS=180000;
 let avBusy=false,avSched=null;
-(function avHydrate(){try{const j=JSON.parse(sessionStorage.getItem(AV_SS)||"{}");if(!j||typeof j!=="object")return;Object.keys(j).forEach(u=>{if(AVC[u]==null&&typeof j[u]==="string"){AVC[u]=j[u];AV_AT[u]=Date.now()}})}catch(e){}})();
-function avPersist(){try{const o={};let n=0,bytes=0;Object.keys(AVC).forEach(u=>{const v=AVC[u];if(typeof v!=="string")return;if(v.indexOf("data:")===0&&v.length>8000)return;if(n>=AV_SS_MAX||bytes+v.length>AV_SS_BYTES)return;o[u]=v;n++;bytes+=v.length});sessionStorage.setItem(AV_SS,JSON.stringify(o))}catch(e){}}
+(function avHydrate(){try{const j=JSON.parse(sessionStorage.getItem(AV_SS)||"{}");if(!j||typeof j!=="object")return;const now=Date.now();Object.keys(j).forEach(u=>{if(AVC[u]!=null)return;const v=j[u];
+  if(typeof v==="string"){AVC[u]=v;AV_TS[u]=0;AV_CHK[u]=now;return}
+  if(v&&typeof v==="object"&&typeof v.im==="string"){AVC[u]=v.im;AV_TS[u]=Number(v.ts)||0;AV_CHK[u]=now}})}catch(e){}})();
+function avPersist(){try{const o={};let n=0,bytes=0;Object.keys(AVC).forEach(u=>{const v=AVC[u];if(typeof v!=="string")return;if(v.indexOf("data:")===0&&v.length>8000)return;const len=v.length+24;if(n>=AV_SS_MAX||bytes+len>AV_SS_BYTES)return;o[u]={im:v,ts:AV_TS[u]||0};n++;bytes+=len});sessionStorage.setItem(AV_SS,JSON.stringify(o))}catch(e){}}
 function avPaint(av,im){if(!im)return;const cur=av.querySelector("img");if(cur){if(cur.getAttribute("src")!==im)cur.src=im;av.classList.add("has");return}
  const i=document.createElement("img");i.src=im;i.alt="";i.loading="lazy";av.textContent="";av.appendChild(i);av.classList.add("has")}
-function avFresh(u){return AVC[u]!=null&&(AV_AT[u]||0)+AV_TTL>Date.now()}
-function avSet(av,u){if(!u)return true;if(!avFresh(u))return false;avPaint(av,AVC[u]);return true}
+function avDue(u){return !!u&&AVC[u]!=null&&(AV_CHK[u]||0)+AV_CHK_MS<=Date.now()}
+function avSet(av,u){if(!u)return true;if(AVC[u]==null)return false;avPaint(av,AVC[u]);return true}
 function avApply(){document.querySelectorAll(".cm-av[data-u]").forEach(a=>avSet(a,a.dataset.u))}
 function avLoadSoon(){if(avSched!=null)return;const run=()=>{avSched=null;avLoad()};if(typeof requestIdleCallback==="function")avSched=requestIdleCallback(run,{timeout:400});else avSched=requestAnimationFrame(()=>{avSched=setTimeout(run,0)})}
-function avLoad(){if(!DB||avBusy)return;const now=Date.now(),ids=[];document.querySelectorAll(".cm-av[data-u]").forEach(a=>{const u=a.dataset.u;if(!u||avFresh(u)||(AVT[u]&&AVT[u]>now)||ids.indexOf(u)>=0)return;ids.push(u)});if(!ids.length)return;avBusy=true;
- Promise.all(ids.slice(0,8).map(async u=>{try{const d=(await DB.doc("players/"+u+"/im").get()).data();AVC[u]=typeof d==="string"&&/^(data:image\/|https:)/.test(d)?d:"";AV_AT[u]=Date.now()}catch(e){AVT[u]=Date.now()+20000}})).then(()=>{avBusy=false;avPersist();avApply();avLoad()},()=>{avBusy=false})}
+function avLoad(){if(!DB||avBusy)return;const now=Date.now(),ids=[];document.querySelectorAll(".cm-av[data-u]").forEach(a=>{const u=a.dataset.u;if(!u||(AVT[u]&&AVT[u]>now)||ids.indexOf(u)>=0)return;
+  if(AVC[u]==null||avDue(u))ids.push(u)});if(!ids.length)return;avBusy=true;
+ Promise.all(ids.slice(0,8).map(async u=>{try{
+  /* 캐시가 있으면 먼저 ts 만 본다. 안 바뀌었으면 im(data URL) GET 생략. */
+  let knownTs=0;
+  if(AVC[u]!=null){knownTs=Number((await DB.doc("players/"+u+"/ts").get()).data())||0;AV_CHK[u]=Date.now();
+   if(knownTs&&knownTs<=(AV_TS[u]||0))return;if(!knownTs){AV_TS[u]=AV_TS[u]||0;return}}
+  const d=(await DB.doc("players/"+u+"/im").get()).data();AVC[u]=typeof d==="string"&&/^(data:image\/|https:)/.test(d)?d:"";
+  if(!knownTs)try{knownTs=Number((await DB.doc("players/"+u+"/ts").get()).data())||0}catch(e2){}
+  AV_TS[u]=knownTs||Date.now();AV_CHK[u]=Date.now()
+ }catch(e){AVT[u]=Date.now()+20000}})).then(()=>{avBusy=false;avPersist();avApply();avLoad()},()=>{avBusy=false})}
 /* 광장 채널(g|h). 내비 3단(nav-sec)과 #cg data-ch·로그·실시간 연결을 맞춘다. */
 function setGCh(ch,force){ch=ch==="h"?"h":"g";if(!force&&gCh===ch&&ct==="g"&&chatLiveKey===ch&&unC){gCh=ch;if(typeof navSync==="function")navSync("chat",false);return}gCh=ch;
  const box=$("#cg");if(box)box.dataset.ch=ch;
