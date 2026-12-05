@@ -205,6 +205,46 @@ async function rstAbortStaleSave(){if(!AUTH.uid||!C||!DB)return false;const due=
 /* 서버(Functions)·운영 도구가 계정에 쓴 sid. ts 만 올라가도 accSync 는 하되, '다른 기기' 토스트는 띄우지 않는다.
    클라 MY_SID(랜덤)와 구분. 새 Functions 가 sid 를 쓰면 여기에도 넣는다. */
 const ACC_SID_SERVER={xpay:1,frsync:1,pettr:1,pex:1,shady:1,craft:1,dev:1,"fr-ghost":1,"admin-grant":1,"admin-rst":1};
+/* 서버 Functions(craft/shady/pex) 직후 sync·저장 잠금.
+   예전: SyncBg 가 accSeen=0 으로 무조건 계정 전체를 다시 받음 → 다운로드·과금↑.
+   지금:
+     1) 서버가 계정에 쓴 ts 를 done.accTs 로 내려줌(워터마크).
+     2) accWaitAccTs: accounts/.../ts >= accTs 될 때까지 짧게 폴링.
+     3) 대기 중 accServerHold>0 → saveCloud 가 PATCH 를 미룸
+        (응답만 보고 sync 전에 클라가 옛 diff 로 서버 지급을 덮는 레이스 방지).
+     4) 대기 성공 → 일반 accSyncIfNewer(ts 비교·c/sid 쪼개 받기).
+     5) accTs 없음·타임아웃·오류 → accSeen=0 강제 sync 한 번(안전망만).
+   hold 는 중첩 가능(연속 제작 등). leave 후 savePending 이면 saveCloud 재시도. */
+let accServerHold=0;
+function accServerHoldEnter(){accServerHold++}
+function accServerHoldLeave(){accServerHold=Math.max(0,(accServerHold|0)-1)}
+async function accWaitAccTs(accTs,ms){
+ accTs=Math.floor(Number(accTs)||0);ms=Math.max(0,Number(ms)||8000);
+ if(!AUTH||!AUTH.uid||!DB||!(accTs>0))return false;
+ const t0=Date.now(),path="accounts/"+AUTH.uid+"/ts";
+ while(Date.now()-t0<ms){
+  try{const sn=await DB.doc(path).get();const v=sn.exists?Number(sn.data())||0:0;if(v>=accTs)return true}catch(e){}
+  await new Promise(r=>setTimeout(r,120))}
+ return false}
+async function accSyncAfterServer(accTs,after){
+ /* 첫 줄에서 hold++ — caller 가 await 전에 saveCloud 를 불러도 잠금이 먼저 잡힌다. */
+ accServerHoldEnter();
+ try{
+  const want=Math.floor(Number(accTs)||0);
+  let ready=false;
+  if(want>0){try{ready=await accWaitAccTs(want,8000)}catch(e){ready=false}}
+  if(ready){
+   try{if(typeof accSyncIfNewer==="function")await accSyncIfNewer()}catch(e){}
+  }else{
+   /* 워터마크 미도달·구 서버(accTs 없음)·일시 오류: 예전처럼 한 번만 강제 sync */
+   try{if(typeof accSeen!=="undefined")accSeen=0;if(typeof accSyncIfNewer==="function")await accSyncIfNewer()}catch(e){}
+  }
+ }finally{
+  accServerHoldLeave();
+  try{if(typeof after==="function")after()}catch(e){}
+  try{if(savePending&&typeof saveCloud==="function")saveCloud()}catch(e){}
+ }
+}
 /* 서버 ts 가 내가 본 것보다 크면 서버 캐릭터를 기준으로 삼고, 사역마·진행을 합친다.
    경험·골드·절망(dz): 서버본 절대값 + (이 탭 C − accBase) 미저장 증감. 옛 절대값으로 덮지 않는다.
    절망 예(장기 토벌 등): 로컬만 50→0 회복(미저장), 서버는 아직 50인데 ts 만 오른 경우.
@@ -217,7 +257,19 @@ const ACC_SID_SERVER={xpay:1,frsync:1,pettr:1,pex:1,shady:1,craft:1,dev:1,"fr-gh
 async function accSyncIfNewer(){if(!AUTH.uid||!C||!DB||accSeen==null)return false;
  let remoteTs=0;try{const sn=await DB.doc("accounts/"+AUTH.uid+"/ts").get();remoteTs=sn.exists?Number(sn.data())||0:0}catch(e){return false}
  if(!(remoteTs>Number(accSeen)))return false;
- const full=await DB.doc("accounts/"+AUTH.uid).get();if(!full.exists)return false;const d=full.data()||{},rem=d.c;if(!rem||typeof rem!=="object"){accSeen=remoteTs;return false}
+ /* 계정 루트(accounts/{uid}) 통째 GET 하지 않는다. sync 가 쓰는 칸만 경로를 나눠 받는다(다운로드·과금 절약).
+    쪼개 받기:
+      1) ts   — 위에서 이미 GET. 변경 여부·accSeen 기준.
+      2) c    — 캐릭터 본문. rem 으로 C 병합(경험·골드·절망·가방…).
+      3) sid  — 마지막 쓰기 주체. xpay·다른 기기 토스트 quiet 판정.
+    안 받는 것: jc·xpay 이력·기타 루트 형제. prog 는 village readProg 등 별도 경로. */
+ let rem=null,sidRaw="";
+ try{
+  const base="accounts/"+AUTH.uid;
+  const[cSn,sidSn]=await Promise.all([DB.doc(base+"/c").get(),DB.doc(base+"/sid").get()]);
+  rem=cSn.exists?cSn.data():null;sidRaw=sidSn.exists?sidSn.data():""}catch(e){return false}
+ if(!rem||typeof rem!=="object"){accSeen=remoteTs;return false}
+ const d={c:rem,sid:sidRaw,ts:remoteTs};
  const mine=JSON.parse(JSON.stringify(C)),base=accBase;
  /* 서버 rsv 가 더 크면 시즌·개인 회귀다. 옛 탭으로 회귀를 되돌리지 않는다. */
  const rstNewer=(Number(rem.rsv)||0)>(Number(mine.rsv)||0);
@@ -377,6 +429,9 @@ function saveCloud(now){
    /* 수상 상자 서버 지급 중: 옛 절대값 PATCH·MY_SID 가 차감/보상을 덮고 '다른 기기' 토스트를 만든다. */
    if(typeof shadyBusy!=="undefined"&&shadyBusy){savePending=true;saveBusy=false;return}
    if(typeof craftGoBusy!=="undefined"&&craftGoBusy){savePending=true;saveBusy=false;return}
+   if(typeof pexBusy!=="undefined"&&pexBusy){savePending=true;saveBusy=false;return}
+   /* craft/shady/pex done 직후 accTs 대기·sync 중: 서버 반영 전 PATCH 금지(accServerHold). */
+   if(accServerHold>0){savePending=true;saveBusy=false;return}
    saveBusy=true;saveAgain=false;
    try{await accSyncIfNewer()}catch(e){}
    if(document.hidden){savePending=true;saveBusy=false;return}

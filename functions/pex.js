@@ -1,6 +1,7 @@
 /* 사역마 출정 RTDB 트리거.
    · pex/go/{uid}/{reqId} = { petId, k, ts } → 출발 스탬프
    · pex/take/{uid}/{runId} = { early?, ts } → 귀환·보상(서버 굴림)
+   · 계정 update(ts·sid:"pex") 후 done. done.accTs = 계정 ts(클라 워터마크 sync).
    배포: firebase deploy --only functions:pexStart,functions:pexClaim
    RTDB 규칙: pex/go·pex/take 는 auth.uid==uid 쓰기 허용 필요. */
 "use strict";
@@ -42,6 +43,7 @@ function createPexStart(getDatabase) {
         run: res.run || null,
         nm: res.nm || "",
         hr: res.hr || 0,
+        accTs: Number(res.accTs) || 0,
         ts: Date.now()
       });
     } catch (e2) { /* ignore */ }
@@ -80,6 +82,7 @@ function createPexClaim(getDatabase) {
         sc: res.sc || null,
         g: res.g || 0,
         inv: res.inv || null,
+        accTs: Number(res.accTs) || 0,
         ts: Date.now()
       });
     } catch (e2) { /* ignore */ }

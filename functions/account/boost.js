@@ -436,7 +436,9 @@ async function loadFacKeys(db, cache, village) {
   }
 }
 
-/* db·uid·좌석·now·공유캐시 → {gMul, exMul, ...}. 실패 시 배수 1. */
+/* db·uid·좌석·now·공유캐시 → {gMul, exMul, c, ...}. 실패 시 배수 1.
+   c 는 이 참가자당 한 번만 GET 한다. grantMarchCore → applyMarchPay 에 넘겨
+   resolveMarchStartDz·petXp 가 같은 슬라이스를 재사용하게 한다(이중 c GET 금지). */
 async function loadMarchBoost(db, uid, seat, now, cache) {
   const shared = await ensureShared(db, cache || {}, now == null ? Date.now() : now);
   let c = null;
@@ -480,14 +482,20 @@ function applyPendingHeal(curDz, c, springLv, disKey, now) {
   dz = Math.max(floor, dz - amt * ticks);
   return {dz, dzT: dzT0 + ticks * HEAL_MS, ticks};
 }
-/* applyMarchPay 용. 계정 c + 마을 샘/재해 → 출정 절망 가산 직전 기준값. */
-async function resolveMarchStartDz(db, uid, curDz, seatDz, now, cache) {
+/* applyMarchPay 용. 계정 c + 마을 샘/재해 → 출정 절망 가산 직전 기준값.
+   cHint: loadMarchBoost 가 이미 읽은 c. 있으면 재 GET 하지 않는다.
+   (평시 자연 회복은 클라 권위. 탭 숨김으로 미저장일 때 서버가 dzT·healOff·샘·펫heal 로
+    미저장 틱을 흉내 낸다. 그 칸이 cHint 에 있으면 충분하고, curDz 는 호출측이 신선 GET.)
+   cache: 출정 단위 공용(ensureShared·시설). 참가자마다 새로 만들지 않게 넘긴다. */
+async function resolveMarchStartDz(db, uid, curDz, seatDz, now, cache, cHint) {
   const t = now == null ? Date.now() : now;
-  let c = null;
-  try {
-    const sn = await db.ref("accounts/" + uid + "/c").get();
-    c = sn.exists() ? sn.val() : null;
-  } catch (e) { c = null; }
+  let c = cHint && typeof cHint === "object" ? cHint : null;
+  if (!c) {
+    try {
+      const sn = await db.ref("accounts/" + uid + "/c").get();
+      c = sn.exists() ? sn.val() : null;
+    } catch (e) { c = null; }
+  }
   const shared = await ensureShared(db, cache || {}, t);
   const village = (c && c.v) || "";
   await loadFacKeys(db, shared, village);

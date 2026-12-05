@@ -20,9 +20,11 @@ function pexFill(tpl,nm){return String(tpl||"").replace(/\$\{사역마\s*이름\
 function pexStripPatch(body){if(!body)return body;Object.keys(body).forEach(k=>{if(k==="c/pex"||k.indexOf("c/pex/")===0||k==="pexpay"||k.indexOf("pexpay/")===0||k==="c/dex/px"||k.indexOf("c/dex/px/")===0)delete body[k]});return body}
 async function pexSync(){try{if(typeof accSyncIfNewer==="function")await accSyncIfNewer()}catch(e){}
  try{if(!C||!DB||!UID)return;const s=await DB.doc("accounts/"+UID+"/c/pex").get();C.pex=s.exists?s.data():null}catch(e){}}
-/* done 직후 UI를 막고 기다리지 않는다. 계정·가방 sync 는 백그라운드. */
-function pexSyncBg(after){
+/* done 직후 UI를 막고 기다리지 않는다. 계정 sync 는 백그라운드.
+   accTs=done.accTs(서버 계정 ts). 워터마크 대기 후 sync, 실패·없음만 accSeen=0. */
+function pexSyncBg(after,accTs){
  const go=async()=>{
+  if(typeof accSyncAfterServer==="function"){await accSyncAfterServer(accTs,after);return}
   try{accSeen=0;if(typeof accSyncIfNewer==="function")await accSyncIfNewer();else await pexSync()}catch(e){try{await pexSync()}catch(e2){}}
   try{if(typeof after==="function")after()}catch(e){}
  };
@@ -55,14 +57,15 @@ async function pexStart(){if(pexBusy||!C||!DB||!UID)return;
  try{
   await DB.doc("pex/go/"+UID+"/"+reqId).set({petId,k,ts:Date.now()});
   const res=await pexWait("pex/go/"+UID+"/"+reqId,25000);
-  if(!res||!res.ok){pexSyncBg();toast(pexWhy[(res&&res.why)||"err"]||"출발하지 못했다.");return}
-  /* 응답 run 으로 바로 그리고, 계정 sync 는 백그라운드. */
+  const accTs=res?Math.floor(Number(res.accTs)||0):0;
+  if(!res||!res.ok){pexSyncBg(null,accTs);toast(pexWhy[(res&&res.why)||"err"]||"출발하지 못했다.");return}
+  /* 응답 run 으로 바로 그리고, 계정 sync 는 백그라운드(accTs 워터마크). */
   if(res.id&&res.run){C.pex=C.pex&&typeof C.pex==="object"?C.pex:{};C.pex[res.id]=res.run}
   pexPickPet=null;
   toast("🐾 "+q.nm+" → "+row[1]+"! "+row[2]+"시간 뒤에 돌아온다.");
   try{note("quest",q.nm+"을(를) "+row[1]+"로 보냈다. "+row[2]+"시간 뒤에 돌아온다.")}catch(e){}
   pexSyncBg(()=>{try{if(typeof drawPex==="function"&&$("#gsrbox")&&!$("#gsrbox").hidden)drawPex()}catch(e){}
-   try{if(typeof drawPets==="function"&&$("#gr-pet")&&!$("#gr-pet").hidden)drawPets()}catch(e){}});
+   try{if(typeof drawPets==="function"&&$("#gr-pet")&&!$("#gr-pet").hidden)drawPets()}catch(e){}},accTs);
  }catch(e){toast("출발 요청을 보내지 못했다.")}
  finally{
   try{if(typeof loadingHide==="function")loadingHide()}catch(e){}
@@ -76,7 +79,8 @@ async function pexClaim(run,early){if(pexBusy||!run||!DB||!UID)return;
  try{
   await DB.doc("pex/take/"+UID+"/"+run.id).set({early:early?1:0,ts:Date.now()});
   const res=await pexWait("pex/take/"+UID+"/"+run.id,25000);
-  if(!res||!res.ok){pexSyncBg();toast(pexWhy[(res&&res.why)||"err"]||"보상을 받지 못했다.");return}
+  const accTs=res?Math.floor(Number(res.accTs)||0):0;
+  if(!res||!res.ok){pexSyncBg(null,accTs);toast(pexWhy[(res&&res.why)||"err"]||"보상을 받지 못했다.");return}
   /* 서버가 이미 지급·pex 제거. 클라 가산 금지. done 요약으로 팝업 먼저, sync 는 백그라운드. */
   if(C.pex&&C.pex[run.id])delete C.pex[run.id];
   pexShowRw(res);
@@ -84,7 +88,7 @@ async function pexClaim(run,early){if(pexBusy||!run||!DB||!UID)return;
    try{if(typeof titleState==="function")titleState()}catch(e){}
    try{if(typeof drawPex==="function"&&$("#gsrbox")&&!$("#gsrbox").hidden)drawPex()}catch(e){}
    try{if(typeof drawPets==="function"&&$("#gr-pet")&&!$("#gr-pet").hidden)drawPets()}catch(e){}
-  });
+  },accTs);
  }catch(e){toast("귀환 요청을 보내지 못했다.")}
  finally{
   try{if(typeof loadingHide==="function")loadingHide()}catch(e){}

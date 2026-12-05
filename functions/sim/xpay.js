@@ -2,6 +2,8 @@
    · 호출: index.afterExpeditionDone → grantMarchCore.
    · 산식: corePay + account/boost.marchSide(절망 raw·보정 포함).
    · 기록: rooms/xr…/pay/{uid} 영수증 → account.applyMarchPay(accounts/{uid}).
+   · 읽기: 참가자당 loadMarchBoost 가 c 를 한 번 GET → applyMarchPay({c,cache}) 에 넘겨
+     절망 기준(resolveMarchStartDz)·동반 petXp 가 같은 슬라이스를 씀(이중 c·pets 전체 GET 금지).
    · 클라: js/march.js xGrant 가 settle(serverPay:true, pay) 만 호출. gain·절망·note("march") 재기록 금지.
    · 알림: 지급 성공 시 applyMarchPay 가 accounts/…/c/nt 에 march 한 줄(서버 권위).
    · 멱등: pay.ok + accounts/…/xpay/{grantKey}. 같은 출정을 두 번 올리지 않는다.
@@ -152,6 +154,7 @@ async function grantMarchCore(db, s, i, doc) {
   const cache = {};
   for (const uid of ids) {
     const seat = doc.r.pl[uid] || {};
+    /* 참가자당 c GET 1회(loadMarchBoost). 아래 applyMarchPay 에 c·cache 전달. */
     let boost = {gMul: 1, exMul: 1, c: {}};
     try {
       boost = await acc.loadMarchBoost(db, uid, seat, now, cache);
@@ -181,7 +184,11 @@ async function grantMarchCore(db, s, i, doc) {
       + (payBits ? " · " + payBits : "");
     let applied = false;
     try {
-      applied = !!(await acc.applyMarchPay(db, uid, amt, grantKey, noteText));
+      /* boost.c·출정 cache 재사용. 절망·petXp 경로에서 c 를 다시 받지 않는다. */
+      applied = !!(await acc.applyMarchPay(db, uid, amt, grantKey, noteText, {
+        c: boost && boost.c,
+        cache
+      }));
       if (!applied) { await payRef.set(null); continue; }
       await payRef.update({ok: 1});
     } catch (e) {
