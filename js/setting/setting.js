@@ -30,6 +30,17 @@ async function mailNote(){const n=$("#set-em");if(!n||!AUTH.uid){pwShow("");retu
  else if(AUTH.mail&&!mailDummy(AUTH.mail))n.textContent="계정 주소는 "+AUTH.mail+" 이다. 아래에서 연동을 마치면 아이디 로그인과 비밀번호 찾기도 이 주소를 쓴다.";
  else n.textContent="아이디로 로그인한다. 이메일을 연동하면 그 주소로도 들어올 수 있고, 비밀번호를 잊었을 때 초기화 메일을 받을 수 있다.";
  pwShow((linked&&!mailDummy(linked)&&linked)||(AUTH.mail&&!mailDummy(AUTH.mail)&&AUTH.mail)||"")}
+function volDraw(){
+ const v=typeof volGet==="function"?volGet():1,pct=Math.round(v*100),r=$("#set-vol"),p=$("#set-vol-pct"),h=$("#set-vol-hint");
+ if(r){r.value=String(pct);r.setAttribute("aria-valuenow",String(pct))}
+ if(p)p.textContent=pct+"%";
+ if(h)h.textContent=pct<=0?"소리가 꺼져 있다. 이 기기에만 저장된다.":"알림음·효과음 크기. 이 기기에만 저장된다."}
+function volApply(raw,preview){
+ if(typeof volSet!=="function")return;
+ const v=volSet(Math.max(0,Math.min(100,Number(raw)||0))/100);
+ volDraw();
+ if(preview&&v>0&&typeof ding==="function"){try{dingUnlock();ding()}catch(e){}}
+}
 function drawSetting(){
  const lt=document.documentElement.dataset.theme==="light",on=!!AUTH.uid;
  $("#set-thm").textContent=lt?"지금은 화이트 모드다.":"지금은 블랙 모드다.";
@@ -44,6 +55,7 @@ function drawSetting(){
  $("#set-pw-box").hidden=true;
  setLinked="";
  $("#setm").textContent="";
+ volDraw();
  verKeep();
  oddsDraw();
  if(on)mailNote();
@@ -126,6 +138,7 @@ function oddsDraw(){const box=$("#set-odds");if(!box||typeof PETS==="undefined"|
  bindDialog("set-terms-open","set-terms-dialog");bindDialog("set-privacy-open","set-privacy-dialog");
  const d=$("#set-license-fold");if(d){const m=d.querySelector(".set-fold-mark");d.addEventListener("toggle",()=>{if(m)m.textContent=d.open?"접기":"펼치기"})}})();
 {const b=$("#set-theme");if(b)b.onclick=()=>{thmSet(document.documentElement.dataset.theme==="light"?"dark":"light");drawSetting()}}
+{const r=$("#set-vol");if(r){let t=null;r.oninput=()=>{volApply(r.value,false);clearTimeout(t);t=setTimeout(()=>volApply(r.value,true),120)};r.onchange=()=>volApply(r.value,true)}}
 {const b=$("#set-mail");if(b)b.onclick=()=>{const box=$("#set-mail-box");if(!box||!AUTH.uid)return;box.hidden=!box.hidden;if(!box.hidden){$("#set-pw-box").hidden=true;const idb=$("#set-mail-idbox");if(idb)idb.hidden=!!mailId();(mailId()?$("#set-mail-em"):$("#set-mail-id")).focus()}}}
 {const f=$("#set-mail-box");if(f)f.onsubmit=async e=>{e.preventDefault();const m=$("#setm"),btn=$("#set-mail-go"),em=mailOpt($("#set-mail-em").value),pw=$("#set-mail-pw").value,typed=($("#set-mail-id").value||"").trim();m.textContent="";
  if(em===null||!em){m.textContent=em===null?"이메일 형식이 아니다.":"받을 수 있는 이메일을 적어야 한다.";return}
