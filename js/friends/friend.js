@@ -38,7 +38,7 @@ const FR_PAGE=20;
 let frShown=FR_PAGE,frBusy=false,fPl={};
 function frList(){C.fr=C.fr||{};return Object.keys(C.fr).sort((a,b)=>String(C.fr[a]||"").localeCompare(String(C.fr[b]||""),"ko")||(a<b?-1:1))}
 function frIds(){const q=$("#fsq").value.trim().toLowerCase();return frList().filter(u=>!q||String(C.fr[u]||"").toLowerCase().includes(q))}
-async function loadFr(ids){await Promise.all(ids.filter(u=>fPl[u]==null).slice(0,FR_PAGE).map(async u=>{try{const s=await DB.doc("players/"+u).get();const d=s.exists?s.data():null;fPl[u]=d&&d.n?d:{}}catch(e){fPl[u]={}}}))}
+async function loadFr(ids){await Promise.all(ids.filter(u=>fPl[u]==null).slice(0,FR_PAGE).map(async u=>{try{const s=await DB.doc("players/"+u).get();const d=s.exists?s.data():null;fPl[u]=d&&d.n?d:{};if(d&&d.n&&typeof avNotePlayer==="function")avNotePlayer(u,d)}catch(e){fPl[u]={}}}))}
 async function frMore(){if(frBusy||!C||!DB)return;const all=frIds();if(frShown>=all.length)return;const from=frShown;frBusy=true;frShown=Math.min(all.length,frShown+FR_PAGE);
  try{await loadFr(all.slice(from,frShown));if(!$("#v-friends").hidden)paintFriends()}finally{frBusy=false}}
 function foNm(u){const v=C.fo&&C.fo[u];return v&&typeof v==="object"?String(v.n||""):""}
