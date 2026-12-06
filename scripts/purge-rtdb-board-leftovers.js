@@ -1,10 +1,12 @@
-/* 이미 Firestore/Storage 로 옮긴 게시판·사진 RTDB 잔본 삭제.
-   지우지 않음: 광장 g_ · 화원 h_ · 마을 c_{마을}_ · 기타 채팅.
+/* 이미 Firestore/Storage·ginbox 로 옮긴 RTDB 잔본 삭제.
+   지우지 않음: 광장 g_ · 화원 h_ · 마을 c_{마을}_ · ginbox · accounts · players 등 본선.
 
    삭제 대상:
-     chat/bp_* · bb_* · bx_* · b_* · bc_* · bimg_* · bd_mig
-     board/c 전체
-     wboss/pic · wboss/picm 전체
+     1) chat/bp_* · bb_* · bx_* · b_* · bc_* · bimg_* · bd_mig
+        board/c 전체
+        wboss/pic · wboss/picm 전체
+     2) gift/ · giftn/  (지우기 전 gift → ginbox 보충)
+     3) mail · elogin · notice · doom  (FS 본선 사본)
 
      node ./scripts/purge-rtdb-board-leftovers.js C:/path/key.json
      node ./scripts/purge-rtdb-board-leftovers.js C:/path/key.json --dry-run
@@ -49,6 +51,11 @@ function isBoardChatKey(id) {
   return /^(bp_|bb_|bx_|bimg_|bc_|b_)/.test(id) || id === "bd_mig";
 }
 
+function countKids(val) {
+  if (!val || typeof val !== "object") return 0;
+  return Object.keys(val).length;
+}
+
 async function flushNulls(paths) {
   for (let i = 0; i < paths.length; i += CHUNK) {
     const part = {};
@@ -57,8 +64,66 @@ async function flushNulls(paths) {
   }
 }
 
+/* gift/{to}/{from}/{0~3|단건} → ginbox/{to}/{id} 보충 후 gift·giftn 삭제. */
+async function migrateGiftThenPurge() {
+  const giftSn = await rtdb.ref("gift").get();
+  const gift = giftSn.exists() ? giftSn.val() || {} : {};
+  const toUids = Object.keys(gift);
+  let moved = 0, skipped = 0;
+
+  for (const to of toUids) {
+    const fromMap = gift[to];
+    if (!fromMap || typeof fromMap !== "object") continue;
+    const ginSn = await rtdb.ref("ginbox/" + to).get();
+    const gin = ginSn.exists() ? ginSn.val() || {} : {};
+    const patch = {};
+
+    for (const from of Object.keys(fromMap)) {
+      const v = fromMap[from];
+      if (!v || typeof v !== "object") continue;
+      const add = (id, row, slot) => {
+        if (!row || row.g == null || typeof row.ts !== "number") { skipped++; return; }
+        if (gin[id]) { skipped++; return; }
+        const body = {
+          g: row.g,
+          n: String(row.n || "누군가").slice(0, 20),
+          u: from,
+          ts: row.ts
+        };
+        if (slot != null) body.slot = slot;
+        patch["ginbox/" + to + "/" + id] = body;
+        moved++;
+      };
+      if (v.g != null && v.ts != null) add("m_" + from + "_" + Number(v.ts) + "_" + String(v.g), v, null);
+      Object.keys(v).filter(k => /^[0-3]$/.test(k)).forEach(k => {
+        add(from + "_" + Number(k), v[k], Number(k));
+      });
+    }
+
+    const keys = Object.keys(patch);
+    if (keys.length && !dry) {
+      for (let i = 0; i < keys.length; i += CHUNK) {
+        const part = {};
+        keys.slice(i, i + CHUNK).forEach(k => { part[k] = patch[k]; });
+        await rtdb.ref().update(part);
+      }
+    }
+  }
+
+  const giftnSn = await rtdb.ref("giftn").get();
+  const giftnN = countKids(giftnSn.exists() ? giftnSn.val() : null);
+  console.log("gift recipients=", toUids.length, "→ ginbox moved=", moved, "skip=", skipped, "giftn keys=", giftnN);
+
+  const roots = [];
+  if (toUids.length) roots.push("gift");
+  if (giftnN) roots.push("giftn");
+  return roots;
+}
+
 async function main() {
-  console.log("purge-rtdb-board-leftovers →", PROJECT, dry ? "(dry-run)" : "(DELETE)");
+  console.log("purge-rtdb-leftovers →", PROJECT, dry ? "(dry-run)" : "(DELETE)");
+
+  /* ── 1) 게시판·옛 사진 ── */
   const chatSn = await rtdb.ref("chat").get();
   const chat = chatSn.exists() ? chatSn.val() || {} : {};
   const chatKeys = Object.keys(chat);
@@ -94,6 +159,18 @@ async function main() {
     .concat(boardCKeys.map(k => "board/c/" + k));
   if (picN) paths.push("wboss/pic");
   if (picmN) paths.push("wboss/picm");
+
+  /* ── 2) gift → ginbox 후 gift·giftn ── */
+  const giftRoots = await migrateGiftThenPurge();
+  giftRoots.forEach(r => paths.push(r));
+
+  /* ── 3) FS 본선 사본 ── */
+  for (const root of ["mail", "elogin", "notice", "doom"]) {
+    const sn = await rtdb.ref(root).get();
+    const n = sn.exists() ? (typeof sn.val() === "object" && sn.val() ? Object.keys(sn.val()).length : 1) : 0;
+    console.log(root + "=", sn.exists() ? (n + " (present)") : "empty");
+    if (sn.exists()) paths.push(root);
+  }
 
   console.log("null paths=", paths.length);
   await flushNulls(paths);
