@@ -61,7 +61,7 @@ exports.fmsgFriend = createFmsgFriend(getDatabase);
 /* 보스·이벤트 보스: wboss/{id}/{uid} 공격 기록 → 서버가 _hp(hp0·sum) 를 굳히고 더한다. */
 exports.bossHitHp = createBossHitHp(getDatabase);
 
-/* 휴면: 매일 who.la(또는 on) 기준 60일 미접속 → dm=1 + 공개 사진 하드 삭제. accounts 전체 스캔 없음. */
+/* 휴면: 매일 Firestore activity.la 기준 60일 미접속 → dm=1 + 공개 사진 하드 삭제. accounts 전체 스캔 없음. */
 exports.dormantSweep = createDormantSweep(getDatabase);
 
 /* 사역마 특성: pettr/{uid}/{petId} 요청 → c/pets/{i}/tr/{lv} PATCH. 클라 굴림 금지. */

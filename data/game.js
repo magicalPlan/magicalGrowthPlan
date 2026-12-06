@@ -507,23 +507,22 @@
 
 
    /* 교류 게시판: 글·댓글·대댓글.
-      본선: Firestore board/{id}(글·본문), board_c/{id}(댓글). 사진은 당분간 RTDB chat/bimg_{id}.
+      본선: Firestore board/{id}(글·본문·iu), board_c/{id}(댓글). 사진: Storage board/{id}/{uid}/img.
       댓글 알림: boardCmtNotify(FS board_c 생성) → ntin/{받는이}. 클라는 ntin live → note("board").
-      글 {bt:"p", ti, pv, x, cc, pin?, off?}, 댓글 {bt:"c", p, r, x, ed?, off?}. 숫자만 고치면 바뀐다. */
+      글 {bt:"p", ti, pv, x, cc, img?, iu?, pin?, off?}, 댓글 {bt:"c", p, r, x, ed?, off?}. 숫자만 고치면 바뀐다. */
    const BD_MAX=800,BD_TITLE=40,BD_BODY=1000,BD_CMT=300,BD_GAP=8000;
-   /* 게시글 사진: RTDB chat/bimg_{글}. 목록에는 img 플래그만, 글을 열 때 사진 1장.
+   /* 게시글 사진: Storage + board.iu. 목록에는 img 플래그만, 글을 열 때 iu(또는 옛 bimg_) 1장.
       긴 변 BDI_MAX픽셀 JPEG(최대 약 BDI_KB KB). */
    const BDI_MAX=720,BDI_KB=180;
 
 
    /* 접속·휴면 시각
-      · on: 페이지를 열 때 who 에 남기는 세션 스탬프. ON_WIN(150초) 안이면 '접속 중' 표시용.
-        세션당 한 번 고정이라 장기 휴면 판정에는 쓰지 않는다.
-      · la (last active): 허브 진입·재접속 때 Date.now()로 고치는 "마지막 활동 ms".
-        서버 dormantSweep 이 who.la < now-DM_MS 이면 휴면(dm=1)으로 올린다.
-        (인덱스: RTDB who ".indexOn" 에 "la" 필요.)
-      · dm: 휴면 플래그. 등록자 최하단 '화원', 공개 사진 삭제, 전체 보상 제외.
-        원본 C.img 는 남기고, 재접속 때 공개본(players.im·wboss/pic*)만 다시 올린다.
+      · on: 페이지를 열 때 who/players 에 남기는 세션 스탬프(세션당 고정). UI 접속 표시는 없음.
+        보스·웨이브 HP(onlineTopPw) 등 산정만 ON_WIN(150초). 휴면 판정에는 쓰지 않는다.
+      · la (last active): Firestore activity/{uid}.la 만(본선). 허브 진입 actTouch.
+        dormantSweep 이 la <= now-DM_MS 이면 휴면(dm=1) + activity.la 삭제.
+      · dm: 휴면 플래그(who/players/accounts). 등록자 최하단 '화원', 공개 사진 삭제.
+        원본 C.img 는 남기고, 재접속 때 공개본(players.im·Storage pics)만 다시 올린다.
       · DM_MS: 약 2개월(60일).
       캐릭터 플래그 가방은 C.flags (js/flags/flags.js). flag / story_flag. 공개 카드·규칙 추가 없음. */
    const ON_WIN=150000,DM_MS=60*24*60*60*1000;

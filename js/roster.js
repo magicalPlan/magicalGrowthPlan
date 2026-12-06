@@ -44,7 +44,6 @@ function rsCard(p,dormant){const c=document.createElement("button");c.type="butt
   if(!dormant)try{if(typeof avNotePlayer==="function")avNotePlayer(p.u,p)}catch(e){}
   if(!dormant&&typeof p.im==="string"&&/^(data:image|https:)/.test(p.im)){const im=document.createElement("img");im.src=p.im;im.alt=String(p.n)+" 프로필 사진";im.loading="lazy";av.appendChild(im);hiAv(im,p.u,Number(p.ts)||0);av.classList.add("has");av.title="사진 크게 보기";av.onclick=e=>{e.stopPropagation();picOpen(p.u,p.im,String(p.n),Number(p.ts)||0)}}
   else av.textContent=String(p.n).slice(0,1);
-  if(!dormant&&isOn(p)){const o=elT("i","ros-on","");o.title="접속 중";av.appendChild(o)}
   top.append(av,elT("b","ros-g g"+p.g,p.g+"등급"));
   c.append(top,elT("p","ros-n",cn(p.u,p.n)+(p.u===UID?" (나)":"")));
   if(dormant)c.appendChild(elT("p","ros-hw","화원"));
@@ -54,8 +53,8 @@ function rsCard(p,dormant){const c=document.createElement("button");c.type="butt
   c.appendChild(elT("p","ros-meta","Lv "+(p.lv||1)+(p.pw?" · 전투력 "+p.pw:"")+( !dormant&&p.pet&&p.pet.s&&PETS[p.pet.s]?" · "+PETS[p.pet.s][2]+" "+(p.pet.n||PETS[p.pet.s][1]):"")));
   return c}
 function rsDraw(){const box=$("#rsl");if(!box)return;const q=rsQ.trim(),L=rsList(),show=L.slice(0,rsShown),ord=rsS==="lv"?"레벨":"전투력";
- const activeN=q?L.filter(p=>!rsIsDm(p)).length:RS.length,onN=(q?L:RS).filter(p=>!rsIsDm(p)&&isOn(p)).length;
- $("#rsh").textContent=q?(rsFindBusy?"이름을 찾는 중...":"이름에 '"+q+"'이(가) 들어간 마법사 "+L.length+"명"+(L.length?" · 지금 접속 중 "+onN+"명":"")+(L.length>show.length?" · 아래로 내리면 다음 "+RS_PAGE+"명":"")):ord+" 높은 순 · 불러온 마법사 "+activeN+"명 · 지금 접속 중 "+onN+"명"+(rsDone?"":" · 아래로 내리면 다음 "+RS_PAGE+"명");
+ const activeN=q?L.filter(p=>!rsIsDm(p)).length:RS.length;
+ $("#rsh").textContent=q?(rsFindBusy?"이름을 찾는 중...":"이름에 '"+q+"'이(가) 들어간 마법사 "+L.length+"명"+(L.length>show.length?" · 아래로 내리면 다음 "+RS_PAGE+"명":"")):ord+" 높은 순 · 불러온 마법사 "+activeN+"명"+(rsDone?"":" · 아래로 내리면 다음 "+RS_PAGE+"명");
  box.innerHTML="";if(!show.length&&!(rsDone&&!q&&RSD.length)){box.appendChild(elT("p","hint",q&&rsFindBusy?"이름을 찾는 중...":q&&rsFindErr?"이름을 찾지 못했다. 잠시 뒤에 다시 입력해 보자.":q?"이름에 '"+q+"'이(가) 들어간 마법사가 없다.":rsDone?"아직 등록된 마법사가 없다.":"목록을 불러오는 중..."));return}
  if(q)show.forEach(p=>box.appendChild(rsCard(p,rsIsDm(p))));
  else{show.forEach(p=>box.appendChild(rsCard(p,false)));

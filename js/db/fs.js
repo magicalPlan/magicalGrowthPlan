@@ -1,5 +1,5 @@
 /* Firestore REST. remote.js(RTDB) 와 같이 Firebase JS SDK 없이 쓴다.
-   mail·elogin·meta·notice·pics·board·board_c.
+   mail·elogin·meta·notice·pics·board·board_c·activity.
    문서 값은 객체만 된다. mail 은 {e}, elogin 은 {id}.
    DB: FB_FS_DB(기본 magical-growthplan). (default) 쓰지 않는다. */
 let FS=null;

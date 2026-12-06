@@ -956,11 +956,11 @@ function pubSync(){if(!DB||!C||!pubLast)return;const body=pubCard(),patch={};
 /* 사진 없는 명부. 목록·접속·보스는 이 칸만 읽고, 프로필 사진은 players/{나}/im 만 따로 받는다.
    whoPut(): 일반 저장은 WHO_MS(3초) 모아 한 번. 본문(JSON)이 직전과 같으면 patch 생략.
    whoPut(true): 타락·프로필·접속·회귀 직후만 즉시 flush.
-   서버 소유(g·lv·pet·a·t)는 who 에 안 씀. n·v·ti·tn·on·la·대련·타락·절망·pw·ev 는 클라 PATCH.
-   허브 전투력·출정 자리 p 는 여기와 무관(pw()·참가 스냅샷). */
-/* who 클라 칸. la=마지막 활동(휴면 판정용), on=이번 세션 접속 스탬프(접속 중 표시용).
+   서버 소유(g·lv·pet·a·t)는 who 에 안 씀. n·v·ti·tn·on·대련·타락·절망·pw·ev 는 클라 PATCH.
+   la(휴면)는 Firestore activity/{uid} 만(actTouch). 허브 전투력·출정 자리 p 는 여기와 무관. */
+/* who 클라 칸. on=세션 스탬프(보스 등 산정·ON_WIN. UI 표시 없음).
    dm 해제는 접속 시 players/who dm:null 경로(goOnline)가 담당. */
-function whoClientBody(){const b=pubCard(),o={n:String(b.n||"").slice(0,20),v:String(b.v||"").slice(0,24),ti:String(b.ti||"").slice(0,40),tn:String(b.tn||"").slice(0,40),pw:Math.max(0,Number(b.pw)||0),on:onlineStamp(),la:ensureLa(),du:b.du||{w:0,l:0},db:Math.max(0,Number(b.db)||0),fl:b.fl?1:0,dz:Math.max(0,Number(b.dz)||0)};if(b.ev)o.ev=b.ev;return o}
+function whoClientBody(){const b=pubCard(),o={n:String(b.n||"").slice(0,20),v:String(b.v||"").slice(0,24),ti:String(b.ti||"").slice(0,40),tn:String(b.tn||"").slice(0,40),pw:Math.max(0,Number(b.pw)||0),on:onlineStamp(),du:b.du||{w:0,l:0},db:Math.max(0,Number(b.db)||0),fl:b.fl?1:0,dz:Math.max(0,Number(b.dz)||0)};if(b.ev)o.ev=b.ev;return o}
 /* 대련장 전용 슬림 명부. 이름·전적·접속/대련중만. 이벤트 점수(ev)는 서버(duelDevScore)만 쓴다. */
 function duRosterBody(){const b=pubCard();return{n:String(b.n||"").slice(0,20),du:b.du||{w:0,l:0},db:Math.max(0,Number(b.db)||0),on:onlineStamp()}}
 function whoFlush(){if(!DB||!C||!UID||!C.n)return;const b=whoClientBody();
@@ -1306,23 +1306,27 @@ let ONL=[],onAt=0,laAt=0,onOnce=false;
 const isOn=p=>!!p&&Number(p.on)>Date.now()-ON_WIN;
 const isDm=p=>!!p&&Number(p.dm)===1;
 function onlineStamp(){if(!onAt)onAt=Date.now();return onAt}
-/* la: 이번 탭에서 쓸 마지막 활동 시각. whoClientBody/players 에 실어 서버 휴면 스윕 기준으로 쓴다. */
+/* la: 이번 탭 마지막 활동. Firestore activity/{uid} 본선(휴면 스윕). */
 function ensureLa(){if(!laAt)laAt=Date.now();return laAt}
-/* 휴면 해제 후 공개 사진 복구. 원본 C.img 는 계정에 남아 있고, 스윕이 지운 것은 players.im·wboss/pic* 뿐이다.
-   picSig 를 비워야 pubPic 이 wboss 에 다시 올린다. */
+function fsAct(){if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);return FS}
+/* 휴면 판정용 la 만 FS 에 쓴다. set({la}) 로 문서가 la 만 남으며 옛 dm 칸은 지워진다. */
+function actTouch(){const la=ensureLa(),fs=fsAct();if(!fs||!UID)return Promise.resolve();
+ return fs.doc("activity/"+UID).set({la}).catch(()=>{})}
+/* 휴면 해제 후 공개 사진 복구. 원본 C.img 는 계정에 남아 있고, 스윕이 지운 것은 players.im·pics 뿐이다.
+   picSig 를 비워야 pubPic 이 다시 올린다. */
 function dmRepubPic(){if(!C||!C.img||!UID||!DB||LOCAL||typeof XON!=="function"||!XON())return;
  try{delete C.picSig}catch(e){C.picSig=null}picCacheForget(UID);
  try{regPlayer(true)}catch(e){}}
-/* 휴면(dm)이면 풀고 la 를 지금으로 맞춘다. accounts c/dm 은 save diff 로 null. 공개 사진 재업로드. */
+/* 휴면(dm)이면 풀고 activity.la 를 지금으로. accounts c/dm 은 save diff 로 null. 공개 사진 재업로드. */
 function wakeDm(){if(!C||!C.dm)return false;delete C.dm;laAt=Date.now();try{save()}catch(e){}
- if(DB&&UID&&!LOCAL&&typeof XON==="function"&&XON())DB.doc("players/"+UID).patch({dm:null,la:laAt}).catch(()=>{});
- try{whoLastSent=null;whoPut(true)}catch(e){}dmRepubPic();return true}
-/* 허브 첫 진입: on(접속 중)·la(마지막 활동) 갱신, dm 해제, 필요 시 공개 사진 복구. */
+ if(DB&&UID&&!LOCAL&&typeof XON==="function"&&XON())DB.doc("players/"+UID).patch({dm:null}).catch(()=>{});
+ try{actTouch()}catch(e){}try{whoLastSent=null;whoPut(true)}catch(e){}dmRepubPic();return true}
+/* 허브 첫 진입: on(보스 산정)·activity.la·dm 해제, 필요 시 공개 사진 복구. */
 function onlineOnce(){if(onOnce||!AUTH.uid||!C||!DB||LOCAL||!XON())return;onOnce=true;laAt=Date.now();const on=onlineStamp();
  const woke=!!C.dm;if(woke){delete C.dm;try{save()}catch(e){}}
  DB.doc("players/"+UID+"/on").set(on).catch(()=>{});
  /* players/who dm 은 시즌 회귀 등으로 C.dm 만 빠진 뒤에도 남을 수 있어, 접속 때 항상 지운다. */
- DB.doc("players/"+UID).patch({la:laAt,dm:null}).catch(()=>{});whoPut(true);if(woke)dmRepubPic()}
+ DB.doc("players/"+UID).patch({dm:null}).catch(()=>{});try{actTouch()}catch(e){}whoPut(true);if(woke)dmRepubPic()}
 
 /* 화면 모드: 블랙(기본)과 화이트 중에서 고른다. 고른 값은 이 기기에 기억한다. */
 function thmSet(t){const r=document.documentElement;if(t==="light")r.dataset.theme="light";else delete r.dataset.theme;try{localStorage.setItem("mgr_theme",t)}catch(e){}thmDraw()}
