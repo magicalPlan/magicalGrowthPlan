@@ -1,5 +1,6 @@
-/* Firebase Storage REST. 프로필 사진(pics/{uid}/hi|md). SDK 없음.
-   업로드 후 다운로드 URL(토큰)을 돌려 준다. 메타는 Firestore pics/{uid}. */
+/* Firebase Storage REST. SDK 없음.
+   프로필 pics/{uid}/hi|md → Firestore pics/{uid}.
+   게시판 board/{postId}/{uid}/img → Firestore board/{id}.iu */
 function stBucket(){
  return String((typeof FB_STORAGE_BUCKET==="string"&&FB_STORAGE_BUCKET)||((typeof FB_PROJECT==="string"?FB_PROJECT:"")+".firebasestorage.app")||"").trim();
 }
@@ -69,4 +70,18 @@ async function stClearPics(uid){
  await Promise.all([stDelete("pics/"+uid+"/hi.jpg"),stDelete("pics/"+uid+"/hi.webp"),stDelete("pics/"+uid+"/md.jpg"),stDelete("pics/"+uid+"/md.webp")]);
  if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);
  try{if(FS)await FS.doc("pics/"+uid).delete()}catch(e){}
+}
+/* 게시판 첨부 1장. 경로에 uid 를 넣어 Storage 규칙으로 본인만 쓰기. */
+async function stPubBoardImg(postId,uid,dataUrl){
+ postId=String(postId||"");uid=String(uid||"");
+ if(!postId||!uid)throw new Error("board_img");
+ const up=await stUpload("board/"+postId+"/"+uid+"/img",dataUrl);
+ return{url:up.url,path:up.path};
+}
+async function stClearBoardImg(postId,uid){
+ postId=String(postId||"");uid=String(uid||"");if(!postId||!uid)return;
+ await Promise.all([
+  stDelete("board/"+postId+"/"+uid+"/img.jpg"),
+  stDelete("board/"+postId+"/"+uid+"/img.webp")
+ ]);
 }

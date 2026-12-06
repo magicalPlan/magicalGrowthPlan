@@ -507,11 +507,11 @@
 
 
    /* 교류 게시판: 글·댓글·대댓글.
-      본선: Firestore board/{id}(글·본문), board_c/{id}(댓글). 사진은 당분간 RTDB chat/bimg_{id}.
+      본선: Firestore board/{id}(글·본문·iu), board_c/{id}(댓글). 사진: Storage board/{id}/{uid}/img.
       댓글 알림: boardCmtNotify(FS board_c 생성) → ntin/{받는이}. 클라는 ntin live → note("board").
-      글 {bt:"p", ti, pv, x, cc, pin?, off?}, 댓글 {bt:"c", p, r, x, ed?, off?}. 숫자만 고치면 바뀐다. */
+      글 {bt:"p", ti, pv, x, cc, img?, iu?, pin?, off?}, 댓글 {bt:"c", p, r, x, ed?, off?}. 숫자만 고치면 바뀐다. */
    const BD_MAX=800,BD_TITLE=40,BD_BODY=1000,BD_CMT=300,BD_GAP=8000;
-   /* 게시글 사진: RTDB chat/bimg_{글}. 목록에는 img 플래그만, 글을 열 때 사진 1장.
+   /* 게시글 사진: Storage + board.iu. 목록에는 img 플래그만, 글을 열 때 iu(또는 옛 bimg_) 1장.
       긴 변 BDI_MAX픽셀 JPEG(최대 약 BDI_KB KB). */
    const BDI_MAX=720,BDI_KB=180;
 
