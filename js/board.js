@@ -1,6 +1,6 @@
 /* 교류 게시판. main.js 다음에 불러야 한다. 글, 댓글, 답글, 사진, 고정과 작성 중인 초안.
    본선: Firestore board/{id} · board_c/{id}. 사진: Storage board/{id}/{uid}/img + board.iu.
-   옛 RTDB chat/bimg_* 는 읽기 fallback. 목록은 최신 ts 순. 새 글은 '새 글 확인'. */
+   RTDB chat bp_/bimg_/board/c 잔본은 purge-rtdb-board-leftovers 로 정리. */
 const BD_TTL=45000;
 let BD=[],bdOpen=null,bdLast=0,bdReply=null,bdBusy=false,bdAt=0;
 let bdDraft={};try{bdDraft=JSON.parse(localStorage.getItem("mgr_bd_draft")||"{}")||{}}catch(e){}
@@ -66,7 +66,7 @@ async function bdImgLoad(id){if(BDIC[id]!==undefined)return BDIC[id];
  const p=BD.find(m=>m.id===id&&m.bt==="p");
  if(p&&typeof p.iu==="string"&&/^https:\/\//i.test(p.iu)){BDIC[id]=p.iu;return p.iu}
  try{const fs=fsBoard();if(fs){const s=await fs.doc("board/"+id).get();const iu=s.exists&&s.data()&&s.data().iu;if(typeof iu==="string"&&/^https:\/\//i.test(iu)){if(p)p.iu=iu;BDIC[id]=iu;return iu}}}catch(e){}
- try{const v=(await DB.doc("chat/bimg_"+id).get()).data();const im=v&&typeof v.im==="string"&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(v.im)?v.im:null;BDIC[id]=im;return im}catch(e){BDIC[id]=null;return null}}
+ BDIC[id]=null;return null}
 async function bdWritePost(doc,okMsg,fixedId){const m=$("#bdm"),fs=fsBoard();if(!fs){m.style.color="var(--bad)";m.textContent="서버에 연결되어야 게시판을 쓸 수 있다.";return false}
  if(Date.now()-bdLast<BD_GAP){m.style.color="var(--bad)";m.textContent="너무 빨리 쓰고 있다. 잠시 뒤에 다시 쓰자.";return false}
  const id=fixedId||bdPostId(),d=Object.assign({bt:"p",u:UID,n:nmOf(),ts:Date.now(),cc:0},tiName(C.ti)?{tn:tiName(C.ti)}:{},doc);
@@ -88,7 +88,7 @@ function drawBoard(){const box=$("#bdl");if(!box||!C)return;box.innerHTML="";if(
   c.appendChild(elT("p","bd-body",String(p.x||"")));
   if(p.img){const fig=elT("div","bd-img");fig.appendChild(elT("p","hint","사진을 불러오는 중…"));c.appendChild(fig);bdImgLoad(p.id).then(src=>{fig.innerHTML="";if(!src){fig.appendChild(elT("p","hint","사진을 불러오지 못했다."));return}const i=document.createElement("img");i.src=src;i.alt=(p.ti||"게시글")+" 사진";i.loading="lazy";i.onclick=()=>imgFull(src,p.ti||"");fig.appendChild(i)})}
   if(ADM[UID]){const pb=elT("button","chip",pins[p.id]?"고정 해제":"📌 맨 위에 고정");pb.type="button";pb.style.cssText="margin:8px 6px 0 0;padding:6px 12px;font-size:.82rem";pb.onclick=async()=>{const fs=fsBoard(),on=!pins[p.id];p.pin=on?Date.now():0;try{if(fs)await fs.doc("board/"+p.id).patch(on?{pin:p.pin}:{pin:0});$("#bdm").style.color="var(--mu)";$("#bdm").textContent=on?"글을 맨 위에 고정했다.":"고정을 풀었다.";drawBoard()}catch(e){$("#bdm").style.color="var(--bad)";$("#bdm").textContent="고정을 바꾸지 못했다."}};c.appendChild(pb)}
-  if(p.u===UID||ADM[UID]){const del=elT("button","chip","글 지우기");del.type="button";del.style.cssText="margin-top:8px;padding:6px 12px;font-size:.82rem";del.onclick=async()=>{if(!confirm("이 글을 지울까? 댓글도 함께 보이지 않게 된다."))return;const fs=fsBoard();try{if(fs)await fs.doc("board/"+p.id).patch({off:1});p.off=1;if(p.img&&typeof stClearBoardImg==="function")try{await stClearBoardImg(p.id,p.u)}catch(e){}try{if(DB)await DB.doc("chat/bimg_"+p.id).delete()}catch(e){}$("#bdm").style.color="var(--mu)";$("#bdm").textContent="글을 지웠다.";bdOpen=null;drawBoard()}catch(e){$("#bdm").style.color="var(--bad)";$("#bdm").textContent="글을 지우지 못했다."}};c.appendChild(del)}
+  if(p.u===UID||ADM[UID]){const del=elT("button","chip","글 지우기");del.type="button";del.style.cssText="margin-top:8px;padding:6px 12px;font-size:.82rem";del.onclick=async()=>{if(!confirm("이 글을 지울까? 댓글도 함께 보이지 않게 된다."))return;const fs=fsBoard();try{if(fs)await fs.doc("board/"+p.id).patch({off:1});p.off=1;if(p.img&&typeof stClearBoardImg==="function")try{await stClearBoardImg(p.id,p.u)}catch(e){}$("#bdm").style.color="var(--mu)";$("#bdm").textContent="글을 지웠다.";bdOpen=null;drawBoard()}catch(e){$("#bdm").style.color="var(--bad)";$("#bdm").textContent="글을 지우지 못했다."}};c.appendChild(del)}
   box.appendChild(c);
   if(!p._th){box.appendChild(elT("p","hint","댓글을 불러오는 중…"));return}
   const mine=cmts.filter(x=>x.p===p.id),byId={};mine.forEach(x=>byId[x.id]=x);const tops=mine.filter(x=>!x.r||!byId[x.r]).sort((a,b)=>a.ts-b.ts);box.appendChild(elT("h2","","댓글 "+mine.length));

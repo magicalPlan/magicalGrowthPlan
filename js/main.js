@@ -824,9 +824,9 @@ let pfU=null,pfOpenAt=0;
 /* 칩·목록을 누른 직후 같은 포인터가 방금 열린 #pfo 배경에 닿아 바로 닫히는 고스트 클릭을 막는다.
    (매지컬 마치 파티 칩처럼 큰 행에서 특히 자주 난다. get 은 성공해도 pfU 가 비어 본문을 그리지 않는다.) */
 const PF_GUARD_MS=450;
-/* 크게 보기·카드용 사진: Storage pics/{uid}/hi|md + Firestore pics/{uid}={hi,md,ts}.
-   예전 wboss/pic·picm(RTDB data URL) 은 읽기 fallback 만. 목록(players)에는 작은 사진만.
-   PICM/PICC 는 URL(또는 data URL)과 ts. 본인은 C.img·HIRES 우선. */
+/* 프로필 사진 본선: Storage pics/{uid}/hi|md + Firestore pics/{uid}.
+   계정 C.img · players.im 은 https URL 만(data URL 금지·용량). 옛 wboss/pic* 는 읽기 fallback.
+   PICM/PICC 는 URL과 ts. 본인은 C.img(hi URL) 우선. */
 const PICC={},PICM={},PICMT={},PICCT={};
 let picOpenUid=null;
 function picCacheForget(uid){
@@ -835,6 +835,9 @@ function picCacheForget(uid){
  try{if(typeof AVC!=="undefined"){delete AVC[uid];delete AVT[uid]}if(typeof AV_TS!=="undefined")delete AV_TS[uid];if(typeof AV_CHK!=="undefined")delete AV_CHK[uid]}catch(e){}
 }
 function picOkSrc(s){s=String(s||"");return s&&(/^(https?:|data:image)/i.test(s))?s:""}
+function imgIsUrl(s){return /^https?:\/\//i.test(String(s||""))}
+function imgIsData(s){return /^data:image\//i.test(String(s||""))}
+function picSigOf(s){s=String(s||"");return s?String(s.length)+":"+s.slice(-32):""}
 /* 마을 허브·열린 프로필·채팅 아바타에 내 사진을 즉시 반영. */
 function picPaintSelf(){
  if(!UID||!C||!C.img)return;
@@ -847,18 +850,36 @@ function picPaintSelf(){
 function picSeedSelf(){
  if(!UID||!C||!C.img)return;
  const ts=Date.now(),hi=HIRES[C.img]||C.img;
- PICC[UID]=hi;PICCT[UID]=ts;PICM[UID]=C.img;PICMT[UID]=ts;
+ PICC[UID]=hi;PICCT[UID]=ts;PICM[UID]=imgIsUrl(C.img)?C.img:hi;PICMT[UID]=ts;
  picPaintSelf()
 }
-function pubPic(){if(!C||!C.img||!XON()||!UID)return;const sig=String(C.img.length)+":"+C.img.slice(-32);if(C.picSig===sig)return;
+/* data URL → Storage 업로드. C.img 를 hi URL 로 바꾸고 players.im 에 md URL. */
+async function commitImgToStorage(dataUrl){
+ if(!UID||typeof stPubPics!=="function")throw new Error("ST");
+ const hiData=HIRES[dataUrl]||dataUrl;
+ const mdData=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>{try{res(sq(im,Math.min(PIC_MD,im.width,im.height),.9))}catch(e){rej(e)}};im.onerror=()=>rej(new Error("img"));im.src=hiData});
+ const r=await stPubPics(UID,hiData,mdData);
+ C.picSig=picSigOf(r.hi);PICC[UID]=r.hi;PICCT[UID]=r.ts;PICM[UID]=r.md;PICMT[UID]=r.ts;
+ if(DB)try{await DB.doc("players/"+UID).patch({im:r.md,ts:r.ts})}catch(e){}
+ try{DB.doc("wboss/pic/"+UID).delete()}catch(e){}
+ try{DB.doc("wboss/picm/"+UID).delete()}catch(e){}
+ return r
+}
+/* 공개 사진 맞추기. data URL 이면 업로드 후 C.img 를 URL 로 치환. 이미 URL 이면 meta·players.im 만. */
+function pubPic(){if(!C||!C.img||!XON()||!UID)return Promise.resolve(null);
+ const sig=picSigOf(C.img);if(C.picSig===sig&&(PICM[UID]||imgIsUrl(C.img)))return Promise.resolve({hi:PICC[UID]||C.img,md:PICM[UID]||C.img});
  picCacheForget(UID);picSeedSelf();
- const hi=HIRES[C.img]||C.img,im=new Image();im.onload=()=>{try{const md=sq(im,Math.min(PIC_MD,im.width,im.height),.9);
-  (typeof stPubPics==="function"?stPubPics(UID,hi,md):Promise.reject(new Error("ST")))
-   .then(r=>{C.picSig=sig;PICC[UID]=r.hi;PICCT[UID]=r.ts;PICM[UID]=r.md;PICMT[UID]=r.ts;save();picPaintSelf();
-    /* 옛 RTDB 칸 비우기(용량·비용). 실패해도 Storage 본선은 유지. */
-    try{DB.doc("wboss/pic/"+UID).delete()}catch(e){}
-    try{DB.doc("wboss/picm/"+UID).delete()}catch(e){}
-   }).catch(()=>{})}catch(e){}};im.src=hi}
+ if(imgIsUrl(C.img)){
+  return (typeof stPicMeta==="function"?stPicMeta(UID):Promise.resolve(null)).then(meta=>{
+   const hi=picOkSrc(meta&&meta.hi)||C.img,md=picOkSrc(meta&&meta.md)||C.img,ts=Number(meta&&meta.ts)||Date.now();
+   C.picSig=sig;PICC[UID]=hi;PICCT[UID]=ts;PICM[UID]=md;PICMT[UID]=ts;
+   if(DB)DB.doc("players/"+UID).patch({im:md,ts}).catch(()=>{});
+   picPaintSelf();return{hi,md,ts}
+  }).catch(()=>({hi:C.img,md:C.img}))
+ }
+ if(!imgIsData(C.img))return Promise.resolve(null);
+ return commitImgToStorage(C.img).then(r=>{C.img=r.hi;save();picPaintSelf();return r}).catch(()=>null)
+}
 /* 카드용 중간 크기(Storage md / 옛 picm). 본인은 C.img 우선. */
 async function midPic(uid,wantTs){
  if(!uid)return "";
@@ -975,15 +996,15 @@ function whoPut(now){if(!DB||!C||!UID)return;if(now){if(whoT){clearTimeout(whoT)
    그래서 타락이 아닐 때는 fl 칸을 지우고, 타락 중일 때는 1로 다시 적는다. null 은 그 칸을 지운다. */
 function pubFall(){if(!DB||!C||!UID)return;const on=!!C.fall;DB.doc("players/"+UID).patch({fl:on?1:null}).catch(()=>{});if(pubLast)pubLast.fl=on?1:0;whoPut(true)}
 function regPlayer(pic){if(!DB||!C)return;if(!pic){pubSync();return}
- const sig=C.img?String(C.img.length)+":"+C.img.slice(-32):"";
+ const sig=picSigOf(C.img);
  if(C.img&&C.picSig!==sig){picCacheForget(UID);picSeedSelf()}
- try{pubPic()}catch(e){}
- thumb(C.img,im=>{try{
-  const body=pubCard();body.im=im||"";body.ts=Date.now();
+ Promise.resolve(pubPic()).then(r=>{try{
+  const im=picOkSrc((r&&r.md)||PICM[UID]||(imgIsUrl(C.img)?C.img:""))||"";
+  const body=pubCard();body.im=im;body.ts=Date.now();
   const prev=pubLast,next=pubCopy(body);pubLast=next;
   const patch=pubSeedServer(pubStripServer(pubCopy(body)),body);
   DB.doc("players/"+UID).patch(patch).catch(()=>{if(pubLast===next)pubLast=prev});whoPut(true);
-  try{if(typeof AVC!=="undefined"){AVC[UID]=im||"";if(typeof AV_TS!=="undefined")AV_TS[UID]=body.ts||Date.now();if(typeof AV_CHK!=="undefined")AV_CHK[UID]=Date.now();if(typeof avPersist==="function")avPersist();if(typeof avApply==="function")avApply()}}catch(e2){}
+  try{if(typeof AVC!=="undefined"){AVC[UID]=im;if(typeof AV_TS!=="undefined")AV_TS[UID]=body.ts||Date.now();if(typeof AV_CHK!=="undefined")AV_CHK[UID]=Date.now();if(typeof avPersist==="function")avPersist();if(typeof avApply==="function")avApply()}}catch(e2){}
   picPaintSelf()
  }catch(e){}})}
 /* 운영자 프로필용. C.born(캐릭터 생성 ms)을 한국 시각 날짜 문구로. */
@@ -997,7 +1018,7 @@ function openProfile(uid){if(!DB||!uid)return;pfU=uid;pfOpenAt=Date.now();$("#pf
   /* 휴면(dm): 공개 사진은 스윕에서 하드 삭제됨. 남아 있어도 표시하지 않는다. */
   const dormant=typeof isDm==="function"?isDm(p):Number(p.dm)===1;
   if(!dormant){const selfImg=uid===UID&&C&&typeof C.img==="string"&&C.img?C.img:"";
-   const src=selfImg||(typeof p.im==="string"&&p.im.length<20000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(p.im)?p.im:"");
+   const src=selfImg||picOkSrc(typeof p.im==="string"?p.im:"");
    if(src){const i=document.createElement("img");i.className="av";i.alt="프로필 이미지";i.src=src;hero.appendChild(i);if(selfImg){i.dataset.u=uid;i.dataset.pts=String(Date.now())}else hiAv(i,uid,Number(p.ts)||0)}}
   const intro=document.createElement("div"),h=document.createElement("h2");h.className="profile-name";h.textContent=cn(uid,p.n||"이름 없는 캐릭터");intro.appendChild(h);
   const sub=document.createElement("p");sub.className="profile-sub";sub.textContent=VL[p.v]?VL[p.v].n:"소속 미상";intro.appendChild(sub);if(tiName(p.ti,p.tn)){const ti=document.createElement("p");ti.className="ttl-tag";ti.style.margin="6px 0 0";ti.textContent="✦ "+tiName(p.ti,p.tn);intro.appendChild(ti)}
@@ -1212,8 +1233,14 @@ $("#pf-cancel").onclick=()=>{$("#pfedit").hidden=true;pend=null};
 $("#im2").onchange=e=>{const f=e.target.files[0];e.target.value="";pick(f,d=>{pend=d;const v=$("#ev");v.src=d;v.hidden=false})};
 $("#en").onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)$("#pf-save").click()};
 // 이미지, 이름, 설정을 한 번에 저장한다.
-$("#pf-save").onclick=()=>{const n=$("#en").value.trim();if(!n){$("#pfe").textContent="이름을 입력해야 한다.";return}
- C.n=n;const imgCh=!!pend;if(pend)C.img=pend;C.pf={};PF.forEach(([k])=>C.pf[k]=$("#pf-"+k).value.trim().slice(0,300));pend=null;save();regPlayer(true);$("#pfedit").hidden=true;hub();if(imgCh){try{picSeedSelf()}catch(e){}}const h=$("#hm");h.style.color="var(--mu)";h.textContent="프로필을 저장했다."};
+$("#pf-save").onclick=async()=>{const n=$("#en").value.trim();if(!n){$("#pfe").textContent="이름을 입력해야 한다.";return}
+ const go=$("#pf-save");if(go)go.disabled=true;C.n=n;const imgCh=!!pend;C.pf={};PF.forEach(([k])=>C.pf[k]=$("#pf-"+k).value.trim().slice(0,300));
+ try{if(pend){try{if(typeof loadingShow==="function")loadingShow("사진을 올리는 중...")}catch(e){}
+   const r=await commitImgToStorage(pend);C.img=r.hi;pend=null}else pend=null;
+  save();regPlayer(!!imgCh);$("#pfedit").hidden=true;hub();if(imgCh){try{picSeedSelf()}catch(e){}}
+  const h=$("#hm");h.style.color="var(--mu)";h.textContent="프로필을 저장했다."}
+ catch(e){$("#pfe").textContent="사진을 올리지 못했다. 인터넷 연결을 확인하고 다시 저장해 보자.";pend=pend||null}
+ finally{try{if(typeof loadingHide==="function")loadingHide()}catch(e){}if(go)go.disabled=false}};
 
 let unH=null;
 
@@ -1312,8 +1339,8 @@ function fsAct(){if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==
 /* 휴면 판정용 la 만 FS 에 쓴다. set({la}) 로 문서가 la 만 남으며 옛 dm 칸은 지워진다. */
 function actTouch(){const la=ensureLa(),fs=fsAct();if(!fs||!UID)return Promise.resolve();
  return fs.doc("activity/"+UID).set({la}).catch(()=>{})}
-/* 휴면 해제 후 공개 사진 복구. 원본 C.img 는 계정에 남아 있고, 스윕이 지운 것은 players.im·pics 뿐이다.
-   picSig 를 비워야 pubPic 이 다시 올린다. */
+/* 휴면 해제 후 공개 사진 복구. C.img 는 Storage URL(또는 옛 data URL). 스윕이 지운 것은 players.im·pics.
+   picSig 를 비워 pubPic/regPlayer 가 다시 맞춘다. */
 function dmRepubPic(){if(!C||!C.img||!UID||!DB||LOCAL||typeof XON!=="function"||!XON())return;
  try{delete C.picSig}catch(e){C.picSig=null}picCacheForget(UID);
  try{regPlayer(true)}catch(e){}}
@@ -1326,7 +1353,9 @@ function onlineOnce(){if(onOnce||!AUTH.uid||!C||!DB||LOCAL||!XON())return;onOnce
  const woke=!!C.dm;if(woke){delete C.dm;try{save()}catch(e){}}
  DB.doc("players/"+UID+"/on").set(on).catch(()=>{});
  /* players/who dm 은 시즌 회귀 등으로 C.dm 만 빠진 뒤에도 남을 수 있어, 접속 때 항상 지운다. */
- DB.doc("players/"+UID).patch({dm:null}).catch(()=>{});try{actTouch()}catch(e){}whoPut(true);if(woke)dmRepubPic()}
+ DB.doc("players/"+UID).patch({dm:null}).catch(()=>{});try{actTouch()}catch(e){}whoPut(true);if(woke)dmRepubPic();
+ /* 계정에 남은 data URL 원본 → Storage URL 로 치환(용량). */
+ try{if(C&&imgIsData(C.img))pubPic()}catch(e){}}
 
 /* 화면 모드: 블랙(기본)과 화이트 중에서 고른다. 고른 값은 이 기기에 기억한다. */
 function thmSet(t){const r=document.documentElement;if(t==="light")r.dataset.theme="light";else delete r.dataset.theme;try{localStorage.setItem("mgr_theme",t)}catch(e){}thmDraw()}

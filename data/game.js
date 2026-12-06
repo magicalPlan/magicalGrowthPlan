@@ -103,7 +103,8 @@
 
 
       /* 프로필 이미지: 가운데를 잘라 160px로 줄여 저장한다 */
-      /* 프로필 사진: 내 사진은 AV_BIG(400)픽셀까지 저장해 크게 볼 수 있다. 다른 사람에게 보이는 사진은 데이터 사용량을 아끼려고 AV_SMALL(64)픽셀로 줄여서 올린다. */
+      /* 프로필 사진: 고를 때 AV_BIG(400)까지 줄인 뒤 Storage hi/md. 계정 C.img·players.im 은 https URL.
+         AV_SMALL 은 옛 썸네일 호환용. */
       const AV_BIG=400,AV_SMALL=64;
 
 
@@ -511,7 +512,7 @@
       댓글 알림: boardCmtNotify(FS board_c 생성) → ntin/{받는이}. 클라는 ntin live → note("board").
       글 {bt:"p", ti, pv, x, cc, img?, iu?, pin?, off?}, 댓글 {bt:"c", p, r, x, ed?, off?}. 숫자만 고치면 바뀐다. */
    const BD_MAX=800,BD_TITLE=40,BD_BODY=1000,BD_CMT=300,BD_GAP=8000;
-   /* 게시글 사진: Storage + board.iu. 목록에는 img 플래그만, 글을 열 때 iu(또는 옛 bimg_) 1장.
+   /* 게시글 사진: Storage + board.iu. 목록에는 img 플래그만, 글을 열 때 iu 1장.
       긴 변 BDI_MAX픽셀 JPEG(최대 약 BDI_KB KB). */
    const BDI_MAX=720,BDI_KB=180;
 
@@ -522,7 +523,7 @@
       · la (last active): Firestore activity/{uid}.la 만(본선). 허브 진입 actTouch.
         dormantSweep 이 la <= now-DM_MS 이면 휴면(dm=1) + activity.la 삭제.
       · dm: 휴면 플래그(who/players/accounts). 등록자 최하단 '화원', 공개 사진 삭제.
-        원본 C.img 는 남기고, 재접속 때 공개본(players.im·Storage pics)만 다시 올린다.
+        C.img(Storage URL)는 남기고, 재접속 때 공개본(players.im·Storage pics)만 다시 맞춘다.
       · DM_MS: 약 2개월(60일).
       캐릭터 플래그 가방은 C.flags (js/flags/flags.js). flag / story_flag. 공개 카드·규칙 추가 없음. */
    const ON_WIN=150000,DM_MS=60*24*60*60*1000;
