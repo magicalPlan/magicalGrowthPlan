@@ -532,7 +532,7 @@ async function enterGame(){UID=AUTH.uid;AUTH.jc=AUTH.jc||lget("mgr_jc_"+UID)||""
 async function codeOk(v){const t=String(v||"").trim().normalize("NFC");if(!t||!(window.crypto&&crypto.subtle))return false;const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")===SIGNUP_CODE_HASH}
 
 
-/* 가입 직후 Auth 주소는 아이디@magic-growth.local 이다. 이메일을 연동하면 Auth 주소도 그 이메일로 바뀐다.
+/* 가입 직후 Auth 주소는 아이디@magic-growth.local 이다. 이메일 연동은 확인 메일(VERIFY_AND_CHANGE_EMAIL) 후 Auth 주소가 바뀐다.
    아이디 로그인은 먼저 아이디용 주소로 시도하고, 안 되면 mail/{아이디} 의 연동 이메일로 같은 계정에 들어간다. */
 const mailDummy=e=>typeof e==="string"&&e.toLowerCase().endsWith("@magic-growth.local");
 const mailKey=em=>String(em||"").toLowerCase().replace(/\./g,",");
@@ -554,15 +554,22 @@ async function signInMail(em,pw){const id=await fsEloginGet(em);
    아이디 로그인은 mail/{아이디} 로 연동 이메일을 찾아 같은 계정에 들어간다. Firestore {e}/{id}. */
 /* 연동: displayName → FS mail/elogin → Auth email.
    Auth email 을 먼저 바꾸면 토큰이 바뀌어 FS 쓰기가 규칙에 막힐 수 있다. */
+/* 연동: displayName → FS mail/elogin → Auth 는 VERIFY_AND_CHANGE_EMAIL(확인 메일).
+   프로젝트 설정이「새 이메일 확인 후 변경」을 요구함. 반환 {needVerify, em}. */
 async function mailSave(id,em){id=id.toLowerCase();em=em.toLowerCase();const fs=await fsEnsure();if(!fs)throw new Error("서버에 연결되지 않아 이메일을 남기지 못했다.");
  let prev="";try{const s=await fs.doc("mail/"+id).get();if(s.exists)prev=fsMailE(s.data())}catch(x){}
  try{const j=await idt("update",{idToken:AUTH.tok,displayName:id,returnSecureToken:true});if(j.idToken){AUTH.tok=j.idToken;if(j.refreshToken){AUTH.rt=j.refreshToken;keep("mgr_rt",AUTH.rt)}}}catch(x){}
  await fs.doc("mail/"+id).set({e:em});await fs.doc("elogin/"+mailKey(em)).set({id});
  if(prev&&prev!==em){try{await fs.doc("elogin/"+mailKey(prev)).delete()}catch(x){}}
- if(String(AUTH.mail||"").toLowerCase()!==em){
-  try{const j=await idt("update",{idToken:AUTH.tok,email:em,returnSecureToken:true});if(j.idToken){AUTH.tok=j.idToken;if(j.refreshToken){AUTH.rt=j.refreshToken;keep("mgr_rt",AUTH.rt)}}AUTH.mail=em}
-  catch(err){const msg=String(err&&err.message||err);if(msg.indexOf("EMAIL_EXISTS")>=0)throw new Error("EMAIL_EXISTS");throw err}}
- AUTH.name=id;keep("mgr_id",id)}
+ AUTH.name=id;keep("mgr_id",id);
+ if(String(AUTH.mail||"").toLowerCase()===em)return{needVerify:false,em};
+ try{await idt("sendOobCode",{requestType:"VERIFY_AND_CHANGE_EMAIL",idToken:AUTH.tok,newEmail:em});return{needVerify:true,em}}
+ catch(err){const msg=String(err&&err.message||err);
+  if(msg.indexOf("EMAIL_EXISTS")>=0)throw new Error("EMAIL_EXISTS");
+  try{const j=await idt("update",{idToken:AUTH.tok,email:em,returnSecureToken:true});if(j.idToken){AUTH.tok=j.idToken;if(j.refreshToken){AUTH.rt=j.refreshToken;keep("mgr_rt",AUTH.rt)}}AUTH.mail=em;return{needVerify:false,em}}
+  catch(e2){const m2=String(e2&&e2.message||e2);if(m2.indexOf("EMAIL_EXISTS")>=0)throw new Error("EMAIL_EXISTS");
+   if(m2.indexOf("verify the new email")>=0||m2.indexOf("OPERATION_NOT_ALLOWED")>=0)throw new Error("VERIFY_EMAIL_REQUIRED");
+   throw e2}}}
 async function doLogin(){const id=$("#lid").value.trim(),pw=$("#lpw").value,pw2=$("#lpw2")?$("#lpw2").value:"",code=$("#lcode")?$("#lcode").value:"",m=$("#lm"),useMail=!signup&&lmailMode,emLogin=useMail?mailOpt($("#lmail").value):"",em=signup?mailOpt($("#lem-in")&&$("#lem-in").value):"";m.textContent="";
  if(useMail&&!emLogin)return m.textContent="연동한 이메일을 적어야 합니다.";
  if(signup&&em===null)return m.textContent="받을 수 있는 이메일을 적거나, 비워 두자.";
@@ -578,7 +585,7 @@ async function doLogin(){const id=$("#lid").value.trim(),pw=$("#lpw").value,pw2=
   const hinted=!useMail&&/^[A-Za-z0-9_]{3,20}$/.test(id)?id.toLowerCase():(/^[A-Za-z0-9_]{3,20}$/.test(j.displayName||"")?String(j.displayName).toLowerCase():mailId());
   AUTH.uid=j.localId;AUTH.tok=j.idToken;AUTH.rt=j.refreshToken;AUTH.mail=j.email||(useMail?emLogin:"");AUTH.name=hinted||(useMail?emLogin:id);if(jc){AUTH.jc=jc;keep("mgr_jc_"+j.localId,jc)}keep("mgr_key",k);keep("mgr_rt",AUTH.rt);if(hinted)keep("mgr_id",hinted);$("#lpw").value="";if($("#lpw2"))$("#lpw2").value="";if($("#lcode"))$("#lcode").value="";
   let noted="";if(signup&&hinted){try{await idt("update",{idToken:AUTH.tok,displayName:hinted,returnSecureToken:true})}catch(x){}}
-  if(em&&hinted){try{await mailSave(hinted,em);noted=em+" 으로도 로그인할 수 있다. 아이디 로그인은 그대로다."}catch(err){noted="계정은 만들어졌다. 이메일 연동은 설정에서 다시 하자."}}
+  if(em&&hinted){try{const r=await mailSave(hinted,em);noted=r&&r.needVerify?em+" 으로 확인 메일을 보냈다. 링크를 누르면 그 주소로도 로그인할 수 있다.":em+" 으로도 로그인할 수 있다. 아이디 로그인은 그대로다."}catch(err){noted="계정은 만들어졌다. 이메일 연동은 설정에서 다시 하자."}}
   else if(useMail&&hinted&&AUTH.mail&&!mailDummy(AUTH.mail)){try{await mailSave(hinted,emLogin)}catch(err){}}
   if($("#lem-in"))$("#lem-in").value="";
   /* 인증은 됐는데 마을 진입만 실패하면 유지 토큰(mgr_rt)은 남긴다. 지우면 새로고침마다 로그인 화면만 나온다.
