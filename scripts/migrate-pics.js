@@ -61,13 +61,14 @@ function parseDataUrl(dataUrl) {
   return {mime, buf, ext};
 }
 
-function downloadUrl(objectPath, token) {
+function downloadUrl(objectPath, token, ver) {
   const enc = encodeURIComponent(objectPath);
   return "https://firebasestorage.googleapis.com/v0/b/" + encodeURIComponent(BUCKET) +
-    "/o/" + enc + "?alt=media&token=" + encodeURIComponent(token);
+    "/o/" + enc + "?alt=media&token=" + encodeURIComponent(token) +
+    (ver != null ? "&v=" + encodeURIComponent(String(ver)) : "");
 }
 
-async function uploadDataUrl(objectPath, dataUrl) {
+async function uploadDataUrl(objectPath, dataUrl, ver) {
   const parsed = parseDataUrl(dataUrl);
   if (!parsed) throw new Error("bad_data_url");
   const name = objectPath.replace(/\.(jpg|jpeg|webp)$/i, "") + "." + parsed.ext;
@@ -77,10 +78,11 @@ async function uploadDataUrl(objectPath, dataUrl) {
     resumable: false,
     metadata: {
       contentType: parsed.mime,
+      cacheControl: "public,max-age=3600",
       metadata: {firebaseStorageDownloadTokens: token}
     }
   });
-  return {path: name, url: downloadUrl(name, token)};
+  return {path: name, url: downloadUrl(name, token, ver)};
 }
 
 async function migrateUid(uid, hiRaw, mdRaw) {
@@ -89,8 +91,8 @@ async function migrateUid(uid, hiRaw, mdRaw) {
   const ts = Number((hiRaw && hiRaw.ts) || (mdRaw && mdRaw.ts) || Date.now()) || Date.now();
   if (typeof hiVal !== "string" || !hiVal.startsWith("data:image")) return false;
   if (typeof mdVal !== "string" || !mdVal.startsWith("data:image")) return false;
-  const hi = await uploadDataUrl("pics/" + uid + "/hi", hiVal);
-  const md = await uploadDataUrl("pics/" + uid + "/md", mdVal);
+  const hi = await uploadDataUrl("pics/" + uid + "/hi", hiVal, ts);
+  const md = await uploadDataUrl("pics/" + uid + "/md", mdVal, ts);
   await dbFs.doc("pics/" + uid).set({hi: hi.url, md: md.url, ts}, {merge: true});
   await rtdb.ref("wboss/pic/" + uid).set(null);
   await rtdb.ref("wboss/picm/" + uid).set(null);
