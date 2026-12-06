@@ -162,6 +162,7 @@ async function applyShadyPull(db, uid, reqId) {
   if (pay.mats) bump["c/stats/mats"] = ServerValue.increment(pay.mats);
   if (pay.t1) bump["c/stats/shadyT1"] = ServerValue.increment(pay.t1);
   if (pay.t4) bump["c/stats/shadyT4"] = ServerValue.increment(pay.t4);
+  if (pay.invInc.hope) bump["c/stats/shadyHope"] = ServerValue.increment(pay.invInc.hope);
   try {
     const st = Math.max(0, Math.floor(Number((await root.child("c/stats/maxGold").get()).val()) || 0));
     if (gdAfter > st) bump["c/stats/maxGold"] = gdAfter;
