@@ -27,6 +27,10 @@
    /* 앱 버전(APP_VER)은 js/common/include.js 에 있다. 화면 HTML 캐시와 설정 화면이 그 값을 쓴다. */
    // 온라인 서버: Firebase Realtime Database 주소.
    const FB_URL="https://magical-growth-default-rtdb.asia-southeast1.firebasedatabase.app";
+   /* Firestore 프로젝트 id · DB id. mail·elogin·meta/admins·meta/doom·notice. js/db/fs.js
+      magical-growthplan = asia-northeast3(서울). (default) 는 nam5 라 쓰지 않는다. */
+   const FB_PROJECT="magical-growth";
+   const FB_FS_DB="magical-growthplan";
    /* 회원 탈퇴 Cloud Function (asia-southeast1). js/setting/setting.js leaveAccount 가 호출. */
    const FB_LEAVE_URL="https://asia-southeast1-magical-growth.cloudfunctions.net/accountLeave";
    /* 등록자 미러 강제 맞춤 (운영자). js/notice.js rosterMirrorCall. 캐릭터는 안 바꿈.

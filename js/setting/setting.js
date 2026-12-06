@@ -5,7 +5,7 @@ verKeep();
 let setLinked="";
 function pwShow(em){setLinked=em&&!mailDummy(em)?em:"";const b=$("#set-pw");if(b)b.hidden=!setLinked;if(!setLinked){const f=$("#set-pw-box");if(f)f.hidden=true}}
 function mailErr(e,act){const s=String(e&&e.message||e),pw=act==="pw",leave=act==="leave";
- if(s==="401"||s==="403")return leave?"탈퇴 권한이 거부되었다. 다시 로그인한 뒤 시도하자.":"서버 규칙이 이메일 기록을 막았다. mail 과 elogin 을 로그인 없이 읽을 수 있게 열어야 한다.";
+ if(s==="401"||s==="403"||/^40[13]\b/.test(s))return leave?"탈퇴 권한이 거부되었다. 다시 로그인한 뒤 시도하자.":"서버 규칙이 이메일 기록을 막았다. Firestore mail·elogin 읽기 규칙을 확인해야 한다.";
  if(s==="LEAVE_URL")return "탈퇴 서버 주소가 없다. 페이지를 새로고침하거나 운영자에게 알려 주자.";
  if(s==="must"||s==="wipe"||s.indexOf("LEAVE_")==0)return "친구·이메일 기록을 지우지 못해 탈퇴를 끝내지 못했다. 잠시 뒤 다시 시도하자.";
  if(s.indexOf("EMAIL_EXISTS")===0)return "이미 다른 계정에 쓰이는 이메일이다.";
@@ -23,7 +23,7 @@ async function mailNote(){const n=$("#set-em");if(!n||!AUTH.uid){pwShow("");retu
  n.textContent="연동 상태를 확인하는 중이다.";
  if(!AUTH.tok||!AUTH.key){n.textContent="로그인 정보가 없어 연동 상태를 확인하지 못했다.";pwShow("");return}
  const id=mailId();let linked="";
- if(id&&DB){try{const s=await DB.doc("mail/"+id).get();if(s.exists&&typeof s.data()==="string")linked=s.data()}catch(e){}}
+ if(id&&typeof fsdb==="function"){try{if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT)FS=fsdb(FB_PROJECT);const s=await FS.doc("mail/"+id).get();if(s.exists)linked=fsMailE(s.data())}catch(e){}}
  try{const u=(await idt("lookup",{idToken:AUTH.tok})).users[0];AUTH.mail=u&&u.email||AUTH.mail||"";if(!mailId()&&u&&/^[A-Za-z0-9_]{3,20}$/.test(u.displayName||"")){AUTH.name=String(u.displayName).toLowerCase();keep("mgr_id",AUTH.name)}}catch(e){}
  const box=$("#set-mail-idbox");if(box)box.hidden=!!mailId();
  if(linked&&!mailDummy(linked))n.textContent="연동된 이메일: "+linked+". 아이디로도, 이 이메일로도 로그인할 수 있고, 비밀번호를 잊으면 이 주소로 초기화할 수 있다.";

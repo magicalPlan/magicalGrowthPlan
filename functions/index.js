@@ -34,6 +34,7 @@ const {createDmNtin} = require("./dm-ntin");
 const {createNoticeNtin, createNoticeDocNtin} = require("./notice-ntin");
 const {createGuardTally, createGuardSync} = require("./guard");
 const {createRfReset} = require("./rf-reset");
+const {createAdminsSync} = require("./admins-sync");
 
 initializeApp({databaseURL: "https://magical-growth-default-rtdb.asia-southeast1.firebasedatabase.app"});
 
@@ -91,9 +92,12 @@ exports.giftNtin = createGiftNtin(getDatabase);
 /* 1:1 벨: dmn/{to}/{from} → ntin. dmn·rooms/xd 는 유지. 클라는 ntin live만. */
 exports.dmNtin = createDmNtin(getDatabase);
 
-/* 공지: players/{admin}/ntc · notice/{id} → who 전원 ntin. */
+/* 공지: players/{admin}/ntc(RTDB) · notice/{id}(Firestore) → ntin/_pub. */
 exports.noticeNtin = createNoticeNtin(getDatabase);
 exports.noticeDocNtin = createNoticeDocNtin(getDatabase);
+
+/* Firestore meta/admins → RTDB admins 미러 + Auth admin 클레임. */
+exports.adminsSync = createAdminsSync(getDatabase);
 
 /* 마을 경쟁: guard 쓰기 → guardt 증분. 운영자 POST guardSync.
    일일 00:05 KST(guardt 재맞춤 + 납품 rf 리셋)는 rfReset. */

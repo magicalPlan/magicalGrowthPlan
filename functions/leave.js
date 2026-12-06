@@ -1,7 +1,7 @@
 /* 회원 탈퇴 일괄 정리.
    POST /accountLeave  Authorization: Bearer <idToken>
-   body(JSON, 선택): { id: "로그인아이디" }  — mail/{id}·elogin 정리용
-   · Admin SDK 로 RTDB 관련 칸을 지운 뒤 Auth deleteUser.
+   body(JSON, 선택): { id: "로그인아이디" }  — Firestore mail/{id}·elogin 정리용
+   · Admin SDK 로 RTDB 관련 칸 + Firestore mail·elogin 을 지운 뒤 Auth deleteUser.
    · 필수: 친구(상대 fr·fq·fo·fmsg·res), 이메일(mail·elogin).
    · 남김: 게시판/chat 본문, 진행 중 대련 xb, 마을 기여(vfac·vfactop·guard) — 탈퇴 비용 대비 영향 작아 생략.
    배포: firebase deploy --only functions:accountLeave */
@@ -9,13 +9,9 @@
 
 const {onRequest} = require("firebase-functions/v2/https");
 const {getAuth} = require("firebase-admin/auth");
+const {fs, mailDummy, mailKey, okId, DUMMY_SUF} = require("./fs-meta");
 
 const CHUNK = 80;
-const DUMMY_SUF = "@magic-growth.local";
-
-const mailDummy = e => typeof e === "string" && e.toLowerCase().endsWith(DUMMY_SUF);
-const mailKey = em => String(em || "").toLowerCase().replace(/\./g, ",");
-const okId = s => /^[A-Za-z0-9_]{3,20}$/.test(String(s || "")) ? String(s).toLowerCase() : "";
 
 async function flushPatch(db, patch) {
   const keys = Object.keys(patch);
@@ -60,29 +56,33 @@ async function clearRooms(db, uid) {
   await delPath(db, "rooms/xd" + uid);
 }
 
-async function clearMail(db, idHint, authEmail) {
+async function clearMail(idHint, authEmail) {
+  const fire = fs();
   let id = okId(idHint);
   const email = String(authEmail || "").toLowerCase();
   if (!id && email && mailDummy(email)) id = okId(email.slice(0, -DUMMY_SUF.length));
   if (!id && email && !mailDummy(email)) {
     try {
-      const sn = await db.ref("elogin/" + mailKey(email)).get();
-      id = okId(sn.val());
+      const sn = await fire.doc("elogin/" + mailKey(email)).get();
+      const v = sn.exists ? sn.data() : null;
+      id = okId(v && v.id);
     } catch (e) { /* ignore */ }
   }
   let linked = "";
   if (id) {
     try {
-      const sn = await db.ref("mail/" + id).get();
-      const v = sn.val();
-      if (typeof v === "string") linked = v;
+      const sn = await fire.doc("mail/" + id).get();
+      const v = sn.exists ? sn.data() : null;
+      if (v && typeof v.e === "string") linked = v.e;
     } catch (e) { /* ignore */ }
-    await delPath(db, "mail/" + id);
+    try { await fire.doc("mail/" + id).delete(); } catch (e) { /* ignore */ }
   }
   const emails = [];
   if (linked && !mailDummy(linked)) emails.push(linked.toLowerCase());
   if (email && !mailDummy(email) && emails.indexOf(email) < 0) emails.push(email);
-  for (const em of emails) await delPath(db, "elogin/" + mailKey(em));
+  for (const em of emails) {
+    try { await fire.doc("elogin/" + mailKey(em)).delete(); } catch (e) { /* ignore */ }
+  }
 }
 
 /**
@@ -105,7 +105,7 @@ async function wipeAccount(db, uid, opt) {
   catch (e) { mark("friends", false); }
 
   try {
-    await clearMail(db, opt && opt.id, opt && opt.email);
+    await clearMail(opt && opt.id, opt && opt.email);
     mark("mail", true);
   } catch (e) { mark("mail", false); }
 
