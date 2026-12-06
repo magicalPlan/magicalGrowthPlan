@@ -4,3 +4,4 @@ functions/node_modules
 *firebase-adminsdk*.json
 serviceAccount*.json
 firestore.rules
+storage.rules

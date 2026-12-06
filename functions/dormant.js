@@ -4,11 +4,12 @@
    · DM_MS(60일)보다 오래된 la(없으면 on) → dm=1.
    · 쓰는 칸만 경로 PATCH: who.dm / who.la=null / players.dm / accounts c/dm.
    · 공개 사진 하드 삭제(원본 accounts c/img 는 남김):
-     players/{uid}/im, wboss/pic/{uid}, wboss/picm/{uid}.
+     players/{uid}/im, wboss/pic·picm(레거시), Storage pics/{uid}/*, Firestore pics/{uid}.
    · 휴면 후 who.la 를 지워 la 인덱스에서 빠지게 함(같은 명단을 매일 다시 읽지 않음).
    · 재접속 시 클라가 dm 해제·la 갱신·C.img 로 공개 사진 재업로드.
    · accounts 전체 스캔 없음. who 만 배치. */
 const {onSchedule} = require("firebase-functions/v2/scheduler");
+const {clearUserPics} = require("./pics");
 
 const DM_MS = 60 * 24 * 60 * 60 * 1000;
 const BATCH = 200;
@@ -38,6 +39,7 @@ async function flushPatch(db, patch) {
 async function sweepByLa(db, cutoff, now) {
   const snap = await db.ref("who").orderByChild("la").endAt(cutoff).limitToFirst(BATCH).get();
   const patch = {};
+  const picUids = [];
   let marked = 0, cleared = 0;
   snap.forEach(child => {
     const uid = child.key;
@@ -49,9 +51,13 @@ async function sweepByLa(db, cutoff, now) {
       return;
     }
     markPatch(patch, uid, now);
+    picUids.push(uid);
     marked++;
   });
   if (Object.keys(patch).length) await flushPatch(db, patch);
+  for (const uid of picUids) {
+    try { await clearUserPics(uid); } catch (e) { /* */ }
+  }
   return {marked, cleared};
 }
 
@@ -63,6 +69,7 @@ async function sweepLegacy(db, cutoff, now) {
   if (prev) q = db.ref("who").orderByKey().startAfter(prev).limitToFirst(BATCH);
   const snap = await q.get();
   const patch = {};
+  const picUids = [];
   let marked = 0, last = prev, n = 0;
   snap.forEach(child => {
     n++;
@@ -74,9 +81,13 @@ async function sweepLegacy(db, cutoff, now) {
     const at = Number.isFinite(la) && la > 0 ? la : (Number.isFinite(on) && on > 0 ? on : 0);
     if (!at || at > cutoff) return;
     markPatch(patch, child.key, now);
+    picUids.push(child.key);
     marked++;
   });
   if (Object.keys(patch).length) await flushPatch(db, patch);
+  for (const uid of picUids) {
+    try { await clearUserPics(uid); } catch (e) { /* */ }
+  }
   if (n < BATCH) await cursorRef.set(null);
   else if (last) await cursorRef.set(last);
   return {marked, scanned: n, done: n < BATCH};

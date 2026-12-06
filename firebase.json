@@ -14,6 +14,9 @@
       "indexes": "firestore.indexes.json"
     }
   ],
+  "storage": {
+    "rules": "storage.rules"
+  },
   "functions": {
     "source": "functions",
     "predeploy": ["node scripts/pack-sim.js", "node scripts/pack-event-seasons.js", "node scripts/pack-craft.js"]

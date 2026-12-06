@@ -824,10 +824,9 @@ let pfU=null,pfOpenAt=0;
 /* 칩·목록을 누른 직후 같은 포인터가 방금 열린 #pfo 배경에 닿아 바로 닫히는 고스트 클릭을 막는다.
    (매지컬 마치 파티 칩처럼 큰 행에서 특히 자주 난다. get 은 성공해도 pfU 가 비어 본문을 그리지 않는다.) */
 const PF_GUARD_MS=450;
-/* 크게 보기용 사진: 내 사진을 PIC_PX 로 줄여 wboss/pic/{나}에 따로 올려 둔다. 목록(players)에는 작은 사진만 있어서 데이터를 아끼고,
-   누군가 사진을 눌러 크게 볼 때만 이 큰 사진 한 장을 받아 온다.
-   PICM/PICC 는 ts(PICMT/PICCT)와 같이 둔다. players.ts 가 더 새면 옛 캐시로 덮지 않는다.
-   본인(UID) 화면·크게 보기는 서버 캐시보다 C.img·HIRES 를 우선한다(방금 바꾼 사진이 옛 PICC 로 되돌지 않게). */
+/* 크게 보기·카드용 사진: Storage pics/{uid}/hi|md + Firestore pics/{uid}={hi,md,ts}.
+   예전 wboss/pic·picm(RTDB data URL) 은 읽기 fallback 만. 목록(players)에는 작은 사진만.
+   PICM/PICC 는 URL(또는 data URL)과 ts. 본인은 C.img·HIRES 우선. */
 const PICC={},PICM={},PICMT={},PICCT={};
 let picOpenUid=null;
 function picCacheForget(uid){
@@ -835,6 +834,7 @@ function picCacheForget(uid){
  try{delete PICM[uid];delete PICC[uid];delete PICMT[uid];delete PICCT[uid]}catch(e){}
  try{if(typeof AVC!=="undefined"){delete AVC[uid];delete AVT[uid]}if(typeof AV_TS!=="undefined")delete AV_TS[uid];if(typeof AV_CHK!=="undefined")delete AV_CHK[uid]}catch(e){}
 }
+function picOkSrc(s){s=String(s||"");return s&&(/^(https?:|data:image)/i.test(s))?s:""}
 /* 마을 허브·열린 프로필·채팅 아바타에 내 사진을 즉시 반영. */
 function picPaintSelf(){
  if(!UID||!C||!C.img)return;
@@ -852,17 +852,26 @@ function picSeedSelf(){
 }
 function pubPic(){if(!C||!C.img||!XON()||!UID)return;const sig=String(C.img.length)+":"+C.img.slice(-32);if(C.picSig===sig)return;
  picCacheForget(UID);picSeedSelf();
- const hi=HIRES[C.img]||C.img,im=new Image();im.onload=()=>{try{const md=sq(im,Math.min(PIC_MD,im.width,im.height),.9),ts=Date.now();
-  Promise.all([DB.doc("wboss/pic/"+UID).set({im:hi,ts}),DB.doc("wboss/picm/"+UID).set({im:md,ts})]).then(()=>{C.picSig=sig;PICC[UID]=hi;PICCT[UID]=ts;PICM[UID]=md;PICMT[UID]=ts;save();picPaintSelf()}).catch(()=>{})}catch(e){}};im.src=hi}
-/* 카드용 중간 크기(wboss/picm, PIC_MD). 본인은 C.img 우선.
-   wantTs 는 로컬 캐시만 무효화한다. players.ts 는 절망 등으로도 오르므로,
-   서버 picm.ts 가 그보다 오래됐다고 사진을 버리지 않는다(64px 썸네일에 묶이는 현상 방지). */
+ const hi=HIRES[C.img]||C.img,im=new Image();im.onload=()=>{try{const md=sq(im,Math.min(PIC_MD,im.width,im.height),.9);
+  (typeof stPubPics==="function"?stPubPics(UID,hi,md):Promise.reject(new Error("ST")))
+   .then(r=>{C.picSig=sig;PICC[UID]=r.hi;PICCT[UID]=r.ts;PICM[UID]=r.md;PICMT[UID]=r.ts;save();picPaintSelf();
+    /* 옛 RTDB 칸 비우기(용량·비용). 실패해도 Storage 본선은 유지. */
+    try{DB.doc("wboss/pic/"+UID).delete()}catch(e){}
+    try{DB.doc("wboss/picm/"+UID).delete()}catch(e){}
+   }).catch(()=>{})}catch(e){}};im.src=hi}
+/* 카드용 중간 크기(Storage md / 옛 picm). 본인은 C.img 우선. */
 async function midPic(uid,wantTs){
  if(!uid)return "";
  if(uid===UID&&C&&C.img)return C.img;
  const need=Number(wantTs)||0;
  if(PICM[uid]!=null&&(!need||(PICMT[uid]||0)>=need))return PICM[uid];
  if(PICM[uid]!=null){delete PICM[uid];delete PICMT[uid]}
+ try{
+  const meta=typeof stPicMeta==="function"?await stPicMeta(uid):null;
+  const im=picOkSrc(meta&&meta.md);
+  const dts=Number(meta&&meta.ts)||0;
+  if(im){PICM[uid]=im;PICMT[uid]=dts||Date.now();return im}
+ }catch(e){}
  try{
   const d=(await DB.doc("wboss/picm/"+uid).get()).data();
   const im=d&&typeof d.im==="string"&&d.im.startsWith("data:image")?d.im:"";
@@ -884,8 +893,7 @@ function hiAv(img,uid,wantTs){
  if(PICM[uid]!=null&&need&&(PICMT[uid]||0)<need){delete PICM[uid];delete PICMT[uid]}
  if(PIO)PIO.observe(img);else midPic(uid,need).then(m=>{if(m&&img.isConnected)img.src=m})
 }
-/* 크게 보기(wboss/pic, PIC_PX). force: 눌러 볼 때 서버 원본을 다시 맞춘다.
-   wantTs 불일치로 원본을 버리지 않는다 — 없으면 작은 사진이 520px로 늘어나 뭉갠다. 본인은 HIRES·C.img. */
+/* 크게 보기(Storage hi / 옛 pic). force: 눌러 볼 때 서버 원본을 다시 맞춘다. 본인은 HIRES·C.img. */
 async function bigPic(uid,wantTs,force){
  if(!uid)return"";
  if(uid===UID&&C&&C.img)return HIRES[C.img]||C.img;
@@ -893,6 +901,12 @@ async function bigPic(uid,wantTs,force){
  if(force||(need&&(PICCT[uid]||0)<need)){delete PICC[uid];delete PICCT[uid]}
  else if(PICC[uid]!=null&&(!need||(PICCT[uid]||0)>=need))return PICC[uid];
  if(PICC[uid]!=null){delete PICC[uid];delete PICCT[uid]}
+ try{
+  const meta=typeof stPicMeta==="function"?await stPicMeta(uid):null;
+  const im=picOkSrc(meta&&meta.hi);
+  const dts=Number(meta&&meta.ts)||0;
+  if(im){PICC[uid]=im;PICCT[uid]=dts||Date.now();return im}
+ }catch(e){}
  try{
   const d=(await DB.doc("wboss/pic/"+uid).get()).data();
   const im=d&&typeof d.im==="string"&&d.im.startsWith("data:image")?d.im:"";

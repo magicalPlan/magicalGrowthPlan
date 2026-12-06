@@ -31,6 +31,9 @@
       magical-growthplan = asia-northeast3(서울). (default) 는 nam5 라 쓰지 않는다. */
    const FB_PROJECT="magical-growth";
    const FB_FS_DB="magical-growthplan";
+   /* Storage 버킷 = 프로젝트 id 기준. Firestore DB id(magical-growthplan) 와 다름.
+      콘솔 Storage > Files 상단 이름이 다르면(예: .appspot.com) 여기만 맞춘다. */
+   const FB_STORAGE_BUCKET="magical-growth.firebasestorage.app";
    /* 회원 탈퇴 Cloud Function (asia-southeast1). js/setting/setting.js leaveAccount 가 호출. */
    const FB_LEAVE_URL="https://asia-southeast1-magical-growth.cloudfunctions.net/accountLeave";
    /* 등록자 미러 강제 맞춤 (운영자). js/notice.js rosterMirrorCall. 캐릭터는 안 바꿈.
