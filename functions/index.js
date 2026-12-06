@@ -36,7 +36,11 @@ const {createGuardTally, createGuardSync} = require("./guard");
 const {createRfReset} = require("./rf-reset");
 const {createAdminsSync} = require("./admins-sync");
 
-initializeApp({databaseURL: "https://magical-growth-default-rtdb.asia-southeast1.firebasedatabase.app"});
+initializeApp({
+  databaseURL: "https://magical-growth-default-rtdb.asia-southeast1.firebasedatabase.app",
+  /* Storage 기본 버킷. Firestore DB id(magical-growthplan) 와 무관. */
+  storageBucket: process.env.FB_STORAGE_BUCKET || "magical-growth.firebasestorage.app"
+});
 
 /* 회원 탈퇴: POST Bearer idToken → RTDB 관련 칸 일괄 삭제 + Auth deleteUser. */
 exports.accountLeave = createAccountLeave(getDatabase);

@@ -10,6 +10,7 @@
 const {onRequest} = require("firebase-functions/v2/https");
 const {getAuth} = require("firebase-admin/auth");
 const {fs, mailDummy, mailKey, okId, DUMMY_SUF} = require("./fs-meta");
+const {clearUserPics} = require("./pics");
 
 const CHUNK = 80;
 
@@ -108,6 +109,11 @@ async function wipeAccount(db, uid, opt) {
     await clearMail(opt && opt.id, opt && opt.email);
     mark("mail", true);
   } catch (e) { mark("mail", false); }
+
+  try {
+    await clearUserPics(uid);
+    mark("pics", true);
+  } catch (e) { mark("pics", false); }
 
   const simple = [
     ["accounts/" + uid, "accounts"],
