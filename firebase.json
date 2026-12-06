@@ -2,6 +2,18 @@
   "database": {
     "rules": "database.rules.json"
   },
+  "firestore": [
+    {
+      "database": "magical-growthplan",
+      "rules": "firestore.rules",
+      "indexes": "firestore.indexes.json"
+    },
+    {
+      "database": "(default)",
+      "rules": "firestore.rules",
+      "indexes": "firestore.indexes.json"
+    }
+  ],
   "functions": {
     "source": "functions",
     "predeploy": ["node scripts/pack-sim.js", "node scripts/pack-event-seasons.js", "node scripts/pack-craft.js"]

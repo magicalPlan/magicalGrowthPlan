@@ -469,8 +469,8 @@ function createRosterMirrorSync(getDatabase) {
 
     const db = getDatabase();
     try {
-      const adm = await db.ref("admins/" + uid).get();
-      if (!adm.exists() || adm.val() == null) {
+      const {isAdminUid} = require("./fs-meta");
+      if (!(await isAdminUid(uid))) {
         res.status(403).json({ok: 0, why: "admin"});
         return;
       }

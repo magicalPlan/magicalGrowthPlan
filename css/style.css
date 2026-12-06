@@ -465,6 +465,11 @@ button.set-fold-mark{margin:0;padding:0;border:0;background:none;font:inherit;fo
 .set-odd-table.set-odd-fx th:last-child,.set-odd-table.set-odd-fx td:last-child{width:auto}
 .set-odd-table tbody tr:nth-child(even){background:color-mix(in srgb,var(--pn) 88%,#0000)}
 html[data-theme="light"] .set-fold-t{color:#6b5216}
+.set-vol{display:flex;align-items:center;gap:10px;margin:8px 0 4px;padding:10px 12px;border:1px solid var(--ln);border-radius:12px;background:color-mix(in srgb,var(--pn) 82%,#0000)}
+.set-vol-ic{display:block;width:24px;height:24px;flex:none;filter:brightness(0) saturate(100%) invert(86%) sepia(28%) saturate(679%) hue-rotate(358deg) brightness(97%) contrast(92%)}
+.set-vol-range{flex:1 1 auto;min-width:0;height:28px;margin:0;accent-color:#b89b5e;cursor:pointer}
+.set-vol-pct{flex:none;min-width:3.2em;text-align:right;font-size:.85rem;font-variant-numeric:tabular-nums;color:var(--mu)}
+html[data-theme="light"] .set-vol-ic{filter:none;opacity:.78}
 #v-setting .set-ver{margin:auto 0 0;text-align:right;font-size:.72rem;line-height:1.3;color:var(--mu);letter-spacing:.03em}
 html[data-theme="light"] .ver-bar{background:#fffcf6;color:#3a2c18;border-color:#9a7a36;box-shadow:0 6px 24px #0002}
 .bp-box{margin:12px 0 0;padding:10px 12px;border:1px solid #b89b5e55;border-radius:12px;background:#120f20}

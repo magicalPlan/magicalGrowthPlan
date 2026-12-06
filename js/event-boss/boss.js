@@ -144,7 +144,9 @@ async function ebHit(bt,act){act=BA[act]?act:"str";const b=ebOf(),m=$("#ebm");eb
   drawEboss(bossMinePatch(back.list,rec));
   try{await DB.doc("wboss/"+id+"/"+UID).set(rec)}
   catch(e){undo(back);m.style.color="var(--bad)";m.textContent=typeof bossWhy==="function"?bossWhy(e):"공격하지 못했다. 잠시 뒤에 다시 눌러 보자.";return}
-  try{await bossMetaAdd(id,hp0,d,!mineRec.u)}catch(e){}
+  /* 위에서 이미 sum·n 을 +d 로 올려 두었다. bossMetaAdd 를 또 부르면 같은 타격이 두 번 쌓인다.
+     서버 _hp 는 Functions(bossHitHp)가 더하므로, 여기서는 pull 로만 맞춘다. */
+  try{const mta=await bossMetaPull(id,4,150);if(!mta)void bossMetaPull(id,8,300)}catch(e){}
   C.gd=(C.gd||0)+EBOSS.hit;titleState();try{if(dz)gain(0,dz);else save()}catch(e){}checkTitles();if(!$("#v-ord").hidden)drawEboss(ebLast)}
  catch(e){m.style.color="var(--bad)";m.textContent=typeof bossWhy==="function"?bossWhy(e):"공격하지 못했다. 잠시 뒤에 다시 눌러 보자.";drawEboss(ebLast)}
  finally{ebHit.busy=false;if(typeof $==="function"&&$("#v-ord")&&!$("#v-ord").hidden)drawEboss(ebLast)}}

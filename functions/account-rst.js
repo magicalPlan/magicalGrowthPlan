@@ -199,8 +199,8 @@ function createAccountRst(getDatabase) {
 
     const db = getDatabase();
     try {
-      const adm = await db.ref("admins/" + adminUid).get();
-      if (!adm.exists() || adm.val() == null) {
+      const {isAdminUid} = require("./fs-meta");
+      if (!(await isAdminUid(adminUid))) {
         res.status(403).json({ok: 0, why: "admin"});
         return;
       }

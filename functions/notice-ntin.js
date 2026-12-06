@@ -1,13 +1,15 @@
 /* 공지 벨: 운영자 공지 게시 → ntin/_pub 공유 칸 1회(O(1)).
-   · players/{admin}/ntc 통째 set (현재 클라 게시 경로)
-   · notice/{id} 생성 (예전 경로)
-   admins/{uid} 있는 게시만 올림. 클라는 ntin/_pub + 개인 ntin 과 같은 note 경로.
+   · players/{admin}/ntc 통째 set (현재 클라 게시 경로, RTDB)
+   · notice/{id} 생성 (Firestore 레거시 경로)
+   meta/admins 있는 게시만 올림. 클라는 ntin/_pub + 개인 ntin 과 같은 note 경로.
    who 전원 팬아웃은 하지 않는다.
    배포: firebase deploy --only functions:noticeNtin,functions:noticeDocNtin */
 "use strict";
 
 const {onValueWritten} = require("firebase-functions/v2/database");
+const {onDocumentCreated} = require("firebase-functions/v2/firestore");
 const {pushNtinPub, TEXT_MAX} = require("./ntin");
+const {isAdminUid, FS_DB} = require("./fs-meta");
 
 const RTDB = {
   instance: "magical-growth-default-rtdb",
@@ -15,6 +17,7 @@ const RTDB = {
   timeoutSeconds: 60,
   memory: "256MiB"
 };
+const FS_REGION = "asia-southeast1";
 const PUB_KEEP = 10;
 
 function asList(val) {
@@ -29,11 +32,6 @@ function newest(val) {
   const list = asList(val).filter(n => typeof n.t === "string" && String(n.t).trim() && Number(n.ts));
   list.sort((a, b) => Number(b.ts) - Number(a.ts));
   return list[0] || null;
-}
-
-async function isAdmin(db, uid) {
-  if (!uid) return false;
-  return (await db.ref("admins/" + uid).get()).exists();
 }
 
 /** 공유 벨 1회 쓰기. 예전 fanNotice(who×N) 대체. */
@@ -69,7 +67,7 @@ function createNoticeNtin(getDatabase) {
     if (!event.data.after.exists()) return;
     const uid = String(event.params.uid || "");
     const db = getDatabase();
-    if (!(await isAdmin(db, uid))) return;
+    if (!(await isAdminUid(uid))) return;
     const afterTop = newest(event.data.after.val());
     if (!afterTop) return;
     const beforeTop = event.data.before.exists() ? newest(event.data.before.val()) : null;
@@ -82,12 +80,16 @@ function createNoticeNtin(getDatabase) {
 }
 
 function createNoticeDocNtin(getDatabase) {
-  return onValueWritten({
-    ref: "/notice/{id}",
-    ...RTDB
+  return onDocumentCreated({
+    document: "notice/{id}",
+    database: FS_DB,
+    region: FS_REGION,
+    timeoutSeconds: 60,
+    memory: "256MiB"
   }, async event => {
-    if (!event.data.after.exists() || event.data.before.exists()) return;
-    const after = event.data.after.val() || {};
+    const snap = event.data;
+    if (!snap || !snap.exists) return;
+    const after = snap.data() || {};
     if (typeof after.t !== "string" || !after.t.trim()) return;
     const db = getDatabase();
     const entry = Object.assign({}, after, {id: String(event.params.id || after.id || "")});
