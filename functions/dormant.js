@@ -20,7 +20,7 @@ function markPatch(patch, uid, now) {
   patch["who/" + uid + "/dm"] = 1;
   patch["who/" + uid + "/dmAt"] = now;
   patch["players/" + uid + "/dm"] = 1;
-  /* 공개본만 하드 삭제. 계정 원본 c/img 는 재접속 복구용으로 둔다. */
+  /* 공개본만 하드 삭제. 계정 c/img(Storage URL)는 재접속 복구용으로 둔다. */
   patch["players/" + uid + "/im"] = null;
   patch["wboss/pic/" + uid] = null;
   patch["wboss/picm/" + uid] = null;
