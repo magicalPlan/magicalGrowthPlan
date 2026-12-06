@@ -113,10 +113,10 @@ let duQ="",duFoc=false,duRulesOpen=false,duSig="";
 function duFind(){const gl=$("#dusr");if(!gl||!C)return;gl.innerHTML="";const q=duQ.trim().toLowerCase();
  if(!q){gl.appendChild(elT("p","hint","찾고 싶은 마법소녀의 이름을 입력하자."));return}
  if(!DUP.length){gl.appendChild(elT("p","hint","플레이어 목록을 불러오는 중…"));return}
- const hit=DUP.filter(p=>p.u!==UID&&String(p.n||"").toLowerCase().includes(q)).sort((a,b)=>(isOn(b)-isOn(a))||String(a.n||"").localeCompare(String(b.n||""),"ko")).slice(0,20);
+ const hit=DUP.filter(p=>p.u!==UID&&String(p.n||"").toLowerCase().includes(q)).sort((a,b)=>String(a.n||"").localeCompare(String(b.n||""),"ko")).slice(0,20);
  if(!hit.length){gl.appendChild(elT("p","hint","'"+duQ.trim()+"'(이)라는 이름을 찾지 못했다."));return}
- hit.forEach(p=>{const on=isOn(p),bz=duBusyOf(p),dw=Number(p.du&&p.du.w)||0,dl=Number(p.du&&p.du.l)||0,b=elT("button","chip du-cand"+(on?" on":""));b.type="button";b.append(elT("b","",(on?"● ":"○ ")+cn(p.u,p.n)),elT("small","",dw+"승 "+dl+"패 · "+(bz?"⚔ 대련 중":on?"접속 중":"접속 안 함")));
-  b.disabled=!!C.fall||bz||duOn();b.onclick=()=>{if(!on&&!confirm(String(p.n||"상대")+"님은 지금 접속 중이 아니다. 신청은 2분 안에 수락하지 않으면 사라진다. 그래도 신청할까?"))return;duChallenge(p.u,p.n)};gl.appendChild(b)})}
+ hit.forEach(p=>{const bz=duBusyOf(p),dw=Number(p.du&&p.du.w)||0,dl=Number(p.du&&p.du.l)||0,b=elT("button","chip du-cand");b.type="button";b.append(elT("b","",cn(p.u,p.n)),elT("small","",dw+"승 "+dl+"패"+(bz?" · ⚔ 대련 중":"")));
+  b.disabled=!!C.fall||bz||duOn();b.onclick=()=>duChallenge(p.u,p.n);gl.appendChild(b)})}
 document.addEventListener("focusin",e=>{if(e.target&&(e.target.id==="dusq"||e.target.id==="durm"))duFoc=true});document.addEventListener("focusout",e=>{if(e.target&&(e.target.id==="dusq"||e.target.id==="durm"))setTimeout(()=>{const a=document.activeElement;duFoc=!!a&&(a.id==="dusq"||a.id==="durm")},0)});let DUR=[],durT=0,duRM="",durBusy=false;
 async function duRecLoad(force){if(!C||!XON()||durBusy)return;if(!force&&Date.now()-durT<15000)return;durBusy=true;durT=Date.now();
  try{const v=(await DB.doc("rooms/xr").get()).data()||{},now=Date.now();DUR=Object.keys(v).filter(k=>k!=="ts"&&v[k]&&typeof v[k]==="object"&&now-(Number(v[k].ts)||0)<DUR_TTL).map(k=>Object.assign({u:k},v[k])).sort((a,b)=>b.ts-a.ts)}catch(e){}finally{durBusy=false}duRecDraw()}
@@ -133,8 +133,8 @@ function duRecDraw(){const rb=$("#durb");if(!rb||!C)return;const keepF=document.
  rb.appendChild(me);const others=DUR.filter(x=>x.u!==UID);
  if(!others.length){rb.appendChild(elT("p","hint","지금 대련 상대를 찾는 사람이 없다. 이름을 올려 두면 다른 사람이 신청할 수 있다."));return}
  const pmap={};(typeof DUP!=="undefined"?DUP:[]).forEach(p=>pmap[p.u]=p);
- others.slice(0,20).forEach(x=>{const p=pmap[x.u]||{},on=isOn(p),bz=duBusyOf(p),dw=Number(p.du&&p.du.w)||0,dl=Number(p.du&&p.du.l)||0,w=elT("div","dq"),cp=elT("div","dq-copy");
-  cp.append(elT("b","",(on?"● ":"○ ")+cn(x.u,x.n)+(x.e?" · "+x.e+" 속성":"")),elT("small","",(x.m?"「"+x.m+"」 · ":"")+(dw||dl?dw+"승 "+dl+"패 · ":"")+agoTxt(x.ts)+" 올림"+(bz?" · ⚔ 대련 중":on?"":" · 접속 안 함")));
+ others.slice(0,20).forEach(x=>{const p=pmap[x.u]||{},bz=duBusyOf(p),dw=Number(p.du&&p.du.w)||0,dl=Number(p.du&&p.du.l)||0,w=elT("div","dq"),cp=elT("div","dq-copy");
+  cp.append(elT("b","",cn(x.u,x.n)+(x.e?" · "+x.e+" 속성":"")),elT("small","",(x.m?"「"+x.m+"」 · ":"")+(dw||dl?dw+"승 "+dl+"패 · ":"")+agoTxt(x.ts)+" 올림"+(bz?" · ⚔ 대련 중":"")));
   const b=elT("button","chip","대련 신청");b.type="button";b.disabled=!!C.fall||bz||duOn();b.onclick=()=>duChallenge(x.u,x.n);w.append(cp,b);rb.appendChild(w)})}
 setInterval(()=>{if(C&&!$("#v-arena").hidden&&!duOn())duRecLoad()},15000);
 let DUP=[];
@@ -160,13 +160,13 @@ function duDraw(){const box=$("#dua");if(!box||!C)return;box.innerHTML="";const 
   const idle=Date.now()-(Number(op.ts)||Date.now());const bt=elT("div","row");bt.style.marginTop="8px";
   if(mc&&idle>DU_IDLE){const b=elT("button","btn","상대가 응답하지 않는다 · 승리로 끝내기");b.type="button";b.onclick=()=>duFinish(1,d.on+"님이 오래 응답하지 않아 이겼다.");bt.appendChild(b)}
   const g=elT("button","btn g","기권");g.type="button";g.onclick=duGiveUp;bt.appendChild(g);c.appendChild(bt);return}
- // 대련 중이 아닐 때: 받은 신청, 접속 중인 상대, 순위, 규칙
+ // 대련 중이 아닐 때: 받은 신청, 상대 찾기, 순위, 규칙
  if(C.fall)box.appendChild(elT("p","hint","타락한 동안에는 대련할 수 없다."));
  if(DUI.length){box.appendChild(elT("h2","","받은 대련 신청"));DUI.forEach(x=>{const w=elT("div","dq"),cp=elT("div","dq-copy");cp.append(elT("b","",cn(x.u,x.n)+" · "+(x.e||"?")+" 속성"),elT("small","",Math.max(0,Math.ceil((DU_INV-(Date.now()-x.ts))/1000))+"초 안에 수락할 수 있다"));
   const b=elT("button","chip","수락");b.type="button";b.disabled=!!C.fall;b.onclick=()=>duAccept(x);const n=elT("button","chip","거절");n.type="button";n.onclick=()=>{C.duSeen=keepIds(C.duSeen,x.mid);save();DUI=DUI.filter(y=>y!==x);duDraw()};w.append(cp,b,n);box.appendChild(w)})}
  // 대련 구인 게시판: 내 이름을 올려 두면 다른 사람이 보고 바로 대련을 신청할 수 있다.
  box.appendChild(elT("h2","","대련 구인 게시판"));const rb=elT("div","du-rec");rb.id="durb";box.appendChild(rb);duRecDraw();
- // 상대 찾기: 이름으로 검색한다. 접속 중인 사람은 ● 표시가 붙는다(신청은 2분 안에 수락해야 하므로 접속 중인 상대가 좋다).
+ // 상대 찾기: 이름으로 검색. 신청은 2분 안에 수락하지 않으면 사라진다.
  box.appendChild(elT("h2","","대련 상대 찾기"));const sf=elT("input");sf.type="search";sf.id="dusq";sf.placeholder="이름으로 검색 (한 글자 이상)";sf.setAttribute("aria-label","대련 상대 이름 검색");sf.value=duQ;sf.maxLength=20;
  const gl=elT("div","du-list");gl.id="dusr";sf.oninput=()=>{duQ=sf.value;duFind()};box.append(sf,gl);duFind();if(duFoc){sf.focus();sf.setSelectionRange(sf.value.length,sf.value.length)}
  const st=C.stats||{};box.appendChild(elT("p","boss-info","내 전적 "+(st.duW||0)+"승 "+(st.duL||0)+"패 "+(st.duD||0)+"무 · 오늘 보상 "+((C.duD&&C.duD.d===today())?C.duD.n:0)+" / "+DU_DAY+"번 (승리 골드 "+DU_RW.w+", 그 밖 "+DU_RW.l+")"));

@@ -958,7 +958,7 @@ function pubSync(){if(!DB||!C||!pubLast)return;const body=pubCard(),patch={};
    whoPut(true): 타락·프로필·접속·회귀 직후만 즉시 flush.
    서버 소유(g·lv·pet·a·t)는 who 에 안 씀. n·v·ti·tn·on·la·대련·타락·절망·pw·ev 는 클라 PATCH.
    허브 전투력·출정 자리 p 는 여기와 무관(pw()·참가 스냅샷). */
-/* who 클라 칸. la=마지막 활동(휴면 판정용), on=이번 세션 접속 스탬프(접속 중 표시용).
+/* who 클라 칸. la=마지막 활동(휴면 판정용), on=세션 스탬프(보스 등 산정·ON_WIN. UI 표시 없음).
    dm 해제는 접속 시 players/who dm:null 경로(goOnline)가 담당. */
 function whoClientBody(){const b=pubCard(),o={n:String(b.n||"").slice(0,20),v:String(b.v||"").slice(0,24),ti:String(b.ti||"").slice(0,40),tn:String(b.tn||"").slice(0,40),pw:Math.max(0,Number(b.pw)||0),on:onlineStamp(),la:ensureLa(),du:b.du||{w:0,l:0},db:Math.max(0,Number(b.db)||0),fl:b.fl?1:0,dz:Math.max(0,Number(b.dz)||0)};if(b.ev)o.ev=b.ev;return o}
 /* 대련장 전용 슬림 명부. 이름·전적·접속/대련중만. 이벤트 점수(ev)는 서버(duelDevScore)만 쓴다. */

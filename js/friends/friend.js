@@ -45,7 +45,7 @@ function foNm(u){const v=C.fo&&C.fo[u];return v&&typeof v==="object"?String(v.n|
 function paintFriends(msg){const fm=$("#fm");if(typeof msg==="string"){fm.style.color="var(--mu)";fm.textContent=msg}
  rqDraw();const q=$("#fql"),l=$("#ffl"),o=$("#fol");C.fr=C.fr||{};C.fq=C.fq||{};C.fo=C.fo||{};
  const row=(uid,fb,btns)=>{const w=document.createElement("div");w.style.cssText="display:flex;gap:8px;align-items:stretch";const p=fPl[uid]&&fPl[uid].n?fPl[uid]:null,nb=document.createElement("button");nb.type="button";nb.className="chip";nb.style.cssText="flex:1;min-width:0;text-align:left";
-  const label=(p&&isOn(p)?"🟢 ":"")+cn(uid,(p&&p.n)||fb)+(p&&tiName(p.ti,p.tn)?" 「"+tiName(p.ti,p.tn)+"」":"")+(p?" ("+p.g+"등급 "+p.a+")":"");
+  const label=cn(uid,(p&&p.n)||fb)+(p&&tiName(p.ti,p.tn)?" 「"+tiName(p.ti,p.tn)+"」":"")+(p?" ("+p.g+"등급 "+p.a+")":"");
   nb.textContent=label.trim()?label:"기록을 찾지 못했다";nb.onclick=()=>openProfile(uid);if(p&&C.fr&&C.fr[uid])nb.appendChild(frDz(p));w.appendChild(nb);w.className="fr-row";w.dataset.nm=String((p&&p.n)||fb||"").toLowerCase();
   btns.forEach(([t,fn])=>{const b=document.createElement("button");b.type="button";b.className="chip";b.style.cssText="flex:0 0 auto;min-width:0;padding:10px 14px";b.textContent=t;b.onclick=fn;w.appendChild(b)});return w};
  const act=(a,u,nm)=>async()=>{try{await frDo(a,u,nm);paintFriends("")}catch(e){paintFriends("지금은 할 수 없다. 잠시 뒤에 다시 시도해야 한다.");$("#fm").style.color="var(--bad)"}};
