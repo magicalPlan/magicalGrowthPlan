@@ -76,9 +76,17 @@ function fsdb(projectId,databaseId){
     return sn(id,fromDoc(await r.json()));
    },
    set:async d=>{
-    const body=JSON.stringify({fields:toFields(d)});
-    const r=await fx(docUrl(p)+qAuth(),{method:"PATCH",headers:hdr(),body});
-    if(!r.ok){let t="";try{t=await r.text()}catch(e){}throw new Error(r.status+(t?" "+t.slice(0,120):""))}
+    const fields=toFields(d),body=JSON.stringify({fields}),h=hdr();
+    /* 있으면 PATCH, 없으면 컬렉션에 documentId 로 생성 */
+    let r=await fx(docUrl(p)+qAuth(),{method:"PATCH",headers:h,body});
+    if(r.status===404){
+     const parts=String(p||"").replace(/^\/+|\/+$/g,"").split("/");
+     const docId=parts.pop(),parent=parts.join("/");
+     const u=root+(parent?"/"+parent.split("/").map(encodeURIComponent).join("/"):"")
+      +"?documentId="+encodeURIComponent(docId)+(AUTH&&AUTH.key?"&key="+encodeURIComponent(AUTH.key):"");
+     r=await fx(u,{method:"POST",headers:h,body});
+    }
+    if(!r.ok){let t="";try{t=await r.text()}catch(e){}throw new Error(r.status+(t?" "+String(t).replace(/\s+/g," ").slice(0,160):""))}
     return fromDoc(await r.json());
    },
    delete:async()=>{
