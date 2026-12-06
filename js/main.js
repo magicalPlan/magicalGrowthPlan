@@ -552,12 +552,16 @@ async function signInMail(em,pw){const id=await fsEloginGet(em);
  return idtWithPw("signInWithPassword",{email:em,returnSecureToken:true},pw)}
 /* 연동 기록을 남기고, Firebase 계정 주소도 그 이메일로 맞춘다. 비밀번호 찾기는 이 주소로 메일을 보낸다.
    아이디 로그인은 mail/{아이디} 로 연동 이메일을 찾아 같은 계정에 들어간다. Firestore {e}/{id}. */
+/* 연동: displayName → FS mail/elogin → Auth email.
+   Auth email 을 먼저 바꾸면 토큰이 바뀌어 FS 쓰기가 규칙에 막힐 수 있다. */
 async function mailSave(id,em){id=id.toLowerCase();em=em.toLowerCase();const fs=await fsEnsure();if(!fs)throw new Error("서버에 연결되지 않아 이메일을 남기지 못했다.");
  let prev="";try{const s=await fs.doc("mail/"+id).get();if(s.exists)prev=fsMailE(s.data())}catch(x){}
  try{const j=await idt("update",{idToken:AUTH.tok,displayName:id,returnSecureToken:true});if(j.idToken){AUTH.tok=j.idToken;if(j.refreshToken){AUTH.rt=j.refreshToken;keep("mgr_rt",AUTH.rt)}}}catch(x){}
- if(String(AUTH.mail||"").toLowerCase()!==em){const j=await idt("update",{idToken:AUTH.tok,email:em,returnSecureToken:true});if(j.idToken){AUTH.tok=j.idToken;if(j.refreshToken){AUTH.rt=j.refreshToken;keep("mgr_rt",AUTH.rt)}}AUTH.mail=em}
  await fs.doc("mail/"+id).set({e:em});await fs.doc("elogin/"+mailKey(em)).set({id});
  if(prev&&prev!==em){try{await fs.doc("elogin/"+mailKey(prev)).delete()}catch(x){}}
+ if(String(AUTH.mail||"").toLowerCase()!==em){
+  try{const j=await idt("update",{idToken:AUTH.tok,email:em,returnSecureToken:true});if(j.idToken){AUTH.tok=j.idToken;if(j.refreshToken){AUTH.rt=j.refreshToken;keep("mgr_rt",AUTH.rt)}}AUTH.mail=em}
+  catch(err){const msg=String(err&&err.message||err);if(msg.indexOf("EMAIL_EXISTS")>=0)throw new Error("EMAIL_EXISTS");throw err}}
  AUTH.name=id;keep("mgr_id",id)}
 async function doLogin(){const id=$("#lid").value.trim(),pw=$("#lpw").value,pw2=$("#lpw2")?$("#lpw2").value:"",code=$("#lcode")?$("#lcode").value:"",m=$("#lm"),useMail=!signup&&lmailMode,emLogin=useMail?mailOpt($("#lmail").value):"",em=signup?mailOpt($("#lem-in")&&$("#lem-in").value):"";m.textContent="";
  if(useMail&&!emLogin)return m.textContent="연동한 이메일을 적어야 합니다.";
