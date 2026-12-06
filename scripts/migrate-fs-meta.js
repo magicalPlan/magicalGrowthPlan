@@ -121,31 +121,80 @@ async function migrateDoom() {
   console.log("doom: → meta/doom", JSON.stringify(body));
 }
 
+function noticeRows(val) {
+  if (Array.isArray(val)) return val.filter(n => n && typeof n === "object");
+  if (val && typeof val === "object") {
+    return Object.keys(val).map(k => val[k]).filter(n => n && typeof n === "object");
+  }
+  return [];
+}
+
 async function migrateNotice() {
   const sn = await rtdb.ref("notice").get();
   const raw = sn.exists() ? sn.val() : null;
   if (!raw || typeof raw !== "object") {
-    console.log("notice: (empty, skip)");
+    console.log("notice(RTDB legacy): (empty, skip)");
+  } else {
+    const ids = Object.keys(raw);
+    let n = 0;
+    for (const part of chunk(ids, 40)) {
+      const batch = dbFs.batch();
+      part.forEach(id => {
+        const row = raw[id];
+        if (!row || typeof row !== "object") return;
+        if (typeof row.t !== "string" || !row.t.trim()) return;
+        const doc = {
+          t: String(row.t).slice(0, 300),
+          ts: Number(row.ts) || Date.now()
+        };
+        if (typeof row.n === "string") doc.n = row.n.slice(0, 20);
+        if (row.u != null) doc.u = Number(row.u) ? 1 : 0;
+        if (typeof row.by === "string") doc.by = row.by;
+        batch.set(dbFs.doc("notice/" + id), doc, {merge: true});
+        n++;
+      });
+      await batch.commit();
+    }
+    console.log("notice(RTDB legacy):", n, "docs");
+  }
+}
+
+/* players/{admin}/ntc → Firestore notice/{id}. 본선 이전. */
+async function migratePlayersNtc() {
+  const admSn = await rtdb.ref("admins").get();
+  const adm = admSn.exists() ? admSn.val() : null;
+  const uids = adm && typeof adm === "object"
+    ? Object.keys(adm).filter(u => adm[u] != null)
+    : [];
+  if (!uids.length) {
+    console.log("players/ntc: (no admins, skip)");
     return;
   }
-  const ids = Object.keys(raw);
   let n = 0;
-  for (const part of chunk(ids, 40)) {
-    const batch = dbFs.batch();
-    part.forEach(id => {
-      const row = raw[id];
-      if (!row || typeof row !== "object") return;
-      const doc = {};
-      Object.keys(row).forEach(k => {
-        if (row[k] !== undefined) doc[k] = row[k];
+  for (const uid of uids) {
+    const sn = await rtdb.ref("players/" + uid + "/ntc").get();
+    if (!sn.exists()) continue;
+    const rows = noticeRows(sn.val());
+    for (const part of chunk(rows, 40)) {
+      const batch = dbFs.batch();
+      part.forEach(row => {
+        if (typeof row.t !== "string" || !row.t.trim()) return;
+        const id = String(row.id || row.ts || Date.now()).replace(/[\/.#$\[\]]/g, "").slice(0, 40);
+        if (!id) return;
+        const doc = {
+          t: String(row.t).slice(0, 300),
+          ts: Number(row.ts) || Date.now(),
+          by: uid
+        };
+        if (typeof row.n === "string") doc.n = row.n.slice(0, 20);
+        if (row.u != null) doc.u = Number(row.u) ? 1 : 0;
+        batch.set(dbFs.doc("notice/" + id), doc, {merge: true});
+        n++;
       });
-      if (!doc.ts) doc.ts = Date.now();
-      batch.set(dbFs.doc("notice/" + id), doc, {merge: true});
-      n++;
-    });
-    await batch.commit();
+      await batch.commit();
+    }
   }
-  console.log("notice:", n, "docs");
+  console.log("players/ntc → notice:", n, "docs from", uids.length, "admins");
 }
 
 async function migrateMail() {
@@ -197,6 +246,7 @@ async function main() {
   await migrateAdmins();
   await migrateDoom();
   await migrateNotice();
+  await migratePlayersNtc();
   await migrateMail();
   await migrateElogin();
   console.log("done.");

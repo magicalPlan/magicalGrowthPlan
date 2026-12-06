@@ -103,11 +103,14 @@ function ntinApply(docs,opt){if(!AUTH.uid||!C||!DB)return;const pub=!!(opt&&opt.
   const ok=note(k,t,v.u||"",id);if(ok)ntinToast(k,t,v.u||"");ntinSide(k,id,v);
   if(pub&&k==="notice"){const ts=Number(v.ts)||0;if(ts>(Number(C.nts)||0)){C.nts=ts;save()}}
   if(!pub)ntinClear(id)})}
-/* 공유 _pub 첫 스냅샷은 백로그를 알림으로 쏟지 않고 워터마크·seen 만 맞춘다. 이후 ts>C.nts 인 새 id 만 note. */
+/* 공유 _pub 첫 스냅샷: 워터마크(C.nts)보다 오래된 칸만 seen. 그보다 새 id 는 note(토스트). */
 function ntinPubTake(gen,sn){if(gen!==ntinGen||!C)return;const docs=sn&&sn.docs||[];
- if(!ntinPubSeed){ntinPubSeed=true;let mx=Number(C.nts)||0;
-  docs.forEach(d=>{const id=d&&d.id;if(!id)return;ntinSeen[id]=1;const v=typeof d.data==="function"?d.data():null;const ts=Number(v&&v.ts)||0;if(ts>mx)mx=ts});
-  if(mx>(Number(C.nts)||0)||C.nts==null){C.nts=mx||1;save()}return}
+ if(!ntinPubSeed){ntinPubSeed=true;const wm=C.nts==null?null:Number(C.nts)||0;let mx=wm||0;const fresh=[];
+  docs.forEach(d=>{const id=d&&d.id;if(!id)return;const v=typeof d.data==="function"?d.data():null;const ts=Number(v&&v.ts)||0;if(ts>mx)mx=ts;
+   if(wm==null||!(ts>wm)){ntinSeen[id]=1;return}fresh.push(d)});
+  if(wm==null){C.nts=mx||1;save();return}
+  if(mx>wm){C.nts=mx;save()}
+  if(fresh.length)ntinApply(fresh,{pub:1});return}
  ntinApply(docs,{pub:1})}
 function ntinWatch(){if(!AUTH.uid||!C||!DB||LOCAL)return;
  if(!unNtin){const gen=++ntinGen;const take=sn=>{if(gen!==ntinGen||!C)return;ntinApply(sn.docs||[])};

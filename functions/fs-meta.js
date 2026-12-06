@@ -17,14 +17,34 @@ function fs() {
   return getFirestore(undefined, FS_DB);
 }
 
-async function isAdminUid(uid) {
+function adminTruthy(v) {
+  return v === true || v === 1 || v === "1" || v === "true";
+}
+
+/**
+ * 운영자 여부. Firestore meta/admins 우선, 실패·누락 시 RTDB admins 미러.
+ * @param {string} uid
+ * @param {import("firebase-admin/database").Database} [rtdb]
+ */
+async function isAdminUid(uid, rtdb) {
   if (!uid) return false;
   try {
     const sn = await fs().doc("meta/admins").get();
-    if (!sn.exists) return false;
-    const d = sn.data() || {};
-    return d[uid] == true || d[uid] === 1;
+    if (sn.exists) {
+      const d = sn.data() || {};
+      if (Object.prototype.hasOwnProperty.call(d, uid)) return adminTruthy(d[uid]);
+    }
   } catch (e) {
+    console.warn("isAdminUid Firestore", uid, e && e.message || e);
+  }
+  try {
+    const {getDatabase} = require("firebase-admin/database");
+    const db = rtdb || getDatabase();
+    const sn = await db.ref("admins/" + uid).get();
+    if (!sn.exists()) return false;
+    return adminTruthy(sn.val()) || sn.val() != null;
+  } catch (e) {
+    console.warn("isAdminUid RTDB", uid, e && e.message || e);
     return false;
   }
 }
