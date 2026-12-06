@@ -59,12 +59,13 @@ function parseDataUrl(dataUrl) {
   return {mime, buf, ext};
 }
 
-function downloadUrl(objectPath, token) {
+function downloadUrl(objectPath, token, ver) {
   return "https://firebasestorage.googleapis.com/v0/b/" + encodeURIComponent(BUCKET) +
-    "/o/" + encodeURIComponent(objectPath) + "?alt=media&token=" + encodeURIComponent(token);
+    "/o/" + encodeURIComponent(objectPath) + "?alt=media&token=" + encodeURIComponent(token) +
+    (ver != null ? "&v=" + encodeURIComponent(String(ver)) : "");
 }
 
-async function upload(objectPath, dataUrl) {
+async function upload(objectPath, dataUrl, ver) {
   const parsed = parseDataUrl(dataUrl);
   if (!parsed) throw new Error("bad_data_url");
   const name = objectPath.replace(/\.(jpg|jpeg|webp)$/i, "") + "." + parsed.ext;
@@ -73,10 +74,11 @@ async function upload(objectPath, dataUrl) {
     resumable: false,
     metadata: {
       contentType: parsed.mime,
+      cacheControl: "public,max-age=3600",
       metadata: {firebaseStorageDownloadTokens: token}
     }
   });
-  return {path: name, url: downloadUrl(name, token)};
+  return {path: name, url: downloadUrl(name, token, ver)};
 }
 
 /* md 는 클라와 같이 재인코딩하지 않고, 원본을 md 슬롯에도 올린다(용량은 Storage).
@@ -85,9 +87,9 @@ async function migrateUid(uid, img) {
   if (typeof img !== "string") return "skip";
   if (/^https?:\/\//i.test(img)) return "url";
   if (!img.startsWith("data:image")) return "skip";
-  const hi = await upload("pics/" + uid + "/hi", img);
-  const md = await upload("pics/" + uid + "/md", img);
   const ts = Date.now();
+  const hi = await upload("pics/" + uid + "/hi", img, ts);
+  const md = await upload("pics/" + uid + "/md", img, ts);
   await dbFs.doc("pics/" + uid).set({hi: hi.url, md: md.url, ts}, {merge: true});
   await rtdb.ref("accounts/" + uid + "/c/img").set(hi.url);
   await rtdb.ref("players/" + uid + "/im").set(md.url);
