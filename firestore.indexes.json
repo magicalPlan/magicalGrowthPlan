@@ -1,4 +1,14 @@
 {
-  "indexes": [],
+  "indexes": [
+    {
+      "collectionGroup": "board_c",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "p", "order": "ASCENDING" },
+        { "fieldPath": "ts", "order": "ASCENDING" },
+        { "fieldPath": "__name__", "order": "ASCENDING" }
+      ]
+    }
+  ],
   "fieldOverrides": []
 }

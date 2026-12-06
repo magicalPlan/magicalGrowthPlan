@@ -1,50 +1,41 @@
 /* 게시판 댓글 알림.
-   · 경로: board/c/{id} = { bt:"c", p, r?, u, n, x, ts }
+   · Firestore board_c/{id} = { bt:"c", p, r?, u, n, x, ts }
    · 생성 시에만: 글·부모 댓글 작성자 ntin/{uid}/{댓글id} 에 짧은 벨.
-   · 클라는 ntin live 1개로 받아 note() 한다. 계정 c/nt·accSync 를 쓰지 않는다.
-   배포: firebase deploy --only functions:boardCmtNotify,database */
+   · 클라는 ntin live 1개로 받아 note() 한다.
+   배포: firebase deploy --only functions:boardCmtNotify */
 "use strict";
 
-const {onValueWritten} = require("firebase-functions/v2/database");
+const {onDocumentCreated} = require("firebase-functions/v2/firestore");
 const {pushNtin, TEXT_MAX} = require("../ntin");
+const {fs, FS_DB} = require("../fs-meta");
 
-const RTDB = {
-  instance: "magical-growth-default-rtdb",
-  region: "asia-southeast1",
-  timeoutSeconds: 30,
-  memory: "256MiB"
-};
+const FS_REGION = "asia-southeast1";
 
-async function readVal(db, path) {
-  const sn = await db.ref(path).get();
-  return sn.exists() ? sn.val() : null;
-}
-
-async function readPost(db, postId) {
+async function readPost(postId) {
   const id = String(postId || "");
   if (!id) return null;
-  const paths = id.indexOf("bp_") === 0
-    ? ["chat/" + id]
-    : ["chat/bx_" + id, "chat/" + id];
-  for (const p of paths) {
-    const v = await readVal(db, p);
+  try {
+    const sn = await fs().doc("board/" + id).get();
+    if (!sn.exists) return null;
+    const v = sn.data() || {};
     if (v && typeof v === "object" && (v.bt === "p" || v.ti != null || v.u)) return v;
-  }
+  } catch (e) { /* */ }
   return null;
 }
 
-async function readCmt(db, cmtId) {
+async function readCmt(cmtId) {
   const id = String(cmtId || "");
   if (!id) return null;
-  for (const p of ["board/c/" + id, "chat/" + id]) {
-    const v = await readVal(db, p);
+  try {
+    const sn = await fs().doc("board_c/" + id).get();
+    if (!sn.exists) return null;
+    const v = sn.data() || {};
     if (v && typeof v === "object" && v.bt === "c" && v.u) return v;
-  }
+  } catch (e) { /* */ }
   return null;
 }
 
-async function applyBoardCmt(db, id, after, isCreate) {
-  if (!isCreate) return;
+async function applyBoardCmt(db, id, after) {
   if (!after || after.bt !== "c") return;
   const from = String(after.u || "");
   const postId = String(after.p || "");
@@ -55,13 +46,13 @@ async function applyBoardCmt(db, id, after, isCreate) {
   let reply = false;
   let post = null;
   if (parentId) {
-    const par = await readCmt(db, parentId);
+    const par = await readCmt(parentId);
     if (par && String(par.u) && String(par.u) !== from) {
       target = String(par.u);
       reply = true;
     }
   } else {
-    post = await readPost(db, postId);
+    post = await readPost(postId);
     if (post && String(post.u) && String(post.u) !== from) target = String(post.u);
   }
   if (!target) return;
@@ -82,17 +73,20 @@ async function applyBoardCmt(db, id, after, isCreate) {
 }
 
 function createBoardCmtNotify(getDatabase) {
-  return onValueWritten({
-    ref: "/board/c/{id}",
-    ...RTDB
+  return onDocumentCreated({
+    document: "board_c/{id}",
+    database: FS_DB,
+    region: FS_REGION,
+    timeoutSeconds: 30,
+    memory: "256MiB"
   }, async event => {
-    if (!event.data.after.exists()) return;
+    const snap = event.data;
+    if (!snap || !snap.exists) return;
     const id = String(event.params.id || "");
     if (!id || id.indexOf("bc_") !== 0) return;
-    const after = event.data.after.val() || {};
-    const isCreate = !event.data.before.exists();
+    const after = snap.data() || {};
     try {
-      await applyBoardCmt(getDatabase(), id, after, isCreate);
+      await applyBoardCmt(getDatabase(), id, after);
     } catch (e) { /* ignore */ }
   });
 }

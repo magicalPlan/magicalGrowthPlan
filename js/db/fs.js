@@ -1,5 +1,5 @@
 /* Firestore REST. remote.js(RTDB) 와 같이 Firebase JS SDK 없이 쓴다.
-   mail·elogin·meta/admins·meta/doom·notice 전용. accounts·채팅 등은 여전히 RTDB.
+   mail·elogin·meta·notice·pics·board·board_c.
    문서 값은 객체만 된다. mail 은 {e}, elogin 은 {id}.
    DB: FB_FS_DB(기본 magical-growthplan). (default) 쓰지 않는다. */
 let FS=null;
@@ -8,6 +8,7 @@ function fsdb(projectId,databaseId){
  if(!projectId)throw new Error("FS_PROJECT");
  const dbId=String(databaseId||(typeof FB_FS_DB==="string"&&FB_FS_DB)||"magical-growthplan").trim()||"magical-growthplan";
  const root="https://firestore.googleapis.com/v1/projects/"+encodeURIComponent(projectId)+"/databases/"+encodeURIComponent(dbId)+"/documents";
+ const docRes=p=>"projects/"+projectId+"/databases/"+dbId+"/documents/"+String(p||"").replace(/^\/+|\/+$/g,"");
  const qAuth=()=>{
   const parts=[];
   if(AUTH&&AUTH.key)parts.push("key="+encodeURIComponent(AUTH.key));
@@ -46,6 +47,7 @@ function fsdb(projectId,databaseId){
   if("doubleValue" in n)return Number(n.doubleValue);
   if("stringValue" in n)return n.stringValue;
   if("timestampValue" in n)return n.timestampValue;
+  if("referenceValue" in n)return n.referenceValue;
   if("arrayValue" in n)return((n.arrayValue&&n.arrayValue.values)||[]).map(dec);
   if("mapValue" in n){
    const o={},f=(n.mapValue&&n.mapValue.fields)||{};
@@ -89,6 +91,16 @@ function fsdb(projectId,databaseId){
     if(!r.ok){let t="";try{t=await r.text()}catch(e){}throw new Error(r.status+(t?" "+String(t).replace(/\s+/g," ").slice(0,160):""))}
     return fromDoc(await r.json());
    },
+   /* 일부 필드만. null 은 해당 필드를 null 로 둔다(지우려면 클라가 0·off 등으로 표시). */
+   patch:async d=>{
+    const keys=Object.keys(d||{}).filter(k=>d[k]!==undefined);
+    if(!keys.length)return;
+    const mask=keys.map(k=>"updateMask.fieldPaths="+encodeURIComponent(k)).join("&");
+    const join=qAuth()?qAuth()+"&"+mask:"?"+mask;
+    const r=await fx(docUrl(p)+join,{method:"PATCH",headers:hdr(),body:JSON.stringify({fields:toFields(d)})});
+    if(!r.ok){let t="";try{t=await r.text()}catch(e){}throw new Error(r.status+(t?" "+String(t).replace(/\s+/g," ").slice(0,160):""))}
+    return fromDoc(await r.json());
+   },
    delete:async()=>{
     const r=await fx(docUrl(p)+qAuth(),{method:"DELETE",headers:hdr()});
     if(r.status===404)return;
@@ -96,19 +108,46 @@ function fsdb(projectId,databaseId){
    }
   };
  };
- /* collection list: runQuery. orderBy + limit. */
+ /* collection list: runQuery. where · orderBy · startAfter · limit · select. */
  const Q=(c,o)=>({
   limit:n=>Q(c,{...o,l:n}),
-  by:f=>Q(c,{...o,ob:f}),
+  by:(f,dir)=>Q(c,{...o,ob:f,obDir:String(dir||"DESC").toUpperCase().indexOf("ASC")===0?"ASCENDING":"DESCENDING"}),
+  where:(f,op,v)=>Q(c,{...o,wh:(o.wh||[]).concat([{f,op,v}])}),
+  /* startAfter. vals 는 orderBy 필드 순서의 JS 값. __name__ 은 문서 id 문자열이면 된다. */
+  after:vals=>Q(c,{...o,after:vals}),
+  select:fields=>Q(c,{...o,sel:fields}),
   grab:async()=>{
    const structuredQuery={
     from:[{collectionId:c}],
     limit:o.l||50
    };
-   if(o.ob)structuredQuery.orderBy=[{field:{fieldPath:o.ob},direction:"DESCENDING"}];
+   if(o.sel&&o.sel.length)structuredQuery.select={fields:o.sel.map(f=>({fieldPath:f}))};
+   if(o.wh&&o.wh.length){
+    const filters=o.wh.map(w=>{
+     const op=String(w.op||"==").toUpperCase();
+     const map={ "==":"EQUAL","===":"EQUAL","<":"LESS_THAN","<=":"LESS_THAN_OR_EQUAL",">":"GREATER_THAN",">=":"GREATER_THAN_OR_EQUAL","!=":"NOT_EQUAL" };
+     return{fieldFilter:{field:{fieldPath:w.f},op:map[String(w.op)]||map[op]||op,value:enc(w.v)}};
+    });
+    structuredQuery.where=filters.length===1?filters[0]:{compositeFilter:{op:"AND",filters}};
+   }
+   if(o.ob){
+    structuredQuery.orderBy=[
+     {field:{fieldPath:o.ob},direction:o.obDir||"DESCENDING"},
+     {field:{fieldPath:"__name__"},direction:o.obDir||"DESCENDING"}
+    ];
+   }
+   if(o.after&&o.after.length&&o.ob){
+    const vals=o.after.map((v,i)=>{
+     if(i===1||(typeof v==="string"&&String(v).indexOf("projects/")!==0&&i===o.after.length-1&&structuredQuery.orderBy&&structuredQuery.orderBy[i]&&structuredQuery.orderBy[i].field.fieldPath==="__name__"))
+      return{referenceValue:docRes(c+"/"+String(v).split("/").pop())};
+     return enc(v);
+    });
+    /* before:false → 커서 값 바로 뒤(startAfter). */
+    structuredQuery.startAt={values:vals,before:false};
+   }
    const url=root+":runQuery"+qAuth();
    const r=await fx(url,{method:"POST",headers:hdr(),body:JSON.stringify({structuredQuery})});
-   if(!r.ok)throw new Error(r.status);
+   if(!r.ok){let t="";try{t=await r.text()}catch(e){}throw new Error(r.status+(t?" "+String(t).replace(/\s+/g," ").slice(0,120):""))}
    const rows=await r.json();
    const docs=[];
    (Array.isArray(rows)?rows:[]).forEach(row=>{
