@@ -506,15 +506,13 @@
    const DUR_TTL=2*3600000,DUR_MSG=40;
 
 
-   /* 교류 게시판: 글, 댓글, 대댓글(댓글에 다는 답글 한 단계).
-      글 목록·본문·사진은 chat(bp_/bb_/bimg_…). 새 댓글·답글·그 수정·지움은 board/c(bc_글_…).
-      예전 댓글은 chat/bc_·b_ 에 남아 있고, 글을 열 때 함께 읽는다.
-      댓글 알림은 Functions boardCmtNotify 가 ntin/{받는이}/{댓글id} 에 넣고, 클라 ntin live 가 note("board") 한다.
-      그 공간은 서버가 '본인 이름으로 새로 쓰기'만 허락하므로 남의 글을 고치거나 지울 수 없다. 삭제는 '지움 표시'를 남기는 방식이고, 글쓴이 본인과 운영자의 지움 표시만 인정한다.
-      글 {bt:"p", ti:제목, pv:미리보기, cc:댓글 수}, 본문 {bt:"body", x:내용}, 댓글 {bt:"c", p:글, r:부모 댓글 또는 ""}, 지움 {bt:"d", ref:대상}. 숫자만 고치면 바뀐다. */
+   /* 교류 게시판: 글·댓글·대댓글.
+      본선: Firestore board/{id}(글·본문), board_c/{id}(댓글). 사진은 당분간 RTDB chat/bimg_{id}.
+      댓글 알림: boardCmtNotify(FS board_c 생성) → ntin/{받는이}. 클라는 ntin live → note("board").
+      글 {bt:"p", ti, pv, x, cc, pin?, off?}, 댓글 {bt:"c", p, r, x, ed?, off?}. 숫자만 고치면 바뀐다. */
    const BD_MAX=800,BD_TITLE=40,BD_BODY=1000,BD_CMT=300,BD_GAP=8000;
-   /* 게시글 사진: 사진은 글과 따로 chat/bimg_{글} 에 저장한다. 게시판 목록을 불러올 때는 사진을 받지 않고,
-      글을 열었을 때만 그 글의 사진 하나를 받아서 데이터 사용량을 아낀다. 사진은 긴 변 BDI_MAX픽셀 JPEG로 줄인다(최대 약 BDI_KB KB). */
+   /* 게시글 사진: RTDB chat/bimg_{글}. 목록에는 img 플래그만, 글을 열 때 사진 1장.
+      긴 변 BDI_MAX픽셀 JPEG(최대 약 BDI_KB KB). */
    const BDI_MAX=720,BDI_KB=180;
 
 
