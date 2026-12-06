@@ -25,9 +25,11 @@ async function loadNotice(){if(!C||!XON())return;if(ntcBusy){ntcAgain=true;retur
  for(const u of Object.keys(ADM)){try{const d=(await DB.doc("players/"+u+"/ntc").get()).data();okAny=true;Object.values(d||{}).forEach(n=>{if(n&&typeof n==="object")all.push(Object.assign({},n,{src:"p",by:u}))})}catch(e){}}
  if(okAny)list=all.filter(n=>typeof n.t==="string"&&n.t.trim()&&Number(n.ts)).sort((a,b)=>Number(b.ts)-Number(a.ts)).slice(0,NTC_KEEP);
  if(!list)return;NTC=list;ntcAt=Date.now();const top=NTC[0];try{updNav();if(!$("#v-ntc").hidden)ntcView(true)}catch(e){}
- /* 워터마크만. 알림함·토스트는 ntin/_pub(noticeNtin). */
+ /* 워터마크만. 알림함·토스트는 ntin/_pub(noticeNtin).
+    방금 게시한 운영자 본인이 loadNotice 로 C.nts 를 올리면 _pub 새 칸이
+    이미 본 것처럼 보일 수 있어, 워터마크는「이미 있는 알림」보다 앞서가지 않게 둔다.
+    (신규 벨 id 는 ntinSeen 으로 구분하므로 다른 사람 알림에는 영향 없음) */
  if(C.nts==null){C.nts=top?Number(top.ts)||1:1;save()}
- else if(top&&(Number(top.ts)||0)>C.nts){C.nts=Number(top.ts)||Date.now();save()}
  drawNotice()}while(ntcAgain)}finally{ntcBusy=false}}
 function drawNotice(){try{drawDoom()}catch(e){}const b=$("#ntc");if(!b)return;const isA=!!(C&&ADM[UID]),top=NTC[0],hid=!!top&&lget("mgr_ntc_x")===String(top.ts),openForm=!!b.querySelector(".ntc-adm:not([hidden]) textarea");
  if(openForm)return;// 운영자가 공지를 쓰는 중이면 다시 그리지 않는다

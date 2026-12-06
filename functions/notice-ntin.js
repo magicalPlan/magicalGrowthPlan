@@ -67,7 +67,17 @@ function createNoticeNtin(getDatabase) {
     if (!event.data.after.exists()) return;
     const uid = String(event.params.uid || "");
     const db = getDatabase();
-    if (!(await isAdminUid(uid))) return;
+    let admin = false;
+    try {
+      admin = await isAdminUid(uid, db);
+    } catch (e) {
+      console.error("noticeNtin isAdminUid", uid, e);
+      return;
+    }
+    if (!admin) {
+      console.info("noticeNtin skip non-admin", uid);
+      return;
+    }
     const afterTop = newest(event.data.after.val());
     if (!afterTop) return;
     const beforeTop = event.data.before.exists() ? newest(event.data.before.val()) : null;
@@ -75,7 +85,10 @@ function createNoticeNtin(getDatabase) {
       && String(beforeTop.id || "") === String(afterTop.id || "")) return;
     try {
       await pubNotice(db, afterTop);
-    } catch (e) { /* ignore */ }
+      console.info("noticeNtin pub", uid, afterTop.id || afterTop.ts);
+    } catch (e) {
+      console.error("noticeNtin pubNotice", uid, e);
+    }
   });
 }
 
