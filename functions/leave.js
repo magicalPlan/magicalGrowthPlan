@@ -115,6 +115,11 @@ async function wipeAccount(db, uid, opt) {
     mark("pics", true);
   } catch (e) { mark("pics", false); }
 
+  try {
+    await fs().doc("activity/" + uid).delete();
+    mark("activity", true);
+  } catch (e) { mark("activity", false); }
+
   const simple = [
     ["accounts/" + uid, "accounts"],
     ["players/" + uid, "players"],
