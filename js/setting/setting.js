@@ -153,10 +153,10 @@ function oddsDraw(){const box=$("#set-odds");if(!box||typeof PETS==="undefined"|
  if(!id){m.textContent="가입할 때 쓴 아이디를 적어야 한다.";$("#set-mail-idbox").hidden=false;return}
  btn.disabled=true;
  try{await mailReauth(id,pw,setLinked||AUTH.mail||"");const r=await mailSave(id,em);
-  $("#set-mail-pw").value="";$("#set-mail-box").hidden=true;
-  if(r&&r.needVerify)m.textContent=em+" 으로 확인 메일을 보냈다. 메일함(스팸함 포함)에서 링크를 누르면 연동이 끝난다. 그전에는 아이디로 로그인하면 된다.";
-  else m.textContent=em+" 을 연동했다. 아이디로도, 이 이메일로도 로그인할 수 있다.";
-  mailNote()}
+  $("#set-mail-pw").value="";$("#set-mail-box").hidden=true;m.textContent="";
+  mailNote();
+  if(r&&r.needVerify)alertBox("이메일 연동",em+" 으로 확인 메일을 보냈다.\n\n메일함(스팸함 포함)에서 링크를 누르면 연동이 끝난다.\n그전에는 아이디로 로그인하면 된다.");
+  else alertBox("이메일 연동",em+" 을 연동했다.\n\n아이디로도, 이 이메일로도 로그인할 수 있다.")}
  catch(err){m.textContent=mailErr(err)}
  btn.disabled=false}}
 {const b=$("#set-pw");if(b)b.onclick=()=>{const box=$("#set-pw-box");if(!box||!AUTH.uid||!setLinked)return;box.hidden=!box.hidden;if(!box.hidden){$("#set-mail-box").hidden=true;$("#set-pw-old").focus()}}}
