@@ -8,7 +8,8 @@
 let shopQ=1,shopMQ=1,shopBusy=false;
 /* fields 절대 칸 + inc 증감(골드 등). 골드는 절대 덮어쓰지 않고 increment 로 보낸다. */
 function shopWrite(fields,inc){return apiAccountWrite(fields,inc).catch(()=>{try{save()}catch(e){}})}
-async function shopRead(){if(shopBusy||!C||!XON()||typeof loadFac!=="function")return;shopBusy=true;try{await loadFac()}catch(e){}finally{shopBusy=false}if(!$("#v-shop").hidden)shop()}
+/* 시장 할인(pr·facLv market)용 sum 한 칸만. 마을 시설 전체 loadFac 는 하지 않는다. */
+async function shopRead(){if(shopBusy||!C||!XON())return;shopBusy=true;try{if(typeof facTouchKey==="function")await facTouchKey("market")}catch(e){}finally{shopBusy=false}if(!$("#v-shop").hidden)shop()}
 function itemMax(id){C.inv=C.inv||{};if(id==="charm")return Math.max(0,CHARM_MAX-charmToday());if(id==="candle")return (C.inv.candle||0)>=1?0:1;return 99}
 /* 상점 무기 접기. open=true 면 #wpbox 를 보이고 목록을 채운다. 기본·기억 없음이면 접힌다(mgr_shop_wp). */
 function shopWpOpen(){try{return localStorage.getItem("mgr_shop_wp")==="1"}catch(e){return false}}

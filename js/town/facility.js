@@ -1,6 +1,8 @@
 /* 마을 시설과 희망의 등대. main.js 다음에 불러야 한다. 기부, 단계, 이용.
    시설의 마을 경험치(sum)와 완공 단계(lv)는 vfac/{마을}/{키} 만 읽는다. 등대 합계와 재해 진압 합계는 tally 한 칸이다.
    사람별 기여도는 vfactop 과 캐릭터의 C.fc 에 있다. 그 값이 vfac 의 by 보다 크면 facCommit 이 차이만 서버 합계에 넣는다.
+   마을 허브 시설 칸·시설 탭만 loadFac. 상점·공방은 facTouchKey(market|workshop) 한 칸.
+   loadFac light: apiVfacReadSums. 시설 탭 deep: apiVfacRead 통째(by)·정렬·상위.
    등대는 실시간 연결을 쓰지 않는다. 단계는 C.wfl 에 두고, 합계(WFD)는 시설과 같이 FAC_TTL 동안 메모리에 둔다.
    score 전체는 그 합계가 아직 없을 때 한 클라이언트만 한 번 옮겨 적는다. 상위 5명·자세한 합계는 시설 탭(또는 loadFac)에서만 받는다.
    마을 단계는 자주 오르지 않으므로 FAC_TTL 동안은 메모리(FACD·WFD)를 쓰고 vfac·tally 통째 GET을 건너뛴다.
@@ -65,9 +67,18 @@ async function facCommitNow(k){const mine=Number((C.fc||{})[k])||0;if(!mine||!DB
 function facCommit(k){if(!C||!VL[C.v]||!FAC_KEY[k])return Promise.resolve();const id=C.v+"/"+k,prev=facSend[id]||Promise.resolve(),run=prev.catch(()=>{}).then(()=>facCommitNow(k)),tracked=run.catch(()=>{});facSend[id]=tracked;return run.finally(()=>{if(facSend[id]===tracked)delete facSend[id]})}
 async function facPushMine(){if(!C||!DB||!UID)return;for(const k of Object.keys(FAC_KEY)){if(Number((C.fc||{})[k])>0){try{await facCommit(k)}catch(e){}}}}
 function facSeedSum(v,k){const raw=(((FACD[v]||{})[k]||{}).sum)||0;return Math.max(0,raw-(facFly[v+"/"+k]||0))}
-async function vfacSync(v,scoreOk){if(!v||!VL[v]||!XON()||typeof apiVfacRead!=="function")return;let data=null;try{const s=await apiVfacRead(v);data=s&&s.exists?s.data()||{}:{}}catch(e){return}
- vfacApply(v,data);if(!scoreOk)return;const miss=Object.keys(FAC_KEY).filter(k=>!(data[k]&&typeof data[k].sum==="number")&&facSeedSum(v,k)>0);
+/* light: 허브 시설 칸. sum 만. deep: 시설 탭 — 통째 읽기(+by). */
+async function vfacSync(v,scoreOk,light){if(!v||!VL[v]||!XON())return;
+ const read=light&&typeof apiVfacReadSums==="function"?apiVfacReadSums:apiVfacRead;
+ if(typeof read!=="function")return;let data=null;try{const s=await read(v);data=s&&s.exists?s.data()||{}:{}}catch(e){return}
+ vfacApply(v,data);if(light||!scoreOk)return;const miss=Object.keys(FAC_KEY).filter(k=>!(data[k]&&typeof data[k].sum==="number")&&facSeedSum(v,k)>0);
  if(miss.length){await Promise.all(miss.map(k=>apiVfacSeed(v,k,facSeedSum(v,k)).catch(()=>{})));try{const s=await apiVfacRead(v);if(s&&s.exists)vfacApply(v,s.data()||{})}catch(e){}}}
+/* 상점·공방: 필요한 시설 한 칸의 sum 만 FACD 에 반영(전체 loadFac 없음). */
+async function facTouchKey(k){if(!C||!VL[C.v]||!FAC_KEY[k]||!XON()||typeof apiVfacReadSum!=="function")return;
+ const sum=await apiVfacReadSum(C.v,k);if(sum==null)return;const id=C.v+"/"+k;
+ if(sum>(facSrv[id]||0))facSrv[id]=sum;
+ const f=((FACD[C.v]=FACD[C.v]||{})[k]=FACD[C.v][k]||{sum:0,top:[]});
+ f.sum=(facSrv[id]||0)+(facFly[id]||0)}
 async function vfacLoadTops(v){if(!v||!VL[v]||typeof apiVfacTop!=="function")return;await Promise.all(Object.keys(FAC_KEY).map(async k=>{try{const top=await apiVfacTop(v,k);if(!top.length)return;const f=((FACD[v]=FACD[v]||{})[k]=FACD[v][k]||{sum:0,top:[]});f.top=top}catch(e){}}))}
 /* 등대 합계가 없으면 score 를 한 번만 읽어 tally 로 옮긴다. 자물쇠가 있으면 다른 클라이언트는 읽지 않는다. */
 async function scoreSeedOnce(){let cur=null;try{const s=await DB.doc("tally/wf").get();cur=s.exists?s.data():null}catch(e){return null}if(cur&&typeof cur.sum==="number")return cur;
@@ -93,10 +104,15 @@ async function tallyLoad(){let wf=null;try{const s=await DB.doc("tally/wf").get(
  const x=typeof disInfo==="function"?disInfo(disSlot(Date.now())):null;if(!x)return;
  try{const s=await DB.doc("tally/dr/"+x.id).get(),p=s.exists?s.data():null;if(p&&p.pts)DRP[x.id]=Math.max(DRP[x.id]||0,Number(p.pts)||0)}catch(e){}}
 async function loadFac(force){if(!C||!XON())return;if(force)facForce=true;if(facBusy){facAgain=true;return}facBusy=true;
+ /* 시설 탭이 열려 있으면 deep(by 포함). 허브·상점·공방은 light(sum 만). */
+ const deep=typeof $==="function"&&$("#v-fac")&&!$("#v-fac").hidden;
  try{do{facAgain=false;const need=!!facForce||!facFresh();facForce=false;
-  await pubScore();await vfacEnsure(C.v);if(need)await vfacSync(C.v,false);await facPushMine();if(need)await tallyLoad();facNotice();
+  await pubScore();
+  if(deep)await vfacEnsure(C.v);
+  if(need)await vfacSync(C.v,false,!deep);
+  await facPushMine();if(need)await tallyLoad();facNotice();
   if(need||!facAt||facVill!==C.v){facAt=Date.now();facVill=C.v}}while(facAgain)}finally{facBusy=false}}
-/* 허브 시설 칸이 접혀 있으면 마을 탭에서 vfac·tally 를 받지 않는다. 펼치거나 시설·제작·상점 탭에서 loadFac 한다. */
+/* 허브 시설 칸이 접혀 있으면 vfac·tally 를 받지 않는다. 펼치거나 시설 탭에서 loadFac. 상점·공방은 facTouchKey. */
 function facHubOpen(){const box=$("#hfa");return !!(box&&!box.hidden)}
 function facFold(open){const b=$("#hfatog"),box=$("#hfa");if(!b||!box)return;box.hidden=!open;b.textContent=open?"접기 ▲":"펼치기 ▼";b.setAttribute("aria-expanded",open?"true":"false");try{localStorage.setItem("mgr_faopen",open?"1":"0")}catch(e){}
  if(open)loadFac(true).then(()=>{if(!$("#v-hub").hidden&&facHubOpen())hubFac()})}

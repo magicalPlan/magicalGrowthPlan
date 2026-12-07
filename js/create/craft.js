@@ -152,8 +152,8 @@ const cfSeasonDone=r=>cfSeason(r)&&!!((C.scf||{})[r[1]]);
 const cfCap=r=>{if(cfSeason(r))return cfSeasonDone(r)?0:1;return r[1]==="candle"?Math.max(0,1-cfHave("candle")):99};
 function cfMax(r){let n=cfCap(r);Object.entries(r[3]).forEach(([id,k])=>{n=Math.min(n,Math.floor(cfHave(id)/k))});const g=cfGold(r);if(g)n=Math.min(n,Math.floor((C.gd||0)/g));return Math.max(0,n)}
 
-// 마을 공방 단계를 읽어 온 뒤 다시 그린다. 상점과 같은 방식으로 탭을 열 때 한 번만 묻는다.
-async function craftRead(){if(craftBusy||!C||!XON()||typeof loadFac!=="function")return;craftBusy=true;try{await loadFac()}catch(e){}finally{craftBusy=false}if(!$("#v-craft").hidden)craft()}
+/* 공방 단계(facLv workshop)용 sum 한 칸만. 마을 시설 전체 loadFac 는 하지 않는다. */
+async function craftRead(){if(craftBusy||!C||!XON())return;craftBusy=true;try{if(typeof facTouchKey==="function")await facTouchKey("workshop")}catch(e){}finally{craftBusy=false}if(!$("#v-craft").hidden)craft()}
 /* 재료 란 접기. 기본 펼침. "0" 이면 접힘(mgr_craft_mat). */
 const craftMatOpen=()=>{try{return localStorage.getItem("mgr_craft_mat")!=="0"}catch(e){return true}};
 function craftMatFold(open){const b=$("#cfmtog"),box=$("#cfmbox");if(!b||!box)return;box.hidden=!open;b.textContent=open?"접기 ▲":"펼치기 ▼";b.setAttribute("aria-expanded",open?"true":"false");try{localStorage.setItem("mgr_craft_mat",open?"1":"0")}catch(e){}}
@@ -291,7 +291,7 @@ async function vtownUse(){const to=vtownPick,from=C.v;if(vtownBusy||!to||!VL[to]
  note("quest","마을 이동권: "+(VL[from]?VL[from].n:from)+"에서 "+VL[to].n+"(으)로 옮겼다.");save();regPlayer();try{if(typeof pubScore==="function")pubScore()}catch(e){}checkTitles();
  vtownBusy=false;
  alertBox("🏘 마을 이동권","잉크가 마르고 각오가 굳었다.\n\n"+(VL[from]?VL[from].n:from)+" → "+VL[to].n+"\n"+VL[to].d+"\n\n시설 기여는 옛 마을에 남았다.\n당신은 떠났다.");
- if(typeof loadFac==="function")loadFac(true).catch(()=>{});
+ if(typeof facTouchKey==="function")facTouchKey("workshop").catch(()=>{});
  if(typeof hub==="function")hub();else bag()}
 
 /* 공방 탭·접힘만 복원. 납품 선택 복원은 delivery.js. */
