@@ -1,20 +1,18 @@
 /* Firebase Storage REST. SDK 없음.
    프로필 pics/{uid}/hi|md → Firestore pics/{uid}.
    게시판 board/{postId}/{uid}/img → Firestore board/{id}.iu
-   인증: Authorization: Firebase <idToken> (Bearer 는 GCS OAuth 용이라 규칙·uid 가 안 먹힌다).
-   업로드: multipart 로 downloadTokens·Cache-Control 을 같이 심는다.
-   캐시: 객체 Cache-Control public,max-age=3600 + 다운로드 URL 에 v=ts(교체 시 주소 변경). */
+   인증: Authorization: Firebase <idToken>  (Bearer 는 GCS OAuth 용 — 규칙의 request.auth 가 안 잡힌다).
+   업로드: uploadType=media 단건. 규칙에서 커스텀 메타 쓰기를 열지 않으면 multipart 의
+           metadata.firebaseStorageDownloadTokens 가 400 이므로 쓰지 않는다.
+           downloadTokens 는 Firebase 가 첫 업로드 시 자동 생성해 응답 JSON 에 반환한다.
+   캐시: 별도 PATCH 로 cacheControl 을 맞춘다. URL 에 v=ts 를 붙여 교체 시 주소가 달라지게 한다. */
 const ST_CACHE="public,max-age=3600";
 function stBucket(){
  return String((typeof FB_STORAGE_BUCKET==="string"&&FB_STORAGE_BUCKET)||((typeof FB_PROJECT==="string"?FB_PROJECT:"")+".firebasestorage.app")||"").trim();
 }
 function stAuthHdr(extra){
- const h=Object.assign({"Authorization":"Firebase "+AUTH.tok},extra||{});
- return h;
-}
-function stTok(){
- try{if(typeof crypto!=="undefined"&&crypto.randomUUID)return crypto.randomUUID()}catch(e){}
- return"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==="x"?r:(r&0x3|0x8)).toString(16)});
+ /* Firebase ID 토큰은 Authorization: Firebase … 로 보내야 Storage Security Rules 가 적용된다. */
+ return Object.assign({"Authorization":"Firebase "+AUTH.tok},extra||{});
 }
 function dataUrlParts(dataUrl){
  const m=String(dataUrl||"").match(/^data:([^;,]+)?(;base64)?,([\s\S]*)$/i);
@@ -35,19 +33,15 @@ function stObjUrl(bucket,path,token,ver){
  if(ver!=null&&ver!=="")u+="&v="+encodeURIComponent(String(ver));
  return u;
 }
-function stMultipartBody(name,mime,bin,token){
- const b="----mgr"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
- const meta=JSON.stringify({
-  name,contentType:mime,cacheControl:ST_CACHE,
-  metadata:{firebaseStorageDownloadTokens:token}
- });
- const head="--"+b+"\r\nContent-Type: application/json; charset=utf-8\r\n\r\n"+meta+"\r\n--"+b+"\r\nContent-Type: "+mime+"\r\n\r\n";
- const tail="\r\n--"+b+"--";
- const enc=new TextEncoder();
- const hb=enc.encode(head),tb=enc.encode(tail);
- const body=new Uint8Array(hb.length+bin.length+tb.length);
- body.set(hb,0);body.set(bin,hb.length);body.set(tb,hb.length+bin.length);
- return{body,ctype:"multipart/related; boundary="+b};
+async function stPatchCache(bucket,name){
+ /* 캐시 헤더만 PATCH. 실패해도 업로드 자체는 완료된 상태이므로 에러를 삼킨다. */
+ const url="https://firebasestorage.googleapis.com/v0/b/"+encodeURIComponent(bucket)+"/o/"+encodeURIComponent(name);
+ try{
+  let r=await fetch(url,{method:"PATCH",headers:stAuthHdr({"Content-Type":"application/json"}),body:JSON.stringify({cacheControl:ST_CACHE}),cache:"no-store"});
+  if(r.status===401&&AUTH.rt&&AUTH.key&&typeof refresh==="function"){
+   try{await refresh();r=await fetch(url,{method:"PATCH",headers:stAuthHdr({"Content-Type":"application/json"}),body:JSON.stringify({cacheControl:ST_CACHE}),cache:"no-store"})}catch(e){}
+  }
+ }catch(e){}
 }
 /* ver: 다운로드 URL 의 v= (프로필은 동일 ts). 없으면 Date.now(). */
 async function stUpload(path,dataUrl,ver){
@@ -56,22 +50,22 @@ async function stUpload(path,dataUrl,ver){
  const parts=dataUrlParts(dataUrl);if(!parts)throw new Error("ST_DATA");
  const ext=/webp/i.test(parts.mime)?"webp":"jpg";
  const name=String(path||"").replace(/\.(jpg|jpeg|webp)$/i,"")+"."+ext;
- const token=stTok();
- const mp=stMultipartBody(name,parts.mime,parts.bin,token);
- const url="https://firebasestorage.googleapis.com/v0/b/"+encodeURIComponent(bucket)+"/o?name="+encodeURIComponent(name);
- const fx=async()=>{
-  let r=await fetch(url,{method:"POST",headers:stAuthHdr({"Content-Type":mp.ctype,"X-Goog-Upload-Protocol":"multipart"}),body:mp.body,cache:"no-store"});
-  if(r.status===401&&AUTH.rt&&AUTH.key&&typeof refresh==="function"){
-   try{await refresh();r=await fetch(url,{method:"POST",headers:stAuthHdr({"Content-Type":mp.ctype,"X-Goog-Upload-Protocol":"multipart"}),body:mp.body,cache:"no-store"})}catch(e){}
-  }
-  return r;
- };
- const r=await fx();
+ const q="?uploadType=media&name="+encodeURIComponent(name);
+ const url="https://firebasestorage.googleapis.com/v0/b/"+encodeURIComponent(bucket)+"/o"+q;
+ const doFetch=async()=>fetch(url,{method:"POST",headers:stAuthHdr({"Content-Type":parts.mime}),body:parts.bin,cache:"no-store"});
+ let r=await doFetch();
+ if(r.status===401&&AUTH.rt&&AUTH.key&&typeof refresh==="function"){
+  try{await refresh();r=await doFetch()}catch(e){}
+ }
  if(!r.ok){let t="";try{t=await r.text()}catch(e){}throw new Error(r.status+(t?" "+String(t).replace(/\s+/g," ").slice(0,120):""))}
  const j=await r.json();
- const got=j.downloadTokens||(j.metadata&&j.metadata.firebaseStorageDownloadTokens)||token;
+ /* downloadTokens: Firebase 가 첫 업로드 시 자동 발급. 없으면 토큰 없이 URL 을 만들어도 규칙이 read: isAuth() 이므로
+    img src 로는 쓸 수 없다. 그 경우 stPatchCache PATCH 에서 토큰이 생기기를 기대하거나 SDK 로 getDownloadURL 필요.
+    실제로 Firebase Storage 첫 업로드 응답에는 항상 downloadTokens 가 있다. */
+ const token=j.downloadTokens||(j.metadata&&j.metadata.firebaseStorageDownloadTokens)||"";
+ try{await stPatchCache(bucket,name)}catch(e){}
  const v=ver!=null&&ver!==""?ver:Date.now();
- return{path:name,url:stObjUrl(bucket,name,got,v),token:got,bucket,v};
+ return{path:name,url:stObjUrl(bucket,name,token,v),token,bucket,v};
 }
 async function stDelete(path){
  const bucket=stBucket();if(!bucket||!path)return;
