@@ -68,7 +68,7 @@ async function checkComp(){if(!C||!AUTH.tok||!AUTH.key||compBusy||Date.now()-com
  got.forEach((x,i)=>setTimeout(()=>alertBox("🎁 "+x[4],x[5]+"\n\n받은 보상: "+cxTxt(x)),i*400));if(!$("#v-hub").hidden)hub()}finally{compBusy=false}}
 async function idt(path,body){const r=await fetch("https://identitytoolkit.googleapis.com/v1/accounts:"+path+"?key="+encodeURIComponent(AUTH.key),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||"ERR");return j}
 async function refresh(){const r=await fetch("https://securetoken.googleapis.com/v1/token?key="+encodeURIComponent(AUTH.key),{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"grant_type=refresh_token&refresh_token="+encodeURIComponent(AUTH.rt)});const j=await r.json();if(!r.ok)throw new Error("REFRESH");AUTH.tok=j.id_token;AUTH.rt=j.refresh_token;keep("mgr_rt",AUTH.rt);return j}
-let ADM={},signup=false,sct=null;
+let ADM={},sct=null;
 // 운영자는 서버의 admins 칸에 있는 계정이다. 이름이나 코드에 적힌 계정으로는 판단하지 않는다.
 // 로그인 때 한 번만 읽는다. 목록은 거의 안 바뀌고, 바뀌면 새로고침으로 충분해서 live 연결은 두지 않는다.
 function admApply(data){const before=Object.keys(ADM).sort().join(),next={};
@@ -483,7 +483,6 @@ async function verCheck(){if(verShown||location.protocol==="file:")return;try{co
 function verBanner(){const b=document.createElement("div");b.className="ver-bar";b.setAttribute("role","status");const t=document.createElement("span");t.textContent="게임이 새 버전으로 업데이트되었다. 새로고침해야 고친 내용이 적용된다.";const go=document.createElement("button");go.type="button";go.className="chip";go.textContent="새로고침";go.onclick=()=>{try{if(C)save()}catch(e){}setTimeout(()=>location.reload(),300)};b.append(t,go);document.body.appendChild(b)}
 verCheck();setInterval(verCheck,600000);
 setInterval(()=>{if(AUTH.uid&&C&&!document.hidden){guardPush();devClaim();checkRaid()}},30000);
-function showLogin(){show("login");lForgot=false;const lk=$("#lk");if(lk)lk.hidden=!!AUTH.key;const lm=$("#lm");if(lm)lm.textContent="";try{drawLogin()}catch(e){}}
 /* 긴급 복구: 서버에서 캐릭터가 사라졌을 때 쓰는 화면과, players에 남은 정보로 캐릭터를 다시 만드는 기능. */
 function rescueAsk(p){return new Promise(res=>{const o=elT("div","imgo");o.style.cursor="default";const c=elT("div","card");c.style.cssText="max-width:440px;width:100%;text-align:left";
  c.append(elT("h2","","⚠ 서버에서 '"+String(p.n).slice(0,20)+"' 캐릭터 기록을 찾지 못했다"),elT("p","hint","서버 점검 중 문제로 캐릭터 기록이 사라졌을 수 있다. 이 기기에는 백업이 없다."),
@@ -529,132 +528,8 @@ async function enterGame(){UID=AUTH.uid;AUTH.jc=AUTH.jc||lget("mgr_jc_"+UID)||""
  if(C){try{wakeDm()}catch(e){}pubFall()}
  boot();checkFounder();setTimeout(checkComp,1500);
  if(frx){regPlayer(true);setTimeout(()=>alertBox("🎁 기록 복구","오류로 사라졌던 '"+C.n+"'의 기록을 백업으로 되돌렸습니다.\n레벨 "+C.lv+" · 칭호 "+C.titles.length+"개 · 무기와 마력 각인까지 모두 돌아왔어요.\n점검 보상과 복구 보상은 잠시 뒤 따로 도착합니다.\n불편을 드려 죄송합니다."),800)}}
-async function codeOk(v){const t=String(v||"").trim().normalize("NFC");if(!t||!(window.crypto&&crypto.subtle))return false;const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")===SIGNUP_CODE_HASH}
-
-
-/* 가입 직후 Auth 주소는 아이디@magic-growth.local 이다. 이메일 연동은 확인 메일(VERIFY_AND_CHANGE_EMAIL) 후 Auth 주소가 바뀐다.
-   아이디 로그인은 먼저 아이디용 주소로 시도하고, 안 되면 mail/{아이디} 의 연동 이메일로 같은 계정에 들어간다. */
-const mailDummy=e=>typeof e==="string"&&e.toLowerCase().endsWith("@magic-growth.local");
-const mailKey=em=>String(em||"").toLowerCase().replace(/\./g,",");
-function mailOpt(v){const em=String(v||"").trim().toLowerCase();if(!em)return "";if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)||mailDummy(em))return null;return em}
-function mailId(){const ok=s=>/^[A-Za-z0-9_]{3,20}$/.test(s)?String(s).toLowerCase():"";return ok(AUTH.name)||ok(lget("mgr_id"))}
-async function fsEnsure(){if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);return FS}
-async function fsMailGet(id){const fs=await fsEnsure();if(!fs)return"";try{const d=await fs.peek("mail/"+String(id||"").toLowerCase());return fsMailE(d)}catch(e){return""}}
-async function fsEloginGet(em){const fs=await fsEnsure();if(!fs)return"";try{const d=await fs.peek("elogin/"+mailKey(em));return fsEloginId(d)}catch(e){return""}}
-async function signInName(id,pw){const dummy=EM(id);
- try{return await idtWithPw("signInWithPassword",{email:dummy,returnSecureToken:true},pw)}
- catch(e){if(!pwBadCred(e))throw e;
-  const linked=await fsMailGet(id);
-  if(typeof linked!=="string"||linked.indexOf("@")<0||linked===dummy)throw e;
-  return idtWithPw("signInWithPassword",{email:linked,returnSecureToken:true},pw)}}
-async function signInMail(em,pw){const id=await fsEloginGet(em);
- if(typeof id==="string"&&/^[a-z0-9_]{3,20}$/.test(id)){try{return await idtWithPw("signInWithPassword",{email:EM(id),returnSecureToken:true},pw)}catch(e){if(!pwBadCred(e))throw e}}
- return idtWithPw("signInWithPassword",{email:em,returnSecureToken:true},pw)}
-/* 연동 기록을 남기고, Firebase 계정 주소도 그 이메일로 맞춘다. 비밀번호 찾기는 이 주소로 메일을 보낸다.
-   아이디 로그인은 mail/{아이디} 로 연동 이메일을 찾아 같은 계정에 들어간다. Firestore {e}/{id}. */
-/* 연동: displayName → FS mail/elogin → Auth email.
-   Auth email 을 먼저 바꾸면 토큰이 바뀌어 FS 쓰기가 규칙에 막힐 수 있다. */
-/* 연동: displayName → FS mail/elogin → Auth 는 VERIFY_AND_CHANGE_EMAIL(확인 메일).
-   프로젝트 설정이「새 이메일 확인 후 변경」을 요구함. 반환 {needVerify, em}. */
-async function mailSave(id,em){id=id.toLowerCase();em=em.toLowerCase();const fs=await fsEnsure();if(!fs)throw new Error("서버에 연결되지 않아 이메일을 남기지 못했다.");
- let prev="";try{const s=await fs.doc("mail/"+id).get();if(s.exists)prev=fsMailE(s.data())}catch(x){}
- try{const j=await idt("update",{idToken:AUTH.tok,displayName:id,returnSecureToken:true});if(j.idToken){AUTH.tok=j.idToken;if(j.refreshToken){AUTH.rt=j.refreshToken;keep("mgr_rt",AUTH.rt)}}}catch(x){}
- await fs.doc("mail/"+id).set({e:em});await fs.doc("elogin/"+mailKey(em)).set({id});
- if(prev&&prev!==em){try{await fs.doc("elogin/"+mailKey(prev)).delete()}catch(x){}}
- AUTH.name=id;keep("mgr_id",id);
- if(String(AUTH.mail||"").toLowerCase()===em)return{needVerify:false,em};
- try{await idt("sendOobCode",{requestType:"VERIFY_AND_CHANGE_EMAIL",idToken:AUTH.tok,newEmail:em});return{needVerify:true,em}}
- catch(err){const msg=String(err&&err.message||err);
-  if(msg.indexOf("EMAIL_EXISTS")>=0)throw new Error("EMAIL_EXISTS");
-  try{const j=await idt("update",{idToken:AUTH.tok,email:em,returnSecureToken:true});if(j.idToken){AUTH.tok=j.idToken;if(j.refreshToken){AUTH.rt=j.refreshToken;keep("mgr_rt",AUTH.rt)}}AUTH.mail=em;return{needVerify:false,em}}
-  catch(e2){const m2=String(e2&&e2.message||e2);if(m2.indexOf("EMAIL_EXISTS")>=0)throw new Error("EMAIL_EXISTS");
-   if(m2.indexOf("verify the new email")>=0||m2.indexOf("OPERATION_NOT_ALLOWED")>=0)throw new Error("VERIFY_EMAIL_REQUIRED");
-   throw e2}}}
-async function doLogin(){const id=$("#lid").value.trim(),pw=$("#lpw").value,pw2=$("#lpw2")?$("#lpw2").value:"",code=$("#lcode")?$("#lcode").value:"",m=$("#lm"),useMail=!signup&&lmailMode,emLogin=useMail?mailOpt($("#lmail").value):"",em=signup?mailOpt($("#lem-in")&&$("#lem-in").value):"";m.textContent="";
- if(useMail&&!emLogin)return m.textContent="연동한 이메일을 적어야 합니다.";
- if(signup&&em===null)return m.textContent="받을 수 있는 이메일을 적거나, 비워 두자.";
- if(!useMail&&!/^[A-Za-z0-9_]{3,20}$/.test(id))return m.textContent="아이디는 영문, 숫자, 밑줄 3~20자로 적어야 합니다.";
- if(signup){const bad=pwCheck(pw);if(bad)return m.textContent=bad;if(pw!==pw2)return m.textContent="비밀번호가 일치하지 않습니다.";
-  const jcIn=String(code||"").trim().normalize("NFC");if(!jcIn)return m.textContent="가입을 위해서는 비밀 코드를 적어야 합니다.";
-  let jcOk=false;try{jcOk=await codeOk(jcIn)}catch(x){return m.textContent=errMsg(x)}if(!jcOk)return m.textContent="비밀 코드가 맞지 않습니다."}
- else if(pw.length<6)return m.textContent="비밀번호는 6자 이상이어야 합니다.";
- const k=AUTH.key||($("#lkey")&&$("#lkey").value.trim())||"";if(!k)return m.textContent="Firebase 웹 API 키가 없다. 페이지를 새로고침하거나 서버 설정을 확인해야 한다.";AUTH.key=k;
- const jc=signup?String(code||"").trim().normalize("NFC"):"";
- $("#lgo").disabled=true;
- try{const j=signup?await idtWithPw("signUp",{email:EM(id),returnSecureToken:true},pw,{noLegacy:true}):useMail?await signInMail(emLogin,pw):await signInName(id,pw);
-  const hinted=!useMail&&/^[A-Za-z0-9_]{3,20}$/.test(id)?id.toLowerCase():(/^[A-Za-z0-9_]{3,20}$/.test(j.displayName||"")?String(j.displayName).toLowerCase():mailId());
-  AUTH.uid=j.localId;AUTH.tok=j.idToken;AUTH.rt=j.refreshToken;AUTH.mail=j.email||(useMail?emLogin:"");AUTH.name=hinted||(useMail?emLogin:id);if(jc){AUTH.jc=jc;keep("mgr_jc_"+j.localId,jc)}keep("mgr_key",k);keep("mgr_rt",AUTH.rt);if(hinted)keep("mgr_id",hinted);$("#lpw").value="";if($("#lpw2"))$("#lpw2").value="";if($("#lcode"))$("#lcode").value="";
-  let noted="";if(signup&&hinted){try{await idt("update",{idToken:AUTH.tok,displayName:hinted,returnSecureToken:true})}catch(x){}}
-  if(em&&hinted){try{const r=await mailSave(hinted,em);noted=r&&r.needVerify?em+" 으로 확인 메일을 보냈다. 링크를 누르면 그 주소로도 로그인할 수 있다.":em+" 으로도 로그인할 수 있다. 아이디 로그인은 그대로다."}catch(err){noted="계정은 만들어졌다. 이메일 연동은 설정에서 다시 하자."}}
-  else if(useMail&&hinted&&AUTH.mail&&!mailDummy(AUTH.mail)){try{await mailSave(hinted,emLogin)}catch(err){}}
-  if($("#lem-in"))$("#lem-in").value="";
-  /* 인증은 됐는데 마을 진입만 실패하면 유지 토큰(mgr_rt)은 남긴다. 지우면 새로고침마다 로그인 화면만 나온다.
-     이메일로 로그인할 때는 연동 안내 창을 띄우지 않는다. 가입 때 이메일을 적은 경우만 한 번 알린다. */
-  try{await enterGame();if(noted)setTimeout(()=>alertBox("이메일 연동",noted),900)}catch(e){m.textContent=errMsg(e)}}
- catch(e){AUTH.uid=null;AUTH.tok=null;AUTH.rt="";try{localStorage.removeItem("mgr_rt")}catch(x){}m.textContent=errMsg(e)}
- $("#lgo").disabled=false}
-async function startAuth(){AUTH.key=lget("mgr_key")||FB_KEY;const rt=lget("mgr_rt");
- if(AUTH.key&&rt){AUTH.rt=rt;
-  try{const j=await refresh();AUTH.uid=j.user_id;AUTH.name=lget("mgr_id")}
-  catch(e){AUTH.uid=null;AUTH.tok=null;AUTH.rt="";try{localStorage.removeItem("mgr_rt")}catch(x){}showLogin();$("#lm").textContent=errMsg(e);return}
-  try{await enterGame();return}
-  catch(e){showLogin();$("#lm").textContent=errMsg(e);return}}
- showLogin()}
-let lmailMode=true,lForgot=false;
-function lmode(mail) {
-   if (!signup) lmailMode =!!mail;
-   if(lForgot){drawLogin();return}
-   const a = $("#lmode-id"), b = $("#lmode-em");
-   if (a) a.setAttribute("aria-pressed", !signup && !lmailMode ? "true" : "false");
-   if (b) b.setAttribute("aria-pressed", !signup&&lmailMode ? "true" : "false");
-   $("#lmode").hidden =!!signup;
-   $("#lid-box").hidden =!signup && lmailMode;
-   $("#lmail-box").hidden =!!signup || !lmailMode;
-   $("#lem").hidden=!signup;
-   const pw2 = $("#lpw2-box"), lcd = $("#lcd"),
-   lpw = $("#lpw"),fp=$("#lfp");
-   if (pw2) pw2.hidden =! signup;
-   if (lcd) lcd.hidden =! signup;
-   if (fp) fp.hidden =!!signup;
-   if (lpw) {
-      lpw.autocomplete = signup ? "new-password" : "current-password";
-      lpw.placeholder = signup ? "8자 이상, 영문·숫자" : "6자 이상"
-   }
- $("#lhint").textContent=signup?"아이디와 비밀번호, 비밀 코드로 계정을 만든다. 이메일은 선택이다.":lmailMode?"연동해 둔 이메일과 비밀번호로 로그인한다.":"아이디와 비밀번호로 로그인하면 캐릭터가 계정에 저장되어 어느 기기에서든 이어서 할 수 있다."}
-function drawLogin(){const form=$("#lform"),box=$("#lfp-box"),lt=$("#lt"),hint=$("#lhint"),m=$("#lm");
- if(box)box.hidden=!lForgot;if(form)form.hidden=!!lForgot;
- if(lForgot){if(lt)lt.textContent="비밀번호 초기화";if(hint)hint.textContent="이메일 연동을 한 계정만 쓸 수 있다.";if(m)m.textContent="";const em=$("#lfp-em");if(em){em.value=$("#lmail")&&!$("#lmail-box").hidden?$("#lmail").value:em.value;setTimeout(()=>em.focus(),0)}return}
- if(lt)lt.textContent=signup?"계정 만들기":"로그인";if($("#lgo"))$("#lgo").textContent=signup?"계정 만들기":"로그인";if($("#lsw"))$("#lsw").textContent=signup?"이미 계정이 있다":"계정이 없다면 계정 만들기";
- lmode(lmailMode)}
-async function sendPwReset(){const m=$("#lm"),em=mailOpt($("#lfp-em")&&$("#lfp-em").value);if(m)m.textContent="";
- if(em===null||!em){if(m)m.textContent=em===null?"이메일 형식이 아니다.":"연동한 이메일을 적어야 한다.";return}
- const k=AUTH.key||($("#lkey")&&$("#lkey").value.trim())||"";if(!k){if(m)m.textContent="Firebase 웹 API 키가 없다. 페이지를 새로고침하거나 서버 설정을 확인해야 한다.";return}AUTH.key=k;
- const btn=$("#lfp-go");if(btn)btn.disabled=true;
- try{const id=await fsEloginGet(em);
-  if(typeof id!=="string"||!/^[a-z0-9_]{3,20}$/.test(id)){if(m)m.textContent="이메일 연동을 한 계정만 초기화할 수 있다.";return}
-  const linked=await fsMailGet(id);
-  if(typeof linked!=="string"||linked.toLowerCase()!==em){if(m)m.textContent="이메일 연동을 한 계정만 초기화할 수 있다.";return}
-  try{await idt("sendOobCode",{requestType:"PASSWORD_RESET",email:em})}
-  catch(e){const c=String(e&&e.message||e);if(/EMAIL_NOT_FOUND|USER_NOT_FOUND|INVALID_EMAIL/.test(c)){if(m)m.textContent="연동 기록은 있으나 계정 주소가 아직 아이디용이라 메일을 보내지 못했다. 한 번 로그인한 뒤 설정에서 이메일을 다시 연동하거나, 운영자에게 문의해야 한다.";return}throw e}
-  if(m){m.style.color="";m.textContent="재설정 메일을 보냈다. 메일함과 스팸함을 확인한 뒤, 새 비밀번호로 로그인하자."}}
- catch(e){if(m)m.textContent=errMsg(e)}
- finally{if(btn)btn.disabled=false}}
-$("#lgo").onclick=doLogin;$("#lpw").onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)doLogin()};if($("#lpw2"))$("#lpw2").onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)doLogin()};if($("#lcode"))$("#lcode").onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)doLogin()};$("#lmail").onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)doLogin()};
-$("#lmode-id").onclick=()=>lmode(false);$("#lmode-em").onclick=()=>lmode(true);
-$("#lsw").onclick=()=>{lForgot=false;signup=!signup;if($("#lcode"))$("#lcode").value="";if($("#lpw2"))$("#lpw2").value="";if($("#lm"))$("#lm").textContent="";drawLogin()};
-{const b=$("#lfp");if(b)b.onclick=()=>{signup=false;lForgot=true;drawLogin()}}
-{const b=$("#lfp-back");if(b)b.onclick=()=>{lForgot=false;if($("#lm"))$("#lm").textContent="";drawLogin()}}
-{const b=$("#lfp-go");if(b)b.onclick=()=>sendPwReset()}
-{const i=$("#lfp-em");if(i)i.onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)sendPwReset()}}
-function logOut(){keep("mgr_rt","");location.reload()}
+/* 비밀 코드·로그인 화면·메일 연동·앱 기동: js/auth/login.js */
 let FBU="";
-(async()=>{await null;try{DB=await claude.use("db");const u=await claude.use("user");UID=String(await u.id())}catch(e){DB=null}
- if(DB){boot();return}
- // 서버를 옮겼을 때: 이 브라우저에 남은 예전 키·로그인·캐릭터를 지우고 새 서버로 새로 시작한다.
- try{localStorage.removeItem("mgr_fb")}catch(e){}
- if(lget("mgr_proj")!==FB_URL){["mgr_key","mgr_rt","mgr"].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});C=null;keep("mgr_proj",FB_URL)}
- if(FB_URL){FBU=FB_URL;if(typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);await startAuth();return}
- showLogin();const lm=$("#lm");if(lm)lm.textContent="서버 주소가 없어 입장할 수 없다."})();
 let curView="";
 /* 같은 화면을 다시 그리는 동안 내용이 잠깐 비면(목록을 지우고 다시 채울 때) 휴대폰 브라우저가 화면을 위로 끌어올린다.
    잠깐 동안 화면 높이를 지금 높이로 붙잡아 두고, 위치가 바뀌었으면 원래대로 돌려놓는다. */
