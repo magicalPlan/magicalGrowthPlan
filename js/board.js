@@ -12,7 +12,7 @@ const bdPostId=()=>"bp_"+Date.now().toString(36)+Math.random().toString(36).slic
 const bdCmtId=pid=>"bc_"+pid+"_"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const bdPrev=s=>String(s||"").replace(/\s+/g," ").slice(0,80);
 const bdAgo=t=>{const m=Math.floor((Date.now()-t)/60000);return m<1?"방금":m<60?m+"분 전":m<1440?Math.floor(m/60)+"시간 전":Math.floor(m/1440)+"일 전"};
-const BD_PAGE=20,BD_CMT_PAGE=20;
+const BD_PAGE=10,BD_CMT_PAGE=10;
 /* 목록 투영: 본문 x 제외. orderBy ts 는 select 에 포함해야 한다. */
 const BD_LIST_SEL=["bt","u","n","ts","ti","pv","cc","img","iu","pin","off","tn"];
 let bdEnd=false,bdReady=false,bdSeen={},bdCursor=null,bdQ=[],bdReadGen=0,bdLoadGen=0,bdEdit=null;
@@ -135,7 +135,7 @@ function drawBoard(){const box=$("#bdl");if(!box||!C)return;box.innerHTML="";if(
   {const seen={};tops.forEach(t=>tree(t,0,seen))}
   if(!bdCmtEnd){const more=elT("button","btn g",bdCmtBusy?"불러오는 중…":"댓글 "+BD_CMT_PAGE+"개 더 보기");more.type="button";more.id="bd-cmt-more";more.disabled=!!bdCmtBusy;more.style.marginTop="10px";more.onclick=()=>bdCmtMore();box.appendChild(more)}
   box.appendChild(bdForm(p.id,"","댓글을 입력 (최대 "+BD_CMT+"자)"));return}
- const top=elT("div","row");top.style.cssText="justify-content:space-between;align-items:center;margin-bottom:10px";top.appendChild(elT("p","hint","글 "+posts.length+"개 · 최근 글이 위에 온다. 한 번에 20개씩."+(bdReady&&!bdEnd?" 더 보기로 이전 글을 볼 수 있다.":"")));
+ const top=elT("div","row");top.style.cssText="justify-content:space-between;align-items:center;margin-bottom:10px";top.appendChild(elT("p","hint","글 "+posts.length+"개 · 최근 글이 위에 온다. 한 번에 "+BD_PAGE+"개씩."+(bdReady&&!bdEnd?" 더 보기로 이전 글을 볼 수 있다.":"")));
  const acts=elT("div","row");acts.style.cssText="margin:0;gap:8px";const rf=elT("button","btn g","새 글 확인");rf.type="button";rf.style.cssText="width:auto;margin:0;padding:9px 16px";rf.onclick=()=>bdReload();
  const wb=elT("button","btn","✎ 글쓰기");wb.type="button";wb.style.cssText="width:auto;margin:0;padding:9px 16px";acts.append(rf,wb);top.appendChild(acts);box.appendChild(top);
  const f=elT("form","card bd-new");f.hidden=!bdDraft.open;const ti=elT("input");ti.type="text";ti.maxLength=BD_TITLE;ti.placeholder="제목 (최대 "+BD_TITLE+"자)";ti.setAttribute("aria-label","제목");
@@ -160,7 +160,7 @@ function drawBoard(){const box=$("#bdl");if(!box||!C)return;box.innerHTML="";if(
  if(!posts.length)box.appendChild(elT("p","hint",bdReady?"아직 글이 없다. 첫 글을 남겨 보자.":"글을 불러오는 중…"));
  else posts.forEach(p=>{const n=Math.max(Number(p.cc)||0,cmts.reduce((a,m)=>a+(m.p===p.id?1:0),0)),r=elT("button","bd-item"+(pins[p.id]?" pinned":""));r.type="button";const h=elT("div","bd-ti");if(pins[p.id])h.appendChild(elT("span","bd-pin","📌 고정"));h.append(elT("b","",p.ti||"(제목 없음)"));if(p.img)h.appendChild(elT("span","bd-n","📷"));if(n)h.appendChild(elT("span","bd-n","["+n+"]"));
   r.append(h,bdName(p),elT("p","bd-prev",bdPrev(p.pv||"")));r.onclick=()=>{bdOpen=p.id;bdReply=null;bdEdit=null;drawBoard();window.scrollTo(0,0);bdRead(p.id)};box.appendChild(r)});
- if(bdReady&&!bdEnd&&XON()){const more=elT("button","btn g",bdBusy?"불러오는 중…":"이전 글 20개 더 보기");more.type="button";more.id="bd-more";more.disabled=!!bdBusy;more.style.marginTop="12px";more.onclick=()=>bdMore();box.appendChild(more)}}
+ if(bdReady&&!bdEnd&&XON()){const more=elT("button","btn g",bdBusy?"불러오는 중…":"이전 글 "+BD_PAGE+"개 더 보기");more.type="button";more.id="bd-more";more.disabled=!!bdBusy;more.style.marginTop="12px";more.onclick=()=>bdMore();box.appendChild(more)}}
 function bdForm(pid,rid,ph){const key="c:"+pid+":"+(rid||""),f=elT("form","row bd-cf");f.style.flexWrap="nowrap";const i=elT("input");i.type="text";i.maxLength=BD_CMT;i.placeholder=ph;i.setAttribute("aria-label",ph);i.style.flex="1";
  i.value=bdDraft[key]||"";i.oninput=()=>{if(i.value)bdDraft[key]=i.value;else delete bdDraft[key];bdSave()};
  const b=elT("button","btn",rid?"답글":"댓글");b.type="submit";b.style.cssText="width:auto;margin:0;padding:9px 14px";f.append(i,b);

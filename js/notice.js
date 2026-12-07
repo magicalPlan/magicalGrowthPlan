@@ -1,40 +1,58 @@
 /* 공지. main.js 다음에 불러야 한다. 화면 위 공지 칸, 공지 탭, 운영자의 게시와 내리기.
-   공지·시즌 표시는 공지 탭을 열 때 loadNotice. 목록은 DAY_MS(하루) 메모리.
-   멸망(meta/doom)은 loadDoom — 부트 1회( main boot ). loadNotice 와 분리.
+   공지·시즌 표시는 공지 탭을 열 때 loadNotice. 첫 페이지 NTC_KEEP, 더 보기는 startAfter.
+   목록은 DAY_MS(하루) 메모리. 멸망(meta/doom)은 loadDoom — 부트 1회( main boot ).
    진행 중이면 모든 화면 오른쪽 위에 보인다(drawDoom, 추가 읽기 없음). */
 /* 공지: 운영자만 쓰고, 화면 위 배너·공지 탭에 보인다. 본선: Firestore notice/{id}.
    운영자 목록: meta/admins. 멸망: meta/doom(loadDoom·부트).
    알림함 note(토스트): inbox 가 tip 1문서(NTC_POLL_MS=5분)로 C.nts보다 새 것만.
-   loadNotice 는 목록·배너 전체(NTC_KEEP)만. 벨 감지는 tip 로컬 패치(클라 note 금지).
+   loadNotice = 첫 NTC_KEEP. ntcMore = 커서 다음 NTC_KEEP. 벨 tip 은 로컬 패치만.
    옛 RTDB ntin/_pub·noticeDocNtin 폐기. */
-let NTC=[],ntcShown=10,ntcMark=0,ntcAt=0;// 최근 NTC_KEEP개. 공지 탭은 한 번에 10개.
+let NTC=[],ntcMark=0,ntcAt=0,ntcCursor=null,ntcEnd=false;
 const NTC_PAGE=10,NTC_TTL=DAY_MS;
 function fsNotice(){if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);return FS}
+function ntcPage(){return typeof NTC_KEEP==="number"?NTC_KEEP:NTC_PAGE}
+function ntcReset(){NTC=[];ntcCursor=null;ntcEnd=false;ntcAt=0}
+function ntcOk(n){return n&&typeof n.t==="string"&&n.t.trim()&&Number(n.ts)}
+function ntcCursorOf(n){return n&&n.id?[Number(n.ts)||0,n.id]:null}
 async function ntcDrop(n){const fs=fsNotice();if(!fs||!n||!n.id)throw new Error("notice");
  await fs.doc("notice/"+n.id).delete();
  if(C){C.ntcl=(C.ntcl||[]).filter(o=>o&&o.id!==n.id);save()}
  NTC=NTC.filter(o=>o!==n&&!(o&&o.id===n.id));ntcAt=Date.now()}
-// 공지 탭: 최근 공지부터 10개씩. 연 순간 읽은 것으로 표시하고, 더 보기로 연 뒤에도 이번 화면의 새 공지 표시는 남긴다.
-function ntcView(keep){if(!keep){show("ntc");ntcShown=NTC_PAGE;ntcMark=C?Number(C.ntcSeen)||0:0;if(!(ntcAt&&Date.now()-ntcAt<NTC_TTL))loadNotice()}try{drawRst()}catch(e){}const l=$("#ntcl");if(!l||!C)return;l.innerHTML="";const seen=ntcMark;
+/* 공지 탭: 최근부터 NTC_KEEP씩. 더 보기는 FS startAfter. 연 순간 읽은 표시는 유지. */
+function ntcView(keep){if(!keep){show("ntc");ntcMark=C?Number(C.ntcSeen)||0:0;if(!(ntcAt&&Date.now()-ntcAt<NTC_TTL))loadNotice()}try{drawRst()}catch(e){}const l=$("#ntcl");if(!l||!C)return;l.innerHTML="";const seen=ntcMark;
  if(ADM[UID]){const w=elT("p","hint","공지 쓰기와 내리기는 화면 위쪽 공지 칸의 '📢 공지 쓰기'에서 할 수 있다.");l.appendChild(w)}
  if(!NTC.length){l.appendChild(elT("p","hint","아직 공지가 없다."));}
- NTC.slice(0,ntcShown).forEach(n=>{const d=new Date(Number(n.ts)),c=elT("div","ntc-card ntc-item"+(n.u?" urgent":"")+(Number(n.ts)>seen?" new":""));
+ NTC.forEach(n=>{const d=new Date(Number(n.ts)),c=elT("div","ntc-card ntc-item"+(n.u?" urgent":"")+(Number(n.ts)>seen?" new":""));
   c.append(elT("p","ntc-tag",(n.u?"📢 중요 공지":"📢 공지")+" · "+d.getFullYear()+"."+(d.getMonth()+1)+"."+d.getDate()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")+(n.n?" · "+String(n.n).slice(0,20):"")+(Number(n.ts)>seen?" · 새 공지":"")),elT("p","ntc-t",String(n.t).slice(0,300)));
   if(ADM[UID]){const x=elT("button","chip","이 공지 내리기");x.type="button";x.style.cssText="margin-top:8px;padding:5px 12px;font-size:.8rem";x.onclick=async()=>{if(!confirm("이 공지를 내릴까?"))return;try{await ntcDrop(n);drawNotice();ntcView(true)}catch(e){alert("공지를 내리지 못했다.")}};c.appendChild(x)}
   l.appendChild(c)});
- if(NTC.length>ntcShown){const left=NTC.length-ntcShown,more=elT("button","btn g","이전 공지 "+Math.min(NTC_PAGE,left)+"개 더 보기");more.type="button";more.id="ntc-more";more.style.marginTop="12px";more.onclick=()=>{ntcShown+=NTC_PAGE;ntcView(true)};l.appendChild(more)}
+ if(!ntcEnd){const more=elT("button","btn g","이전 공지 "+ntcPage()+"개 더 보기");more.type="button";more.id="ntc-more";more.style.marginTop="12px";more.disabled=!!ntcMoreBusy;
+  more.onclick=async()=>{if(ntcMoreBusy||ntcEnd)return;more.disabled=true;try{await ntcMore();ntcView(true)}catch(e){more.disabled=false;alert("이전 공지를 불러오지 못했다.")}};l.appendChild(more)}
  if(NTC.length&&Number(NTC[0].ts)>(C.ntcSeen||0)){C.ntcSeen=Number(NTC[0].ts);save()}updNav()}
-let ntcBusy=false,ntcAgain=false;
+let ntcBusy=false,ntcAgain=false,ntcMoreBusy=false;
 async function loadNotice(){if(!C||!XON())return;if(ntcBusy){ntcAgain=true;return}ntcBusy=true;try{do{ntcAgain=false;await rstCheck(false);let list=null;
- const all=[];let okAny=false;
- try{const fs=fsNotice();const sn=await fs.collection("notice").by("ts").limit(NTC_KEEP).grab();okAny=true;(sn.docs||[]).forEach(d=>all.push(Object.assign({id:d.id},d.data()||{})))}catch(e){}
- if(okAny)list=all.filter(n=>typeof n.t==="string"&&n.t.trim()&&Number(n.ts)).sort((a,b)=>Number(b.ts)-Number(a.ts)).slice(0,NTC_KEEP);
- if(!list)return;NTC=list;ntcAt=Date.now();const top=NTC[0];try{updNav();if(!$("#v-ntc").hidden)ntcView(true)}catch(e){}
+ const all=[];let okAny=false;const lim=ntcPage();
+ try{const fs=fsNotice();const sn=await fs.collection("notice").by("ts").limit(lim).grab();okAny=true;(sn.docs||[]).forEach(d=>all.push(Object.assign({id:d.id},d.data()||{})))}catch(e){}
+ if(okAny)list=all.filter(ntcOk).sort((a,b)=>Number(b.ts)-Number(a.ts)||(a.id<b.id?1:a.id>b.id?-1:0)).slice(0,lim);
+ if(!list)return;NTC=list;ntcCursor=list.length?ntcCursorOf(list[list.length-1]):null;ntcEnd=list.length<lim;ntcAt=Date.now();const top=NTC[0];try{updNav();if(!$("#v-ntc").hidden)ntcView(true)}catch(e){}
  /* 워터마크만(C.nts==null 일 때만). 알림함·토스트는 inbox tip 폴링.
     방금 게시한 운영자가 loadNotice 로 C.nts 를 올리면 새 공지가
     이미 본 것처럼 보일 수 있어, 워터마크는「이미 있는 알림」보다 앞서가지 않게 둔다. */
  if(C.nts==null){C.nts=top?Number(top.ts)||1:1;save()}
  drawNotice()}while(ntcAgain)}finally{ntcBusy=false}}
+/* 공지 탭 더 보기: 커서 다음 NTC_KEEP. 첫 페이지는 loadNotice. */
+async function ntcMore(){if(!C||!XON()||ntcEnd||ntcMoreBusy)return;if(!ntcCursor){ntcEnd=true;return}
+ const fs=fsNotice();if(!fs){ntcEnd=true;return}
+ ntcMoreBusy=true;const lim=ntcPage();
+ try{let q=fs.collection("notice").by("ts").limit(lim).after(ntcCursor);
+  const sn=await q.grab(),raw=(sn.docs||[]).map(d=>Object.assign({id:d.id},d.data()||{})).filter(ntcOk);
+  const seen={};NTC.forEach(n=>{if(n&&n.id)seen[n.id]=1});
+  const add=raw.filter(n=>n.id&&!seen[n.id]).sort((a,b)=>Number(b.ts)-Number(a.ts)||(a.id<b.id?1:a.id>b.id?-1:0));
+  if(raw.length){const last=raw[raw.length-1];ntcCursor=ntcCursorOf(last)}
+  if(raw.length<lim)ntcEnd=true;
+  if(add.length){NTC=NTC.concat(add);ntcAt=Date.now()}
+  else if(!raw.length)ntcEnd=true}
+ finally{ntcMoreBusy=false}}
 function drawNotice(){try{drawDoom()}catch(e){}const b=$("#ntc");if(!b)return;const isA=!!(C&&ADM[UID]),top=NTC[0],hid=!!top&&lget("mgr_ntc_x")===String(top.ts),openForm=!!b.querySelector(".ntc-adm:not([hidden]) textarea");
  if(openForm)return;// 운영자가 공지를 쓰는 중이면 다시 그리지 않는다
  b.innerHTML="";const show=!!C&&((top&&!hid)||isA);b.hidden=!show;if(!show)return;
