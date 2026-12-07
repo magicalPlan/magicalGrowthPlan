@@ -7,9 +7,9 @@
    알림함 창구는 note()→C.nt 하나. 전송만 둘로 나뉜다.
    · 개인 벨: RTDB ntin/{나}/{id}={k,t,u,ts}. live 로 받아 note 한 뒤 칸을 지운다.
      게시판·공명·친구·선물·1:1. 계정 c/nt·accSync 를 기다리지 않는다.
-   · 공지 벨: Firestore notice/{id} 를 NTC_POLL_MS(30s)로 읽어 C.nts 워터마크보다 새 것만 note.
-     옛 RTDB ntin/_pub·noticeDocNtin 이중 경로 폐기(본문이 이미 FS notice 이므로).
-     SSE 불필요(즉시성 낮음). loadNotice 는 배너·목록만(클라 note 금지). */
+   · 공지 벨: FS notice tip 1문서(by ts·limit 1)를 NTC_POLL_MS(5분)로 읽어 C.nts보다 새면 note.
+     옛 RTDB ntin/_pub·noticeDocNtin 이중 경로 폐기. SSE 불필요(즉시성 낮음).
+     배너·목록 전체는 loadNotice(NTC_KEEP). 벨 감지 때는 tip만 로컬 패치+drawNotice. */
 function note(k,t,u,id){
  if(!C)return false;
  C.nt=Array.isArray(C.nt)?C.nt:[];
@@ -78,17 +78,17 @@ function ntTrim(){if(!C)return false;const prev=Array.isArray(C.nt)?C.nt:[],coun
 const ntIn=(n,cat)=>cat==="all"||ntCatOf(n.k)===cat;
 /* 서버→클라 알림 벨. 허브·알림함 진입 때 연다.
    개인 ntin/{나}: RTDB live, 거절 시 30초 폴링.
-   공지: FS notice 폴링만(SSE 불필요). C.nts 워터마크. 옛 ntin/_pub 폐기.
-   공명 요청→applyRes, 공명 수락·거절·친구→syncFr, 공지→loadNotice, 1:1→dmHear. note 는 여기서만. */
+   공지: FS tip 1문서·NTC_POLL_MS(5분). C.nts 워터마크. 옛 ntin/_pub 폐기.
+   공명 요청→applyRes, 공명 수락·거절·친구→syncFr, 공지 tip→drawNotice, 1:1→dmHear. note 는 여기서만. */
 let unNtin=null,unNtinNotice=null,ntinGen=0,ntinSeen={},ntinNoticeSeed=false;
 function ntinToast(k,t,u){const s=String(t||"").slice(0,60);try{
  if(k==="board"){toast("📝 "+s);ding()}else if(k==="res"){toast("♡ "+s);ding()}
  else if(k==="gift"){toast("🎁 "+s);ding()}else if(k==="fr"){toast("☍ "+s);ding()}
  else if(k==="dm"){const n=(String(t).match(/^(.{1,20}?)님/)||[])[1]||"상대";toast("✉ "+s,u?()=>{try{if(typeof goDM==="function")goDM(u,n)}catch(e){}}:undefined);ding()}
- else if(k==="notice"){toast("📢 "+s,()=>{try{keep("mgr_ntc_x","");if(typeof loadNotice==="function")loadNotice();else if(typeof drawNotice==="function")drawNotice()}catch(e){}});ding()}
+ else if(k==="notice"){toast("📢 "+s,()=>{try{keep("mgr_ntc_x","");if(typeof drawNotice==="function")drawNotice()}catch(e){}});ding()}
 }catch(e){}}
 function ntinSide(k,id,v){const sid=String(id||"");
- if(k==="notice"){try{if(typeof loadNotice==="function")loadNotice()}catch(e){}return}
+ if(k==="notice"){try{if(typeof drawNotice==="function")drawNotice()}catch(e){}return}
  if(k==="fr"){try{if(typeof syncFr==="function")syncFr()}catch(e){}return}
  if(k==="dmleft"){const f=v&&v.u;if(f&&typeof dmHear==="function")dmHear(f,{left:1,ts:Number(v.ts)||Date.now()});return}
  if(k!=="res")return;
@@ -106,8 +106,15 @@ function ntinApply(docs){if(!AUTH.uid||!C||!DB)return;
    ntinClear(id);return}
   const ok=note(k,t,v.u||"",id);if(ok)ntinToast(k,t,v.u||"");ntinSide(k,id,v);
   ntinClear(id)})}
-/* 공유 공지 벨: FS notice 스냅. 첫 회는 C.nts 시드만(과거 공지 note 금지).
-   이후 ts>C.nts 인 문서만 note·토스트·배너 side. 옛 _pub 과 같은 워터마크 규칙. */
+/* tip 1건을 NTC 앞에 upsert 하고 배너만 다시 그린다(loadNotice 금지). */
+function ntinNoticeBanner(d){const id=d&&d.id;if(!id)return;
+ const v=typeof d.data==="function"?d.data():d;if(!v||typeof v!=="object")return;
+ const n=Object.assign({id},v),keep=typeof NTC_KEEP==="number"?NTC_KEEP:30;
+ const list=(Array.isArray(NTC)?NTC:[]).filter(o=>!(o&&o.id===id));
+ list.unshift(n);NTC=list.slice(0,keep);ntcAt=Date.now();
+ try{if(typeof drawNotice==="function")drawNotice()}catch(e){}}
+/* 공유 공지 벨: FS tip(limit 1). 첫 회는 C.nts 시드만(과거 공지 note 금지).
+   이후 ts>C.nts 이면 note·토스트·배너 로컬 패치. 옛 _pub 과 같은 워터마크 규칙. */
 function ntinNoticeTake(gen,docs){if(gen!==ntinGen||!C)return;const list=docs||[];
  if(!ntinNoticeSeed){ntinNoticeSeed=true;const wm=C.nts==null?null:Number(C.nts)||0;let mx=wm||0;const fresh=[];
   list.forEach(d=>{const id=d&&d.id;if(!id)return;const v=typeof d.data==="function"?d.data():d;const ts=Number(v&&v.ts)||0;if(ts>mx)mx=ts;
@@ -122,19 +129,18 @@ function ntinNoticeApply(docs){if(!AUTH.uid||!C)return;let mx=Number(C.nts)||0;
   const t=String(v.t||"").trim(),ts=Number(v.ts)||0;if(!t||!ts){ntinSeen["notice:"+id]=1;return}
   ntinSeen["notice:"+id]=1;if(!(ts>(Number(C.nts)||0)))return;
   const tx=("공지: "+t).slice(0,160);const ok=note("notice",tx,"",id);if(ok)ntinToast("notice",tx,"");
-  try{if(typeof loadNotice==="function")loadNotice()}catch(e){}
+  ntinNoticeBanner(d);
   if(ts>mx)mx=ts});
  if(mx>(Number(C.nts)||0)){C.nts=mx;save()}}
 function ntinFs(){if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);return FS}
-/* FS notice 폴링. 탭 hidden 이면 대기, 실패 시 간격 백오프(최대 60초). */
+/* FS notice tip 폴링(limit 1). 탭 hidden 이면 대기. 실패 시에도 base(5분) 미만으로 줄이지 않음. */
 function ntinNoticeWatch(gen){if(unNtinNotice||!AUTH.uid||!C||LOCAL)return;
  const fs=ntinFs();if(!fs)return;
- const base=typeof NTC_POLL_MS==="number"?NTC_POLL_MS:30000;let on=true,gap=base,t=null,first=true;
+ const base=typeof NTC_POLL_MS==="number"?NTC_POLL_MS:300000;let on=true,gap=base,t=null,first=true;
  const run=async()=>{if(!on)return;if(!first&&document.hidden){t=setTimeout(run,1000);return}first=false;
-  try{const lim=typeof NTC_KEEP==="number"?NTC_KEEP:30;
-   const sn=await fs.collection("notice").by("ts").limit(lim).grab();
+  try{const sn=await fs.collection("notice").by("ts").limit(1).grab();
    if(gen!==ntinGen||!on||!C)return;
-   ntinNoticeTake(gen,sn&&sn.docs||[]);gap=base}catch(e){gap=Math.min(Math.max(gap*2,base*2),60000)}
+   ntinNoticeTake(gen,sn&&sn.docs||[]);gap=base}catch(e){gap=base}
   if(on)t=setTimeout(run,gap)};
  run();unNtinNotice=()=>{on=false;clearTimeout(t)}}
 function ntinWatch(){if(!AUTH.uid||!C||LOCAL)return;

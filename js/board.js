@@ -1,6 +1,7 @@
 /* 교류 게시판. main.js 다음에 불러야 한다. 글, 댓글, 답글, 사진, 고정과 작성 중인 초안.
    본선: Firestore board/{id} · board_c/{id}. 사진: Storage board/{id}/{uid}/img + board.iu.
    목록은 select 로 본문 x 제외(pv·메타만). 글 열 때 bdRead 가 본문 get.
+   댓글: 연 글(p==id)만 BD_CMT_PAGE씩. 목록 화면에선 board_c 를 읽지 않는다.
    RTDB chat bp_/bimg_/board/c 잔본은 purge-rtdb-board-leftovers 로 정리. */
 const BD_TTL=45000;
 let BD=[],bdOpen=null,bdLast=0,bdReply=null,bdBusy=false,bdAt=0;
@@ -11,14 +12,16 @@ const bdPostId=()=>"bp_"+Date.now().toString(36)+Math.random().toString(36).slic
 const bdCmtId=pid=>"bc_"+pid+"_"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const bdPrev=s=>String(s||"").replace(/\s+/g," ").slice(0,80);
 const bdAgo=t=>{const m=Math.floor((Date.now()-t)/60000);return m<1?"방금":m<60?m+"분 전":m<1440?Math.floor(m/60)+"시간 전":Math.floor(m/1440)+"일 전"};
-const BD_PAGE=20;
+const BD_PAGE=20,BD_CMT_PAGE=20;
 /* 목록 투영: 본문 x 제외. orderBy ts 는 select 에 포함해야 한다. */
 const BD_LIST_SEL=["bt","u","n","ts","ti","pv","cc","img","iu","pin","off","tn"];
 let bdEnd=false,bdReady=false,bdSeen={},bdCursor=null,bdQ=[],bdReadGen=0,bdLoadGen=0,bdEdit=null;
+let bdCmtCursor=null,bdCmtEnd=false,bdCmtBusy=false;
 const bdOk=m=>m&&m.bt&&m.u&&typeof m.ts==="number";
 function fsBoard(){if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);return FS}
 function bdPosts(){return BD.filter(m=>m.bt==="p"&&!m.off)}
-function bdResetPage(){bdSeen={};bdCursor=null;bdQ=[];bdEnd=false;bdReady=false;bdReadGen++}
+function bdResetPage(){bdSeen={};bdCursor=null;bdQ=[];bdEnd=false;bdReady=false;bdReadGen++;bdCmtReset()}
+function bdCmtReset(){bdCmtCursor=null;bdCmtEnd=false;bdCmtBusy=false}
 function bdTake(docs,quiet){const by={};BD.forEach(m=>by[m.id]=m);(docs||[]).forEach(d=>{const m=Object.assign({id:d.id},(d.data?d.data():d)||{});if(!bdOk(m))return;
   /* 목록 카드(본문 없음)가 이미 연 글·댓글 스레드를 덮어쓰지 않게 한다. */
   const prev=by[m.id];if(prev){if(m.x==null&&prev.x!=null)m.x=prev.x;if(prev._th&&!m._th)m._th=prev._th}
@@ -35,15 +38,30 @@ async function bdPump(){if(bdEnd||bdQ.length)return;const fs=fsBoard();if(!fs){b
  if(docs.length<BD_PAGE)bdEnd=true;bdQ=bdQ.concat(posts)}
 async function bdFill(target){const gen=bdLoadGen;let guard=0;
  while(bdPosts().length<target&&!bdEnd&&guard++<80){if(gen!==bdLoadGen)return;if(!bdQ.length)await bdPump();if(gen!==bdLoadGen)return;const m=bdQ.shift();if(!m){if(bdEnd)break;continue}bdTake([bdWrap(m)],true)}}
-/* 글 상세: 목록에 없는 본문 x 를 get 하고, 댓글 board_c 를 받는다. */
+/* 글 상세: 본문 get + 이 글(p==id) 댓글만 BD_CMT_PAGE씩. */
+async function bdCmtPump(id,gen){const fs=fsBoard();if(!fs||bdCmtEnd)return[];
+ let q=fs.collection("board_c").where("p","==",id).by("ts","ASC").limit(BD_CMT_PAGE);
+ if(bdCmtCursor)q=q.after(bdCmtCursor);
+ const sn=await q.grab();if(gen!==bdReadGen||bdOpen!==id)return[];
+ const raw=sn.docs||[];
+ if(raw.length){const last=raw[raw.length-1];bdCmtCursor=[Number((last.data()||{}).ts)||0,last.id]}
+ if(raw.length<BD_CMT_PAGE)bdCmtEnd=true;
+ return raw.map(d=>Object.assign({id:d.id},d.data()||{})).filter(m=>bdOk(m)&&m.bt==="c"&&m.p===id&&!m.off)}
 async function bdRead(id){const gen=++bdReadGen,fs=fsBoard(),p=BD.find(m=>m.id===id);if(!p||!fs)return;
+ bdCmtReset();BD=BD.filter(m=>!(m.bt==="c"&&m.p===id));p._th=0;
  try{if(p.x==null){const d=await fs.doc("board/"+id).get();if(gen!==bdReadGen||bdOpen!==id)return;const v=d.exists?d.data():null;if(v){if(typeof v.x==="string")p.x=v.x;else p.x=p.pv||"";if(v.off)p.off=1;if(v.pin)p.pin=v.pin;if(v.cc!=null)p.cc=v.cc;if(v.iu)p.iu=v.iu;if(v.img)p.img=v.img}else p.x=p.pv||""}
-  const sn=await fs.collection("board_c").where("p","==",id).by("ts","ASC").limit(200).grab();
-  if(gen!==bdReadGen||bdOpen!==id)return;
-  const docs=(sn.docs||[]).map(d=>Object.assign({id:d.id},d.data()||{})).filter(m=>bdOk(m)&&m.bt==="c"&&!m.off);
+  if(gen===bdReadGen&&bdOpen===id&&!$("#v-board").hidden)drawBoard();
+  const docs=await bdCmtPump(id,gen);if(gen!==bdReadGen||bdOpen!==id)return;
   bdTake(docs,true);bdNotify(docs);p._th=1}
  catch(e){const m=$("#bdm");if(m&&bdOpen===id){m.style.color="var(--bad)";m.textContent="글과 댓글을 불러오지 못했다. 잠시 뒤에 다시 눌러 보자."}}
  if(gen===bdReadGen&&bdOpen===id&&!$("#v-board").hidden)drawBoard()}
+async function bdCmtMore(){if(bdCmtBusy||bdCmtEnd||!bdOpen||!XON()||$("#v-board").hidden)return;
+ const id=bdOpen,gen=bdReadGen,p=BD.find(m=>m.id===id);if(!p||!p._th)return;
+ bdCmtBusy=true;if(!bdTyping())drawBoard();
+ try{const docs=await bdCmtPump(id,gen);if(gen!==bdReadGen||bdOpen!==id)return;bdTake(docs,true);bdNotify(docs)}
+ catch(e){const m=$("#bdm");if(m&&bdOpen===id){m.style.color="var(--bad)";m.textContent="댓글을 더 불러오지 못했다. 잠시 뒤에 다시 눌러 보자."}}
+ finally{bdCmtBusy=false}
+ if(gen===bdReadGen&&bdOpen===id&&!$("#v-board").hidden&&!bdTyping())drawBoard()}
 async function bdOpenLoad(){const gen=bdLoadGen;
  try{if(typeof loadingShow==="function")loadingShow("게시글을 불러오는 중...");await bdFill(BD_PAGE)}
  catch(e){const m=$("#bdm");if(m&&gen===bdLoadGen){m.style.color="var(--bad)";m.textContent="글을 불러오지 못했다. 잠시 뒤에 다시 눌러 보자."}}
@@ -89,7 +107,7 @@ function bdBump(pid,dlt){const p=BD.find(m=>m.id===pid),fs=fsBoard();if(!p)retur
  p.cc=Math.max(0,loaded,(Number(p.cc)||0)+dlt);if(fs)fs.doc("board/"+pid).patch({cc:p.cc}).catch(()=>{})}
 function drawBoard(){const box=$("#bdl");if(!box||!C)return;box.innerHTML="";if(!XON()){box.appendChild(elT("p","hint","서버에 연결되어야 게시판을 쓸 수 있다."));return}
  const dead=bdDead(),pins=bdPins(),posts=BD.filter(m=>m.bt==="p"&&!m.off).sort((a,b)=>(pins[b.id]||0)-(pins[a.id]||0)||b.ts-a.ts),cmts=BD.filter(m=>m.bt==="c"&&!m.off);
- if(bdOpen){const p=posts.find(x=>x.id===bdOpen);const back=elT("button","btn g","← 글 목록");back.type="button";back.style.cssText="width:auto;padding:8px 14px;margin:0 0 10px";back.onclick=()=>{bdOpen=null;bdReply=null;bdEdit=null;bdReadGen++;drawBoard()};box.appendChild(back);
+ if(bdOpen){const p=posts.find(x=>x.id===bdOpen);const back=elT("button","btn g","← 글 목록");back.type="button";back.style.cssText="width:auto;padding:8px 14px;margin:0 0 10px";back.onclick=()=>{bdOpen=null;bdReply=null;bdEdit=null;bdReadGen++;bdCmtReset();drawBoard()};box.appendChild(back);
   if(!p){box.appendChild(elT("p","hint","지워졌거나 찾을 수 없는 글이다."));return}
   const c=elT("div","card bd-post");if(pins[p.id])c.classList.add("pinned");c.append(elT("h2","",(pins[p.id]?"📌 ":"")+(p.ti||"(제목 없음)")),bdName(p));
   if(p.x==null){c.appendChild(elT("p","hint","본문을 불러오는 중…"));box.appendChild(c);return}
@@ -115,6 +133,7 @@ function drawBoard(){const box=$("#bdl");if(!box||!C)return;box.innerHTML="";if(
   const tree=(m,lvl,seen)=>{if(seen[m.id])return;seen[m.id]=1;box.appendChild(cmtEl(m,lvl));mine.filter(x=>x.r===m.id).sort((a,b)=>a.ts-b.ts).forEach(c=>tree(c,lvl+1,seen))};
   if(!tops.length)box.appendChild(elT("p","hint","아직 댓글이 없다. 첫 댓글을 남겨 보자."));
   {const seen={};tops.forEach(t=>tree(t,0,seen))}
+  if(!bdCmtEnd){const more=elT("button","btn g",bdCmtBusy?"불러오는 중…":"댓글 "+BD_CMT_PAGE+"개 더 보기");more.type="button";more.id="bd-cmt-more";more.disabled=!!bdCmtBusy;more.style.marginTop="10px";more.onclick=()=>bdCmtMore();box.appendChild(more)}
   box.appendChild(bdForm(p.id,"","댓글을 입력 (최대 "+BD_CMT+"자)"));return}
  const top=elT("div","row");top.style.cssText="justify-content:space-between;align-items:center;margin-bottom:10px";top.appendChild(elT("p","hint","글 "+posts.length+"개 · 최근 글이 위에 온다. 한 번에 20개씩."+(bdReady&&!bdEnd?" 더 보기로 이전 글을 볼 수 있다.":"")));
  const acts=elT("div","row");acts.style.cssText="margin:0;gap:8px";const rf=elT("button","btn g","새 글 확인");rf.type="button";rf.style.cssText="width:auto;margin:0;padding:9px 16px";rf.onclick=()=>bdReload();

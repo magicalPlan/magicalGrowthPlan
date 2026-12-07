@@ -95,7 +95,7 @@ exports.giftNtin = createGiftNtin(getDatabase);
 /* 1:1 벨: dmn/{to}/{from} → ntin. dmn·rooms/xd 는 유지. 클라는 ntin live만. */
 exports.dmNtin = createDmNtin(getDatabase);
 
-/* 공지 벨: 클라가 FS notice + C.nts 로 처리. 옛 noticeDocNtin→ntin/_pub 폐기. */
+/* 공지 벨: 클라가 FS tip 1문서 + C.nts(5분 폴링). 옛 noticeDocNtin→ntin/_pub 폐기. */
 
 /* Firestore meta/admins → RTDB admins 미러 + Auth admin 클레임. */
 exports.adminsSync = createAdminsSync(getDatabase);

@@ -1,6 +1,7 @@
 /* Firestore REST. remote.js(RTDB) 와 같이 Firebase JS SDK 없이 쓴다.
    mail·elogin·meta·notice·pics·board·board_c·activity.
-   notice: 본문·배너(loadNotice) + 공유 공지 벨(inbox ntinNoticeWatch·C.nts). 옛 RTDB ntin/_pub 없음.
+   notice: 목록·배너(loadNotice NTC_KEEP) + 벨 tip 1문서(inbox·5분). meta/doom 은 loadDoom(부트) — loadNotice 와 분리.
+   옛 RTDB ntin/_pub 없음.
    문서 값은 객체만 된다. mail 은 {e}, elogin 은 {id}.
    DB: FB_FS_DB(기본 magical-growthplan). (default) 쓰지 않는다. */
 let FS=null;

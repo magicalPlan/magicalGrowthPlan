@@ -1,6 +1,6 @@
 /* 알림 전용 개인 벨.
    · ntin/{uid}/{id} = { k, t, u, ts }. 클라는 live 로 받아 note 한 뒤 칸을 지운다.
-   · 공유 공지 벨은 FS notice + C.nts(클라 폴링). 옛 ntin/_pub·pushNtinPub 폐기.
+   · 공유 공지 벨은 FS notice tip 1문서 + C.nts(클라 5분 폴링). 옛 ntin/_pub·pushNtinPub 폐기.
    Admin SDK 로만 쓴다. 게시판·공명·선물·친구·1:1 벨이 여기를 공유한다. */
 "use strict";
 
