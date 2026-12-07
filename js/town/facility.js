@@ -6,7 +6,8 @@
    등대는 실시간 연결을 쓰지 않는다. 단계는 C.wfl 에 두고, 합계(WFD)는 시설과 같이 FAC_TTL 동안 메모리에 둔다.
    score 전체는 그 합계가 아직 없을 때 한 클라이언트만 한 번 옮겨 적는다. 상위 5명·자세한 합계는 시설 탭(또는 loadFac)에서만 받는다.
    마을 단계는 자주 오르지 않으므로 FAC_TTL 동안은 메모리(FACD·WFD)를 쓰고 vfac·tally 통째 GET을 건너뛴다.
-   시설 탭을 열거나 loadFac(true) 로 강제할 때, 마을이 바뀌었을 때, TTL이 지났을 때만 다시 받는다. 내 기부는 facFly·facCommit·wfGive 로 바로 반영한다. */
+   시설 탭을 열거나 loadFac(true) 로 강제할 때, 마을이 바뀌었을 때, TTL이 지났을 때만 다시 받는다. 내 기부는 facFly·facCommit·wfGive 로 바로 반영한다.
+   tally 쓰기: 합계는 apiInc PATCH(dr.pts · wf.sum/마을 · clue.n). top 배열만 하위 경로 transaction. FS 이관 시 FieldValue.increment 대응. */
 const facUsed=k=>!!(C.fu&&C.fu.d===today()&&C.fu.u&&C.fu.u[k]);
 const facQuake=()=>typeof disMine==="function"&&disMine()==="quake";
 let facUseBusy=false;
@@ -92,9 +93,20 @@ async function scoreSeedOnce(){let cur=null;try{const s=await DB.doc("tally/wf")
   await Promise.all(Object.keys(dr).slice(0,12).map(id=>DB.doc("tally/dr/"+id).transact(c=>({pts:Math.max(Number(c&&c.pts)||0,Math.min(100000,dr[id]))})).catch(()=>{})));
   if(typeof apiVfacSeed==="function")await Promise.all(Object.keys(fac).map(slot=>{const p=slot.split("/");return apiVfacSeed(p[0],p[1],fac[slot]).catch(()=>{})}));
   await DB.doc("tally/seed").set({at:now,u:UID,done:1});return wf}catch(e){try{await DB.doc("tally/seed").set({at:0,u:UID})}catch(e2){}return null}}
-function tallyWfAdd(pts,v){if(!DB||!UID||!pts||!VL[v])return;DB.doc("tally/wf").transact(cur=>{const b=cur&&typeof cur.sum==="number"?cur:{sum:0,A:0,B:0,C:0,D:0,top:[]};const o={sum:Math.min(1e8,(Number(b.sum)||0)+pts),A:Number(b.A)||0,B:Number(b.B)||0,C:Number(b.C)||0,D:Number(b.D)||0,top:Array.isArray(b.top)?b.top.filter(t=>t&&t.u!==UID):[]};
- o[v]=Math.min(1e8,(Number(b[v])||0)+pts);o.top.push({u:UID,n:String(typeof nmOf==="function"?nmOf():C.n||"").replace(/👑/g,"").slice(0,20),v,pt:Math.min(1e7,Number(C.wf)||0)});o.top=o.top.sort((a,b)=>b.pt-a.pt).slice(0,5);return o}).catch(()=>{})}
-function tallyDr(id,add){if(!DB||!id||!add)return;DB.doc("tally/dr/"+String(id).slice(0,40)).transact(cur=>({pts:Math.min(100000,(Number(cur&&cur.pts)||0)+add)})).catch(()=>{})}
+/* 등대 합계 쓰기.
+   예전: tally/wf 통째 transaction(sum·A~D·top[]를 한 번에 읽고 덮어씀) → 동시 기부 시 412 재시도.
+   지금: sum·마을키만 ServerValue.increment PATCH(읽기 없음). top(상위 5)만 tally/wf/top 작은 transaction.
+   화면 WFD 는 wfGive 가 먼저 올려 두고, 시설 탭·loadFac 가 서버 합계를 다시 받는다. */
+function tallyWfAdd(pts,v){if(!DB||!UID||!pts||!VL[v])return;const inc=typeof apiInc==="function"?apiInc(pts):{".sv":{"increment":Math.trunc(pts)}};
+ const body={sum:inc};body[v]=inc;DB.doc("tally/wf").patch(body).catch(()=>{});
+ const nm=String(typeof nmOf==="function"?nmOf():C&&C.n||"").replace(/👑/g,"").slice(0,20),mePt=Math.min(1e7,Number(C&&C.wf)||0);
+ DB.doc("tally/wf/top").transact(cur=>{const top=(Array.isArray(cur)?cur:[]).filter(t=>t&&t.u!==UID);top.push({u:UID,n:nm,v,pt:mePt});return top.sort((a,b)=>b.pt-a.pt).slice(0,5)}).catch(()=>{})}
+/* 진압 합계 쓰기.
+   예전: tally/dr/{id} 통째 transaction으로 pts 가산(+1e5 클램프). 재해 live 와 겹치면 읽기·쓰기·재시도 부하.
+   지금: pts 만 apiInc PATCH. 클램프는 없음(목표는 DIS_GOAL 근처에서 쓰기가 잦지, 1e5 는 사실상 안전장치).
+   진행도 화면은 로컬 DRP + live/폴링이 그대로 담당. */
+function tallyDr(id,add){if(!DB||!id||!add)return;const n=Math.trunc(Number(add)||0);if(!n)return;
+ const inc=typeof apiInc==="function"?apiInc(n):{".sv":{"increment":n}};DB.doc("tally/dr/"+String(id).slice(0,40)).patch({pts:inc}).catch(()=>{})}
 function wfPack(wf){return wf&&typeof wf.sum==="number"?{sum:Number(wf.sum)||0,v:{A:Number(wf.A)||0,B:Number(wf.B)||0,C:Number(wf.C)||0,D:Number(wf.D)||0},top:Array.isArray(wf.top)?wf.top:[]}:null}
 /* 등대 합계는 시설과 같이 loadFac 안에서만 받는다. 실시간 연결·상시 폴링은 쓰지 않는다.
    이미 화면에 있는 합계보다 작은 값은 무시한다. 방금 기부한 점수가 서버에 닿기 전에 덮이지 않게 한다. */

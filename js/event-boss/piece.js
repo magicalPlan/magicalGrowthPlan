@@ -2,6 +2,7 @@
    데이터: common.js · pack.js (CLP · eventLive). 화면 #clp (html/act/ord.html).
    발견: room settle(x) · main lhClaim(lh) · clue clueClaim(clue) · boss ebGrant(eb) → clpGain.
    C.clp={id,n,got}. tally/clue/{CLP.id}. clpOn ← eventLive() (날짜 또는 EVENT_FORCE).
+   합계 쓰기: n=apiInc PATCH, top=하위 transaction(서버 addClueTally 동일).
    마일스톤 evEgg → 활성 팩 egg.inv (eggsEv / eggsEv2).
    TODO(다음 이벤트): tally/dr/{지난 id} 잔여 삭제 후 clpAlt·clpMigrateAlt 제거. */
 let CLPN=0,CLPTOP=[],clpBusy=false,clpAt=0,clpMigBusy=false,clpMigDone=false;
@@ -29,11 +30,13 @@ function clpGain(src,o){if(!C||!clpOn())return "";o=o||{};const D=CLP.drop;let n
  if(n<=0)return "";const me=clpMine();me.n+=n;C.stats=C.stats||{};C.stats.clpN=Math.max(C.stats.clpN||0,me.n);clpAdd(n);
  return CLP.ic+" "+CLP.nm+" +"+n+" (내가 찾은 조각 "+me.n+"개)"}
 
-// 서버 합계에 더한다. 실패해도 게임은 그대로 이어진다.
-function clpAdd(n){if(!DB||!UID||!n||typeof XON==="function"&&!XON())return;const me=clpMine(),nm=String(typeof nmOf==="function"?nmOf():C.n||"").slice(0,20);
- const step=cur=>{const b=cur&&typeof cur.n==="number"?cur:{n:0,top:[]},o={n:Math.min(1e8,(Number(b.n)||0)+n),top:(Array.isArray(b.top)?b.top:[]).filter(t=>t&&t.u!==UID)};
-  o.top.push({u:UID,n:nm,pt:me.n});o.top=o.top.sort((a,x)=>x.pt-a.pt).slice(0,5);return o};
- CLPN+=n;DB.doc(clpPath()).transact(step).then(v=>{if(v)clpTake(v)}).catch(()=>{})}
+/* 서버 합계 쓰기. 실패해도 게임은 이어진다.
+   예전: clue 문서 통째 transaction(n+top). 지금: n=apiInc PATCH, top만 .../top transaction.
+   CLPN 은 여기서 먼저 올리고, 폴링·스냅이 더 큰 서버 값만 clpTake 로 맞춘다. */
+function clpAdd(n){if(!DB||!UID||!n||typeof XON==="function"&&!XON())return;const me=clpMine(),nm=String(typeof nmOf==="function"?nmOf():C.n||"").slice(0,20),add=Math.trunc(Number(n)||0);if(!add)return;
+ const inc=typeof apiInc==="function"?apiInc(add):{".sv":{"increment":add}};
+ CLPN+=add;DB.doc(clpPath()).patch({n:inc}).catch(()=>{});
+ DB.doc(clpPath()+"/top").transact(cur=>{const top=(Array.isArray(cur)?cur:[]).filter(t=>t&&t.u!==UID);top.push({u:UID,n:nm,pt:me.n});return top.sort((a,x)=>x.pt-a.pt).slice(0,5)}).then(v=>{if(Array.isArray(v))CLPTOP=v}).catch(()=>{})}
 function clpTake(v){if(!v)return false;const k=Math.max(Number(v.n)||0,Number(v.pts)||0);if(k<CLPN)return false;CLPN=k;if(Array.isArray(v.top))CLPTOP=v.top;return true}
 /* 예전 우회로(tally/dr/{CLP.id})에만 쌓인 합계를 tally/clue 로 옮긴다. 이미 clue 가 같거나 더 크면 그대로 둔다.
    TODO(다음 이벤트): 이관이 끝난 뒤 tally/dr/{지난 CLP.id} 잔여 칸을 콘솔에서 삭제하고, clpAlt·clpMigrateAlt 를 제거한다. */

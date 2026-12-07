@@ -327,6 +327,9 @@ async function applyMarchPay(db, uid, pay, grantKey, noteText, opts) {
   return true;
 }
 
+/* 단서 전역 합계(tally/clue/{시즌}).
+   n=ServerValue.increment, top=child("top") transaction. 문서 통째 RMW 금지.
+   옛 tally/dr/{id} 우회로에는 쓰지 않는다(클라 clpMigrateAlt 가 읽을 수만). */
 async function addClueTally(db, uid, n) {
   n = Math.max(0, Math.floor(Number(n) || 0));
   if (!n) return;
@@ -336,27 +339,13 @@ async function addClueTally(db, uid, n) {
   const nm = String(nameSnap.val() || "").slice(0, 20);
   const meSnap = await db.ref("accounts/" + uid + "/c/clp/n").get();
   const meN = Math.max(0, Number(meSnap.val()) || 0);
-  const step = cur => {
-    const b = cur && typeof cur.n === "number" ? cur : {n: 0, top: []};
-    const o = {
-      n: Math.min(1e8, (Number(b.n) || 0) + n),
-      top: (Array.isArray(b.top) ? b.top : []).filter(t => t && t.u !== uid)
-    };
-    if (typeof b.pts === "number") o.pts = o.n;
-    o.top.push({u: uid, n: nm, pt: meN});
-    o.top = o.top.sort((a, x) => x.pt - a.pt).slice(0, 5);
-    return o;
-  };
   const primary = db.ref("tally/clue/" + season.id);
-  try {
-    await primary.transaction(step);
-  } catch (e) {
-    await db.ref("tally/dr/" + season.id).transaction(cur => {
-      const o = step(cur);
-      o.pts = o.n;
-      return o;
-    });
-  }
+  await primary.update({n: ServerValue.increment(n)});
+  await primary.child("top").transaction(cur => {
+    const top = (Array.isArray(cur) ? cur : []).filter(t => t && t.u !== uid);
+    top.push({u: uid, n: nm, pt: meN});
+    return top.sort((a, x) => x.pt - a.pt).slice(0, 5);
+  });
 }
 
 module.exports = {accountExists, applyMarchPay, applyFallIfNeeded, addClueTally};
