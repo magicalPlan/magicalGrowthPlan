@@ -31,7 +31,6 @@ const {createBoardCmtNotify} = require("./board/cmt");
 const {createResNtin} = require("./res-ntin");
 const {createGiftNtin} = require("./gift-ntin");
 const {createDmNtin} = require("./dm-ntin");
-const {createNoticeDocNtin} = require("./notice-ntin");
 const {createGuardTally, createGuardSync} = require("./guard");
 const {createRfReset} = require("./rf-reset");
 const {createAdminsSync} = require("./admins-sync");
@@ -96,8 +95,7 @@ exports.giftNtin = createGiftNtin(getDatabase);
 /* 1:1 벨: dmn/{to}/{from} → ntin. dmn·rooms/xd 는 유지. 클라는 ntin live만. */
 exports.dmNtin = createDmNtin(getDatabase);
 
-/* 공지: Firestore notice/{id} 생성 → ntin/_pub. */
-exports.noticeDocNtin = createNoticeDocNtin(getDatabase);
+/* 공지 벨: 클라가 FS notice + C.nts 로 처리. 옛 noticeDocNtin→ntin/_pub 폐기. */
 
 /* Firestore meta/admins → RTDB admins 미러 + Auth admin 클레임. */
 exports.adminsSync = createAdminsSync(getDatabase);

@@ -1,5 +1,6 @@
 /* 이미 Firestore/Storage·ginbox 로 옮긴 RTDB 잔본 삭제.
-   지우지 않음: 광장 g_ · 화원 h_ · 마을 c_{마을}_ · ginbox · accounts · players 등 본선.
+   지우지 않음: 광장 g_ · 화원 h_ · 마을 c_{마을}_ · ginbox · accounts · players
+   · ntin/{uid} 개인 벨(본선). ntin/_pub 공유 칸만 삭제.
 
    삭제 대상:
      1) chat/bp_* · bb_* · bx_* · b_* · bc_* · bimg_* · bd_mig
@@ -7,6 +8,7 @@
         wboss/pic · wboss/picm 전체
      2) gift/ · giftn/  (지우기 전 gift → ginbox 보충)
      3) mail · elogin · notice · doom  (FS 본선 사본)
+     4) ntin/_pub  (공지 벨은 FS notice+C.nts. 개인 ntin/{uid} 는 유지)
 
      node ./scripts/purge-rtdb-board-leftovers.js C:/path/key.json
      node ./scripts/purge-rtdb-board-leftovers.js C:/path/key.json --dry-run
@@ -171,6 +173,14 @@ async function main() {
     console.log(root + "=", sn.exists() ? (n + " (present)") : "empty");
     if (sn.exists()) paths.push(root);
   }
+
+  /* ── 4) 공지 공유 벨 잔본. 개인 ntin/{uid} 는 건드리지 않는다. ── */
+  const pubSn = await rtdb.ref("ntin/_pub").get();
+  const pubN = pubSn.exists()
+    ? (typeof pubSn.val() === "object" && pubSn.val() ? Object.keys(pubSn.val()).length : 1)
+    : 0;
+  console.log("ntin/_pub=", pubSn.exists() ? (pubN + " cells") : "empty");
+  if (pubSn.exists()) paths.push("ntin/_pub");
 
   console.log("null paths=", paths.length);
   await flushNulls(paths);

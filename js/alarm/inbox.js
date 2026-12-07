@@ -4,10 +4,12 @@
    중복: id(사건 키)가 있으면 같은 id 는 한 번만. 없으면 맨 앞과 k·t·u 가 같고 5초 안이면 건너뛴다.
    (공명 rqRetry·다기기 재처리로 같은 알림이 여러 번 쌓이던 것을 막는다. 서버 부하는 늘지 않는다.)
 
-   알림 전용 벨 ntin/{나}/{id} = { k, t, u, ts }.
-   · 개인 칸: live 로 받아 note 한 뒤 지운다. 계정 c/nt·accSync 를 기다리지 않는다.
-   · 공지 공유: ntin/_pub/{id} 동일 스키마(서버 O(1)). 받아 note 하고 칸은 남긴다.
-   · 게시판·공명·친구·선물·공지·1:1 벨이 여기를 쓴다. */
+   알림함 창구는 note()→C.nt 하나. 전송만 둘로 나뉜다.
+   · 개인 벨: RTDB ntin/{나}/{id}={k,t,u,ts}. live 로 받아 note 한 뒤 칸을 지운다.
+     게시판·공명·친구·선물·1:1. 계정 c/nt·accSync 를 기다리지 않는다.
+   · 공지 벨: Firestore notice/{id} 를 NTC_POLL_MS(30s)로 읽어 C.nts 워터마크보다 새 것만 note.
+     옛 RTDB ntin/_pub·noticeDocNtin 이중 경로 폐기(본문이 이미 FS notice 이므로).
+     SSE 불필요(즉시성 낮음). loadNotice 는 배너·목록만(클라 note 금지). */
 function note(k,t,u,id){
  if(!C)return false;
  C.nt=Array.isArray(C.nt)?C.nt:[];
@@ -75,9 +77,10 @@ function ntTrim(){if(!C)return false;const prev=Array.isArray(C.nt)?C.nt:[],coun
  if(list.length===prev.length&&list.every((n,i)=>n===prev[i]))return false;C.nt=list;return true}
 const ntIn=(n,cat)=>cat==="all"||ntCatOf(n.k)===cat;
 /* 서버→클라 알림 벨. 허브·알림함 진입 때 연다.
-   개인 ntin/{나}: live, 거절 시 30초 폴링. 공지 ntin/_pub: 폴링만(공유 칸, SSE 불필요).
+   개인 ntin/{나}: RTDB live, 거절 시 30초 폴링.
+   공지: FS notice 폴링만(SSE 불필요). C.nts 워터마크. 옛 ntin/_pub 폐기.
    공명 요청→applyRes, 공명 수락·거절·친구→syncFr, 공지→loadNotice, 1:1→dmHear. note 는 여기서만. */
-let unNtin=null,unNtinPub=null,ntinGen=0,ntinSeen={},ntinPubSeed=false;
+let unNtin=null,unNtinNotice=null,ntinGen=0,ntinSeen={},ntinNoticeSeed=false;
 function ntinToast(k,t,u){const s=String(t||"").slice(0,60);try{
  if(k==="board"){toast("📝 "+s);ding()}else if(k==="res"){toast("♡ "+s);ding()}
  else if(k==="gift"){toast("🎁 "+s);ding()}else if(k==="fr"){toast("☍ "+s);ding()}
@@ -92,39 +95,56 @@ function ntinSide(k,id,v){const sid=String(id||"");
  if(sid.indexOf("res:q:")===0){try{if(typeof applyRes==="function")applyRes()}catch(e){}return}
  if(sid.indexOf("res:rok:")===0||sid.indexOf("res:rno:")===0){try{if(typeof syncFr==="function")syncFr()}catch(e){}}}
 function ntinClear(id){DB.doc("ntin/"+UID+"/"+id).delete().catch(()=>{})}
-function ntinApply(docs,opt){if(!AUTH.uid||!C||!DB)return;const pub=!!(opt&&opt.pub);
+/* 개인 ntin/{나} 스냅만. 공지 벨은 ntinNoticeTake. */
+function ntinApply(docs){if(!AUTH.uid||!C||!DB)return;
  (docs||[]).forEach(d=>{const id=d&&d.id;if(!id||ntinSeen[id])return;const v=typeof d.data==="function"?d.data():d;if(!v||typeof v!=="object")return;
-  const k=String(v.k||""),t=String(v.t||"");if(!k||!t){ntinSeen[id]=1;if(!pub)ntinClear(id);return}
+  const k=String(v.k||""),t=String(v.t||"");if(!k||!t){ntinSeen[id]=1;ntinClear(id);return}
   ntinSeen[id]=1;
-  if(k==="dmleft"){ntinSide(k,id,v);if(!pub)ntinClear(id);return}
+  if(k==="dmleft"){ntinSide(k,id,v);ntinClear(id);return}
   if(k==="dm"){const hear=typeof dmHear==="function"?dmHear(v.u||"",{n:(String(t).match(/^(.{1,20}?)님/)||[])[1]||"",ts:Number(v.ts)||0}):"bell";
    if(hear==="bell"){const ok=note(k,t,v.u||"",id);if(ok)ntinToast(k,t,v.u||"")}
-   if(!pub)ntinClear(id);return}
+   ntinClear(id);return}
   const ok=note(k,t,v.u||"",id);if(ok)ntinToast(k,t,v.u||"");ntinSide(k,id,v);
-  if(pub&&k==="notice"){const ts=Number(v.ts)||0;if(ts>(Number(C.nts)||0)){C.nts=ts;save()}}
-  if(!pub)ntinClear(id)})}
-/* 공유 _pub 첫 스냅샷: 워터마크(C.nts)보다 오래된 칸만 seen. 그보다 새 id 는 note(토스트). */
-function ntinPubTake(gen,sn){if(gen!==ntinGen||!C)return;const docs=sn&&sn.docs||[];
- if(!ntinPubSeed){ntinPubSeed=true;const wm=C.nts==null?null:Number(C.nts)||0;let mx=wm||0;const fresh=[];
-  docs.forEach(d=>{const id=d&&d.id;if(!id)return;const v=typeof d.data==="function"?d.data():null;const ts=Number(v&&v.ts)||0;if(ts>mx)mx=ts;
-   if(wm==null||!(ts>wm)){ntinSeen[id]=1;return}fresh.push(d)});
+  ntinClear(id)})}
+/* 공유 공지 벨: FS notice 스냅. 첫 회는 C.nts 시드만(과거 공지 note 금지).
+   이후 ts>C.nts 인 문서만 note·토스트·배너 side. 옛 _pub 과 같은 워터마크 규칙. */
+function ntinNoticeTake(gen,docs){if(gen!==ntinGen||!C)return;const list=docs||[];
+ if(!ntinNoticeSeed){ntinNoticeSeed=true;const wm=C.nts==null?null:Number(C.nts)||0;let mx=wm||0;const fresh=[];
+  list.forEach(d=>{const id=d&&d.id;if(!id)return;const v=typeof d.data==="function"?d.data():d;const ts=Number(v&&v.ts)||0;if(ts>mx)mx=ts;
+   if(wm==null||!(ts>wm)){ntinSeen["notice:"+id]=1;return}fresh.push(d)});
+  /* C.nts 는 note 적용 뒤에만 올린다(미리 올리면 ntinNoticeApply 가 새 칸을 건너뜀). */
   if(wm==null){C.nts=mx||1;save();return}
-  if(mx>wm){C.nts=mx;save()}
-  if(fresh.length)ntinApply(fresh,{pub:1});return}
- ntinApply(docs,{pub:1})}
-function ntinWatch(){if(!AUTH.uid||!C||!DB||LOCAL)return;
- if(!unNtin){const gen=++ntinGen;const take=sn=>{if(gen!==ntinGen||!C)return;ntinApply(sn.docs||[])};
+  if(fresh.length)ntinNoticeApply(fresh);else if(mx>wm){C.nts=mx;save()}
+  return}
+ ntinNoticeApply(list)}
+function ntinNoticeApply(docs){if(!AUTH.uid||!C)return;let mx=Number(C.nts)||0;
+ (docs||[]).forEach(d=>{const id=d&&d.id;if(!id||ntinSeen["notice:"+id])return;const v=typeof d.data==="function"?d.data():d;if(!v||typeof v!=="object")return;
+  const t=String(v.t||"").trim(),ts=Number(v.ts)||0;if(!t||!ts){ntinSeen["notice:"+id]=1;return}
+  ntinSeen["notice:"+id]=1;if(!(ts>(Number(C.nts)||0)))return;
+  const tx=("공지: "+t).slice(0,160);const ok=note("notice",tx,"",id);if(ok)ntinToast("notice",tx,"");
+  try{if(typeof loadNotice==="function")loadNotice()}catch(e){}
+  if(ts>mx)mx=ts});
+ if(mx>(Number(C.nts)||0)){C.nts=mx;save()}}
+function ntinFs(){if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);return FS}
+/* FS notice 폴링. 탭 hidden 이면 대기, 실패 시 간격 백오프(최대 60초). */
+function ntinNoticeWatch(gen){if(unNtinNotice||!AUTH.uid||!C||LOCAL)return;
+ const fs=ntinFs();if(!fs)return;
+ const base=typeof NTC_POLL_MS==="number"?NTC_POLL_MS:30000;let on=true,gap=base,t=null,first=true;
+ const run=async()=>{if(!on)return;if(!first&&document.hidden){t=setTimeout(run,1000);return}first=false;
+  try{const lim=typeof NTC_KEEP==="number"?NTC_KEEP:30;
+   const sn=await fs.collection("notice").by("ts").limit(lim).grab();
+   if(gen!==ntinGen||!on||!C)return;
+   ntinNoticeTake(gen,sn&&sn.docs||[]);gap=base}catch(e){gap=Math.min(Math.max(gap*2,base*2),60000)}
+  if(on)t=setTimeout(run,gap)};
+ run();unNtinNotice=()=>{on=false;clearTimeout(t)}}
+function ntinWatch(){if(!AUTH.uid||!C||LOCAL)return;
+ /* 개인·공지 벨이 같은 gen 을 쓰게 한 번만 잡는다(한쪽만 먼저 열려도 무효화되지 않음). */
+ if(!ntinGen)ntinGen=1;const gen=ntinGen;
+ if(DB&&!unNtin){const take=sn=>{if(gen!==ntinGen||!C)return;ntinApply(sn.docs||[])};
   try{once(DB.collection("ntin/"+UID)).then(take).catch(()=>{})}catch(e){}
   unNtin=DB.collection("ntin/"+UID).live().onSnapshot(take,()=>{},30000)}
- if(!unNtinPub){const gen=ntinGen||(++ntinGen);
-  /* 공유 공지: collection+orderBy="$key" 는 규칙/인덱스에 막혀 400이 난다.
-     문서 통째 묻기(ETag)로 받고 id→칸을 docs 로 바꾼다. */
-  unNtinPub=DB.doc("ntin/_pub").onSnapshot(sn=>{
-   const v=sn&&sn.exists?sn.data():null,raw=v&&typeof v==="object"?v:{};
-   const docs=Object.keys(raw).map(k=>({id:k,data:()=>raw[k]}));
-   ntinPubTake(gen,{docs})
-  },()=>{},typeof POLL_HUB==="number"?POLL_HUB:30000)}}
-function checkNtin(){if(!AUTH.uid||!C||!DB||LOCAL)return;ntinWatch()}
+ if(!unNtinNotice)ntinNoticeWatch(gen)}
+function checkNtin(){if(!AUTH.uid||!C||LOCAL)return;ntinWatch()}
 
 function inbox(keep){const fresh=$("#v-inbox").hidden;show("inbox");if(fresh&&typeof checkNtin==="function")checkNtin();if(!keep||fresh)ntShown=NT_PAGE;if(ntTrim())save();C.nt=Array.isArray(C.nt)?C.nt:[];const l=$("#ntl");l.innerHTML="";
  // 화면을 처음 열 때 안 읽은 알림을 기억해 두고(종류를 바꿔도 '새 알림' 표시가 남게), 바로 읽음으로 바꾼다.

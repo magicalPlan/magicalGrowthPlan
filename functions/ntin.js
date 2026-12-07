@@ -1,7 +1,7 @@
-/* 알림 전용 벨.
-   · 개인: ntin/{uid}/{id} = { k, t, u, ts }. 클라는 받아 note 한 뒤 칸을 지운다.
-   · 공지 공유: ntin/_pub/{id} 동일 스키마. O(1) 쓰기, 클라는 지우지 않는다.
-   Admin SDK 로만 쓴다. 게시판·공명·선물·공지 벨이 여기를 공유한다. */
+/* 알림 전용 개인 벨.
+   · ntin/{uid}/{id} = { k, t, u, ts }. 클라는 live 로 받아 note 한 뒤 칸을 지운다.
+   · 공유 공지 벨은 FS notice + C.nts(클라 폴링). 옛 ntin/_pub·pushNtinPub 폐기.
+   Admin SDK 로만 쓴다. 게시판·공명·선물·친구·1:1 벨이 여기를 공유한다. */
 "use strict";
 
 const TEXT_MAX = 160;
@@ -35,13 +35,4 @@ async function pushNtin(db, uid, id, entry) {
   return true;
 }
 
-/** 공지 등 전원 공유 벨. accountExists 없이 ntin/_pub 에 1회. */
-async function pushNtinPub(db, id, entry) {
-  if (!id) return false;
-  const body = ntinBody(entry);
-  if (!body) return false;
-  await db.ref("ntin/_pub/" + ntinId(id)).set(body);
-  return true;
-}
-
-module.exports = {pushNtin, pushNtinPub, accountExists, TEXT_MAX};
+module.exports = {pushNtin, accountExists, TEXT_MAX};

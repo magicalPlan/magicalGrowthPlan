@@ -28,7 +28,9 @@
    // 온라인 서버: Firebase Realtime Database 주소.
    const FB_URL="https://magical-growth-default-rtdb.asia-southeast1.firebasedatabase.app";
    /* Firestore 프로젝트 id · DB id. mail·elogin·meta/admins·meta/doom·notice. js/db/fs.js
-      magical-growthplan = asia-northeast3(서울). (default) 는 nam5 라 쓰지 않는다. */
+      magical-growthplan = asia-northeast3(서울). (default) 는 nam5 라 쓰지 않는다.
+      공지 벨: FS notice + C.nts(inbox·NTC_POLL_MS). RTDB ntin/_pub·noticeDocNtin 폐기.
+      개인 알람 벨은 RTDB ntin/{uid} live 유지(알림함 note 창구는 하나). */
    const FB_PROJECT="magical-growth";
    const FB_FS_DB="magical-growthplan";
    /* Storage 버킷 = 프로젝트 id 기준. Firestore DB id(magical-growthplan) 와 다름.
@@ -445,7 +447,8 @@
       점수: 정기 출정 성공 10(위험도에 따라 10~15), 실패 2 · 보스 공격 3 · 마수 포탈 성공 30, 실패 5 · 치유 10 · 일일 의뢰 모두 완료 15 · 타락한 친구 되돌리기 20.
       지난주 1등 마을에서 점수를 낸 사람은 우승 보상을 받는다. 서버 기록: guard/{주}/{마을}/{나} · 허브 합계 guardt/{주}/{마을}={tot,n} */
    const GUARD_WIN={g:150,m:2};
-   const NTC_KEEP=30;
+   /* 공지 목록·공유 공지 벨(FS notice by ts). 벨 간격 NTC_POLL_MS(POLL_HUB와 분리·즉시성 낮음). */
+   const NTC_KEEP=30,NTC_POLL_MS=30000;
 
 
    /* 튜토리얼: 처음 하는 사람을 위한 단계별 안내. 해낸 단계는 자동으로 체크되고 보상을 받을 수 있다. 모두 받으면 완료 보상과 칭호 '새내기 졸업'.
