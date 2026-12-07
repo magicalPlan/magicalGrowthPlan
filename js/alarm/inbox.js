@@ -9,7 +9,7 @@
      게시판·공명·친구·선물·1:1. 계정 c/nt·accSync 를 기다리지 않는다.
    · 공지 벨: FS notice tip 1문서(by ts·limit 1)를 NTC_POLL_MS(5분)로 읽어 C.nts보다 새면 note.
      옛 RTDB ntin/_pub·noticeDocNtin 이중 경로 폐기. SSE 불필요(즉시성 낮음).
-     배너·목록 전체는 loadNotice(NTC_KEEP). 벨 감지 때는 tip만 로컬 패치+drawNotice. */
+     배너·목록은 loadNotice(첫 NTC_KEEP)+ntcMore. 벨 감지 때는 tip만 로컬 패치+drawNotice. */
 function note(k,t,u,id){
  if(!C)return false;
  C.nt=Array.isArray(C.nt)?C.nt:[];
@@ -106,12 +106,12 @@ function ntinApply(docs){if(!AUTH.uid||!C||!DB)return;
    ntinClear(id);return}
   const ok=note(k,t,v.u||"",id);if(ok)ntinToast(k,t,v.u||"");ntinSide(k,id,v);
   ntinClear(id)})}
-/* tip 1건을 NTC 앞에 upsert 하고 배너만 다시 그린다(loadNotice 금지). */
+/* tip 1건을 NTC 앞에 upsert 하고 배너만 다시 그린다(loadNotice 금지·페이징 목록 유지). */
 function ntinNoticeBanner(d){const id=d&&d.id;if(!id)return;
  const v=typeof d.data==="function"?d.data():d;if(!v||typeof v!=="object")return;
- const n=Object.assign({id},v),keep=typeof NTC_KEEP==="number"?NTC_KEEP:30;
+ const n=Object.assign({id},v);
  const list=(Array.isArray(NTC)?NTC:[]).filter(o=>!(o&&o.id===id));
- list.unshift(n);NTC=list.slice(0,keep);ntcAt=Date.now();
+ list.unshift(n);NTC=list;ntcAt=Date.now();
  try{if(typeof drawNotice==="function")drawNotice()}catch(e){}}
 /* 공유 공지 벨: FS tip(limit 1). 첫 회는 C.nts 시드만(과거 공지 note 금지).
    이후 ts>C.nts 이면 note·토스트·배너 로컬 패치. 옛 _pub 과 같은 워터마크 규칙. */
