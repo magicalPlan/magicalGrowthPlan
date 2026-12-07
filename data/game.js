@@ -537,6 +537,7 @@
 
    /* 교류 게시판: 글·댓글·대댓글.
       본선: Firestore board/{id}(글·본문·iu), board_c/{id}(댓글). 사진: Storage board/{id}/{uid}/img.
+      목록: select 로 pv·메타만(본문 x 제외). 글 열 때 board/{id} get 으로 본문.
       댓글 알림: boardCmtNotify(FS board_c 생성) → ntin/{받는이}. 클라는 ntin live → note("board").
       글 {bt:"p", ti, pv, x, cc, img?, iu?, pin?, off?}, 댓글 {bt:"c", p, r, x, ed?, off?}. 숫자만 고치면 바뀐다. */
    const BD_MAX=800,BD_TITLE=40,BD_BODY=1000,BD_CMT=300,BD_GAP=8000;

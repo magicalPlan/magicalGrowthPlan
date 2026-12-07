@@ -1,5 +1,6 @@
 /* 교류 게시판. main.js 다음에 불러야 한다. 글, 댓글, 답글, 사진, 고정과 작성 중인 초안.
    본선: Firestore board/{id} · board_c/{id}. 사진: Storage board/{id}/{uid}/img + board.iu.
+   목록은 select 로 본문 x 제외(pv·메타만). 글 열 때 bdRead 가 본문 get.
    RTDB chat bp_/bimg_/board/c 잔본은 purge-rtdb-board-leftovers 로 정리. */
 const BD_TTL=45000;
 let BD=[],bdOpen=null,bdLast=0,bdReply=null,bdBusy=false,bdAt=0;
@@ -11,25 +12,32 @@ const bdCmtId=pid=>"bc_"+pid+"_"+Date.now().toString(36)+Math.random().toString(
 const bdPrev=s=>String(s||"").replace(/\s+/g," ").slice(0,80);
 const bdAgo=t=>{const m=Math.floor((Date.now()-t)/60000);return m<1?"방금":m<60?m+"분 전":m<1440?Math.floor(m/60)+"시간 전":Math.floor(m/1440)+"일 전"};
 const BD_PAGE=20;
+/* 목록 투영: 본문 x 제외. orderBy ts 는 select 에 포함해야 한다. */
+const BD_LIST_SEL=["bt","u","n","ts","ti","pv","cc","img","iu","pin","off","tn"];
 let bdEnd=false,bdReady=false,bdSeen={},bdCursor=null,bdQ=[],bdReadGen=0,bdLoadGen=0,bdEdit=null;
 const bdOk=m=>m&&m.bt&&m.u&&typeof m.ts==="number";
 function fsBoard(){if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);return FS}
 function bdPosts(){return BD.filter(m=>m.bt==="p"&&!m.off)}
 function bdResetPage(){bdSeen={};bdCursor=null;bdQ=[];bdEnd=false;bdReady=false;bdReadGen++}
-function bdTake(docs,quiet){const by={};BD.forEach(m=>by[m.id]=m);(docs||[]).forEach(d=>{const m=Object.assign({id:d.id},(d.data?d.data():d)||{});if(!bdOk(m))return;bdSeen[m.id]=1;by[m.id]=m});BD=Object.values(by).sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);if(!quiet)bdNotify()}
+function bdTake(docs,quiet){const by={};BD.forEach(m=>by[m.id]=m);(docs||[]).forEach(d=>{const m=Object.assign({id:d.id},(d.data?d.data():d)||{});if(!bdOk(m))return;
+  /* 목록 카드(본문 없음)가 이미 연 글·댓글 스레드를 덮어쓰지 않게 한다. */
+  const prev=by[m.id];if(prev){if(m.x==null&&prev.x!=null)m.x=prev.x;if(prev._th&&!m._th)m._th=prev._th}
+  bdSeen[m.id]=1;by[m.id]=m});BD=Object.values(by).sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);if(!quiet)bdNotify()}
 const bdWrap=m=>({id:m.id,data:()=>m});
 async function bdPump(){if(bdEnd||bdQ.length)return;const fs=fsBoard();if(!fs){bdEnd=true;return}
- const gen=bdLoadGen;let q=fs.collection("board").by("ts").limit(BD_PAGE);
+ const gen=bdLoadGen;let q=fs.collection("board").by("ts").limit(BD_PAGE).select(BD_LIST_SEL);
  if(bdCursor)q=q.after(bdCursor);
  const sn=await q.grab();if(gen!==bdLoadGen)return;
  const docs=sn.docs||[];if(!docs.length){bdEnd=true;return}
- const posts=[];docs.forEach(d=>{const m=Object.assign({id:d.id},d.data()||{});if(!bdOk(m)||m.bt!=="p"||m.off||bdSeen[m.id])return;bdSeen[m.id]=1;posts.push(m)});
+ const posts=[];docs.forEach(d=>{const m=Object.assign({id:d.id},d.data()||{});delete m.x;
+  if(!bdOk(m)||m.bt!=="p"||m.off||bdSeen[m.id])return;bdSeen[m.id]=1;posts.push(m)});
  const last=docs[docs.length-1];bdCursor=[Number((last.data()||{}).ts)||0,last.id];
  if(docs.length<BD_PAGE)bdEnd=true;bdQ=bdQ.concat(posts)}
 async function bdFill(target){const gen=bdLoadGen;let guard=0;
  while(bdPosts().length<target&&!bdEnd&&guard++<80){if(gen!==bdLoadGen)return;if(!bdQ.length)await bdPump();if(gen!==bdLoadGen)return;const m=bdQ.shift();if(!m){if(bdEnd)break;continue}bdTake([bdWrap(m)],true)}}
+/* 글 상세: 목록에 없는 본문 x 를 get 하고, 댓글 board_c 를 받는다. */
 async function bdRead(id){const gen=++bdReadGen,fs=fsBoard(),p=BD.find(m=>m.id===id);if(!p||!fs)return;
- try{if(p.x==null){const d=await fs.doc("board/"+id).get();if(gen!==bdReadGen||bdOpen!==id)return;const v=d.exists?d.data():null;if(v){if(typeof v.x==="string")p.x=v.x;else p.x=p.pv||"";if(v.off)p.off=1;if(v.pin)p.pin=v.pin;if(v.cc!=null)p.cc=v.cc}else p.x=p.pv||""}
+ try{if(p.x==null){const d=await fs.doc("board/"+id).get();if(gen!==bdReadGen||bdOpen!==id)return;const v=d.exists?d.data():null;if(v){if(typeof v.x==="string")p.x=v.x;else p.x=p.pv||"";if(v.off)p.off=1;if(v.pin)p.pin=v.pin;if(v.cc!=null)p.cc=v.cc;if(v.iu)p.iu=v.iu;if(v.img)p.img=v.img}else p.x=p.pv||""}
   const sn=await fs.collection("board_c").where("p","==",id).by("ts","ASC").limit(200).grab();
   if(gen!==bdReadGen||bdOpen!==id)return;
   const docs=(sn.docs||[]).map(d=>Object.assign({id:d.id},d.data()||{})).filter(m=>bdOk(m)&&m.bt==="c"&&!m.off);
