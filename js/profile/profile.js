@@ -64,6 +64,6 @@ $("#pf-save").onclick=async()=>{const n=$("#en").value.trim();if(!n){$("#pfe").t
    const r=await commitImgToStorage(pend);C.img=r.hi;pend=null}else pend=null;
   save();regPlayer(!!imgCh);$("#pfedit").hidden=true;hub();if(imgCh){try{picSeedSelf()}catch(e){}}
   const h=$("#hm");h.style.color="var(--mu)";h.textContent="프로필을 저장했다."}
- catch(e){$("#pfe").textContent="사진을 올리지 못했다. 인터넷 연결을 확인하고 다시 저장해 보자.";pend=pend||null}
+ catch(e){const c=String(e&&e.message||e).replace(/\s+/g," ").slice(0,80);$("#pfe").textContent=(/^401\b/.test(c)?"로그인이 만료됐다. 다시 로그인한 뒤 저장해 보자.":/^403\b/.test(c)?"사진 저장이 거절됐다. 잠시 뒤 다시 시도해 보자.":"사진을 올리지 못했다. 인터넷 연결을 확인하고 다시 저장해 보자.")+(c?" (오류 "+c+")":"");pend=pend||null}
  finally{try{if(typeof loadingHide==="function")loadingHide()}catch(e){}if(go)go.disabled=false}};
 
