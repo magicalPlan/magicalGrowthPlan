@@ -260,12 +260,13 @@ textarea::placeholder{color:#6f6785}
 .shopq-l{color:var(--mu);font-size:.9rem;margin-right:4px}
 #shopqn,#shopmqn{flex:0 0 auto;width:64px;min-width:64px;max-width:64px;box-sizing:border-box;padding:8px;font:inherit;text-align:center;color:var(--ink);background:#0f0c1a;border:1px solid var(--ln);border-radius:10px}
 
-/* 경험치·평판·절망도: 라벨·숫자 칸 폭을 맞춰 막대 시작·끝이 한 줄로 보이게 */
+/* 경험치·평판·절망도: 라벨·숫자 칸 폭을 맞춰 막대 시작·끝이 한 줄로 보이게.
+   경험치 숫자(nnnnn / nnnnn)는 자릿수가 커질 수 있어 끝 칸만 내용만큼 늘어나게 둔다. */
 .hc-xp,.hc-rep,.hc-dz{display:flex;align-items:center;gap:8px}
 .hc-xp small,.hc-rep small,.hc-dz small{flex:0 0 3.25em;width:3.25em;min-width:3.25em;box-sizing:border-box;color:var(--mu);font-size:.75rem;line-height:1.2;white-space:nowrap}
-.hc-xp b,.hc-rep b,.hc-dz b{flex:0 0 5.2em;width:5.2em;min-width:5.2em;box-sizing:border-box;font-size:.8rem;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-/* 평판·절망도: hcNum3 뒤 nbsp 3칸 고정(경험치는 그대로). */
-.hc-rep b,.hc-dz b{white-space:pre;font-variant-numeric:tabular-nums}
+.hc-xp b,.hc-rep b,.hc-dz b{box-sizing:border-box;font-size:.8rem;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hc-xp b{flex:0 1 auto;width:auto;min-width:5.2em}
+.hc-rep b,.hc-dz b{flex:0 0 5.2em;width:5.2em;min-width:5.2em;white-space:pre}
 .hc-xp .bar,.hc-rep .bar,.hc-dz .bar{flex:1 1 auto;min-width:0;margin:0;height:8px}
 /* 경험치 막대(절망도 위): 레벨이 오를수록 필요한 경험치가 늘어난다 */
 .hc-xp{margin-top:8px}
