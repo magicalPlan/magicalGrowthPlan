@@ -1,5 +1,5 @@
 /* 세계관(설정 하위 개요·이벤트·Q&A). 개요 글은 data/world/overview.json, Q&A는 data/world/qa.json.
-   화면: html/world/*. 탭 전환은 js/main.js 의 show·navGroup. 서버에 묻지 않는다. */
+   화면: html/world/*. 탭 전환은 js/ui/nav.js 의 show·navGroup. 서버에 묻지 않는다. */
 
 // P line, \n을 <br /> 로 대체하기 위한 helper 함수
 function worldLines (text) {

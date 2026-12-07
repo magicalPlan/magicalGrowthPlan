@@ -50,7 +50,4 @@ function hub(){if(C)xpMigrate();try{if(typeof fallCheck==="function")fallCheck()
  /* 받은 선물함. TODO(선물 LEGACY 제거) 후 applyGift 는 ginWatch 만 하면 된다. */
  if(fresh&&typeof applyGift==="function")applyGift();if(fresh&&online&&typeof checkNtin==="function")checkNtin();if(fresh&&online)readProg()})}
 
-// 장기 토벌 칸 열고 닫기. 닫아도 제목 옆에 진행 상황(토벌 중·귀환)이 보인다. 이 기기에서 마지막 상태를 기억한다.
-function lhFold(open){const b=$("#lhtog"),box=$("#hlh");if(!b||!box)return;box.hidden=!open;b.textContent=open?"접기 ▲":"펼치기 ▼";b.setAttribute("aria-expanded",open?"true":"false");try{localStorage.setItem("mgr_lhopen",open?"1":"0")}catch(e){}}
-$("#lhtog").onclick=()=>lhFold($("#hlh").hidden);
-(()=>{let v="1";try{v=localStorage.getItem("mgr_lhopen")||"1"}catch(e){}if(v==="0")lhFold(false)})();
+

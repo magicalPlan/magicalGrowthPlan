@@ -474,8 +474,15 @@ function natHeal(){if(!C)return;const now=Date.now();if(!C.dzT||C.fall||C.healOf
   if(n>1)note("quest","쉬는 동안 마음이 가라앉았다. 절망도가 "+(b0-C.dz)+" 내려갔다.")}else save()}
  const h=$("#hcnext");if(h)h.textContent=healTxt()}
 setInterval(natHeal,15000);
-function boot(){natHeal();try{if(typeof fallCheck==="function")fallCheck()}catch(e){}try{if(typeof itIcWarm==="function")itIcWarm()}catch(e){}if(C){try{if(typeof flagsBoot==="function")flagsBoot(C)}catch(e){}if(typeof ntTrim==="function"&&ntTrim())save();const moved=typeof xpMigrate==="function"&&xpMigrate();titleState();const day=new Date().toISOString().slice(0,10);if(C.stats.lastDay!==day){C.stats.loginDays=(C.stats.loginDays||1)+1;C.stats.lastDay=day;save()}else if(moved)save();checkTitles();try{if(typeof flandersSideUnlock==="function")flandersSideUnlock()}catch(e){}try{if(typeof flandersConcoursUnlock==="function")flandersConcoursUnlock()}catch(e){}}try{if(XON()&&typeof loadDoom==="function")loadDoom();else if(typeof drawDoom==="function")drawDoom()}catch(e){}let rf=0;if(C&&C.inv){const n=Number(C.inv[0]||0);if(n>0){rf=n;C.gd=(C.gd||0)+30*n;C.inv={};save()}}
- C?hub():(show("create"),rc());try{lhNtArm()}catch(e){}try{if(typeof clueNtArm==="function")clueNtArm()}catch(e){}if(rf){const h=$("#hm");h.style.color="var(--mu)";h.textContent="상점에서 회복약이 사라져서 가지고 있던 "+rf+"개를 "+30*rf+"골드로 돌려받았다."}}
+/* 스크립트 로드가 끝나기 전에 boot 가 불리면 hub/rc 를 잠깐 기다린다. 그동안 공용 로딩을 켠다. */
+function bootWait(name,ms){if(typeof window[name]==="function")return Promise.resolve();
+ return new Promise((res,rej)=>{const t0=Date.now(),tick=()=>{if(typeof window[name]==="function")return res();if(Date.now()-t0>(ms||20000))return rej(new Error(name+" is not defined"));setTimeout(tick,50)};tick()})}
+async function boot(){natHeal();try{if(typeof fallCheck==="function")fallCheck()}catch(e){}try{if(typeof itIcWarm==="function")itIcWarm()}catch(e){}if(C){try{if(typeof flagsBoot==="function")flagsBoot(C)}catch(e){}if(typeof ntTrim==="function"&&ntTrim())save();const moved=typeof xpMigrate==="function"&&xpMigrate();titleState();const day=new Date().toISOString().slice(0,10);if(C.stats.lastDay!==day){C.stats.loginDays=(C.stats.loginDays||1)+1;C.stats.lastDay=day;save()}else if(moved)save();checkTitles();try{if(typeof flandersSideUnlock==="function")flandersSideUnlock()}catch(e){}try{if(typeof flandersConcoursUnlock==="function")flandersConcoursUnlock()}catch(e){}}try{if(XON()&&typeof loadDoom==="function")loadDoom();else if(typeof drawDoom==="function")drawDoom()}catch(e){}let rf=0;if(C&&C.inv){const n=Number(C.inv[0]||0);if(n>0){rf=n;C.gd=(C.gd||0)+30*n;C.inv={};save()}}
+ const need=C?"hub":"rc",ready=typeof window[need]==="function";
+ if(!ready)try{if(typeof loadingShow==="function")loadingShow(C?"마을로 들어가는 중...":"캐릭터 만들기를 준비하는 중...")}catch(e){}
+ try{await bootWait(need);if(C)hub();else{show("create");rc()}}
+ finally{if(!ready)try{if(typeof loadingHide==="function")loadingHide()}catch(e){}}
+ try{lhNtArm()}catch(e){}try{if(typeof clueNtArm==="function")clueNtArm()}catch(e){}if(rf){const h=$("#hm");h.style.color="var(--mu)";h.textContent="상점에서 회복약이 사라져서 가지고 있던 "+rf+"개를 "+30*rf+"골드로 돌려받았다."}}
 /* 새 버전 알림: 10분마다 게임 파일의 '바뀐 시각' 표시만(내용 없이) 확인해서, 운영자가 새 파일을 올렸으면 새로고침하라고 알려 준다.
    예전 파일을 켜 둔 채로 있으면 고친 오류가 그 사람에게는 그대로 남기 때문이다. */
 let verTag=null,verShown=false;
@@ -526,73 +533,12 @@ async function enterGame(){UID=AUTH.uid;AUTH.jc=AUTH.jc||lget("mgr_jc_"+UID)||""
  else pubRemember();
  /* 서버가 붙인 휴면(c/dm)이면 여기서 먼저 풀고 공개 사진을 복구한다. 허브 onlineOnce 가 la·on 을 이어서 맞춘다. */
  if(C){try{wakeDm()}catch(e){}pubFall()}
- boot();checkFounder();setTimeout(checkComp,1500);
+ await boot();checkFounder();setTimeout(checkComp,1500);
  if(frx){regPlayer(true);setTimeout(()=>alertBox("🎁 기록 복구","오류로 사라졌던 '"+C.n+"'의 기록을 백업으로 되돌렸습니다.\n레벨 "+C.lv+" · 칭호 "+C.titles.length+"개 · 무기와 마력 각인까지 모두 돌아왔어요.\n점검 보상과 복구 보상은 잠시 뒤 따로 도착합니다.\n불편을 드려 죄송합니다."),800)}}
 /* 비밀 코드·로그인 화면·메일 연동·앱 기동: js/auth/login.js */
 let FBU="";
-let curView="";
-/* 같은 화면을 다시 그리는 동안 내용이 잠깐 비면(목록을 지우고 다시 채울 때) 휴대폰 브라우저가 화면을 위로 끌어올린다.
-   잠깐 동안 화면 높이를 지금 높이로 붙잡아 두고, 위치가 바뀌었으면 원래대로 돌려놓는다. */
-let keepT=null;function keepY(){const m=document.querySelector("main"),y=window.scrollY;if(!m||y<1)return;m.style.minHeight=m.offsetHeight+"px";clearTimeout(keepT);
- requestAnimationFrame(()=>{if(Math.abs(window.scrollY-y)>2)window.scrollTo(0,y)});keepT=setTimeout(()=>{m.style.minHeight=""},700)}
-/* 화면 전환: 다른 화면으로 넘어갈 때만 맨 위로 올린다. 같은 화면을 다시 그릴 때(버튼을 눌러 결과가 바뀔 때)는 보던 위치를 그대로 둔다. */
-/* 상단 메뉴: 마을·실전·채팅·게시판·기록·설정은 누르면 하위 항목이 나오고, 친구는 바로 그 화면으로 간다.
-   plazaOpen: 광장/화원 열에서 현재 채널 아래 다른 채널 펼침. 현재 채널을 다시 누르면 접힌다.
-   gCh(g|h)가 마지막 단체 채널. 마을·1:1로 나가도 gate 문구는 gCh를 따라 광장/화원을 유지한다. */
-let plazaOpen=false;
-const plazaChNow=()=>typeof gCh==="string"&&gCh==="h"?"h":"g";
-const plazaChLab=ch=>ch==="h"?"화원":"광장";
-const growthTabNow=()=>typeof grTab==="string"&&grTab==="shop"?"shop":"pet";
-const growthTabLab=k=>k==="shop"?"??의 작업실":"사역마";
-const craftTabNow=()=>typeof craftTab==="string"&&craftTab==="delivery"?"delivery":"build";
-const craftTabLab=k=>k==="delivery"?"납품":"제작";
-function plazaGateLabel(){const gate=document.querySelector("#nav .nav-plaza-gate");if(!gate)return;const lab=plazaChLab(plazaChNow());if(gate.textContent!==lab)gate.textContent=lab}
-function growthGateLabel(n){const gate=document.querySelector("#nav .nav-growth-gate");if(!gate)return;const lab=growthTabLab(growthTabNow())+(n?" ("+n+")":"");if(gate.textContent!==lab)gate.textContent=lab}
-function craftGateLabel(){const gate=document.querySelector("#nav .nav-craft-gate");if(!gate)return;const lab=craftTabLab(craftTabNow());if(gate.textContent!==lab)gate.textContent=lab}
-const navGroup=id=>({chat:"chat",hub:"town",shop:"town",bag:"town",pact:"town",trial:"town",craft:"town",growth:"town",boss:"town",portal:"town",guard:"town",fac:"town",wave:"town",rooms:"act",room:"act",xm:"act",arena:"act",ord:"act",special:"act",mini:"act",ntc:"board",board:"board",inbox:"record",titles:"record",roster:"record",world:"setting",wev:"setting",wqa:"setting",setting:"setting"})[id]||"";
-function navSync(id,moved){const g=navGroup(id),actX=id==="rooms"||id==="room"||id==="xm";
- document.querySelectorAll("#nav .nav-bar>button").forEach(b=>b.setAttribute("aria-pressed",(b.dataset.v===id||(b.dataset.g&&b.dataset.g===g))?"true":"false"));
- document.querySelectorAll("#nav .nav-sub button").forEach(b=>b.setAttribute("aria-pressed",(b.dataset.ct?id==="chat"&&b.dataset.ct===(typeof ct==="string"?ct:""):b.dataset.v===id||(b.dataset.v==="rooms"&&actX)||(b.dataset.v==="pact"&&id==="trial"))?"true":"false"));
- if(moved)document.querySelectorAll("#nav .nav-sub").forEach(s=>{if(s.dataset.for!==g)s.hidden=true;else if(g==="town"){if(id!=="hub")s.hidden=false}else if(g)s.hidden=false});
- document.querySelectorAll("#nav .nav-bar>button[data-g]").forEach(b=>{const s=document.querySelector('#nav .nav-sub[data-for="'+b.dataset.g+'"]');b.setAttribute("aria-expanded",s&&!s.hidden?"true":"false")});
- /* 채팅 › 광장/화원: 현재 채널이 위, 펼치면 나머지가 아래. 마을·1:1에 있을 땐 입장용 gate만(문구=gCh). */
- const chatSub=document.querySelector('#nav .nav-sub[data-for="chat"]'),plazaSec=document.querySelector('#nav .nav-sec[data-for="plaza"]');
- const gate=document.querySelector("#nav .nav-plaza-gate");
- const inPlaza=id==="chat"&&typeof ct==="string"&&ct==="g"&&chatSub&&!chatSub.hidden;
- const chNow=plazaChNow();
- plazaGateLabel();
- if(gate)gate.hidden=!!inPlaza;
- if(plazaSec){plazaSec.hidden=!inPlaza;plazaSec.dataset.active=chNow;plazaSec.classList.toggle("open",!!(inPlaza&&plazaOpen))}
- document.querySelectorAll("#nav .nav-sec[data-for=plaza] button[data-ch]").forEach(b=>{const on=b.dataset.ch===chNow;b.setAttribute("aria-pressed",on?"true":"false");if(on)b.setAttribute("aria-expanded",plazaOpen?"true":"false");else b.removeAttribute("aria-expanded")});
- /* 마을 › 성장 기록: 현재 탭이 위, 펼치면 다른 탭이 아래. 성장 기록 밖에서는 gate만 보인다. */
- const townSub=document.querySelector('#nav .nav-sub[data-for="town"]'),growthSec=document.querySelector('#nav .nav-sec[data-for="growth"]');
- const growthGate=document.querySelector("#nav .nav-growth-gate");
- const inGrowth=id==="growth"&&townSub&&!townSub.hidden;
- const grNow=growthTabNow();
- growthGateLabel(typeof grReady==="function"?grReady():0);
- if(growthGate)growthGate.hidden=!!inGrowth;
- if(growthSec){growthSec.hidden=!inGrowth;growthSec.dataset.active=grNow;growthSec.classList.toggle("open",!!(inGrowth&&typeof grOpen!=="undefined"&&grOpen))}
- document.querySelectorAll("#nav .nav-sec[data-for=growth] button[data-gr]").forEach(b=>{const on=b.dataset.gr===grNow;b.setAttribute("aria-pressed",on?"true":"false");if(on)b.setAttribute("aria-expanded",typeof grOpen!=="undefined"&&grOpen?"true":"false");else b.removeAttribute("aria-expanded")});
- /* 마을 › 제작/납품: 성장 기록과 같은 토글 패턴. */
- const craftSec=document.querySelector('#nav .nav-sec[data-for="craft"]');
- const craftGate=document.querySelector("#nav .nav-craft-gate");
- const inCraft=id==="craft"&&townSub&&!townSub.hidden;
- const cfNow=craftTabNow();
- craftGateLabel();
- if(craftGate)craftGate.hidden=!!inCraft;
- if(craftSec){craftSec.hidden=!inCraft;craftSec.dataset.active=cfNow;craftSec.classList.toggle("open",!!(inCraft&&typeof craftOpen!=="undefined"&&craftOpen))}
- document.querySelectorAll("#nav .nav-sec[data-for=craft] button[data-cf]").forEach(b=>{const on=b.dataset.cf===cfNow;b.setAttribute("aria-pressed",on?"true":"false");if(on)b.setAttribute("aria-expanded",typeof craftOpen!=="undefined"&&craftOpen?"true":"false");else b.removeAttribute("aria-expanded")});
- if(typeof updNav==="function"&&C)updNav()}
-function show(id){const moved=curView!==id;if(moved&&curView==="mini"&&typeof spMiniStop==="function")spMiniStop();curView=id;["login","create","hub","rooms","room","xm","portal","guard","fac","board","wave","ntc","arena","ord","special","mini","trial","shop","chat","friends","bag","pact","craft","growth","titles","raid","boss","inbox","roster","world","wev","wqa","setting"].forEach(v=>{const e=$("#v-"+v);if(e)e.hidden=v!==id;else if(typeof includeHeal==="function")includeHeal()});if(id!=="raid"&&typeof unRd==="function"){unRd();unRd=null}if(id!=="hub"&&typeof raidWatchStop==="function")raidWatchStop();if(id!=="hub"&&id!=="fac"&&typeof disWatchStop==="function")disWatchStop();if(id!=="wave"&&typeof wvWatchStop==="function")wvWatchStop();if(id!=="ord"&&typeof clpWatchStop==="function")clpWatchStop();if(id!=="boss"&&typeof unB==="function"){unB();unB=null}document.querySelector("main").classList.toggle("wide",id==="roster"||id==="boss"||id==="titles"||id==="fac"||id==="board"||id==="ntc");document.querySelector("main").classList.toggle("hubw",id==="hub");document.querySelector("main").classList.toggle("xwide",id==="shop"||id==="craft"||id==="ord");if(id!=="hub"&&unH){unH();unH=null}if(id!=="chat"){if(typeof chatLeave==="function")chatLeave();else{if(typeof unC==="function"){unC();unC=null}if(typeof unP==="function"){unP();unP=null}}}if(id!=="board"&&typeof bdStop==="function")bdStop();$("#nav").hidden=!(C&&(id==="hub"||id==="rooms"||id==="room"||id==="xm"||id==="boss"||id==="portal"||id==="guard"||id==="fac"||id==="board"||id==="wave"||id==="ntc"||id==="arena"||id==="ord"||id==="special"||id==="mini"||id==="inbox"||id==="roster"||id==="shop"||id==="chat"||id==="friends"||id==="bag"||id==="pact"||id==="trial"||id==="craft"||id==="growth"||id==="titles"||id==="world"||id==="wev"||id==="wqa"||id==="setting"));navSync(id,moved);if(moved){if(typeof vnClose==="function")vnClose();window.scrollTo(0,0)}else keepY()}
-const titleById=id=>TITLE_LIST.find(t=>t[0]===id);
-// 칭호 이름: 칭호 번호(id)로 찾고, 없으면 서버에 같이 저장된 이름(tn)을 쓴다.
-const tiName=(id,fb)=>{const t=id&&titleById(id);return t?t[1]:typeof fb==="string"?fb.slice(0,20):""};
-function titleState(){if(!C)return;C.titles=Array.isArray(C.titles)?C.titles:[];C.stats=C.stats||{};C.stats.upgrades=C.stats.upgrades||0;C.stats.purchases=C.stats.purchases||0;C.stats.gifts=C.stats.gifts||0;C.stats.resonances=C.stats.resonances||0;C.stats.trialWins=C.stats.trialWins||0;C.stats.maxDespair=Math.max(C.stats.maxDespair||0,C.dz||0);C.stats.maxGold=Math.max(C.stats.maxGold||0,C.gd||0);C.stats.loginDays=C.stats.loginDays||1;C.stats.lastDay=C.stats.lastDay||new Date().toISOString().slice(0,10);C.stats.reachedZero=!!C.stats.reachedZero;C.stats.vSeen=C.stats.vSeen&&typeof C.stats.vSeen==="object"?C.stats.vSeen:{};if(C.v&&typeof VL!=="undefined"&&VL[C.v])C.stats.vSeen[C.v]=1;C.ti=C.ti||"";}
-function checkTitles(){if(!C)return[];titleState();const fresh=[];TITLE_LIST.forEach(t=>{if(!C.titles.includes(t[0])){let ok=false;try{ok=!!t[3](C)}catch(e){}if(ok){C.titles.push(t[0]);fresh.push(t[0])}}});if(fresh.length){note("title","새 칭호를 얻었다: "+fresh.map(id=>titleById(id)[1]).join(", "));const sx=fresh.map(titleById).filter(t=>t&&t[4]==="secret");if(sx.length&&typeof alertBox==="function")setTimeout(()=>{alertBox("✧ 히든 칭호 발견","숨겨져 있던 칭호를 찾아냈다!\n\n"+sx.map(t=>"「"+t[1]+"」\n"+t[2]).join("\n\n")+"\n\n칭호 보관함에서 장착할 수 있다.");try{ding()}catch(e){}},300);save()}return fresh.map(titleById).filter(Boolean)}
-function titles(msg){show("titles");setRec("ttl");titleState();const fresh=checkTitles();const cur=titleById(C.ti);const cc=$("#title-current");cc.innerHTML="";const h=document.createElement("h2");h.textContent="현재 장착한 칭호";const p=document.createElement("p");p.className="hint";p.textContent=cur?"✦ "+cur[1]+" — "+cur[2]:"아직 장착한 칭호가 없다.";cc.append(h,p);const clear=document.createElement("button");clear.type="button";clear.className="btn g";clear.textContent="칭호 해제";clear.onclick=()=>{C.ti="";save();titles("칭호를 해제했다.")};cc.appendChild(clear);clear.disabled=!C.ti;
- const earned=$("#title-earned"),locked=$("#title-locked");earned.innerHTML="";locked.innerHTML="";TITLE_LIST.forEach((t,i)=>{const got=C.titles.includes(t[0]),w=document.createElement("div");w.className="chip title-card";const copy=document.createElement("div");copy.className="title-copy";const name=document.createElement("strong"),desc=document.createElement("small");const sc=t[4]==="secret";if(sc)w.classList.add("secret-ttl");name.textContent=got?(sc?"✧ ":"✦ ")+t[1]+(sc?" (히든)":""):sc?"🔒 ??? (히든 칭호)":"🔒 "+t[1];desc.textContent=got||!sc?t[2]:"힌트: "+t[5];copy.append(name,desc);w.appendChild(copy);if(got){const b=document.createElement("button");b.type="button";b.className="chip";b.textContent=C.ti===t[0]?"장착 중":"장착";b.disabled=C.ti===t[0];b.onclick=()=>{C.ti=t[0];save();titles("'"+t[1]+"' 칭호를 장착했다.")};w.appendChild(b);earned.appendChild(w)}else if(!t[4]||t[4]==="secret")locked.appendChild(w)});const secN=TITLE_LIST.filter(t=>t[4]==="secret"),secGot=secN.filter(t=>C.titles.includes(t[0])).length;$("#title-msg").textContent=msg||(fresh.length?"새 칭호 획득: "+fresh.map(t=>t[1]).join(", "):"획득한 칭호 "+C.titles.length+" / "+TITLE_LIST.length+" · 히든 칭호 "+secGot+" / "+secN.length);regPlayer()}
-function titleProgress(){if(!C)return;titleState();C.stats.maxDespair=Math.max(C.stats.maxDespair||0,C.dz||0);C.stats.maxGold=Math.max(C.stats.maxGold||0,C.gd||0);checkTitles()}
-
+/* 화면 전환·내비: js/ui/nav.js */
+/* 칭호: js/titles/titles.js */
 /* 사진 줄이기: 한 번에 확 줄이면 깨지고 뭉개지므로 절반씩 여러 번 부드럽게 줄인다. */
 function sq(im,Z,q){const s0=Math.min(im.width,im.height);let c=document.createElement("canvas"),w=s0;c.width=c.height=w;let x=c.getContext("2d");x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";x.drawImage(im,(im.width-s0)/2,(im.height-s0)/2,s0,s0,0,0,w,w);
  while(w/2>=Z){const n=document.createElement("canvas"),h=Math.floor(w/2);n.width=n.height=h;const y=n.getContext("2d");y.imageSmoothingEnabled=true;y.imageSmoothingQuality="high";y.drawImage(c,0,0,w,w,0,0,h,h);c=n;w=h}
@@ -609,31 +555,14 @@ document.addEventListener("click",e=>{const t=e.target;if(!(t instanceof HTMLIma
  let cap="";const card=t.closest("#hc,#pfb,#rdc");if(card){const h=card.querySelector("h2");if(h)cap=h.textContent}const who=t.dataset.u||(t.closest("#hc")?UID:t.closest("#pfb")?pfU:null);if(who)picOpen(who,t.src,cap);else imgOpen(t.src,cap)},true);
 $("#imgo").addEventListener("click",e=>{if(e.target.id!=="imgoi")imgClose()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")imgClose()});
-const lhOf=k=>LH.find(x=>x[0]===k),lhOn=()=>!!(C&&C.lh&&lhOf(C.lh.k));
-let lhBusy=false,lhNtBusy=false,lhDefer=null,accSoftBusy=false;
-function lhFlushDefer(){const d=lhDefer;if(!d)return;lhDefer=null;
- if(d.kind==="start"){note("quest",d.nm+"을(를) 떠났다. "+d.hr+"시간 뒤에 돌아온다.","","lh:go:"+(d.sd||""));toast("🗺 "+d.nm+" 출발! "+d.hr+"시간 뒤에 돌아온다.");lhNtArm()}
- else if(d.kind==="claim"){note("quest",d.nm+": "+d.head+" ("+d.rw+")","","lh:claim:"+(d.sd||""));checkTitles();alertBox("🗺 "+d.nm+" · "+d.tag,d.head+"\n\n"+(d.evs||[]).map(e=>"· "+e).join("\n")+"\n\n"+d.rw);if(typeof readProg==="function")readProg()}
- else if(d.kind==="nt"){const sd=d.sd||(C&&C.lh&&C.lh.sd)||"";if(sd)tripNtMark("lh",sd);note("quest",d.nm+"에서 돌아왔다! 마을에서 보상을 받자.","","lh:ret:"+sd);toast("🗺 "+d.nm+"에서 돌아왔다! 보상을 받자.");try{ding()}catch(e){}}
- try{if(!$("#v-hub").hidden)hubLH()}catch(e){}}
+/* 장기 토벌: js/hub/lh.js · 아래 tripNt·accSoftSync 는 공용 */
+let accSoftBusy=false;
 /* 탭이 다시 보이거나, 진행·미전송이 있을 때 ts 만 먼저 보고 필요하면 맞춘 뒤 저장을 다시 올린다. */
 async function accSoftSync(){if(!AUTH.uid||!C||!DB||document.hidden||accSoftBusy)return;accSoftBusy=true;
  try{let changed=false;try{changed=!!(await accSyncIfNewer())}catch(e){}
   let hasPend=false;try{hasPend=!!localStorage.getItem("mgr_pend_"+AUTH.uid)}catch(e){}
   if(hasPend||savePending||lhDefer||lhOn()){const ok=await saveNowOk();if(ok&&lhDefer)lhFlushDefer()}
   if(changed&&!$("#v-hub").hidden)hubLH()}finally{accSoftBusy=false}}
-async function lhStart(k){const L=lhOf(k);if(!L||lhOn()||lhBusy)return;if(typeof clueOn==="function"&&clueOn()){toast("단서 탐색을 떠나 있는 동안에는 장기 토벌을 떠날 수 없다.");return}if(C.fall){toast("타락한 동안에는 토벌을 떠날 수 없다.");return}if(C.mj&&Date.now()<C.mj.T0){toast("정기 출정에 참가 신청한 동안에는 떠날 수 없다.");return}
- const wait=typeof tripWaitTxt==="function"?tripWaitTxt(L[2]):L[2]+"시간";
- if(!confirm(L[1]+"("+wait+")을 떠날까? 떠나 있는 동안에는 정기 출정에 참가할 수 없다. 성공 확률 약 "+Math.round(lhChance(pw(),L[3])*100)+"%"))return;
- /* 다른 기기 진행이 있으면 먼저 맞춘다. 맞춘 뒤에도 진행 중이면 새로 출발하지 않는다(덮어쓰기 방지). */
- lhBusy=true;hubLH();
- try{try{await accSyncIfNewer()}catch(e){}if(lhOn()){toast("다른 기기·탭에서 이미 장기 토벌 중이다. 그쪽 진행을 이어 받는다.");return}
- /* 화면은 바로 바꾸고, 저장은 한 번만 기다린다. 재시도는 accSoftSync 가 맡긴다.
-    t1: 집중이면 표 시간의 95%(tripDurMs). 완주 보상 시간은 표 L[2] 그대로. */
- const t0=Date.now(),dur=typeof tripDurMs==="function"?tripDurMs(L[2]):L[2]*3600000;C.lh={k,t0,t1:t0+dur,pw:pw(),sd:Math.floor(Math.random()*1e9)};titleState();hubLH();toast("서버에 남기는 중...");
- const ok=await saveNowOk();if(!ok){lhDefer={kind:"start",nm:L[1],hr:L[2],sd:C.lh&&C.lh.sd};toast("출발은 이 기기에 남겨 두었다. 연결되면 서버에 맞추고 알린다.");accSoftSync();return}
-  lhDefer=null;note("quest",L[1]+"을(를) 떠났다. "+wait+" 뒤에 돌아온다.","","lh:go:"+(C.lh&&C.lh.sd||""));toast("🗺 "+L[1]+" 출발! "+wait+" 뒤에 돌아온다.");lhNtArm()}
- finally{lhBusy=false;hubLH()}}
 /* 정산 시드 기록: 같은 출정을 재접속·동기화로 두 번 받지 않는다. 최근 30개만 남긴다. */
 function tripGot(map,sd){const k=String(sd||"");if(!k)return false;const o=C[map]=C[map]&&typeof C[map]==="object"?C[map]:{};if(o[k])return true;o[k]=1;const ks=Object.keys(o);if(ks.length>30)ks.slice(0,ks.length-30).forEach(x=>delete o[x]);return false}
 /* 귀환 알림 dedup(장기 토벌 lh · 단서 clue · 사역마 pex 와 같은 패턴).
@@ -644,215 +573,11 @@ function tripNtLoad(kind){const k=tripNtKey(kind);if(!k)return{};try{const o=JSO
 function tripNtSave(kind,o){const k=tripNtKey(kind);if(!k||!o)return;try{const ks=Object.keys(o);if(ks.length>40)ks.slice(0,ks.length-40).forEach(x=>delete o[x]);localStorage.setItem(k,JSON.stringify(o))}catch(e){}}
 function tripNtHad(kind,sd){const s=String(sd||"");return!!(s&&tripNtLoad(kind)[s])}
 function tripNtMark(kind,sd){const s=String(sd||"");if(!s)return;const o=tripNtLoad(kind);o[s]=1;tripNtSave(kind,o)}
-/* 장기 토벌 보상.
-   · 순서: natHeal(밀린 자연 회복) → 시드 정산 → gain(경험·완주 절망) → 저장.
-   · 절망: 먼저 회복된 C.dz 위에 완주분(+L[6] 등)만 더한다. 회복분이 되살아나면 안 된다.
-   · 저장 중 accSyncIfNewer 가 와도 dDz·claimed 로 이 탭 절망을 지킨다(위 sync 주석). */
-async function lhClaim(early){const h=C.lh,L=h&&lhOf(h.k);if(!L||lhBusy)return;const now=Date.now(),done=now>=h.t1;if(!done&&!early)return;
- if(early&&!confirm("지금 철수할까? 지난 시간만큼의 절반만 받고, 마력석은 받지 못한다."))return;
- try{natHeal()}catch(e){}
- const sd=h.sd;if(tripGot("lhGot",sd)){lhNtClear();C.lh=null;hubLH();toast("이미 받은 토벌이다.");void saveNowRetry(4,1500);return}
- const g=rng(hs32("lh"+sd)),hrs=done?L[2]:Math.max(0,(now-h.t0)/3600000),ok=done&&g()<lhChance(h.pw,L[3]),mul=done?(ok?1:.5):LH_EARLY,st=L[9]||1;
- const gd=Math.round(L[4]*hrs*lhRollPct(st,g)*0.01*mul),ex=Math.round(L[5]*hrs*lhRollPct(st,g)*0.01*mul),dz=Math.round(L[6]*(L[2]?hrs/L[2]:0)+(done&&!ok?LH_FAILDZ:0)),mm=done&&ok?L[7]+(g()<.3?1:0):0;
- const evs=[],n=done?2+Math.min(4,L[2]):1;for(let i=0;i<n;i++){const e=LH_EV[Math.floor(g()*LH_EV.length)];if(!evs.includes(e))evs.push(e)}
- lhNtClear();tripNtMark("lh",sd);C.lh=null;C.gd=(C.gd||0)+gd;if(mm){C.inv=C.inv||{};C.inv.mana=(C.inv.mana||0)+mm}titleState();if(done){C.stats.lhDone=(C.stats.lhDone||0)+1;if(ok&&L[0]==="abyss")C.stats.lhAbyss=1}
- C.stats.maxGold=Math.max(C.stats.maxGold||0,C.gd);gain(ex,dz);guardAdd(Math.round(hrs*3));if(done&&ok){const pe=petDrop("lh");if(pe)evs.push(pe)}if(done){const mt=ok?matGain(["lh_hr"],L[2]):matGain(["lh_fail"]);if(mt)evs.push(mt)}if(typeof clpGain==="function"){const cp=clpGain("lh",{ok,done,hr:L[2]});if(cp)evs.push(cp)}
- const head=!done?"중간에 철수했다.":ok?"토벌 성공!":"토벌은 실패했지만 무사히 돌아왔다.",rw="골드 +"+gd+", 경험치 +"+ex+(mm?", 마력석 +"+mm:"")+", 절망도 +"+dz,tag=done?(ok?"성공":"실패"):"철수";
- /* 낙관적: 결과 팝업을 먼저 보여 주고, PATCH 는 뒤에서 여러 번 시도한다. 실패해도 로컬 보상은 되돌리지 않는다. */
- note("quest",L[1]+": "+head+" ("+rw+")","","lh:claim:"+sd);checkTitles();hubLH();
- alertBox("🗺 "+L[1]+" · "+tag,head+"\n\n"+evs.map(e=>"· "+e).join("\n")+"\n\n"+rw);if(typeof readProg==="function")readProg();
- lhBusy=true;hubLH();
- try{if(!await saveNowRetry(4,1500)){toast("보상은 반영했다. 서버 저장을 계속 시도한다.");accSoftSync()}}
- finally{lhBusy=false;hubLH()}}
-function hubLH(){const box=$("#hlh");if(!box||!C)return;box.innerHTML="";const now=Date.now(),sm=$("#lhsum");if(sm)sm.textContent=lhOn()?(now>=C.lh.t1?"· 귀환! 보상 받기":"· "+lhOf(C.lh.k)[1]+" "+cdTxt(C.lh.t1-now)+" 남음"):"";
- if(lhOn()){const h=C.lh,L=lhOf(h.k),done=now>=h.t1,w=elT("div","dq lh-on"+(done?" got":"")),cp=elT("div","dq-copy"),bar=elT("div","bar"),f=elT("i");
-  f.style.width=Math.min(100,(now-h.t0)/(h.t1-h.t0)*100)+"%";bar.appendChild(f);
-  const wait=lhBusy||(lhDefer&&lhDefer.kind==="start");
-  cp.append(elT("b","","🗺 "+L[1]+(done?" · 귀환!":" · 토벌 중")),elT("small","",done?"토벌을 마치고 돌아왔다. 보상을 받자.":(wait?"서버에 남기는 중 · ":"")+"남은 시간 "+cdTxt(h.t1-now)+" · 성공 확률 약 "+Math.round(lhChance(h.pw,L[3])*100)+"%"),bar);
-  const b=elT("button","chip",done?"보상 받기":"철수");b.type="button";b.disabled=!!lhBusy;b.onclick=()=>lhClaim(!done);w.append(cp,b);box.appendChild(w);
-  if(!done)box.appendChild(elT("p","hint","떠나 있는 동안 게임을 꺼 두어도 된다. 정기 출정에는 참가할 수 없다."+(lhDefer?" 아직 서버에 남기지 못한 변경이 있어, 연결되면 다시 맞춘다.":"")));return}
- if(typeof clueOn==="function"&&clueOn())box.appendChild(elT("p","hint","단서 탐색을 떠나 있는 동안에는 장기 토벌을 떠날 수 없다."));
- const pv=pw();LH.forEach(L=>{const w=elT("div","dq"),cp=elT("div","dq-copy"),c=lhChance(pv,L[3]),st=L[9]||1;
-  cp.append(elT("b","",L[1]+" · "+(typeof tripWaitTxt==="function"?tripWaitTxt(L[2]):L[2]+"시간")),elT("small","",L[8]+" 권장 전투력 "+L[3]+" · 성공 약 "+Math.round(c*100)+"% · 골드 약 "+lhEst(L[4],L[2],st)+", 경험치 약 "+lhEst(L[5],L[2],st)+(L[7]?", 마력석 "+L[7]+"+":"")+" · 절망도 +"+L[6]));
-  const b=elT("button","chip",lhBusy?"저장 중...":"출발");b.type="button";b.disabled=!!C.fall||(typeof clueOn==="function"&&clueOn())||lhBusy;b.onclick=()=>lhStart(L[0]);w.append(cp,b);box.appendChild(w)})}
-/* 귀환 알림: t1 에 setTimeout 한 번(tripNt dedup). UI 남은 시간은 아래 30초 폴링(알림과 분리). */
-let lhNtT=null;
-function lhNtClear(){if(lhNtT){clearTimeout(lhNtT);lhNtT=null}}
-async function lhNtFire(){if(!C||!lhOn()||!UID||lhNtBusy)return;const h=C.lh,sd=h.sd,L=lhOf(h.k);if(!L)return;
- if(Date.now()<h.t1){lhNtArm();return}
- if(typeof tripNtHad==="function"&&tripNtHad("lh",sd)){h.nt=1;return}
- lhNtBusy=true;try{tripNtMark("lh",sd);h.nt=1;
-  const ok=await saveNowOk();if(!ok){lhDefer={kind:"nt",nm:L[1],sd};accSoftSync();return}
-  lhDefer=null;note("quest",L[1]+"에서 돌아왔다! 마을에서 보상을 받자.","","lh:ret:"+sd);toast("🗺 "+L[1]+"에서 돌아왔다! 보상을 받자.");try{ding()}catch(e){}}
- finally{lhNtBusy=false;if(!$("#v-hub").hidden)hubLH()}}
-function lhNtArm(){lhNtClear();if(!C||!lhOn()||!UID)return;const h=C.lh;
- if(typeof tripNtHad==="function"&&tripNtHad("lh",h.sd)){h.nt=1;return}
- if(Date.now()>=h.t1){lhNtFire();return}
- lhNtT=setTimeout(()=>{lhNtT=null;lhNtFire()},Math.min(Math.max(0,h.t1-Date.now())+250,86400000))}
-/* 허브에 있을 때만 남은 시간 UI 갱신. 알림·저장은 하지 않는다. */
-setInterval(()=>{if(C&&lhOn()&&!$("#v-hub").hidden)hubLH()},30000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){accSoftSync();try{lhNtArm()}catch(e){}try{if(typeof clueNtArm==="function")clueNtArm()}catch(e){}try{if(!$("#v-hub").hidden)hubLH()}catch(e){}try{if(typeof clueDraw==="function"&&$("#v-ord")&&!$("#v-ord").hidden)clueDraw()}catch(e){}try{if(typeof avRequestTsCheck==="function"&&$("#v-chat")&&!$("#v-chat").hidden)avRequestTsCheck()}catch(e){}}});
 setInterval(()=>{if(!document.hidden&&(lhOn()||lhDefer||savePending))accSoftSync()},60000);
 
-/* 프로필과 공명: 친구의 프로필에서 '공명하기'로 공명을 청하고, 친구가 받아들이면 둘 다 절망도가 내려간다. 같은 상대에게는 3시간에 한 번이다. */
-let pfU=null,pfOpenAt=0;
-/* 칩·목록을 누른 직후 같은 포인터가 방금 열린 #pfo 배경에 닿아 바로 닫히는 고스트 클릭을 막는다.
-   (매지컬 마치 파티 칩처럼 큰 행에서 특히 자주 난다. get 은 성공해도 pfU 가 비어 본문을 그리지 않는다.) */
-const PF_GUARD_MS=450;
-/* 프로필 사진 본선: Storage pics/{uid}/hi|md + Firestore pics/{uid}.
-   계정 C.img · players.im 은 https URL 만(data URL 금지·용량). 옛 wboss/pic* 는 읽기 fallback.
-   PICM/PICC 는 URL과 ts. 본인은 C.img(hi URL) 우선. */
-const PICC={},PICM={},PICMT={},PICCT={};
-let picOpenUid=null;
-function picCacheForget(uid){
- if(!uid)return;
- try{delete PICM[uid];delete PICC[uid];delete PICMT[uid];delete PICCT[uid]}catch(e){}
- try{if(typeof AVC!=="undefined"){delete AVC[uid];delete AVT[uid]}if(typeof AV_TS!=="undefined")delete AV_TS[uid];if(typeof AV_CHK!=="undefined")delete AV_CHK[uid]}catch(e){}
-}
-function picOkSrc(s){s=String(s||"");return s&&(/^(https?:|data:image)/i.test(s))?s:""}
-function imgIsUrl(s){return /^https?:\/\//i.test(String(s||""))}
-function imgIsData(s){return /^data:image\//i.test(String(s||""))}
-function picSigOf(s){s=String(s||"");return s?String(s.length)+":"+s.slice(-32):""}
-/* 마을 허브·열린 프로필·채팅 아바타에 내 사진을 즉시 반영. */
-function picPaintSelf(){
- if(!UID||!C||!C.img)return;
- const src=C.img,ts=Date.now();
- const hc=$("#hc img.av");if(hc){hc.src=src;hc.dataset.u=UID;hc.dataset.pts=String(ts)}
- document.querySelectorAll('img.av[data-u="'+UID+'"]').forEach(im=>{im.src=src;im.dataset.pts=String(ts)});
- try{if(typeof AVC!=="undefined"){AVC[UID]=src;if(typeof AV_TS!=="undefined")AV_TS[UID]=ts;if(typeof AV_CHK!=="undefined")AV_CHK[UID]=ts;if(typeof avPersist==="function")avPersist();if(typeof avApply==="function")avApply()}}catch(e){}
-}
-/* 업로드 전에 로컬 원본을 캐시에 심어, 크게 보기·허브가 옛 서버 사진을 쓰지 않게. */
-function picSeedSelf(){
- if(!UID||!C||!C.img)return;
- const ts=Date.now(),hi=HIRES[C.img]||C.img;
- PICC[UID]=hi;PICCT[UID]=ts;PICM[UID]=imgIsUrl(C.img)?C.img:hi;PICMT[UID]=ts;
- picPaintSelf()
-}
-/* data URL → Storage 업로드. C.img 를 hi URL 로 바꾸고 players.im 에 md URL. */
-async function commitImgToStorage(dataUrl){
- if(!UID||typeof stPubPics!=="function")throw new Error("ST");
- const hiData=HIRES[dataUrl]||dataUrl;
- const mdData=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>{try{res(sq(im,Math.min(PIC_MD,im.width,im.height),.9))}catch(e){rej(e)}};im.onerror=()=>rej(new Error("img"));im.src=hiData});
- const r=await stPubPics(UID,hiData,mdData);
- C.picSig=picSigOf(r.hi);PICC[UID]=r.hi;PICCT[UID]=r.ts;PICM[UID]=r.md;PICMT[UID]=r.ts;
- if(DB)try{await DB.doc("players/"+UID).patch({im:r.md,ts:r.ts})}catch(e){}
- try{DB.doc("wboss/pic/"+UID).delete()}catch(e){}
- try{DB.doc("wboss/picm/"+UID).delete()}catch(e){}
- return r
-}
-/* 공개 사진·카드·who publish: js/db/pub.js */
-/* 카드용 중간 크기(Storage md / 옛 picm). 본인은 C.img 우선. */
-async function midPic(uid,wantTs){
- if(!uid)return "";
- if(uid===UID&&C&&C.img)return C.img;
- const need=Number(wantTs)||0;
- if(PICM[uid]!=null&&(!need||(PICMT[uid]||0)>=need))return PICM[uid];
- if(PICM[uid]!=null){delete PICM[uid];delete PICMT[uid]}
- try{
-  const meta=typeof stPicMeta==="function"?await stPicMeta(uid):null;
-  const im=picOkSrc(meta&&meta.md);
-  const dts=Number(meta&&meta.ts)||0;
-  if(im){PICM[uid]=im;PICMT[uid]=dts||Date.now();return im}
- }catch(e){}
- try{
-  const d=(await DB.doc("wboss/picm/"+uid).get()).data();
-  const im=d&&typeof d.im==="string"&&d.im.startsWith("data:image")?d.im:"";
-  const dts=Number(d&&d.ts)||0;
-  if(im){PICM[uid]=im;PICMT[uid]=dts||Date.now();return im}
- }catch(e){}
- return""
-}
-const PIO=typeof IntersectionObserver!=="undefined"?new IntersectionObserver(es=>{es.forEach(e=>{if(!e.isIntersecting)return;const t=e.target;PIO.unobserve(t);const u=t.dataset.u,need=Number(t.dataset.pts)||0;
- if(u===UID&&C&&C.img){t.src=C.img;return}
- midPic(u,need).then(m=>{if(m&&t.isConnected)t.src=m})})},{rootMargin:"200px"}):null;
-function hiAv(img,uid,wantTs){
- if(!img||!uid)return;
- img.dataset.u=uid;
- const need=Number(wantTs)||0;
- if(need)img.dataset.pts=String(need);
- if(uid===UID&&C&&C.img){img.src=C.img;return}
- if(PICM[uid]&&(!need||(PICMT[uid]||0)>=need)){img.src=PICM[uid];return}
- if(PICM[uid]!=null&&need&&(PICMT[uid]||0)<need){delete PICM[uid];delete PICMT[uid]}
- if(PIO)PIO.observe(img);else midPic(uid,need).then(m=>{if(m&&img.isConnected)img.src=m})
-}
-/* 크게 보기(Storage hi / 옛 pic). force: 눌러 볼 때 서버 원본을 다시 맞춘다. 본인은 HIRES·C.img. */
-async function bigPic(uid,wantTs,force){
- if(!uid)return"";
- if(uid===UID&&C&&C.img)return HIRES[C.img]||C.img;
- const need=Number(wantTs)||0;
- if(force||(need&&(PICCT[uid]||0)<need)){delete PICC[uid];delete PICCT[uid]}
- else if(PICC[uid]!=null&&(!need||(PICCT[uid]||0)>=need))return PICC[uid];
- if(PICC[uid]!=null){delete PICC[uid];delete PICCT[uid]}
- try{
-  const meta=typeof stPicMeta==="function"?await stPicMeta(uid):null;
-  const im=picOkSrc(meta&&meta.hi);
-  const dts=Number(meta&&meta.ts)||0;
-  if(im){PICC[uid]=im;PICCT[uid]=dts||Date.now();return im}
- }catch(e){}
- try{
-  const d=(await DB.doc("wboss/pic/"+uid).get()).data();
-  const im=d&&typeof d.im==="string"&&d.im.startsWith("data:image")?d.im:"";
-  const dts=Number(d&&d.ts)||0;
-  if(im){PICC[uid]=im;PICCT[uid]=dts||Date.now();return im}
- }catch(e){}
- return""
-}
-/* 작은 사진으로 먼저 열고, 원본(wboss/pic)을 받아 바꿔 끼운다. */
-async function picOpen(uid,small,cap,wantTs){
- picOpenUid=uid||null;
- const local=uid===UID&&C&&C.img?(HIRES[C.img]||C.img):"";
- imgOpen(local||small,cap);
- let need=Number(wantTs)||0;
- if(!need&&uid){const el=document.querySelector('img.av[data-u="'+uid+'"]');need=Number(el&&el.dataset.pts)||0}
- const big=await bigPic(uid,need,true);
- if(big&&picOpenUid===uid&&!$("#imgo").hidden)$("#imgoi").src=big
-}
-function thumb(src,cb){if(!src)return cb("");const im=new Image();im.onload=()=>{try{cb(sq(im,AV_SMALL,.8))}catch(e){cb("")}};im.onerror=()=>cb("");im.src=src}
-/* 공개 카드·who·regPlayer: js/db/pub.js */
-/* 운영자 프로필용. C.born(캐릭터 생성 ms)을 한국 시각 날짜 문구로. */
-function admBornTxt(ms){const t=Number(ms);if(!Number.isFinite(t)||!(t>0))return "";const k=new Date(t+9*3600000);return k.getUTCFullYear()+"년 "+(k.getUTCMonth()+1)+"월 "+k.getUTCDate()+"일"}
-function openProfile(uid){if(!DB||!uid)return;pfU=uid;pfOpenAt=Date.now();$("#pfo").hidden=false;$("#pfm").textContent="";$("#pfr").hidden=uid===UID;$("#pfr").disabled=true;$("#pff").hidden=true;$("#pfg").hidden=true;$("#pfdm").hidden=true;$("#gbox").hidden=true;{const rb=$("#pfrel"),rx=$("#relbox");if(rb)rb.hidden=true;if(rx)rx.hidden=true}$("#pfb").textContent="프로필을 불러오는 중...";
- /* 프로필 GET 은 마치 자리 live 를 끊지 않는다. 모바일에서 SSE 를 흔들면 채팅·다른 live 까지 같이 끊긴다. */
- DB.doc("players/"+uid).get().then(s=>{if(pfU!==uid)return;const p=s.exists?s.data():null,b=$("#pfb");b.innerHTML="";
-  if(!p){b.textContent="프로필을 찾지 못했다.";$("#pfr").hidden=true;return}
-  try{if(typeof avNotePlayer==="function")avNotePlayer(uid,p)}catch(e){}
-  const hero=document.createElement("div");hero.className="profile-hero";
-  /* 휴면(dm): 공개 사진은 스윕에서 하드 삭제됨. 남아 있어도 표시하지 않는다. */
-  const dormant=typeof isDm==="function"?isDm(p):Number(p.dm)===1;
-  if(!dormant){const selfImg=uid===UID&&C&&typeof C.img==="string"&&C.img?C.img:"";
-   const src=selfImg||picOkSrc(typeof p.im==="string"?p.im:"");
-   if(src){const i=document.createElement("img");i.className="av";i.alt="프로필 이미지";i.src=src;hero.appendChild(i);if(selfImg){i.dataset.u=uid;i.dataset.pts=String(Date.now())}else hiAv(i,uid,Number(p.ts)||0)}}
-  const intro=document.createElement("div"),h=document.createElement("h2");h.className="profile-name";h.textContent=cn(uid,p.n||"이름 없는 캐릭터");intro.appendChild(h);
-  const sub=document.createElement("p");sub.className="profile-sub";sub.textContent=VL[p.v]?VL[p.v].n:"소속 미상";intro.appendChild(sub);if(tiName(p.ti,p.tn)){const ti=document.createElement("p");ti.className="ttl-tag";ti.style.margin="6px 0 0";ti.textContent="✦ "+tiName(p.ti,p.tn);intro.appendChild(ti)}
-  if(dormant){const hw=document.createElement("p");hw.className="ttl-tag";hw.style.margin="6px 0 0";hw.textContent="화원 · 휴면 계정";intro.appendChild(hw)}
-  hero.appendChild(intro);b.appendChild(hero);
-  if(p.fl){const w=document.createElement("p");w.className="fallbar";w.textContent="이 마법소녀는 타락했다. 친구라면 마을의 '타락한 친구' 목록에서 맞서 되돌릴 수 있다.";b.appendChild(w)}
-  const stat=document.createElement("div");stat.className="profile-statgrid";
-  const stats=[...(p.pet&&PETS[p.pet.s]?[["사역마",PETS[p.pet.s][1]+" "+String(p.pet.n||"").slice(0,10)+" ("+(Number(p.pet.l)||1)+"단계)"]]:[]),["계약 등급",(p.g||"-")+"등급"],["속성",p.a||"미설정"],["레벨",p.lv||1],["토벌 횟수",(p.cl==null?0:p.cl)+"회"],["장착 무기",p.wp||"없음"],["전투력",p.pw==null?"-":p.pw],["절망도",(p.dz==null?"-":p.dz+"/100")],["경험치",p.ex==null?"-":p.ex]];
-  stats.forEach(([label,value])=>{const box=document.createElement("div");box.className="profile-stat";const sm=document.createElement("small"),strong=document.createElement("strong");sm.textContent=label;strong.textContent=String(value);box.append(sm,strong);stat.appendChild(box)});b.appendChild(stat);
-  const section=(title,value)=>{if(typeof value!=="string"||!value.trim())return;const sec=document.createElement("section");sec.className="profile-section";const sh=document.createElement("h3"),para=document.createElement("p");sh.textContent=title;para.textContent=value.slice(0,300);sec.append(sh,para);b.appendChild(sec)};
-  section("마을 소개",VL[p.v]?VL[p.v].d:"");
-  section("계약 특성",p.t? p.t+(p.td?" — "+p.td:""):"");
-  const attrs=String(p.a||"").split(" · ").filter(Boolean).map(a=>{const x=AT.find(t=>t[0]===a);return x?a+" — "+x[2]:a});
-  section("속성 효과",attrs.join("\n"));
-  const pf=p.pf&&typeof p.pf==="object"?p.pf:{};
-  section("외관",pf.ap);section("성격",pf.pe);section("마법",pf.mg);section("기타 / 과거",pf.et);
-  if(!["ap","pe","mg","et"].some(k=>typeof pf[k]==="string"&&pf[k].trim())){const note=document.createElement("p");note.className="hint";note.style.marginTop="14px";note.textContent="아직 캐릭터의 상세 설정이 등록되지 않았다.";b.appendChild(note)}
-  if(typeof relSection==="function")relSection(b,p,uid);
-  // 운영자에게만: UID 복사 + 가입 일자(accounts/.../c/born = 캐릭터 생성 시각). 공개 카드에는 올리지 않는다.
-  if(ADM[UID]){const ub=elT("div","pf-uid"),code=elT("code","",uid),cp=elT("button","chip","UID 복사"),bornL=elT("small","pf-born","운영자 전용 · 가입 일자 확인 중…");
-   cp.type="button";cp.onclick=()=>{try{navigator.clipboard.writeText(uid);cp.textContent="복사했다"}catch(e){prompt("UID",uid)}};
-   ub.append(elT("small","","운영자 전용 · 계정 UID "),code,cp,bornL);b.appendChild(ub);
-   DB.doc("accounts/"+uid+"/c/born").get().then(s=>{if(pfU!==uid||!bornL.isConnected)return;
-    const t=Number(s.exists?s.data():0);bornL.textContent=t>0?"운영자 전용 · 가입 "+admBornTxt(t):"운영자 전용 · 가입 일자 없음(옛 캐릭터일 수 있다)"}).catch(()=>{if(bornL.isConnected)bornL.textContent="운영자 전용 · 가입 일자를 읽지 못했다"})}
-  /* fmsgFriend 가 맞춘 accounts fr 을 반영한 뒤 친구 버튼을 그린다(친구 창을 안 열어도 됨). */
-  Promise.resolve(typeof accSyncIfNewer==="function"?accSyncIfNewer():null).catch(()=>{}).then(()=>{if(pfU!==uid)return;frBtn(uid,p.n);if(typeof relBtn==="function")relBtn(uid,p.n);const dmb=$("#pfdm");dmb.hidden=uid===UID||!AUTH.uid;dmb.onclick=()=>{$("#pfo").hidden=true;pfU=null;goDM(uid,p.n)}})},
-  e=>{$("#pfb").textContent="프로필을 불러오지 못했다."})}
-$("#pfc").onclick=()=>{$("#pfo").hidden=true;pfU=null;pfOpenAt=0};
-$("#pfo").onclick=e=>{if(e.target!==$("#pfo"))return;if(Date.now()-pfOpenAt<PF_GUARD_MS)return;$("#pfc").click()};
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#pfo").hidden)$("#pfc").click()});
-
-/* 받은 선물함 캐시(ginList…): js/bag/gift.js */
+/* 프로필 사진: js/profile/pic.js · 보기·편집: js/profile/profile.js
+   공개 카드: js/roster/pub.js · 선물함: js/bag/gift.js */
 
 /* 성장 기록 뱃지: 부화 대기 알(0~1) + 귀환한 사역마 출정. C.egg.t1 · C.pex[*].t1 시계 비교만(서버 GET 없음). */
 function grReady(){if(!C)return 0;let n=0;if(C.egg&&Date.now()>=(Number(C.egg.t1)||0))n++;
@@ -871,24 +596,6 @@ function updNav(){const cb=document.querySelector("#nav [data-g=chat]");if(cb&&C
  {const townP=document.querySelector("#nav [data-g=town]"),townOpen=document.querySelector('#nav .nav-sub[data-for="town"]');if(townP&&h&&bgb){const folded=!townOpen||townOpen.hidden,hm=(h.textContent.match(/\((\d+)\)$/)||[])[1],bm=(bgb.textContent.match(/\((\d+)\)$/)||[])[1],gm=(grb&&grb.textContent.match(/\((\d+)\)$/)||[])[1],cm=(cfb&&cfb.textContent.match(/\((\d+)\)$/)||[])[1],sum=(Number(hm)||0)+(Number(bm)||0)+(Number(gm)||0)+(Number(cm)||0);townP.textContent=folded&&sum?"마을 ("+sum+")":"마을"}}
  // "이름 (3)" 꼴의 숫자는 작은 배지로 바꿔서, 숫자가 생겨도 탭 글자가 잘리지 않게 한다.
  document.querySelectorAll("#nav button").forEach(b=>{const m=b.textContent.match(/^(.*) \((\d+\+?)\)$/);if(m){b.textContent=m[1];b.appendChild(elT("span","nav-n",m[2]))}});if(typeof vcMark==="function")vcMark()}
-/* 가방·소모품 준비·선물함: js/bag.js */
-function pfRows(pf){const dl=document.createElement("dl");dl.className="kv";PF.forEach(([k,n])=>{const v=pf&&typeof pf[k]==="string"?pf[k].trim():"";if(!v)return;const dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=n;dd.textContent=v.slice(0,300);dd.style.whiteSpace="pre-wrap";dd.style.overflowWrap="anywhere";dl.append(dt,dd)});return dl.children.length?dl:null}
-let pend=null;
-function pfOpen(){pend=null;$("#pfe").textContent="";$("#en").value=C.n;PF.forEach(([k])=>$("#pf-"+k).value=(C.pf&&C.pf[k])||"");const v=$("#ev");if(C.img){v.src=C.img;v.hidden=false}else v.hidden=true;$("#pfedit").hidden=false;$("#en").focus({preventScroll:true})}
-$("#b-edit").onclick=()=>{if($("#pfedit").hidden)pfOpen();else{$("#pfedit").hidden=true;pend=null}};
-$("#pf-cancel").onclick=()=>{$("#pfedit").hidden=true;pend=null};
-$("#im2").onchange=e=>{const f=e.target.files[0];e.target.value="";pick(f,d=>{pend=d;const v=$("#ev");v.src=d;v.hidden=false})};
-$("#en").onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)$("#pf-save").click()};
-// 이미지, 이름, 설정을 한 번에 저장한다.
-$("#pf-save").onclick=async()=>{const n=$("#en").value.trim();if(!n){$("#pfe").textContent="이름을 입력해야 한다.";return}
- const go=$("#pf-save");if(go)go.disabled=true;C.n=n;const imgCh=!!pend;C.pf={};PF.forEach(([k])=>C.pf[k]=$("#pf-"+k).value.trim().slice(0,300));
- try{if(pend){try{if(typeof loadingShow==="function")loadingShow("사진을 올리는 중...")}catch(e){}
-   const r=await commitImgToStorage(pend);C.img=r.hi;pend=null}else pend=null;
-  save();regPlayer(!!imgCh);$("#pfedit").hidden=true;hub();if(imgCh){try{picSeedSelf()}catch(e){}}
-  const h=$("#hm");h.style.color="var(--mu)";h.textContent="프로필을 저장했다."}
- catch(e){$("#pfe").textContent="사진을 올리지 못했다. 인터넷 연결을 확인하고 다시 저장해 보자.";pend=pend||null}
- finally{try{if(typeof loadingHide==="function")loadingHide()}catch(e){}if(go)go.disabled=false}};
-
 let unH=null;
 
 $("#nav").onclick=e=>{

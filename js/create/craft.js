@@ -1,5 +1,5 @@
 /* 제작(공방). main.js 다음에 불러야 한다. 마을 하위 탭.
-   화면은 html/create/craft.html, 탭은 html/home/main.html, 전환은 js/main.js 의 show 와 navGroup.
+   화면은 html/create/craft.html, 탭은 html/home/main.html, 전환은 js/ui/nav.js 의 show 와 navGroup.
    재료와 제작법 숫자는 data/craft.js 에 있다. 캐릭터 제작은 js/create.js 와 html/create/create.html 이다.
    온라인 제작: 확정분 낙관 반영 → craft/go → Functions craftGo. 보너스·확정은 서버(LOCAL 만 클라 지급).
    출정(js/room.js 의 settle), 장기 토벌(js/main.js 의 lhClaim), 보스 레이드(js/boss.js)는 matGain 을 그대로 부른다. */

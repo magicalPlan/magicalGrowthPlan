@@ -1,7 +1,7 @@
 /* 가방 · 소모품 준비(arm).
    html/bag/bag.html · data/game.js 의 ITM·USE·PFCANDY_MAX.
    main.js·weapon.js 다음(bagWeapons). craft/pet(prismBox·vtownBox·petMilk…)는 런타임 호출.
-   armed/useItem 은 출정·시험·강화에서도 쓴다. 받은 선물함은 js/bag/gift.js. */
+   armed/useItem 은 출정·시험·강화에서도 쓴다. 받은 선물함은 같은 폴더 gift.js. */
 
 /* 상점 일일 한도(결계 부적)·가방 일일 한도(보라 꽃 설탕 절임). */
 const charmToday=()=>C.daily&&C.daily.d===today()?C.daily.charm||0:0;

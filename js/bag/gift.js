@@ -1,5 +1,5 @@
 /* 받은 선물함(ginbox) · 열기(rgUse) · 프로필 보내기.
-   가방 UI(js/bag.js) 다음. LIVE 권위 = ginbox/{나}. LEGACY gift/·c.rg 이관은 TODO.
+   가방 UI(js/bag/bag.js) 다음. LIVE 권위 = ginbox/{나}. LEGACY gift/·c.rg 이관은 TODO.
    updNav 뱃지·마을 hub 의 applyGift 가 ginList 를 참조. */
 
 /* 받은 선물함 캐시. updNav(가방 뱃지)·가방 UI가 참조. */

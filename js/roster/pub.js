@@ -1,22 +1,8 @@
 /* 공개 카드·명부 publish.
    players/{uid} · who/{uid} · duel/roster/{uid} 쓰기.
-   main.js 다음(사진 헬퍼·pw·enterGame), players.js(읽기)와 짝.
+   main.js·profile/pic.js 다음. 읽기 캐시 js/db/players.js · UI js/roster.js.
    호출: save/regPlayer/pubFall · create·corruption·duel 등. */
-/* 공개 사진 맞추기. data URL 이면 업로드 후 C.img 를 URL 로 치환. 이미 URL 이면 meta·players.im 만. */
-function pubPic(){if(!C||!C.img||!XON()||!UID)return Promise.resolve(null);
- const sig=picSigOf(C.img);if(C.picSig===sig&&(PICM[UID]||imgIsUrl(C.img)))return Promise.resolve({hi:PICC[UID]||C.img,md:PICM[UID]||C.img});
- picCacheForget(UID);picSeedSelf();
- if(imgIsUrl(C.img)){
-  return (typeof stPicMeta==="function"?stPicMeta(UID):Promise.resolve(null)).then(meta=>{
-   const hi=picOkSrc(meta&&meta.hi)||C.img,md=picOkSrc(meta&&meta.md)||C.img,ts=Number(meta&&meta.ts)||Date.now();
-   C.picSig=sig;PICC[UID]=hi;PICCT[UID]=ts;PICM[UID]=md;PICMT[UID]=ts;
-   if(DB)DB.doc("players/"+UID).patch({im:md,ts}).catch(()=>{});
-   picPaintSelf();return{hi,md,ts}
-  }).catch(()=>({hi:C.img,md:C.img}))
- }
- if(!imgIsData(C.img))return Promise.resolve(null);
- return commitImgToStorage(C.img).then(r=>{C.img=r.hi;save();picPaintSelf();return r}).catch(()=>null)
-}
+/* 공개 사진 맞추기(pubPic): js/profile/pic.js */
 /* 공개 카드는 사진과 통째로 다시 쓰지 않는다. 이번 접속에서 바뀐 칸만 고친다.
    서버 미러(g·lv·pet·a·t + 동반 펫 xp): 등급·레벨·함께하기·속성·특성.
    클라가 씀: n·v·ti·tn·절망·타락·사진·전투력(정밀)·접속 등.

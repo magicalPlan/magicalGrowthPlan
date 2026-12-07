@@ -1,5 +1,6 @@
 /* 로그인·가입·이메일 연동·비밀번호 초기화.
-   main.js 다음에 불러야 한다(AUTH·idt·refresh·enterGame·show·EM·errMsg·keep·lget).
+   main·nav·village·create 다음에 불러야 한다(AUTH·show·enterGame·boot→hub·rc).
+   기동 IIFE 가 boot→hub 를 부르므로 village.js 보다 앞에 두면 hub is not defined 가 난다.
    설정(setting.js)의 메일 연동·로그아웃도 여기 헬퍼(mailSave·mailOpt·logOut)를 쓴다. */
 async function codeOk(v){const t=String(v||"").trim().normalize("NFC");if(!t||!(window.crypto&&crypto.subtle))return false;const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")===SIGNUP_CODE_HASH}
 
@@ -123,7 +124,7 @@ function logOut(){keep("mgr_rt","");location.reload()}
 
 /* 앱 기동: main.js 의 FBU·boot·enterGame 에 이어 인증을 연다. */
 (async()=>{await null;try{DB=await claude.use("db");const u=await claude.use("user");UID=String(await u.id())}catch(e){DB=null}
- if(DB){boot();return}
+ if(DB){await boot();return}
  // 서버를 옮겼을 때: 이 브라우저에 남은 예전 키·로그인·캐릭터를 지우고 새 서버로 새로 시작한다.
  try{localStorage.removeItem("mgr_fb")}catch(e){}
  if(lget("mgr_proj")!==FB_URL){["mgr_key","mgr_rt","mgr"].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});C=null;keep("mgr_proj",FB_URL)}
