@@ -34,6 +34,7 @@ function hubDis(){const box=$("#hdi");if(!box||!C)return;box.innerHTML="";const 
  const left=DIS_CD-(now-((C.dr&&C.dr.at)||0)),b=elT("button","chip",done?"완료":left>0?Math.ceil(left/60000)+"분 뒤":"대응");b.type="button";b.disabled=done||left>0||!!C.fall;b.onclick=disAct;w.append(cp,b);box.appendChild(w);
  if(!done)box.appendChild(elT("p","hint","대응할 때마다 골드 "+DIS_HIT.g+", 마을 경쟁 점수 5. 진압되면 대응한 모두에게 "+rwTxt(DIS_WIN)+"."))}
 /* 제압 점수는 tally/dr/{재해} 한 칸만 본다. 점수가 목표에 닿으면 효과를 끄고, 시설 버튼도 다시 쓸 수 있게 그린다.
+   쓰기는 tallyDr → pts increment PATCH(facility.js). 읽기·live 는 여기.
    마을이나 시설 화면에서는 들어올 때 한 번 읽고, 머무는 동안은 연결로 바뀐 것만 받는다. 화면을 벗어나거나 진압되면 연결을 닫는다.
    연결이 거절되면 POLL_HUB 마다 다시 묻되, 같으면 본문은 받지 않는다. 찾는 조건(orderBy)은 붙이지 않는다.
    내 마을 재해이거나 내가 점수를 보탠 뒤에는, 다른 화면에서 5분마다 읽어 효과가 끝나게 한다.

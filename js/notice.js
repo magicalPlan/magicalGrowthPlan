@@ -3,7 +3,8 @@
    멸망 카운트는 접속할 때 한 번 받아, 진행 중이면 모든 화면 오른쪽 위에 보인다. */
 /* 공지: 운영자만 쓰고, 화면 위 배너·공지 탭에 보인다. 본선: Firestore notice/{id}.
    멸망·운영자 목록: meta/doom · meta/admins (js/db/fs.js).
-   알림함 note 는 noticeDocNtin → ntin/_pub. loadNotice 는 목록·배너만(클라 note 금지). */
+   알림함 note(토스트): inbox.js 가 notice 를 NTC_POLL_MS 로 읽어 C.nts 워터마크보다 새 것만.
+   loadNotice 는 목록·배너만(클라 note 금지). 옛 RTDB ntin/_pub·noticeDocNtin 폐기. */
 let NTC=[],ntcShown=10,ntcMark=0,ntcAt=0;// 최근 NTC_KEEP개. 공지 탭은 한 번에 10개.
 const NTC_PAGE=10,NTC_TTL=DAY_MS;
 function fsNotice(){if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);return FS}
@@ -27,8 +28,8 @@ async function loadNotice(){if(!C||!XON())return;if(ntcBusy){ntcAgain=true;retur
  try{const fs=fsNotice();const sn=await fs.collection("notice").by("ts").limit(NTC_KEEP).grab();okAny=true;(sn.docs||[]).forEach(d=>all.push(Object.assign({id:d.id},d.data()||{})))}catch(e){}
  if(okAny)list=all.filter(n=>typeof n.t==="string"&&n.t.trim()&&Number(n.ts)).sort((a,b)=>Number(b.ts)-Number(a.ts)).slice(0,NTC_KEEP);
  if(!list)return;NTC=list;ntcAt=Date.now();const top=NTC[0];try{updNav();if(!$("#v-ntc").hidden)ntcView(true)}catch(e){}
- /* 워터마크만. 알림함·토스트는 ntin/_pub(noticeDocNtin).
-    방금 게시한 운영자 본인이 loadNotice 로 C.nts 를 올리면 _pub 새 칸이
+ /* 워터마크만(C.nts==null 일 때만). 알림함·토스트는 inbox ntinNoticeWatch.
+    방금 게시한 운영자가 loadNotice 로 C.nts 를 올리면 새 공지가
     이미 본 것처럼 보일 수 있어, 워터마크는「이미 있는 알림」보다 앞서가지 않게 둔다. */
  if(C.nts==null){C.nts=top?Number(top.ts)||1:1;save()}
  drawNotice()}while(ntcAgain)}finally{ntcBusy=false}}

@@ -1,6 +1,8 @@
 /* 마을 시설. score·players 와 별개인 vfac, vfactop 만 다룬다.
    vfac/{마을}/{키} = { t:표시 이름, sum:마을 경험치(누적 기여), lv:완공 단계, by:{사람:이미 합계에 넣은 기여도} }
    sum 과 lv 는 항상 같이 저장한다. lv 는 data/game.js 의 FAC_LV 로 sum 에서 계산한다.
+   허브·바깥: apiVfacReadSums — 시설별 sum 만( by 제외 ). lv 는 클라가 FAC_LV 로 계산.
+   시설 탭·정렬·기부: apiVfacRead — 마을 통째( by 포함 ).
    vfactop/{마을}/{키}/{사람} = { n, pt }. 화면의 기여도 란이고, 상위 5명만 apiVfacTop 이 읽는다.
    by[사람] 이 그 사람의 기여도보다 작으면 차이만 sum 에 더한다. 같은 점수를 두 번 넣지 않기 위해서다.
    by 가 아직 없는 옛 기록은 기여도 전체를 또 더하지 않는다. apiVfacAlign 이 기여도 합과 sum 중 큰 쪽으로 맞춘 뒤에만 차이를 더한다. */
@@ -28,6 +30,21 @@ function vfacMerge(k,cur,tops,mine,uid){const prev=cur&&typeof cur==="object"?cu
  const base=hadSum?vfacClamp(prev.sum,1e8):0,sum=!hadBy?Math.max(base,Math.min(1e8,covered)):Math.min(1e8,base+raised),pack=vfacPack(k,sum,by);
  if(vfacSame(prev,pack))return;return pack}
 function apiVfacRead(v){if(!vfacPathOk(v,"spring"))return Promise.reject(new Error("vfac"));return apiGet("vfac/"+v)}
+/* 허브·시설용. 시설마다 sum 리프만 병렬 GET( by·t 본문 제외 ). 스냅 형태는 apiVfacRead 와 같게. */
+async function apiVfacReadSums(v){if(!vfacPathOk(v,"spring"))throw new Error("vfac");
+ if(!DB)return{id:v,exists:false,data:()=>undefined};
+ const data={};
+ await Promise.all(Object.keys(FAC_KEY).map(async k=>{
+  try{const s=await DB.doc("vfac/"+v+"/"+k+"/sum").get();if(!s.exists||s.data()==null)return;
+   const sum=Number(s.data());if(!Number.isFinite(sum))return;
+   data[k]={sum:vfacClamp(sum,1e8),lv:vfacLv(sum)}}catch(e){}
+ }));
+ const ok=!!Object.keys(data).length;
+ return{id:v,exists:ok,data:()=>ok?JSON.parse(JSON.stringify(data)):undefined}}
+/* 상점·공방용. 한 시설 sum 만(예: market·workshop). */
+async function apiVfacReadSum(v,k){if(!vfacPathOk(v,k)||!DB)return null;
+ try{const s=await DB.doc("vfac/"+v+"/"+k+"/sum").get();if(!s.exists||s.data()==null)return null;
+  const sum=Number(s.data());return Number.isFinite(sum)?vfacClamp(sum,1e8):null}catch(e){return null}}
 /* 그 시설의 기여가 높은 다섯 명만 받는다. */
 async function apiVfacTop(v,k){if(!DB||!vfacPathOk(v,k))return [];const s=await once(DB.collection("vfactop/"+v+"/"+k).by("pt").limit(5));
  return (s.docs||[]).map(d=>{const x=d.data()||{};return{u:d.id,n:String(x.n||"").replace(/👑/g,"").slice(0,20),pt:Math.max(0,Number(x.pt)||0)}}).filter(x=>x.pt>0).sort((a,b)=>b.pt-a.pt)}

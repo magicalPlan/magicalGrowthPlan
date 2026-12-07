@@ -1,10 +1,20 @@
 /* Firebase Storage REST. SDK 없음.
    프로필 pics/{uid}/hi|md → Firestore pics/{uid}.
    게시판 board/{postId}/{uid}/img → Firestore board/{id}.iu
+   인증: Authorization: Firebase <idToken> (Bearer 는 GCS OAuth 용이라 규칙·uid 가 안 먹힌다).
+   업로드: multipart 로 downloadTokens·Cache-Control 을 같이 심는다.
    캐시: 객체 Cache-Control public,max-age=3600 + 다운로드 URL 에 v=ts(교체 시 주소 변경). */
 const ST_CACHE="public,max-age=3600";
 function stBucket(){
  return String((typeof FB_STORAGE_BUCKET==="string"&&FB_STORAGE_BUCKET)||((typeof FB_PROJECT==="string"?FB_PROJECT:"")+".firebasestorage.app")||"").trim();
+}
+function stAuthHdr(extra){
+ const h=Object.assign({"Authorization":"Firebase "+AUTH.tok},extra||{});
+ return h;
+}
+function stTok(){
+ try{if(typeof crypto!=="undefined"&&crypto.randomUUID)return crypto.randomUUID()}catch(e){}
+ return"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==="x"?r:(r&0x3|0x8)).toString(16)});
 }
 function dataUrlParts(dataUrl){
  const m=String(dataUrl||"").match(/^data:([^;,]+)?(;base64)?,([\s\S]*)$/i);
@@ -25,12 +35,19 @@ function stObjUrl(bucket,path,token,ver){
  if(ver!=null&&ver!=="")u+="&v="+encodeURIComponent(String(ver));
  return u;
 }
-async function stPatchCache(bucket,name){
- const url="https://firebasestorage.googleapis.com/v0/b/"+encodeURIComponent(bucket)+"/o/"+encodeURIComponent(name);
- const hdr=()=>({"Authorization":"Bearer "+AUTH.tok,"Content-Type":"application/json"});
- let r=await fetch(url,{method:"PATCH",headers:hdr(),body:JSON.stringify({cacheControl:ST_CACHE}),cache:"no-store"});
- if(r.status===401&&AUTH.rt&&AUTH.key&&typeof refresh==="function"){try{await refresh();r=await fetch(url,{method:"PATCH",headers:hdr(),body:JSON.stringify({cacheControl:ST_CACHE}),cache:"no-store"})}catch(e){}}
- return r;
+function stMultipartBody(name,mime,bin,token){
+ const b="----mgr"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+ const meta=JSON.stringify({
+  name,contentType:mime,cacheControl:ST_CACHE,
+  metadata:{firebaseStorageDownloadTokens:token}
+ });
+ const head="--"+b+"\r\nContent-Type: application/json; charset=utf-8\r\n\r\n"+meta+"\r\n--"+b+"\r\nContent-Type: "+mime+"\r\n\r\n";
+ const tail="\r\n--"+b+"--";
+ const enc=new TextEncoder();
+ const hb=enc.encode(head),tb=enc.encode(tail);
+ const body=new Uint8Array(hb.length+bin.length+tb.length);
+ body.set(hb,0);body.set(bin,hb.length);body.set(tb,hb.length+bin.length);
+ return{body,ctype:"multipart/related; boundary="+b};
 }
 /* ver: 다운로드 URL 의 v= (프로필은 동일 ts). 없으면 Date.now(). */
 async function stUpload(path,dataUrl,ver){
@@ -39,28 +56,30 @@ async function stUpload(path,dataUrl,ver){
  const parts=dataUrlParts(dataUrl);if(!parts)throw new Error("ST_DATA");
  const ext=/webp/i.test(parts.mime)?"webp":"jpg";
  const name=String(path||"").replace(/\.(jpg|jpeg|webp)$/i,"")+"."+ext;
- const q="?uploadType=media&name="+encodeURIComponent(name);
- const url="https://firebasestorage.googleapis.com/v0/b/"+encodeURIComponent(bucket)+"/o"+q;
+ const token=stTok();
+ const mp=stMultipartBody(name,parts.mime,parts.bin,token);
+ const url="https://firebasestorage.googleapis.com/v0/b/"+encodeURIComponent(bucket)+"/o?name="+encodeURIComponent(name);
  const fx=async()=>{
-  let r=await fetch(url,{method:"POST",headers:{"Authorization":"Bearer "+AUTH.tok,"Content-Type":parts.mime,"Cache-Control":ST_CACHE},body:parts.bin,cache:"no-store"});
-  if(r.status===401&&AUTH.rt&&AUTH.key&&typeof refresh==="function"){try{await refresh();r=await fetch(url,{method:"POST",headers:{"Authorization":"Bearer "+AUTH.tok,"Content-Type":parts.mime,"Cache-Control":ST_CACHE},body:parts.bin,cache:"no-store"})}catch(e){}}
+  let r=await fetch(url,{method:"POST",headers:stAuthHdr({"Content-Type":mp.ctype,"X-Goog-Upload-Protocol":"multipart"}),body:mp.body,cache:"no-store"});
+  if(r.status===401&&AUTH.rt&&AUTH.key&&typeof refresh==="function"){
+   try{await refresh();r=await fetch(url,{method:"POST",headers:stAuthHdr({"Content-Type":mp.ctype,"X-Goog-Upload-Protocol":"multipart"}),body:mp.body,cache:"no-store"})}catch(e){}
+  }
   return r;
  };
  const r=await fx();
  if(!r.ok){let t="";try{t=await r.text()}catch(e){}throw new Error(r.status+(t?" "+String(t).replace(/\s+/g," ").slice(0,120):""))}
  const j=await r.json();
- const token=j.downloadTokens||(j.metadata&&j.metadata.firebaseStorageDownloadTokens)||"";
- try{await stPatchCache(bucket,name)}catch(e){}
+ const got=j.downloadTokens||(j.metadata&&j.metadata.firebaseStorageDownloadTokens)||token;
  const v=ver!=null&&ver!==""?ver:Date.now();
- return{path:name,url:stObjUrl(bucket,name,token,v),token,bucket,v};
+ return{path:name,url:stObjUrl(bucket,name,got,v),token:got,bucket,v};
 }
 async function stDelete(path){
  const bucket=stBucket();if(!bucket||!path)return;
  if(!AUTH||!AUTH.tok)return;
  const url="https://firebasestorage.googleapis.com/v0/b/"+encodeURIComponent(bucket)+"/o/"+encodeURIComponent(path);
  try{
-  let r=await fetch(url,{method:"DELETE",headers:{"Authorization":"Bearer "+AUTH.tok},cache:"no-store"});
-  if(r.status===401&&AUTH.rt&&AUTH.key&&typeof refresh==="function"){try{await refresh();r=await fetch(url,{method:"DELETE",headers:{"Authorization":"Bearer "+AUTH.tok},cache:"no-store"})}catch(e){}}
+  let r=await fetch(url,{method:"DELETE",headers:stAuthHdr(),cache:"no-store"});
+  if(r.status===401&&AUTH.rt&&AUTH.key&&typeof refresh==="function"){try{await refresh();r=await fetch(url,{method:"DELETE",headers:stAuthHdr(),cache:"no-store"})}catch(e){}}
  }catch(e){}
 }
 /* 프로필 hi/md 업로드 + Firestore pics/{uid} 메타. URL 에 같은 v=ts. */

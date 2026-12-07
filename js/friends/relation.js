@@ -1,7 +1,7 @@
 /* 관계란. main.js 다음에 불러야 한다.
    다른 마법사의 프로필 창에서 '관계 맺기'를 눌러 관계 이름(예: 소꿉친구)과 한 줄 설명을 적는다.
    내 관계 목록은 C.rel 에 [{u: 상대 uid, n: 상대 이름, r: 관계 이름, d: 설명}] 로 저장하고, 공개 카드(players/{나}.rel)에도 올라가 누구나 프로필에서 볼 수 있다.
-   프로필 창(js/main.js 의 openProfile)은 relSection 과 relBtn 을, 마을 카드(js/village.js 의 hub)는 relRows 를 그대로 부른다.
+   프로필 창(js/profile/profile.js 의 openProfile)은 relSection 과 relBtn 을, 마을 카드(js/village.js 의 hub)는 relRows 를 그대로 부른다.
    관계는 REL_MAX(6)명까지. 상대의 사진과 바뀐 이름은 프로필 창을 열 때만 한 번씩 읽는다. 숫자만 고치면 바뀐다. */
 const REL_MAX=6,REL_R=12,REL_D=100;
 const relNorm=a=>(Array.isArray(a)?a:[]).filter(x=>x&&typeof x.u==="string"&&x.u).map(x=>({u:x.u,n:String(x.n||"").slice(0,20),r:String(x.r||"").slice(0,REL_R),d:String(x.d||"").slice(0,REL_D)}));

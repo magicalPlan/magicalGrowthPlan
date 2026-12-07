@@ -1,5 +1,5 @@
 /* 장기 의뢰. 인수인계: data/event/HANDOFF.md
-   main.js 다음. 화면 html/act/ord.html, 전환 show · navGroup.
+   ui/nav.js 다음. 화면 html/act/ord.html, 전환 show · navGroup.
    히어로·단서 안내: pack.js EVENT_ORD ← ordPaint(). 테마만 바꿀 때 ord.html 하드코딩 금지.
    CSS: #v-ord[data-event=EVENT.key] ← css/event/{key}.css.
    보스 js/event-boss/boss.js · 조각 piece.js · 탐색 clue.js.

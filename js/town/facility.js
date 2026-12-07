@@ -1,10 +1,13 @@
 /* 마을 시설과 희망의 등대. main.js 다음에 불러야 한다. 기부, 단계, 이용.
    시설의 마을 경험치(sum)와 완공 단계(lv)는 vfac/{마을}/{키} 만 읽는다. 등대 합계와 재해 진압 합계는 tally 한 칸이다.
    사람별 기여도는 vfactop 과 캐릭터의 C.fc 에 있다. 그 값이 vfac 의 by 보다 크면 facCommit 이 차이만 서버 합계에 넣는다.
+   마을 허브 시설 칸·시설 탭만 loadFac. 상점·공방은 facTouchKey(market|workshop) 한 칸.
+   loadFac light: apiVfacReadSums. 시설 탭 deep: apiVfacRead 통째(by)·정렬·상위.
    등대는 실시간 연결을 쓰지 않는다. 단계는 C.wfl 에 두고, 합계(WFD)는 시설과 같이 FAC_TTL 동안 메모리에 둔다.
    score 전체는 그 합계가 아직 없을 때 한 클라이언트만 한 번 옮겨 적는다. 상위 5명·자세한 합계는 시설 탭(또는 loadFac)에서만 받는다.
    마을 단계는 자주 오르지 않으므로 FAC_TTL 동안은 메모리(FACD·WFD)를 쓰고 vfac·tally 통째 GET을 건너뛴다.
-   시설 탭을 열거나 loadFac(true) 로 강제할 때, 마을이 바뀌었을 때, TTL이 지났을 때만 다시 받는다. 내 기부는 facFly·facCommit·wfGive 로 바로 반영한다. */
+   시설 탭을 열거나 loadFac(true) 로 강제할 때, 마을이 바뀌었을 때, TTL이 지났을 때만 다시 받는다. 내 기부는 facFly·facCommit·wfGive 로 바로 반영한다.
+   tally 쓰기: 합계는 apiInc PATCH(dr.pts · wf.sum/마을 · clue.n). top 배열만 하위 경로 transaction. FS 이관 시 FieldValue.increment 대응. */
 const facUsed=k=>!!(C.fu&&C.fu.d===today()&&C.fu.u&&C.fu.u[k]);
 const facQuake=()=>typeof disMine==="function"&&disMine()==="quake";
 let facUseBusy=false;
@@ -65,9 +68,18 @@ async function facCommitNow(k){const mine=Number((C.fc||{})[k])||0;if(!mine||!DB
 function facCommit(k){if(!C||!VL[C.v]||!FAC_KEY[k])return Promise.resolve();const id=C.v+"/"+k,prev=facSend[id]||Promise.resolve(),run=prev.catch(()=>{}).then(()=>facCommitNow(k)),tracked=run.catch(()=>{});facSend[id]=tracked;return run.finally(()=>{if(facSend[id]===tracked)delete facSend[id]})}
 async function facPushMine(){if(!C||!DB||!UID)return;for(const k of Object.keys(FAC_KEY)){if(Number((C.fc||{})[k])>0){try{await facCommit(k)}catch(e){}}}}
 function facSeedSum(v,k){const raw=(((FACD[v]||{})[k]||{}).sum)||0;return Math.max(0,raw-(facFly[v+"/"+k]||0))}
-async function vfacSync(v,scoreOk){if(!v||!VL[v]||!XON()||typeof apiVfacRead!=="function")return;let data=null;try{const s=await apiVfacRead(v);data=s&&s.exists?s.data()||{}:{}}catch(e){return}
- vfacApply(v,data);if(!scoreOk)return;const miss=Object.keys(FAC_KEY).filter(k=>!(data[k]&&typeof data[k].sum==="number")&&facSeedSum(v,k)>0);
+/* light: 허브 시설 칸. sum 만. deep: 시설 탭 — 통째 읽기(+by). */
+async function vfacSync(v,scoreOk,light){if(!v||!VL[v]||!XON())return;
+ const read=light&&typeof apiVfacReadSums==="function"?apiVfacReadSums:apiVfacRead;
+ if(typeof read!=="function")return;let data=null;try{const s=await read(v);data=s&&s.exists?s.data()||{}:{}}catch(e){return}
+ vfacApply(v,data);if(light||!scoreOk)return;const miss=Object.keys(FAC_KEY).filter(k=>!(data[k]&&typeof data[k].sum==="number")&&facSeedSum(v,k)>0);
  if(miss.length){await Promise.all(miss.map(k=>apiVfacSeed(v,k,facSeedSum(v,k)).catch(()=>{})));try{const s=await apiVfacRead(v);if(s&&s.exists)vfacApply(v,s.data()||{})}catch(e){}}}
+/* 상점·공방: 필요한 시설 한 칸의 sum 만 FACD 에 반영(전체 loadFac 없음). */
+async function facTouchKey(k){if(!C||!VL[C.v]||!FAC_KEY[k]||!XON()||typeof apiVfacReadSum!=="function")return;
+ const sum=await apiVfacReadSum(C.v,k);if(sum==null)return;const id=C.v+"/"+k;
+ if(sum>(facSrv[id]||0))facSrv[id]=sum;
+ const f=((FACD[C.v]=FACD[C.v]||{})[k]=FACD[C.v][k]||{sum:0,top:[]});
+ f.sum=(facSrv[id]||0)+(facFly[id]||0)}
 async function vfacLoadTops(v){if(!v||!VL[v]||typeof apiVfacTop!=="function")return;await Promise.all(Object.keys(FAC_KEY).map(async k=>{try{const top=await apiVfacTop(v,k);if(!top.length)return;const f=((FACD[v]=FACD[v]||{})[k]=FACD[v][k]||{sum:0,top:[]});f.top=top}catch(e){}}))}
 /* 등대 합계가 없으면 score 를 한 번만 읽어 tally 로 옮긴다. 자물쇠가 있으면 다른 클라이언트는 읽지 않는다. */
 async function scoreSeedOnce(){let cur=null;try{const s=await DB.doc("tally/wf").get();cur=s.exists?s.data():null}catch(e){return null}if(cur&&typeof cur.sum==="number")return cur;
@@ -81,9 +93,20 @@ async function scoreSeedOnce(){let cur=null;try{const s=await DB.doc("tally/wf")
   await Promise.all(Object.keys(dr).slice(0,12).map(id=>DB.doc("tally/dr/"+id).transact(c=>({pts:Math.max(Number(c&&c.pts)||0,Math.min(100000,dr[id]))})).catch(()=>{})));
   if(typeof apiVfacSeed==="function")await Promise.all(Object.keys(fac).map(slot=>{const p=slot.split("/");return apiVfacSeed(p[0],p[1],fac[slot]).catch(()=>{})}));
   await DB.doc("tally/seed").set({at:now,u:UID,done:1});return wf}catch(e){try{await DB.doc("tally/seed").set({at:0,u:UID})}catch(e2){}return null}}
-function tallyWfAdd(pts,v){if(!DB||!UID||!pts||!VL[v])return;DB.doc("tally/wf").transact(cur=>{const b=cur&&typeof cur.sum==="number"?cur:{sum:0,A:0,B:0,C:0,D:0,top:[]};const o={sum:Math.min(1e8,(Number(b.sum)||0)+pts),A:Number(b.A)||0,B:Number(b.B)||0,C:Number(b.C)||0,D:Number(b.D)||0,top:Array.isArray(b.top)?b.top.filter(t=>t&&t.u!==UID):[]};
- o[v]=Math.min(1e8,(Number(b[v])||0)+pts);o.top.push({u:UID,n:String(typeof nmOf==="function"?nmOf():C.n||"").replace(/👑/g,"").slice(0,20),v,pt:Math.min(1e7,Number(C.wf)||0)});o.top=o.top.sort((a,b)=>b.pt-a.pt).slice(0,5);return o}).catch(()=>{})}
-function tallyDr(id,add){if(!DB||!id||!add)return;DB.doc("tally/dr/"+String(id).slice(0,40)).transact(cur=>({pts:Math.min(100000,(Number(cur&&cur.pts)||0)+add)})).catch(()=>{})}
+/* 등대 합계 쓰기.
+   예전: tally/wf 통째 transaction(sum·A~D·top[]를 한 번에 읽고 덮어씀) → 동시 기부 시 412 재시도.
+   지금: sum·마을키만 ServerValue.increment PATCH(읽기 없음). top(상위 5)만 tally/wf/top 작은 transaction.
+   화면 WFD 는 wfGive 가 먼저 올려 두고, 시설 탭·loadFac 가 서버 합계를 다시 받는다. */
+function tallyWfAdd(pts,v){if(!DB||!UID||!pts||!VL[v])return;const inc=typeof apiInc==="function"?apiInc(pts):{".sv":{"increment":Math.trunc(pts)}};
+ const body={sum:inc};body[v]=inc;DB.doc("tally/wf").patch(body).catch(()=>{});
+ const nm=String(typeof nmOf==="function"?nmOf():C&&C.n||"").replace(/👑/g,"").slice(0,20),mePt=Math.min(1e7,Number(C&&C.wf)||0);
+ DB.doc("tally/wf/top").transact(cur=>{const top=(Array.isArray(cur)?cur:[]).filter(t=>t&&t.u!==UID);top.push({u:UID,n:nm,v,pt:mePt});return top.sort((a,b)=>b.pt-a.pt).slice(0,5)}).catch(()=>{})}
+/* 진압 합계 쓰기.
+   예전: tally/dr/{id} 통째 transaction으로 pts 가산(+1e5 클램프). 재해 live 와 겹치면 읽기·쓰기·재시도 부하.
+   지금: pts 만 apiInc PATCH. 클램프는 없음(목표는 DIS_GOAL 근처에서 쓰기가 잦지, 1e5 는 사실상 안전장치).
+   진행도 화면은 로컬 DRP + live/폴링이 그대로 담당. */
+function tallyDr(id,add){if(!DB||!id||!add)return;const n=Math.trunc(Number(add)||0);if(!n)return;
+ const inc=typeof apiInc==="function"?apiInc(n):{".sv":{"increment":n}};DB.doc("tally/dr/"+String(id).slice(0,40)).patch({pts:inc}).catch(()=>{})}
 function wfPack(wf){return wf&&typeof wf.sum==="number"?{sum:Number(wf.sum)||0,v:{A:Number(wf.A)||0,B:Number(wf.B)||0,C:Number(wf.C)||0,D:Number(wf.D)||0},top:Array.isArray(wf.top)?wf.top:[]}:null}
 /* 등대 합계는 시설과 같이 loadFac 안에서만 받는다. 실시간 연결·상시 폴링은 쓰지 않는다.
    이미 화면에 있는 합계보다 작은 값은 무시한다. 방금 기부한 점수가 서버에 닿기 전에 덮이지 않게 한다. */
@@ -93,10 +116,15 @@ async function tallyLoad(){let wf=null;try{const s=await DB.doc("tally/wf").get(
  const x=typeof disInfo==="function"?disInfo(disSlot(Date.now())):null;if(!x)return;
  try{const s=await DB.doc("tally/dr/"+x.id).get(),p=s.exists?s.data():null;if(p&&p.pts)DRP[x.id]=Math.max(DRP[x.id]||0,Number(p.pts)||0)}catch(e){}}
 async function loadFac(force){if(!C||!XON())return;if(force)facForce=true;if(facBusy){facAgain=true;return}facBusy=true;
+ /* 시설 탭이 열려 있으면 deep(by 포함). 허브·상점·공방은 light(sum 만). */
+ const deep=typeof $==="function"&&$("#v-fac")&&!$("#v-fac").hidden;
  try{do{facAgain=false;const need=!!facForce||!facFresh();facForce=false;
-  await pubScore();await vfacEnsure(C.v);if(need)await vfacSync(C.v,false);await facPushMine();if(need)await tallyLoad();facNotice();
+  await pubScore();
+  if(deep)await vfacEnsure(C.v);
+  if(need)await vfacSync(C.v,false,!deep);
+  await facPushMine();if(need)await tallyLoad();facNotice();
   if(need||!facAt||facVill!==C.v){facAt=Date.now();facVill=C.v}}while(facAgain)}finally{facBusy=false}}
-/* 허브 시설 칸이 접혀 있으면 마을 탭에서 vfac·tally 를 받지 않는다. 펼치거나 시설·제작·상점 탭에서 loadFac 한다. */
+/* 허브 시설 칸이 접혀 있으면 vfac·tally 를 받지 않는다. 펼치거나 시설 탭에서 loadFac. 상점·공방은 facTouchKey. */
 function facHubOpen(){const box=$("#hfa");return !!(box&&!box.hidden)}
 function facFold(open){const b=$("#hfatog"),box=$("#hfa");if(!b||!box)return;box.hidden=!open;b.textContent=open?"접기 ▲":"펼치기 ▼";b.setAttribute("aria-expanded",open?"true":"false");try{localStorage.setItem("mgr_faopen",open?"1":"0")}catch(e){}
  if(open)loadFac(true).then(()=>{if(!$("#v-hub").hidden&&facHubOpen())hubFac()})}
