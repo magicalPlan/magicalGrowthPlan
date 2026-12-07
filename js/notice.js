@@ -1,10 +1,11 @@
 /* 공지. main.js 다음에 불러야 한다. 화면 위 공지 칸, 공지 탭, 운영자의 게시와 내리기.
-   공지와 시즌 표시는 공지 탭을 열 때 받는다. 목록은 DAY_MS(하루) 동안 메모리에 두어, 탭을 다시 열면 바로 보여 준다.
-   멸망 카운트는 접속할 때 한 번 받아, 진행 중이면 모든 화면 오른쪽 위에 보인다. */
+   공지·시즌 표시는 공지 탭을 열 때 loadNotice. 목록은 DAY_MS(하루) 메모리.
+   멸망(meta/doom)은 loadDoom — 부트 1회( main boot ). loadNotice 와 분리.
+   진행 중이면 모든 화면 오른쪽 위에 보인다(drawDoom, 추가 읽기 없음). */
 /* 공지: 운영자만 쓰고, 화면 위 배너·공지 탭에 보인다. 본선: Firestore notice/{id}.
-   멸망·운영자 목록: meta/doom · meta/admins (js/db/fs.js).
+   운영자 목록: meta/admins. 멸망: meta/doom(loadDoom·부트).
    알림함 note(토스트): inbox 가 tip 1문서(NTC_POLL_MS=5분)로 C.nts보다 새 것만.
-   loadNotice 는 목록·배너 전체(NTC_KEEP). 벨 감지는 tip 로컬 패치(클라 note 금지).
+   loadNotice 는 목록·배너 전체(NTC_KEEP)만. 벨 감지는 tip 로컬 패치(클라 note 금지).
    옛 RTDB ntin/_pub·noticeDocNtin 폐기. */
 let NTC=[],ntcShown=10,ntcMark=0,ntcAt=0;// 최근 NTC_KEEP개. 공지 탭은 한 번에 10개.
 const NTC_PAGE=10,NTC_TTL=DAY_MS;
@@ -24,7 +25,7 @@ function ntcView(keep){if(!keep){show("ntc");ntcShown=NTC_PAGE;ntcMark=C?Number(
  if(NTC.length>ntcShown){const left=NTC.length-ntcShown,more=elT("button","btn g","이전 공지 "+Math.min(NTC_PAGE,left)+"개 더 보기");more.type="button";more.id="ntc-more";more.style.marginTop="12px";more.onclick=()=>{ntcShown+=NTC_PAGE;ntcView(true)};l.appendChild(more)}
  if(NTC.length&&Number(NTC[0].ts)>(C.ntcSeen||0)){C.ntcSeen=Number(NTC[0].ts);save()}updNav()}
 let ntcBusy=false,ntcAgain=false;
-async function loadNotice(){if(!C||!XON())return;if(ntcBusy){ntcAgain=true;return}ntcBusy=true;try{do{ntcAgain=false;await loadDoom();await rstCheck(false);let list=null;
+async function loadNotice(){if(!C||!XON())return;if(ntcBusy){ntcAgain=true;return}ntcBusy=true;try{do{ntcAgain=false;await rstCheck(false);let list=null;
  const all=[];let okAny=false;
  try{const fs=fsNotice();const sn=await fs.collection("notice").by("ts").limit(NTC_KEEP).grab();okAny=true;(sn.docs||[]).forEach(d=>all.push(Object.assign({id:d.id},d.data()||{})))}catch(e){}
  if(okAny)list=all.filter(n=>typeof n.t==="string"&&n.t.trim()&&Number(n.ts)).sort((a,b)=>Number(b.ts)-Number(a.ts)).slice(0,NTC_KEEP);
@@ -56,6 +57,7 @@ function drawNotice(){try{drawDoom()}catch(e){}const b=$("#ntc");if(!b)return;co
   b.append(row,f)}}
 
 /* ── '멸망까지' 카운트다운 (현실 28일 · 게임 14일) ──
+   FS meta/doom. loadDoom = 부트 1회 읽기. 공지 loadNotice 와 무관.
    기간은 doom 한 칸뿐이다. 운영자가 다시 저장하면 그 날짜가 이전 날짜를 갈아 끼운다. 로그인한 사람은 읽고, 운영자만 고친다.
    시작일은 운영자에게만 보이고, 진행 중인 타이머는 모두에게 보인다.
    운영자가 시작일을 고르면 그날이 시작, 현실 28일 뒤가 D-DAY다. 값: {d:"2026-10-27", ts} 또는 {off:1, ts}(꺼짐).
