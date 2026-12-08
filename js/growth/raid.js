@@ -50,7 +50,7 @@ async function pexStart(){if(pexBusy||!C||!DB||!UID)return;
  if(C.pet===petId){toast("함께하는 사역마는 보낼 수 없다.");return}
  if(pexAway(q)){toast("이미 출정 중인 사역마다.");return}
  const runs=pexRuns(); if(runs.length>=(typeof PEX_MAX==="number"?PEX_MAX:3)){toast("동시에 세 마리까지만 보낼 수 있다.");return}
- if(!confirm(q.nm+"을(를) "+row[1]+"("+row[2]+"시간)으로 보낼까?\n돌아오면 성장 기록 › ??의 작업실에서 보상을 받는다."))return;
+ if(!confirm(q.nm+"을(를) "+row[1]+"("+row[2]+"시간)으로 보낼까?\n돌아오면 성장 기록 › 네로의 작업실에서 보상을 받는다."))return;
  pexBusy=true;drawPex();
  try{if(typeof loadingShow==="function")loadingShow("사역마에게 가야 할 길을 알려주는 중..")}catch(e){}
  const reqId="r"+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36);

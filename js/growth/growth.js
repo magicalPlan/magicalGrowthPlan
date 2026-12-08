@@ -4,7 +4,7 @@
    사역마 목록은 js/pet/care.js 의 drawPets, 무인 상점은 js/growth/shop.js.
    마력 각인·운명의 재계약은 js/pact/pact.js · html/pact/pact.html (drawRunes·drawRetrait). */
 let grTab="pet";
-const GR_TABS=[["pet","사역마"],["shop","??의 작업실"],["empty","???"]];
+const GR_TABS=[["pet","사역마"],["shop","네로의 작업실"],["empty","???"]];
 /* ??? 탭: 잠시 숨김. 다시 쓰려면 false 로. */
 const GR_EMPTY_HIDE=true;
 /* 성장 기록 하위 탭: 채팅의 광장/화원처럼 현재 탭만 보였다가 다시 누르면 펼친다. */
