@@ -21,11 +21,11 @@
             [hidden]{display:none!important}
         </style>
         <!-- APP_VER·includeCss·includeHtml. CSS 는 아래에서 APP_VER 와 함께 ?v= 가 붙는다. 배포 시 APP_VER 와 이 주소 버전을 같이 올린다. -->
-        <script src="js/common/include.js?v=1.0.2.52"></script>
+        <script src="js/common/include.js?v=1.0.2.57"></script>
         <script>
             /* FOUC 방지는 style.css 한 장만 기다린다. (theme·polish·시즌은 병렬 로드, 화면은 막지 않음)
                ?v=파일버전.APP_VER 로 브라우저 캐시. APP_VER 를 올리면 URL 이 바뀌어 다시 받는다. */
-            var _cssPaint=includeCss("css/style.css","1.0.0.127");
+            var _cssPaint=includeCss("css/style.css","1.0.0.130");
             includeCss("css/theme-light.css","1.0.0.4");    /* 라이트 모드. docs/theme.md */
             includeCss("css/polish.css","1.0.0.121");    /* UI 다듬기: 이 한 줄을 지우면 예전 모습으로 돌아간다 */
             includeCss("css/common/info-sheet.css","1.0.0.3");    /* 공용 인포 시트. html/common/info-sheet/ */
@@ -140,8 +140,9 @@
         <script src="js/pact/skills.js?v=1.0.0.1"></script>    <!-- 계약 마법 arm·마력·drawSkills. pact.js 이전 -->
         <script src="js/pact/pact.js?v=1.0.0.3"></script>    <!-- 마을 하위 계약. html/pact/pact.html -->
         <script src="js/quest/daily.js"></script>
-        <script src="js/auth/login.js?v=1.0.0.3"></script>    <!-- 로그인·기동. village(hub)·create(rc) 다음 · setting(mailSave·logOut) 이전 -->
-        <script src="js/setting/setting.js?v=1.0.0.118"></script>
+        <script src="js/auth/login.js?v=1.0.0.5"></script>    <!-- 로그인·기동. village(hub)·create(rc) 다음 · setting(mailSave·logOut) 이전 -->
+        <script src="js/legal/terms.js?v=1.0.0.2"></script>    <!-- 이용약관 dialog. termsOpen · html/legal/ -->
+        <script src="js/setting/setting.js?v=1.0.0.119"></script>
         <script src="data/story/lock.js?v=1.0.0.73"></script>    <!-- 이야기 잠금·목록. data/story/index.json · chapters/ -->
         <script src="js/story/vn.js?v=1.0.0.70"></script>    <!-- 공용 비주얼 노벨. data/story/chapters/*.json · 스탠딩 프리로드 -->
         <script src="js/world.js?v=1.0.0.71"></script>    <!-- 세계관 개요·이벤트·Q&A. html/world/ -->

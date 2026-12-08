@@ -1,0 +1,13 @@
+<!-- 이용약관 dialog. 설정·회원가입 등에서 termsOpen() 으로 연다.
+     본문 html/legal/terms.html · 동작 js/legal/terms.js.
+     가입 시 termsOpen(btn,{agree:true,onAgree}) 이면 아래 동의 버튼이 보인다. -->
+<dialog class="set-dialog" id="terms-dialog" aria-labelledby="terms-dialog-title">
+<div class="set-dialog-head">
+ <h2 id="terms-dialog-title">이용 약관</h2>
+ <button class="set-dialog-close" type="button" aria-label="이용 약관 닫기">닫기</button>
+</div>
+<div class="set-dialog-body legal-prose"><script>includeHtml("html/legal/terms.html")</script></div>
+<div class="set-dialog-foot" id="terms-dialog-foot" hidden>
+ <button class="btn" id="terms-dialog-agree" type="button">동의합니다</button>
+</div>
+</dialog>
