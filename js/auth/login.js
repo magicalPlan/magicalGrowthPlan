@@ -51,7 +51,8 @@ async function doLogin(){const id=$("#lid").value.trim(),pw=$("#lpw").value,pw2=
  if(!useMail&&!/^[A-Za-z0-9_]{3,20}$/.test(id))return m.textContent="아이디는 영문, 숫자, 밑줄 3~20자로 적어야 합니다.";
  if(signup){const bad=pwCheck(pw);if(bad)return m.textContent=bad;if(pw!==pw2)return m.textContent="비밀번호가 일치하지 않습니다.";
   const jcIn=String(code||"").trim().normalize("NFC");if(!jcIn)return m.textContent="가입을 위해서는 비밀 코드를 적어야 합니다.";
-  let jcOk=false;try{jcOk=await codeOk(jcIn)}catch(x){return m.textContent=errMsg(x)}if(!jcOk)return m.textContent="비밀 코드가 맞지 않습니다."}
+  let jcOk=false;try{jcOk=await codeOk(jcIn)}catch(x){return m.textContent=errMsg(x)}if(!jcOk)return m.textContent="비밀 코드가 맞지 않습니다.";
+  const tok=$("#lterms-ok");if(!(tok&&tok.checked))return m.textContent="이용약관에 동의해야 계정을 만들 수 있습니다."}
  else if(pw.length<6)return m.textContent="비밀번호는 6자 이상이어야 합니다.";
  const k=AUTH.key||($("#lkey")&&$("#lkey").value.trim())||"";if(!k)return m.textContent="Firebase 웹 API 키가 없다. 페이지를 새로고침하거나 서버 설정을 확인해야 한다.";AUTH.key=k;
  const jc=signup?String(code||"").trim().normalize("NFC"):"";
@@ -85,16 +86,21 @@ function lmode(mail) {
    $("#lid-box").hidden =!signup && lmailMode;
    $("#lmail-box").hidden =!!signup || !lmailMode;
    $("#lem").hidden=!signup;
-   const pw2 = $("#lpw2-box"), lcd = $("#lcd"),
+   const pw2 = $("#lpw2-box"), lcd = $("#lcd"), terms=$("#lterms"),
    lpw = $("#lpw"),fp=$("#lfp");
    if (pw2) pw2.hidden =! signup;
    if (lcd) lcd.hidden =! signup;
+   if (terms) terms.hidden =! signup;
+   if(!signup)termsReset();
    if (fp) fp.hidden =!!signup;
    if (lpw) {
       lpw.autocomplete = signup ? "new-password" : "current-password";
       lpw.placeholder = signup ? "8자 이상, 영문·숫자" : "6자 이상"
    }
- $("#lhint").textContent=signup?"아이디와 비밀번호, 비밀 코드로 계정을 만든다. 이메일은 선택이다.":lmailMode?"연동해 둔 이메일과 비밀번호로 로그인한다.":"아이디와 비밀번호로 로그인하면 캐릭터가 계정에 저장되어 어느 기기에서든 이어서 할 수 있다."}
+ $("#lhint").textContent=signup?"먼저 이용약관에 동의한 뒤, 아이디와 비밀번호, 비밀 코드로 계정을 만든다. 이메일은 선택이다.":lmailMode?"연동해 둔 이메일과 비밀번호로 로그인합니다. 이메일을 연동해두었을 때에만 사용 가능합니다.":"회원 가입 없이는 서비스 이용이 불가능합니다. 회원 가입을 선행해주십시오."}
+function termsReset(){const tok=$("#lterms-ok");if(tok){tok.checked=false;tok.disabled=true}}
+function termsMarkOk(){const tok=$("#lterms-ok");if(!tok)return;tok.disabled=false;tok.checked=true;const m=$("#lm");if(m)m.textContent=""}
+function termsOpenSignup(){const b=$("#lterms-open");if(typeof termsOpen!=="function")return;termsOpen(b,{agree:true,onAgree:termsMarkOk})}
 function drawLogin(){const form=$("#lform"),box=$("#lfp-box"),lt=$("#lt"),hint=$("#lhint"),m=$("#lm");
  if(box)box.hidden=!lForgot;if(form)form.hidden=!!lForgot;
  if(lForgot){if(lt)lt.textContent="비밀번호 초기화";if(hint)hint.textContent="이메일 연동을 한 계정만 쓸 수 있다.";if(m)m.textContent="";const em=$("#lfp-em");if(em){em.value=$("#lmail")&&!$("#lmail-box").hidden?$("#lmail").value:em.value;setTimeout(()=>em.focus(),0)}return}
@@ -115,8 +121,10 @@ async function sendPwReset(){const m=$("#lm"),em=mailOpt($("#lfp-em")&&$("#lfp-e
  finally{if(btn)btn.disabled=false}}
 $("#lgo").onclick=doLogin;$("#lpw").onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)doLogin()};if($("#lpw2"))$("#lpw2").onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)doLogin()};if($("#lcode"))$("#lcode").onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)doLogin()};$("#lmail").onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)doLogin()};
 $("#lmode-id").onclick=()=>lmode(false);$("#lmode-em").onclick=()=>lmode(true);
-$("#lsw").onclick=()=>{lForgot=false;signup=!signup;if($("#lcode"))$("#lcode").value="";if($("#lpw2"))$("#lpw2").value="";if($("#lm"))$("#lm").textContent="";drawLogin()};
-{const b=$("#lfp");if(b)b.onclick=()=>{signup=false;lForgot=true;drawLogin()}}
+$("#lsw").onclick=()=>{lForgot=false;signup=!signup;if($("#lcode"))$("#lcode").value="";if($("#lpw2"))$("#lpw2").value="";if($("#lm"))$("#lm").textContent="";termsReset();drawLogin()};
+{const b=$("#lterms-open");if(b)b.onclick=()=>termsOpenSignup()}
+{const tok=$("#lterms-ok");if(tok)tok.onchange=()=>{if(tok.disabled)tok.checked=false}}
+{const b=$("#lfp");if(b)b.onclick=()=>{signup=false;lForgot=true;termsReset();drawLogin()}}
 {const b=$("#lfp-back");if(b)b.onclick=()=>{lForgot=false;if($("#lm"))$("#lm").textContent="";drawLogin()}}
 {const b=$("#lfp-go");if(b)b.onclick=()=>sendPwReset()}
 {const i=$("#lfp-em");if(i)i.onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)sendPwReset()}}

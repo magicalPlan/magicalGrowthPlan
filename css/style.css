@@ -442,17 +442,35 @@ img.av:not(#pv):not(#ev){cursor:zoom-in}
 .set-legal-links .set-fold-row{min-height:44px}
 button.set-fold-mark:hover{color:var(--ink)}
 .set-license-content{padding-top:10px}
+/* 이용약관·개인정보 등 법률 문서 dialog. 본문만 스크롤. */
 .set-dialog{width:min(560px,calc(100% - 32px));max-height:min(80dvh,720px);padding:0;border:1px solid #b89b5e88;border-radius:16px;color:var(--ink);background:var(--pn);box-shadow:0 16px 48px #0009}
+.set-dialog[open]{display:flex;flex-direction:column;overflow:hidden}
 .set-dialog::backdrop{background:#05030bcc}
-.set-dialog-head{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;background:var(--pn);border-bottom:1px solid var(--ln)}
+.set-dialog-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;background:var(--pn);border-bottom:1px solid var(--ln)}
 .set-dialog-head h2{margin:0;font-size:1.15rem;color:#d8c79a}
 .set-dialog-close{flex:none;padding:6px 12px;font:inherit;color:var(--ink);background:transparent;border:1px solid var(--ln);border-radius:8px;cursor:pointer}
-.set-dialog-body{max-height:calc(min(80dvh,720px) - 60px);overflow:auto;padding:16px}
+.set-dialog-body{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:16px;overscroll-behavior:contain}
 .set-dialog-body>:first-child{margin-top:0}
 .set-dialog-body>:last-child{margin-bottom:0}
+.set-dialog-foot{flex:none;padding:12px 16px 16px;border-top:1px solid var(--ln);background:var(--pn)}
+.set-dialog-foot .btn{width:100%;margin:0}
+html[data-theme="light"] .set-dialog-foot{background:#fffdf8}
+.lterms-check{display:flex;align-items:flex-start;gap:8px;margin:10px 0 0;font-size:.9rem;line-height:1.4;cursor:pointer;color:var(--ink)}
+.lterms-check input{flex:none;margin:.2em 0 0;accent-color:#b89b5e}
+#lterms .btn{margin-top:6px}
+.legal-prose{font-size:.92rem;line-height:1.65;color:var(--ink)}
+.legal-prose h3,.legal-prose .legal-title{margin:0 0 .75em;font-size:1.05rem;font-family:"Gowun Batang","Noto Serif KR",serif;font-weight:700;color:#d8c79a}
+.legal-prose p,.legal-prose ol{margin:0 0 .85em}
+.legal-prose ol{padding-left:1.25em}
+.legal-prose li{margin:0 0 .35em}
+.legal-prose .legal-meta{margin:0 0 1em;font-size:.82rem;color:var(--mu)}
+.legal-table{width:100%;border-collapse:collapse;margin:0 0 1em;font-size:.85rem;table-layout:fixed}
+.legal-table th,.legal-table td{padding:8px 6px;border:1px solid var(--ln);text-align:center;vertical-align:middle;word-break:keep-all}
+.legal-table thead th{background:color-mix(in srgb,var(--pn) 70%,var(--ln));font-weight:700;color:var(--mu);font-size:.78rem}
+.legal-table tbody th{font-weight:700;white-space:nowrap}
 html[data-theme="light"] .set-dialog{background:#fffdf8}
 html[data-theme="light"] .set-dialog-head{background:#fffdf8}
-html[data-theme="light"] .set-dialog-head h2{color:#6b5216}
+html[data-theme="light"] .set-dialog-head h2,html[data-theme="light"] .legal-prose h3,html[data-theme="light"] .legal-prose .legal-title{color:#6b5216}
 .set-leave-row{display:flex;justify-content:flex-end;margin:6px 0 0}
 button.set-fold-mark{margin:0;padding:0;border:0;background:none;font:inherit;font-size:.78rem;color:var(--mu);cursor:pointer;letter-spacing:inherit;box-shadow:none;width:auto}
 .set-odd-box{margin:12px 0 0}.set-odd-name{margin:0 0 4px;font-family:"Gowun Batang",serif;font-weight:700}

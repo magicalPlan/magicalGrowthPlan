@@ -711,12 +711,12 @@ html[data-theme="light"] #v-ord .clue-chip.clp{color:var(--ord-light-accent)}
 /* 도감 아이템 아래 재료. 얻었는지와 관계없이 획득 방법을 펼친다. */
 #dex-mat{margin-top:6px}
 #dex-mat .dex-rule{border:0;border-top:1px solid var(--ln);margin:18px 0 14px}
-/* 수상한 상인 제목 옆 스토리 재생. 아이콘은 검정 PNG → 금색 틴트. */
-#v-shop .shady-play{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;margin:0;border:1px solid #b89b5e88;border-radius:999px;background:#120f2088;cursor:pointer;vertical-align:middle}
-#v-shop .shady-play img{display:block;width:16px;height:16px;/* 검정→금(#e6c56a) */filter:brightness(0) saturate(100%) invert(86%) sepia(28%) saturate(679%) hue-rotate(358deg) brightness(97%) contrast(92%)}
-#v-shop .shady-play:hover,#v-shop .shady-play:focus-visible{border-color:#e6c56a;background:#1c1730}
-html[data-theme="light"] #v-shop .shady-play{background:#fffaf0;border-color:#c4a15a}
-html[data-theme="light"] #v-shop .shady-play:hover,html[data-theme="light"] #v-shop .shady-play:focus-visible{border-color:#7a5f22}
+/* 수상한 상인·네로의 작업실(사역마 장비 제작) 제목 옆 스토리 재생. 아이콘은 검정 PNG → 금색 틴트. */
+#v-shop .shady-play,#gr-shop .shady-play{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;margin:0;border:1px solid #b89b5e88;border-radius:999px;background:#120f2088;cursor:pointer;vertical-align:middle}
+#v-shop .shady-play img,#gr-shop .shady-play img{display:block;width:16px;height:16px;/* 검정→금(#e6c56a) */filter:brightness(0) saturate(100%) invert(86%) sepia(28%) saturate(679%) hue-rotate(358deg) brightness(97%) contrast(92%)}
+#v-shop .shady-play:hover,#v-shop .shady-play:focus-visible,#gr-shop .shady-play:hover,#gr-shop .shady-play:focus-visible{border-color:#e6c56a;background:#1c1730}
+html[data-theme="light"] #v-shop .shady-play,html[data-theme="light"] #gr-shop .shady-play{background:#fffaf0;border-color:#c4a15a}
+html[data-theme="light"] #v-shop .shady-play:hover,html[data-theme="light"] #v-shop .shady-play:focus-visible,html[data-theme="light"] #gr-shop .shady-play:hover,html[data-theme="light"] #gr-shop .shady-play:focus-visible{border-color:#7a5f22}
 /* 수상한 상인: 좁으면 상자↑결과↓(2×1), 넓으면 상자|결과(1×2). 결과 칸은 2×5. */
 #v-shop .shady-layout{display:grid;gap:14px;align-items:stretch;grid-template-columns:1fr}
 /* 가로 병렬: 두 칸 높이를 맞춘 뒤, 결과(그리드+버튼)를 세로 가운데 두어 상자 기준 위·아래 여백이 같게. */
