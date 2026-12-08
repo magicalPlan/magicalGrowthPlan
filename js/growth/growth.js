@@ -45,18 +45,51 @@ function drawGrowth(){
  if(grTab==="pet"&&typeof drawPets==="function")drawPets();
  if(grTab==="shop"&&typeof drawGrowthShop==="function")drawGrowthShop()
 }
-function growth(msg){show("growth");
+function growth(msg){
+  show("growth");
  /* 사역마 돌보기·부화 등 안내가 있으면 사역마 칸을 연다. */
- if(msg){grTab="pet";grOpenSet(false);try{localStorage.setItem("mgr_grtab","pet")}catch(e){}}
- drawGrowth();
- const m=$("#grm");if(m){m.style.color="var(--mu)";m.textContent=msg||""}}
-function drawRunes(){const box=$("#bgr");if(!box||!C)return;box.innerHTML="";const have=(C.inv||{}).mana||0;
- $("#rnh").textContent="마력석을 바쳐 몸에 각인을 새긴다. 실패하지 않고, 한 번 새긴 각인은 영원히 남는다. 가진 마력석 "+have+"개.";
- RN.forEach(([k,nm,ic,ef])=>{const L=rnLv(k),mx=L>=RN_MAX,cost=rnCost(L),w=document.createElement("div");w.style.cssText="display:flex;gap:8px";
-  const i=elT("div","chip it-row rn-row"+(L?"":" rn-off"));i.style.cssText="flex:1;text-align:left;cursor:default";const tx=elT("div");tx.style.minWidth="0";tx.append(elT("b","",nm+" "+L+" / "+RN_MAX),elT("small","",(L?"지금: "+ef(L):"아직 새기지 않았다")+(mx?" (최고 단계)":" → 다음: "+ef(L+1))));
-  const im=document.createElement("img");im.src="assets/runes/"+k+(k==="luck"?".svg":".png")+"?v="+RN_IMG_V;im.alt="";im.width=32;im.height=32;im.decoding="async";im.className="it-ic";im.onerror=()=>im.replaceWith(elT("span","rn-ic",ic));i.append(im,tx);
-  i.querySelector("small").style.cssText="display:block;color:var(--mu);font-weight:400";
+  if (msg) {
+    grTab="pet";
+    grOpenSet(false);
+    try {
+      localStorage.setItem("mgr_grtab","pet")
+    } catch (e) {}
+  }
+  drawGrowth();
+  const m=$("#grm");
+  if (m) {
+    m.style.color = "var(--mu)";
+    m.textContent = msg || ""
+  }
+}
+
+function drawRunes () {
+  const box = $("#bgr");
+  if(!box || !C) return;
+  box.innerHTML="";
+  const have = (C.inv || {}).mana || 0;
+  $("#rnh").textContent = "마력석을 바쳐 몸에 각인을 새긴다. 실패하지 않고, 한 번 새긴 각인은 영원히 남는다. 가진 마력석 "+have+"개.";
+  RN.forEach(([k,nm,ic,ef]) => {
+    const L = rnLv(k);
+    const mx = L >= RN_MAX;
+    const cost = rnCost(L);
+    const w = document.createElement("div");
+    w.style.cssText = "display:flex;gap:8px";
+    const i = elT("div","chip it-row rn-row"+(L?"":" rn-off"));
+    i.style.cssText = "flex:1;text-align:left;cursor:default";
+    const tx = elT("div");
+    tx.style.minWidth = "0";
+    tx.append(elT("b","",nm+" "+L+" / "+RN_MAX),elT("small","",(L?"지금: "+ef(L):"아직 새기지 않았다")+(mx?" (최고 단계)":" → 다음: "+ef(L+1))));
+    const im = document.createElement("img");im.src="assets/runes/"+k+(k==="luck"?".svg":".png")+"?v="+RN_IMG_V;im.alt="";
+    im.width = 32;
+    im.height = 32;
+    im.decoding = "async";
+    im.className = "it-ic";
+    im.onerror=()=>im.replaceWith(elT("span","rn-ic",ic));
+    i.append(im,tx);
+    i.querySelector("small").style.cssText="display:block;color:var(--mu);font-weight:400";
   const b=elT("button","chip",mx?"완성":"새기기 (마력석 "+cost+"개)");b.type="button";b.style.cssText="flex:0 0 auto;min-width:0;padding:10px 14px";b.disabled=mx||have<cost;b.onclick=()=>rnUp(k);w.append(i,b);box.appendChild(w)})}
+
 function rnUp(k){const r=RN.find(x=>x[0]===k),L=rnLv(k),cost=rnCost(L);if(!r||L>=RN_MAX||((C.inv||{}).mana||0)<cost)return;
  C.inv.mana-=cost;C.rn=C.rn||{};C.rn[k]=L+1;titleState();C.stats.runes=(C.stats.runes||0)+1;save();regPlayer();checkTitles();
  const msg="마력석 "+cost+"개가 녹아들며 "+r[2]+" "+r[1]+"이 "+(L+1)+"단계가 되었다. "+r[3](L+1)+".";

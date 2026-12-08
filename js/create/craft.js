@@ -244,12 +244,13 @@ async function doCraft(rid){const r=RCP.find(x=>x[0]===rid);if(!r||!C||craftGoBu
  }}
 
 /* 속성의 프리즘: 가방에서 '사용'을 누르면 아래 상자가 열린다. 바꿀 속성(가진 것)과 새 속성(아직 없는 것)을 고르고 확인하면 바뀐다.
+   가진 속성 칩은 C.a 저장 순서. 아직 없는 속성은 AT 표 순서.
    준비해 둔 마법은 속성이 맞을 때만 쓰이므로(armedSk), 사라진 속성의 마법은 저절로 쓰이지 않는다. 숫자는 data/game.js 의 PRISM_DZ. */
 let prismOn=false,prismPick=null;
-function prismBox(){const box=elT("div","card prism-box"),own=C.a||[],free=AT.filter(t=>!own.includes(t[0]));
+function prismBox(){const box=elT("div","card prism-box"),own=C.a||[],owned=own.map(a=>AT.find(t=>t[0]===a)).filter(Boolean),free=AT.filter(t=>!own.includes(t[0]));
  if(prismPick==null&&own.length===1)prismPick={from:own[0],to:null};prismPick=prismPick||{from:null,to:null};
  const chipRow=(list,key)=>{const r=elT("div","row");list.forEach(t=>{const b=elT("button","chip",t[0]);b.type="button";b.style.setProperty("--c",t[1]);b.title=t[2];b.setAttribute("aria-pressed",prismPick[key]===t[0]?"true":"false");b.onclick=()=>{prismPick[key]=t[0];bag()};r.appendChild(b)});return r};
- box.appendChild(elT("p","hint","바꿀 속성"));box.appendChild(chipRow(AT.filter(t=>own.includes(t[0])),"from"));
+ box.appendChild(elT("p","hint","바꿀 속성"));box.appendChild(chipRow(owned,"from"));
  box.appendChild(elT("p","hint","새 속성"));box.appendChild(chipRow(free,"to"));
  const to=AT.find(t=>t[0]===prismPick.to);if(to)box.appendChild(elT("p","hint",to[0]+" 속성: "+to[2]+" · 마법 「"+((SK[to[0]]||{}).nm||"")+"」"));
  const ok=!!prismPick.from&&!!prismPick.to,b=elT("button","btn"+(ok?"":" g"),ok?"「"+prismPick.from+"」을(를) 「"+prismPick.to+"」(으)로 바꾼다":"두 속성을 모두 골라야 한다");b.type="button";b.disabled=!ok;b.onclick=prismUse;box.appendChild(b);return box}
