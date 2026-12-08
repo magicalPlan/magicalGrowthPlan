@@ -432,6 +432,8 @@ function saveCloud(now){
    if(typeof shadyBusy!=="undefined"&&shadyBusy){savePending=true;saveBusy=false;return}
    if(typeof craftGoBusy!=="undefined"&&craftGoBusy){savePending=true;saveBusy=false;return}
    if(typeof pexBusy!=="undefined"&&pexBusy){savePending=true;saveBusy=false;return}
+   /* 납품 제작·납품·갱신 직렬 쓰기 중: 지연 saveCloud 가 가방·슬롯을 되돌리지 않게. */
+   if(typeof dlvWriting==="function"?dlvWriting():(typeof dlvBusy!=="undefined"&&(dlvBusy||dlvCraftBusy||dlvRfBusy))){savePending=true;saveBusy=false;return}
    /* craft/shady/pex done 직후 accTs 대기·sync 중: 서버 반영 전 PATCH 금지(accServerHold). */
    if(accServerHold>0){savePending=true;saveBusy=false;return}
    saveBusy=true;saveAgain=false;
@@ -443,9 +445,10 @@ function saveCloud(now){
    /* 회귀가 이 탭보다 새로우면 이번 저장(옛 PATCH/set)을 버리고 서버본만 맞춘다. */
    try{if(await rstAbortStaleSave())return finishNoWrite()}catch(e){}
    const sent=JSON.parse(JSON.stringify(C)),stamp=JSON.stringify(sent);
-   const done=()=>{accBase=JSON.parse(stamp);accReady=true;saveSoft=0;
+   /* C 가 stamp 이후 바뀌었으면(납품 apiAccountWrite 등) accBase 를 옛 stamp 로 되돌리지 않는다. */
+   const done=()=>{accReady=true;saveSoft=0;
     if(saveAgain||JSON.stringify(C)!==stamp){savePending=true;saveAgain=false;return go()}
-    savePending=false;saveBusy=false;clearPend();wakeSave(true)};
+    accBase=JSON.parse(stamp);savePending=false;saveBusy=false;clearPend();wakeSave(true)};
    const fail=async e=>{const c=String(e&&e.message||e);
     if((c==="401"||c==="403")&&await saveRescue()){saveWarn("");done();return}
     /* 네트워크·응답 지연은 배너 전에 SAVE_SOFT_MAX 번 조용히 재시도. soft 중에는 saveWait 를 풀지 않는다. */
@@ -455,11 +458,16 @@ function saveCloud(now){
     try{if(await rstAbortStaleSave())return finishNoWrite()}catch(e){}
     return DB.doc("accounts/"+AUTH.uid).set(savePayload(AUTH.jc&&!AUTH.nojc)).then(()=>{accSeen=lastPut;saveWarn("");done()}).catch(fail)}
    /* 직렬화 후 여기 올 때의 sent 가 대기 중 변경의 마지막 상태 → 같은 칸은 마지막 값만 PATCH. */
-   let body=accDiff(sent);body=accPwBonusPatch(body,accBase);if(!Object.keys(body).length){done();return}
+   let body=accDiff(sent);body=accPwBonusPatch(body,accBase);
+   try{if(typeof pexStripPatch==="function")pexStripPatch(body);if(typeof shadyStripPatch==="function")shadyStripPatch(body);if(typeof craftStripPatch==="function")craftStripPatch(body);if(typeof dlvStripPatch==="function")dlvStripPatch(body)}catch(e){}
+   if(!Object.keys(body).length){done();return}
    body.ts=Date.now();body.sid=MY_SID;lastPut=body.ts;
-   try{const slim={};Object.keys(body).forEach(k=>{if(k!=="ts"&&k!=="sid")slim[k]=body[k]});if(typeof pexStripPatch==="function")pexStripPatch(slim);if(typeof shadyStripPatch==="function")shadyStripPatch(slim);if(typeof craftStripPatch==="function")craftStripPatch(slim);pendWrite(slim)}catch(e){}
+   try{const slim={};Object.keys(body).forEach(k=>{if(k!=="ts"&&k!=="sid")slim[k]=body[k]});if(typeof pexStripPatch==="function")pexStripPatch(slim);if(typeof shadyStripPatch==="function")shadyStripPatch(slim);if(typeof craftStripPatch==="function")craftStripPatch(slim);if(typeof dlvStripPatch==="function")dlvStripPatch(slim);pendWrite(slim)}catch(e){}
    /* PATCH 직전 한 번 더: sync~diff 사이에 회귀 set 이 들어오면 버린다. */
    try{if(await rstAbortStaleSave())return finishNoWrite()}catch(e){}
+   /* sync~PATCH 사이에 납품·시설 등 낙관 반영이 끼면 옛 body 를 보내지 않고 다시 diff. */
+   if(JSON.stringify(C)!==stamp){savePending=true;saveAgain=false;return go()}
+   if(typeof dlvWriting==="function"&&dlvWriting()){savePending=true;saveBusy=false;return}
    return DB.doc("accounts/"+AUTH.uid).patch(body).then(()=>{accSeen=lastPut;saveWarn("");done()}).catch(fail)};
   if(now)go();else sct=setTimeout(()=>go(),600)})}
 /* 자연 회복 켜고 끄기: 꺼 둔 동안에는 절망도가 저절로 내려가지 않는다. 다시 켜면 그때부터 10분을 새로 센다(꺼 둔 시간은 소급되지 않는다). */

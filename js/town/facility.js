@@ -11,9 +11,36 @@
 const facUsed=k=>!!(C.fu&&C.fu.d===today()&&C.fu.u&&C.fu.u[k]);
 const facQuake=()=>typeof disMine==="function"&&disMine()==="quake";
 let facUseBusy=false;
+/* 시설 이용: 효과(FAC_USE)가 dz·ex·gd·inv 등을 바꿀 수 있다. save() 지연 PATCH 대신
+   이용 전후 diff 를 apiAccountWrite 로 바로 올려 다른 행동 sync 에 이용 기록이 롤백되지 않게 한다. */
 async function facUse(k){if(facUseBusy)return;facUseBusy=true;try{
  if(facQuake()){if(typeof disPullNow==="function")await disPullNow(true);if(typeof disPaint==="function")disPaint();if(facQuake()){toast("지진은 진압되면 바로 풀린다. 진압되지 않아도 최대 여섯 시간이 지나면 시설을 다시 쓸 수 있다.");if(!$("#v-fac").hidden)facView(true);if(!$("#v-hub").hidden)hubFac();return}}
- const lv=facLv(k);if(lv<1||facUsed(k)||!FAC_USE[k])return;if(!C.fu||C.fu.d!==today())C.fu={d:today(),u:{}};C.fu.u[k]=1;const t=FAC_USE[k][1](lv);titleState();C.stats.facUses=(C.stats.facUses||0)+1;save();checkTitles();const m=$("#fm2");if(m){m.style.color="var(--mu)";m.textContent=t}toast("🏛 "+t);if(!$("#v-fac").hidden)facView(true);if(!$("#v-hub").hidden)hubFac()}
+ const lv=facLv(k);if(lv<1||facUsed(k)||!FAC_USE[k])return;
+ const b={
+  gd:Number(C.gd)||0,dz:Number(C.dz)||0,dzT:C.dzT,ex:Number(C.ex)||0,lv:C.lv,xv:C.xv,edge:C.edge,
+  inv:JSON.parse(JSON.stringify(C.inv||{})),wtmp:C.wtmp?JSON.parse(JSON.stringify(C.wtmp)):null,
+  rsb:C.rsb,tcb:C.tcb,stats:JSON.parse(JSON.stringify(C.stats||{})),
+  dexIt:(C.dex&&C.dex.it)?JSON.parse(JSON.stringify(C.dex.it)):{}
+ };
+ if(!C.fu||C.fu.d!==today())C.fu={d:today(),u:{}};C.fu.u[k]=1;
+ const t=FAC_USE[k][1](lv);titleState();C.stats=C.stats||{};C.stats.facUses=(C.stats.facUses||0)+1;
+ const fields={fu:JSON.parse(JSON.stringify(C.fu))},inc={};
+ fields["stats/facUses"]=C.stats.facUses;
+ const dGd=(Number(C.gd)||0)-b.gd;if(dGd)inc.gd=dGd;
+ if((Number(C.dz)||0)!==b.dz){fields.dz=C.dz;if(C.dzT!=null)fields.dzT=C.dzT}
+ if((Number(C.ex)||0)!==b.ex||C.lv!==b.lv||C.xv!==b.xv){fields.ex=C.ex;fields.lv=C.lv;fields.xv=C.xv}
+ if(C.edge!==b.edge)fields.edge=C.edge||null;
+ if(JSON.stringify(C.wtmp||null)!==JSON.stringify(b.wtmp))fields.wtmp=C.wtmp||null;
+ if(C.rsb!==b.rsb)fields.rsb=C.rsb||null;
+ if(C.tcb!==b.tcb)fields.tcb=C.tcb||null;
+ const invNow=C.inv||{},ids={};Object.keys(b.inv).forEach(id=>{ids[id]=1});Object.keys(invNow).forEach(id=>{ids[id]=1});
+ Object.keys(ids).forEach(id=>{const n=Math.max(0,Number(invNow[id])||0),o=Math.max(0,Number(b.inv[id])||0);if(n!==o)fields["inv/"+id]=n});
+ ["maxDespair","reachedZero","edgeHope"].forEach(sk=>{
+  const n=(C.stats||{})[sk],o=(b.stats||{})[sk];if(n!==o&&n!=null)fields["stats/"+sk]=n
+ });
+ const dexNow=(C.dex&&C.dex.it)||{};Object.keys(dexNow).forEach(id=>{if(dexNow[id]&&!b.dexIt[id])fields["dex/it/"+id]=dexNow[id]});
+ if(typeof apiAccountWrite==="function")apiAccountWrite(fields,Object.keys(inc).length?inc:null).catch(()=>{try{save()}catch(e){}});else save();
+ checkTitles();const m=$("#fm2");if(m){m.style.color="var(--mu)";m.textContent=t}toast("🏛 "+t);if(!$("#v-fac").hidden)facView(true);if(!$("#v-hub").hidden)hubFac()}
  finally{facUseBusy=false}}
 const facReady=()=>C?FAC.filter(([k])=>facLv(k)>=1&&!facUsed(k)).length:0;
 /* FAC_TTL: 이 안에 다시 마을을 열면 vfac/{마을}·tally 를 다시 묻지 않는다. 숫자만 고치면 바뀐다. */
@@ -146,9 +173,17 @@ function facView(keep){if(!keep){show("fac");if(typeof disPullNow==="function")d
   c.appendChild(elT("p","boss-info","내 기여 "+((C.fc||{})[k]||0)+"점"));box.appendChild(c)});
  box.appendChild(elT("p","boss-info","골드 1 = 1점, 마력석 1개 = "+FAC_STONE+"점. 기부 10점마다 마을 경쟁 점수 1점도 함께 오른다. 시설 효과는 그 마을 주민에게만 적용된다."))}
 function facGive(k,g,st){const pts=g+st*FAC_STONE,m=$("#fm2");if(g&&(C.gd||0)<g)return;if(st&&((C.inv||{}).mana||0)<st)return;
- C.gd-=g;if(st)C.inv.mana-=st;C.fc=C.fc||{};C.fc[k]=(Number(C.fc[k])||0)+pts;titleState();C.stats.facGive=(C.stats.facGive||0)+pts;guardAdd(Math.floor(pts/10));save();checkTitles();
+ /* save() 지연 PATCH 대신 즉시 apiAccountWrite — 다른 행동의 sync/옛 body 가 골드·기여를 되돌리지 않게.
+    골드는 increment(겹침 안전). 가방·기여·통계는 절대값. */
+ const fields={},inc={};C.gd=(C.gd||0)-g;if(g)inc.gd=-g;
+ if(st){C.inv=C.inv||{};C.inv.mana=(C.inv.mana||0)-st;fields["inv/mana"]=C.inv.mana}
+ C.fc=C.fc||{};C.fc[k]=(Number(C.fc[k])||0)+pts;fields["fc/"+k]=C.fc[k];
+ titleState();C.stats=C.stats||{};C.stats.facGive=(C.stats.facGive||0)+pts;fields["stats/facGive"]=C.stats.facGive;
+ guardAdd(Math.floor(pts/10));
+ if(typeof apiAccountWrite==="function")apiAccountWrite(fields,Object.keys(inc).length?inc:null).catch(()=>{try{save()}catch(e){}});else save();
+ checkTitles();
  const id=C.v+"/"+k,f=((FACD[C.v]=FACD[C.v]||{})[k]=FACD[C.v][k]||{sum:0,top:[]});const b0=facLvOf(f.sum),had=facFly[id]||0;facFly[id]=had+pts;const base=facSrv[id]!=null?facSrv[id]:Math.max(0,(f.sum||0)-had);f.sum=base+facFly[id];const me0=f.top.find(t=>t.u===UID);if(me0)me0.pt+=pts;else f.top.push({u:UID,n:C.n,pt:pts});
- const nm=FAC.find(x=>x[0]===k)[1],a0=facLvOf(f.sum);if(m){m.style.color="var(--mu)";m.textContent=nm+"에 "+pts+"점을 기여했다."+(a0>b0?" "+nm+"이(가) "+a0+"단계가 되었다!":"")}if(a0>b0){C.facl=C.facl||{};C.facl[k]=a0;note("fac",VL[C.v].n+"의 "+nm+"이(가) "+a0+"단계가 되었다!");toast("🏛 "+nm+" "+a0+"단계 완성!");save()}pubScore();facCommit(k).catch(()=>{});facView(true);if(!$("#v-hub").hidden)hubFac()}
+ const nm=FAC.find(x=>x[0]===k)[1],a0=facLvOf(f.sum);if(m){m.style.color="var(--mu)";m.textContent=nm+"에 "+pts+"점을 기여했다."+(a0>b0?" "+nm+"이(가) "+a0+"단계가 되었다!":"")}if(a0>b0){C.facl=C.facl||{};C.facl[k]=a0;note("fac",VL[C.v].n+"의 "+nm+"이(가) "+a0+"단계가 되었다!");toast("🏛 "+nm+" "+a0+"단계 완성!");if(typeof apiAccountWrite==="function")apiAccountWrite({["facl/"+k]:a0}).catch(()=>{try{save()}catch(e){}});else save()}pubScore();facCommit(k).catch(()=>{});facView(true);if(!$("#v-hub").hidden)hubFac()}
 var WFD={sum:0,v:{},top:[]};
 function wfLvOf(d){let l=0;for(const T of WF_LV){if(d.sum<T||!Object.keys(VL).every(k=>(d.v[k]||0)>=T*WF_SHARE))break;l++}return l}
 /* 합계를 아직 안 받았으면 캐릭터에 기억해 둔 단계(C.wfl)만 쓴다. 전투력·경험치 보너스도 이 값을 본다. */
@@ -175,9 +210,14 @@ function wfCard(){const c=elT("div","card wf-card"),l=wfLv(),n=wfNeed(),pv=l?WF_
  const tp=WFD.top.slice().sort((a,b)=>b.pt-a.pt).slice(0,5);if(tp.length){const ol=elT("ol","boss-rank");tp.forEach(t=>ol.appendChild(elT("li",t.u===UID?"me":"",cn(t.u,t.n)+" ("+((VL[t.v]||{}).n||"")+") · "+t.pt)));c.appendChild(ol)}
  c.appendChild(elT("p","boss-info","내 기여 "+(Number(C.wf)||0)+"점 · 골드 1 = 1점, 마력석 1개 = "+WF_STONE+"점. 기부 10점마다 마을 경쟁 점수 1점도 함께 오른다."));return c}
 function wfGive(g,st){const pts=g+st*WF_STONE,m=$("#fm2");if(g&&(C.gd||0)<g)return;if(st&&((C.inv||{}).mana||0)<st)return;const b0=wfLv();
- C.gd-=g;if(st)C.inv.mana-=st;C.wf=(Number(C.wf)||0)+pts;titleState();C.stats.wfGive=(C.stats.wfGive||0)+pts;guardAdd(Math.floor(pts/10));
+ const fields={},inc={};C.gd=(C.gd||0)-g;if(g)inc.gd=-g;
+ if(st){C.inv=C.inv||{};C.inv.mana=(C.inv.mana||0)-st;fields["inv/mana"]=C.inv.mana}
+ C.wf=(Number(C.wf)||0)+pts;fields.wf=C.wf;titleState();C.stats=C.stats||{};C.stats.wfGive=(C.stats.wfGive||0)+pts;fields["stats/wfGive"]=C.stats.wfGive;
+ guardAdd(Math.floor(pts/10));
  WFD.sum+=pts;WFD.v[C.v]=(WFD.v[C.v]||0)+pts;const me0=WFD.top.find(t=>t.u===UID);if(me0)me0.pt+=pts;else WFD.top.push({u:UID,n:C.n,v:C.v,pt:pts});
- const a0=wfLv();C.wfl=a0;if(a0>b0)wfUp(a0);save();checkTitles();if(m){m.style.color="var(--mu)";m.textContent="희망의 등대에 "+pts+"점을 보탰다."+(a0>b0?" 등대가 "+a0+"단계가 되었다!":"")}pubScore();tallyWfAdd(pts,C.v);facView(true);if(!$("#v-hub").hidden)hubFac()}
+ const a0=wfLv();C.wfl=a0;fields.wfl=a0;if(a0>b0)wfUp(a0);
+ if(typeof apiAccountWrite==="function")apiAccountWrite(fields,Object.keys(inc).length?inc:null).catch(()=>{try{save()}catch(e){}});else save();
+ checkTitles();if(m){m.style.color="var(--mu)";m.textContent="희망의 등대에 "+pts+"점을 보탰다."+(a0>b0?" 등대가 "+a0+"단계가 되었다!":"")}pubScore();tallyWfAdd(pts,C.v);facView(true);if(!$("#v-hub").hidden)hubFac()}
 function wfLight(){if(!wfReady()||C.fall)return;const d=today(),y=new Date();y.setDate(y.getDate()-1);const yest=ymd(y);C.stats=C.stats||{};
  const prev=C.stats.wfLightDay,streak=(prev===yest?(Number(C.stats.wfLightStreak)||0):0)+1;
  C.stats.wfLightDay=d;C.stats.wfLightStreak=streak;C.stats.wfLightMax=Math.max(Number(C.stats.wfLightMax)||0,streak);
