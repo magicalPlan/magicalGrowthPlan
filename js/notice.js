@@ -291,7 +291,7 @@ async function rosterForceRun(btn,msg){if(!ADM[UID]||!XON()||!DB)return;
   msg.style.color="var(--bad)";msg.textContent=c==="403"||c==="401"?"운영자만 서버 명부 동기화를 쓸 수 있다.":c==="MIRROR_URL"?"서버 주소를 찾지 못했다. 배포·캐시를 확인해 보자.":c==="write"?"계정은 조회됐지만 공개 카드·명부 쓰기에 실패했다. 잠시 뒤 다시 시도해 보자.":"동기화를 끝내지 못했다. 인터넷 연결과 함수 배포를 확인하고 다시 시도해 보자."}
  btn.disabled=false}
 /* 회귀 본선은 서버 accountRst(계정당 되돌림+명부). 클라 rstWrite 는 쓰지 않는다. */
-function rstClearTripUI(){try{lhDefer=null}catch(e){}
+function rstClearTripUI(){
  try{if(typeof lhNtClear==="function")lhNtClear()}catch(e){}
  try{if(typeof clueNtClear==="function")clueNtClear()}catch(e){}
  try{if(typeof hubLH==="function")hubLH()}catch(e){}
