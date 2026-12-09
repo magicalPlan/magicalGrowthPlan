@@ -11,18 +11,26 @@ const armed=id=>!!(C.arm&&C.arm[id]&&((C.inv||{})[id]||0)>0);
 /* 준비해 둔 소모품을 1개 쓴다. 실제로 썼으면 true.
    남은 개수가 있으면 arm 유지(매번 다시 준비하지 않음). 0이 되면 해제. */
 const useItem=id=>{C.arm=C.arm||{};C.inv=C.inv||{};const ok=armed(id);if(!ok)return false;C.inv[id]--;if((C.inv[id]||0)<=0){C.inv[id]=0;delete C.arm[id]}return true};
-/* 가방 소지품·무기 접기. 기본 펼침. "0" 이면 접힘(mgr_bag_it · mgr_bag_wp). */
+/* 가방 받은 선물·소지품·무기·사역마 장비 접기. 기본 펼침. "0" 이면 접힘(mgr_bag_rg · mgr_bag_it · mgr_bag_wp · mgr_bag_peq). */
+const bagRgOpen=()=>{try{return localStorage.getItem("mgr_bag_rg")!=="0"}catch(e){return true}};
 const bagInvOpen=()=>{try{return localStorage.getItem("mgr_bag_it")!=="0"}catch(e){return true}};
 const bagWpOpen=()=>{try{return localStorage.getItem("mgr_bag_wp")!=="0"}catch(e){return true}};
+const bagPeqOpen=()=>{try{return localStorage.getItem("mgr_bag_peq")!=="0"}catch(e){return true}};
+function bagRgFold(open){const b=$("#bgrgtog"),box=$("#bgrgbox");if(!b||!box)return;box.hidden=!open;b.textContent=open?"접기 ▲":"펼치기 ▼";b.setAttribute("aria-expanded",open?"true":"false");try{localStorage.setItem("mgr_bag_rg",open?"1":"0")}catch(e){}}
 function bagInvFold(open){const b=$("#bgitog"),box=$("#bgibox");if(!b||!box)return;box.hidden=!open;b.textContent=open?"접기 ▲":"펼치기 ▼";b.setAttribute("aria-expanded",open?"true":"false");try{localStorage.setItem("mgr_bag_it",open?"1":"0")}catch(e){}}
 function bagWpFold(open){const b=$("#bgwtog"),box=$("#bgwbox");if(!b||!box)return;box.hidden=!open;b.textContent=open?"접기 ▲":"펼치기 ▼";b.setAttribute("aria-expanded",open?"true":"false");try{localStorage.setItem("mgr_bag_wp",open?"1":"0")}catch(e){}}
-/* 가방 화면. 소지품(#bgi)·무기(bagWeapons)·받은 선물(drawRG). msg 는 #bgm 안내. */
+function bagPeqFold(open){const b=$("#bgpeqtog"),box=$("#bgpeqbox");if(!b||!box)return;box.hidden=!open;b.textContent=open?"접기 ▲":"펼치기 ▼";b.setAttribute("aria-expanded",open?"true":"false");try{localStorage.setItem("mgr_bag_peq",open?"1":"0")}catch(e){}}
+/* 가방 화면. 소지품(#bgi)·무기(bagWeapons)·받은 선물(drawRG)·사역마 장비(drawBagEq). msg 는 #bgm 안내. */
 function bag(msg){const fresh=$("#v-bag").hidden;C.inv=C.inv||{};C.wps=C.wps||[];C.wl=C.wl||{};show("bag");drawRG();
+ {const t=$("#bgrgtog");if(t&&!t._bagRgFold){t._bagRgFold=1;t.onclick=()=>bagRgFold(!!$("#bgrgbox")&&!!$("#bgrgbox").hidden)}}
  {const t=$("#bgitog");if(t&&!t._bagFold){t._bagFold=1;t.onclick=()=>bagInvFold(!!$("#bgibox")&&!!$("#bgibox").hidden)}}
  {const t=$("#bgwtog");if(t&&!t._bagWpFold){t._bagWpFold=1;t.onclick=()=>bagWpFold(!!$("#bgwbox")&&!!$("#bgwbox").hidden)}}
+ {const t=$("#bgpeqtog");if(t&&!t._bagPeqFold){t._bagPeqFold=1;t.onclick=()=>bagPeqFold(!!$("#bgpeqbox")&&!!$("#bgpeqbox").hidden)}}
+ bagRgFold(bagRgOpen());
  /* 프리즘·이동권·사역마 먹이 UI를 열 때는 소지품 칸을 펼친다. */
  if ((typeof prismOn!=="undefined"&&prismOn)||(typeof vtownOn!=="undefined"&&vtownOn)||(typeof petBagOn!=="undefined"&&petBagOn)||(typeof petTrStoneOn!=="undefined"&&petTrStoneOn))bagInvFold(true);else bagInvFold(bagInvOpen());
  bagWpFold(bagWpOpen());
+ bagPeqFold(bagPeqOpen());
  const rowEl=(label,sub,btns,ic)=>{const w=document.createElement("div");w.style.cssText="display:flex;gap:8px";const i=document.createElement("div");i.className="chip";i.style.cssText="flex:1;text-align:left;cursor:default";
   i.innerHTML="<b></b><small style='display:block;color:var(--mu);font-weight:400'></small>";i.querySelector("b").textContent=label;i.querySelector("small").textContent=sub;
   if(ic){const t=document.createElement("div");t.style.minWidth="0";t.append(...i.childNodes);i.classList.add("it-row");i.append(ic,t)}w.appendChild(i);
@@ -58,5 +66,7 @@ function bag(msg){const fresh=$("#v-bag").hidden;C.inv=C.inv||{};C.wps=C.wps||[]
    it.appendChild(rowEl(x[1]+" x"+C.inv[id]+(on?" · 준비됨":""),x[2]+(USE[id]?" ("+USE[id]+"에서 사용)":""),USE[id]?[[on?"준비 해제":"사용 준비",()=>{if(on)delete C.arm[id];else C.arm[id]=true;save();bag(x[1]+(on?" 준비를 해제했다.":"을(를) 준비했다. 다음 "+USE[id]+"에서 쓰인다."))}]]:[],itIc(id)))});
    /* 무기 칸: js/weapon.js */
    bagWeapons();
+   /* 사역마 장비: js/growth/peq-craft.js drawBagEq */
+   try{if(typeof drawBagEq==="function")drawBagEq()}catch(e){}
  const bm=$("#bgm");if(bm){bm.style.color="var(--mu)";bm.textContent=msg||""}if(fresh)applyGift()}
 /* 받은 선물함: js/bag/gift.js */

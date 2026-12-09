@@ -1,20 +1,21 @@
 /* Pathname SPA 라우팅 (서버·RTDB 없음).
-   마을: /master/town|store|inventory|contract|nero|pet|create|delivery
+   마을·상점·가방·계약·제작·사역마: 루트 /  (주소에 /… 안 붙임)
    게시판: /board/notice|forum
    설정: /setting/settings|world|story|qa
    실전: /request · /request/special · /request/minigame1
    채팅·친구·기록: /chat · /friends · /record
    나루 폴백: _naru/routes.json + routes.js
-   옛 #/… · /master · /board · /setting 단독은 세부 기본 경로로 정규화.
+   옛 #/… · /master · /master/town 등은 / 로 정규화.
    뒤로가기: 세부 경로가 이미 맞으면 화면 함수 재호출 안 함(routeAlready). */
 let routeQuiet=false;
 
 const ROUTE_VIEW={
- hub:"master/town",
- shop:"master/store",
- bag:"master/inventory",
- pact:"master/contract",
- /* craft·growth 는 routePathForView 에서 탭별 분기 */
+ hub:"",
+ shop:"",
+ bag:"",
+ pact:"",
+ craft:"",
+ growth:"",
  rooms:"request",room:"request",xm:"request",arena:"request",ord:"request",
  special:"request/special",
  chat:"chat",
@@ -36,7 +37,8 @@ function routeNormalize(p){
  p=String(p||"").replace(/^\/+/,"")
  if(p==="special")return "request/special"
  if(p==="minigame1")return "request/minigame1"
- if(p==="master")return "master/town"
+ /* 옛 /master · /master/town… → 루트 */
+ if(p==="master"||p.indexOf("master/")===0)return ""
  if(p==="board")return "board/forum"
  if(p==="setting")return "setting/settings"
  return p
@@ -44,16 +46,14 @@ function routeNormalize(p){
 function routePath(){return routeNormalize(routePathRaw())}
 function routeUrl(path){
  const p=routeNormalize(path)
- return p?("/"+p):"/master/town"
+ return p?("/"+p):"/"
 }
+/* 라우트 없는 화면은 null. 마을 계열은 ""(루트). */
 function routePathForView(viewId){
  if(viewId==="mini"&&typeof spCur!=="undefined"&&spCur)
   return routeNormalize(String(spCur.path||spCur.id||""))
- if(viewId==="growth")
-  return (typeof growthTabNow==="function"?growthTabNow():"pet")==="shop"?"master/nero":"master/pet"
- if(viewId==="craft")
-  return (typeof craftTabNow==="function"?craftTabNow():"build")==="delivery"?"master/delivery":"master/create"
- return ROUTE_VIEW[viewId]||""
+ if(Object.prototype.hasOwnProperty.call(ROUTE_VIEW,viewId))return ROUTE_VIEW[viewId]
+ return null
 }
 function routePush(path){
  if(location.protocol==="file:")return
@@ -71,13 +71,12 @@ function routeReplace(path){
  try{history.replaceState({mgr:1},"",url)}catch(e){}
  finally{routeQuiet=prev}
 }
-/* 예전 #/master 북마크 → /master/town 등 */
+/* 예전 #/master 북마크 → / 등 */
 function routeMigrateHash(){
  if(location.protocol==="file:")return false
  const raw=String(location.hash||"").replace(/^#/,"").replace(/^\/+/,"")
  if(!raw)return false
  const path=routeNormalize(raw)
- if(!path)return false
  const prev=routeQuiet;routeQuiet=true
  try{history.replaceState({mgr:1},"",routeUrl(path))}catch(e){}
  finally{routeQuiet=prev}
@@ -87,7 +86,7 @@ function routeMigrateHash(){
 function routeSync(viewId,push){
  if(routeQuiet||!viewId)return
  const path=routePathForView(viewId)
- if(!path)return
+ if(path==null)return
  if(routePath()===path)return
  if(push)routePush(path);else routeReplace(path)
 }
@@ -96,19 +95,13 @@ function routeGo(path,push){
  if(push)routePush(path);else routeReplace(path)
  routeApply()
 }
-/* 세부 경로가 이미 현재 화면과 같으면 hub()/chat() 등을 다시 열지 않는다. */
+/* 경로가 이미 현재 화면과 같으면 hub()/chat() 등을 다시 열지 않는다. */
 function routeAlready(path){
  path=routeNormalize(path)
  const v=typeof curView==="string"?curView:""
  if(!v)return false
- if(path==="master/town")return v==="hub"
- if(path==="master/store")return v==="shop"
- if(path==="master/inventory")return v==="bag"
- if(path==="master/contract")return v==="pact"
- if(path==="master/pet")return v==="growth"&&(typeof growthTabNow==="function"?growthTabNow():"pet")==="pet"
- if(path==="master/nero")return v==="growth"&&(typeof growthTabNow==="function"?growthTabNow():"pet")==="shop"
- if(path==="master/create")return v==="craft"&&(typeof craftTabNow==="function"?craftTabNow():"build")==="build"
- if(path==="master/delivery")return v==="craft"&&(typeof craftTabNow==="function"?craftTabNow():"build")==="delivery"
+ if(!path)
+  return v==="hub"||v==="shop"||v==="bag"||v==="pact"||v==="craft"||v==="growth"
  if(path==="request")
   return v==="rooms"||v==="room"||v==="xm"||v==="arena"||v==="ord"
  if(path==="request/special")return v==="special"
@@ -127,14 +120,6 @@ function routeAlready(path){
  }
  return false
 }
-function routeSetGrowthTab(k){
- if(k!=="pet"&&k!=="shop")return
- try{if(typeof grTab!=="undefined")grTab=k;localStorage.setItem("mgr_grtab",k)}catch(e){}
-}
-function routeSetCraftTab(k){
- if(k!=="build"&&k!=="delivery")return
- try{if(typeof craftTab!=="undefined")craftTab=k;localStorage.setItem("mgr_craft_tab",k)}catch(e){}
-}
 /* URL → 화면. 로그인 후에만. */
 function routeApply(){
  if(routeQuiet)return
@@ -146,31 +131,8 @@ function routeApply(){
  }
  routeQuiet=true
  try{
-  if(!path||path==="master/town"){
+  if(!path){
    if(typeof hub==="function")hub();else if(typeof show==="function")show("hub")
-   return
-  }
-  if(path==="master/store"){if(typeof shop==="function")shop();return}
-  if(path==="master/inventory"){if(typeof bag==="function")bag();return}
-  if(path==="master/contract"){if(typeof pact==="function")pact();return}
-  if(path==="master/pet"){
-   routeSetGrowthTab("pet")
-   if(typeof growth==="function")growth();else if(typeof show==="function")show("growth")
-   return
-  }
-  if(path==="master/nero"){
-   routeSetGrowthTab("shop")
-   if(typeof growth==="function")growth();else if(typeof show==="function")show("growth")
-   return
-  }
-  if(path==="master/create"){
-   routeSetCraftTab("build")
-   if(typeof craft==="function")craft();else if(typeof show==="function")show("craft")
-   return
-  }
-  if(path==="master/delivery"){
-   routeSetCraftTab("delivery")
-   if(typeof craft==="function")craft();else if(typeof show==="function")show("craft")
    return
   }
   if(path==="request"){
@@ -231,8 +193,11 @@ function routeApply(){
 function routeBoot(){
  if(typeof C==="undefined"||!C)return
  routeMigrateHash()
+ /* 옛 /master… 주소창을 / 로 맞춤 */
+ const raw=routePathRaw()
+ if(raw==="master"||raw.indexOf("master/")===0)routeReplace("")
  const path=routePath()
- if(path&&path!=="master/town")routeApply()
+ if(path)routeApply()
  else if(typeof hub==="function")hub()
 }
 (()=>{

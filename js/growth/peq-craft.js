@@ -119,7 +119,6 @@ function peqCraftResultEl(inst) {
   card.appendChild(peqEqIcon(inst.bc, inst.hue, inst.sat, "lg"));
   const tx = elT("div", "peq-craft-result-tx");
   tx.appendChild(elT("b", null, d.nm || inst.bc));
-  tx.appendChild(elT("small", null, "+0 · 색 " + Math.round(Number(inst.hue) || 0) + "° · 채도 " + (Number(inst.sat) || 1)));
   if (d.lab) tx.appendChild(elT("small", null, typeof peqBaseTxt === "function" ? peqBaseTxt(inst.bc, 0) : d.lab));
   card.appendChild(tx);
   wrap.appendChild(card);
@@ -160,4 +159,43 @@ function peqDoCraft(bc) {
   try { if (typeof titleState === "function") titleState(); } catch (e) {}
   drawPeqCraft();
   if (typeof toast === "function") toast((PET_EQ[bc].nm || "장비") + "을(를) 만들었다.");
+}
+
+/* 가방 › 사역마 장비 (#bgpeq). 착용/강화는 네로 작업실. */
+function drawBagEq() {
+  const box = $("#bgpeq"), hint = $("#bgpeqh");
+  if (!box) return;
+  box.innerHTML = "";
+  const map = C && C.peq && typeof C.peq === "object" ? C.peq : {};
+  const list = Object.keys(map).map(k => map[k]).filter(e => e && e.id && e.bc);
+  list.sort((a, b) => (Number(b.ts) || 0) - (Number(a.ts) || 0));
+  if (hint) hint.textContent = list.length
+    ? "네로의 작업실에서 만들고 사역마에게 입힌다. (보유 " + list.length + ")"
+    : "네로의 작업실에서 만들고 사역마에게 입힌다.";
+  if (!list.length) {
+    box.appendChild(elT("p", "hint bag-peq-empty", "가진 사역마 장비가 없다. 성장 기록 › 네로의 작업실에서 만들 수 있다."));
+    return;
+  }
+  const grid = elT("div", "bag-peq-grid");
+  list.forEach(inst => {
+    const d = typeof PET_EQ !== "undefined" && PET_EQ[inst.bc];
+    const en = typeof peqEnClamp === "function" ? peqEnClamp(inst.en) : Math.max(0, Math.floor(Number(inst.en) || 0));
+    const worn = typeof peqWornBy === "function" ? peqWornBy(inst.id, C.pets) : null;
+    const nm = (d && d.nm) || inst.bc;
+    const tip = [nm + (en ? " +" + en : ""),
+      typeof peqBaseTxt === "function" ? peqBaseTxt(inst.bc, en) : (d && d.lab) || "",
+      inst.ss && typeof peqSsTxt === "function" ? peqSsTxt(inst.ss, en) : "",
+      worn ? "착용: " + (worn.nm || worn.sp || "사역마") : "미착용"
+    ].filter(Boolean).join("\n");
+    const cell = document.createElement("button");
+    cell.type = "button";
+    cell.className = "bag-peq-cell" + (worn ? " worn" : "");
+    cell.title = tip;
+    cell.setAttribute("aria-label", tip.replace(/\n/g, ", "));
+    const ic = peqEqIcon(inst.bc, inst.hue, inst.sat);
+    if (ic) cell.appendChild(ic);
+    cell.appendChild(elT("span", "bag-peq-en", "+" + en));
+    grid.appendChild(cell);
+  });
+  box.appendChild(grid);
 }
