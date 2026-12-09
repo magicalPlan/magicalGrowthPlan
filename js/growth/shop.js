@@ -15,8 +15,9 @@ function growthShopFold(tog,box,key,open){
  const b=$(tog),el=$(box);if(!b||!el)return;
  el.hidden=!open;b.textContent=open?"접기 ▲":"펼치기 ▼";b.setAttribute("aria-expanded",open?"true":"false");
  try{localStorage.setItem(key,open?"1":"0")}catch(e){}
- /* 출정 칸은 JS 로만 채운다. 접혀 있어도 미리 그려 두고, 펼칠 때도 다시 그린다. */
+ /* 출정·제작 칸은 JS 로만 채운다. 접혀 있어도 미리 그려 두고, 펼칠 때도 다시 그린다. */
  if(open&&box==="#gsrbox"&&typeof drawPex==="function")try{drawPex()}catch(e){}
+ if(open&&box==="#gscbox"&&typeof drawPeqCraft==="function")try{drawPeqCraft()}catch(e){}
 }
 function growthShopBind(tog,box,key){
  const b=$(tog);if(!b||b._gshopFold)return;b._gshopFold=1;
@@ -48,5 +49,6 @@ function drawGrowthShop(){
  const play=$("#gscplay");if(play&&!play._gshopStory){play._gshopStory=1;play.onclick=()=>growthShopCraftStoryPlay()}
  /* 접힘 여부와 관계없이 채운다(펼치면 바로 보이게). */
  if(typeof drawPex==="function")try{drawPex()}catch(e){}
+ if(typeof drawPeqCraft==="function")try{drawPeqCraft()}catch(e){}
 }
 growthShopMount();

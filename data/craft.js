@@ -108,6 +108,7 @@ const RCP=[
 ["r_aspire","m_aspire",1,{m_shard:50,m_ore:50,m_ash:100,m_dew:100},20000,0,""],
 ["r_rcp","rcp",1,{m_world:1,m_aspire:1,seal:20},10000,0,""],
 ["r_purify","m_dew",1,{m_ash:3},10,0,"절망의 재를 정화해 꿈의 이슬로 되돌린다."],
+["r_ncloth","ncloth",1,{m_shard:10},0,0,"파편을 풀어 밤하늘처럼 짙은 천으로 직조한다. 사역마 장비 제작에 쓴다."],
 ["r_whet","whet",1,{m_ore:3,m_shard:2},0,1,"철광석을 갈아 강화를 지켜 줄 숫돌을 만든다."],
 ["r_map","map",1,{m_shard:2,m_ash:1,m_herb:1},0,1,"재로 마수의 흔적을 그린 사냥 지도."],
 ["r_candle","candle",1,{m_ash:2,m_dew:1},20,2,"절망과 희망을 함께 태우는 계약의 촛불."],

@@ -850,6 +850,35 @@ html[data-theme="light"] .sp-item{background:var(--pn);border-color:var(--ln)}
 .gs-soon-ic{font-size:1.3rem;opacity:.8}
 .gs-soon b{display:block;color:var(--ink);font-size:.92rem}
 .gs-soon small{display:block;font-size:.8rem;margin-top:1px}
+/* 사역마 장비 제작 (#gscbox · js/growth/peq-craft.js) */
+.peq-craft-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.peq-craft-tile{aspect-ratio:1;display:grid;place-items:center;margin:0;padding:0;font:inherit;cursor:pointer;border:1px solid var(--ln);border-radius:var(--r);background:var(--pn)}
+.peq-craft-tile.on{border-color:var(--c,var(--hi));background:color-mix(in srgb,var(--c,var(--hi)) 16%,var(--pn));box-shadow:0 0 0 1px var(--c,var(--hi)) inset}
+.peq-ic{line-height:1;font-size:1.6rem;width:40px;height:40px;object-fit:contain;display:block}
+span.peq-ic{display:grid;place-items:center;width:40px;height:40px}
+.peq-ic.lg{font-size:2.2rem;width:56px;height:56px}
+span.peq-ic.lg{width:56px;height:56px}
+.peq-craft-panel{padding:12px 14px;border:1px solid var(--ln);border-radius:var(--r);background:var(--pn)}
+.peq-craft-top{display:flex;justify-content:flex-start;margin:0 0 10px}
+.peq-craft-head{display:flex;align-items:center;gap:10px;text-align:left}
+.peq-craft-nm{font-size:1.05rem}
+.peq-craft-desc{margin:0 0 8px;font-size:.9rem;line-height:1.5;color:var(--mu)}
+.peq-craft-lab{margin:0 0 12px;font-size:.84rem;font-weight:700}
+.peq-craft-need{display:flex;flex-direction:column;gap:6px;margin:0 0 14px}
+.peq-craft-need-h{font-size:.84rem;font-weight:700;color:var(--mu)}
+.peq-craft-mat{display:inline-flex;align-items:center;gap:6px;font-size:.88rem}
+.peq-craft-mat.ok{color:#9fd8a8}
+.peq-craft-mat.no{color:#ff8da0}
+html[data-theme="light"] .peq-craft-mat.ok{color:#2e7d3a}
+html[data-theme="light"] .peq-craft-mat.no{color:#b8304a}
+.peq-craft-hint{margin:4px 0 0}
+.peq-craft-go{width:100%}
+.peq-craft-result{margin-top:12px;padding:12px 14px;border:1px solid color-mix(in srgb,var(--gold,#c9a96a) 55%,var(--ln));border-radius:var(--r);background:color-mix(in srgb,var(--gold,#c9a96a) 10%,var(--pn))}
+.peq-craft-result-h{margin:0 0 8px;font-size:.84rem;font-weight:700;color:var(--mu)}
+.peq-craft-result-card{display:flex;align-items:center;gap:12px}
+.peq-craft-result-tx{display:flex;flex-direction:column;gap:2px;min-width:0}
+.peq-craft-result-tx small{color:var(--mu);font-weight:400}
+@media (max-width:420px){.peq-craft-row{gap:6px}.peq-ic{font-size:1.35rem}.peq-ic.lg{font-size:1.9rem}}
 @media (max-width:420px){.pex-run{gap:9px;padding:10px}.pex-run-ic{width:34px;height:34px;font-size:1.2rem}.pex-take{padding:9px 12px}}
 html[data-theme="light"] .pex-head,html[data-theme="light"] .pex-run,html[data-theme="light"] .pex-map,html[data-theme="light"] .pex-pet{background:var(--pn);border-color:var(--ln)}
 html[data-theme="light"] #gsrbox{--pex-gold:#9a7428}

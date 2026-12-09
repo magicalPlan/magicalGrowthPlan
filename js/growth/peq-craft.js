@@ -1,0 +1,163 @@
+/* 네로의 작업실 › 사역마 장비 제작.
+   표: data/pet-eq.js (PET_EQ · PET_EQ_NEED). 인스턴스 C.peq. 화면 #gscbox.
+   밤하늘천(ncloth)은 공방 RCP r_ncloth(마수의 파편 10). */
+let peqCraftSel = null, peqCraftLast = null;
+
+function peqMatNm(id) {
+  try {
+    if (typeof matNm === "function") return matNm(id);
+  } catch (e) {}
+  try {
+    if (typeof MATM !== "undefined" && MATM[id]) return MATM[id][1];
+  } catch (e) {}
+  try {
+    const x = typeof ITM !== "undefined" && ITM.find(t => t[0] === id);
+    if (x) return x[1];
+  } catch (e) {}
+  return id;
+}
+function peqMatIc(id, cls) {
+  try {
+    if (typeof itIc === "function") {
+      const ic = itIc(id, cls || "sm");
+      if (ic) return ic;
+    }
+  } catch (e) {}
+  const m = typeof MATM !== "undefined" && MATM[id];
+  return elT("span", "cf-ic", (m && m[2]) || "·");
+}
+/* tint 를 넘기면 색·채도 필터. 제작 선택·미리보기는 tint 없이 기본색. */
+function peqEqIcon(bc, hue, sat, cls) {
+  const d = typeof PET_EQ !== "undefined" && PET_EQ[bc];
+  const src = typeof peqImgSrc === "function" ? peqImgSrc(bc) : "";
+  let el;
+  if (src) {
+    el = document.createElement("img");
+    el.src = src;
+    el.alt = (d && d.nm) || "";
+    el.decoding = "async";
+    el.className = "peq-ic" + (cls ? " " + cls : "");
+  } else {
+    el = elT("span", "peq-ic" + (cls ? " " + cls : ""), (d && d.icon) || "◆");
+  }
+  if (hue != null && sat != null && typeof peqTintStyle === "function") el.style.cssText = peqTintStyle(hue, sat);
+  return el;
+}
+
+function drawPeqCraft() {
+  const box = $("#gscbox");
+  if (!box || typeof PET_EQ === "undefined") return;
+  const order = typeof PET_EQ_ORDER !== "undefined" ? PET_EQ_ORDER : Object.keys(PET_EQ);
+  if (!peqCraftSel || !PET_EQ[peqCraftSel]) peqCraftSel = order[0] || null;
+  box.innerHTML = "";
+
+  const row = elT("div", "peq-craft-row");
+  row.setAttribute("role", "listbox");
+  row.setAttribute("aria-label", "사역마 장비 종류");
+  order.forEach(bc => {
+    const d = PET_EQ[bc];
+    if (!d) return;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "peq-craft-tile" + (peqCraftSel === bc ? " on" : "");
+    b.setAttribute("role", "option");
+    b.setAttribute("aria-selected", peqCraftSel === bc ? "true" : "false");
+    b.setAttribute("aria-label", d.nm);
+    b.appendChild(peqEqIcon(bc));
+    b.onclick = () => {
+      peqCraftSel = bc;
+      peqCraftLast = null;
+      drawPeqCraft();
+    };
+    row.appendChild(b);
+  });
+  box.appendChild(row);
+
+  if (!peqCraftSel || !PET_EQ[peqCraftSel]) return;
+  const d = PET_EQ[peqCraftSel];
+  const panel = elT("div", "peq-craft-panel");
+
+  const top = elT("div", "peq-craft-top");
+  const head = elT("div", "peq-craft-head");
+  head.appendChild(peqEqIcon(peqCraftSel, undefined, undefined, "lg"));
+  head.appendChild(elT("b", "peq-craft-nm", d.nm));
+  top.appendChild(head);
+  panel.appendChild(top);
+
+  panel.appendChild(elT("p", "peq-craft-desc", d.desc || ""));
+  if (d.lab) panel.appendChild(elT("p", "peq-craft-lab", d.lab + " · +" + (typeof peqFmt === "function" ? peqFmt(typeof peqBaseRaw === "function" ? peqBaseRaw(peqCraftSel, 0) : d.a, d.unit, d.eff) : d.a) + " (+0강)"));
+
+  const need = elT("div", "peq-craft-need");
+  need.appendChild(elT("div", "peq-craft-need-h", "재료"));
+  const needMap = typeof PET_EQ_NEED !== "undefined" ? PET_EQ_NEED : {};
+  Object.keys(needMap).forEach(id => {
+    const n = needMap[id], have = typeof peqHave === "function" ? peqHave(id) : 0, ok = have >= n;
+    const s = elT("span", "peq-craft-mat " + (ok ? "ok" : "no"));
+    s.appendChild(peqMatIc(id, "xs"));
+    s.appendChild(document.createTextNode(peqMatNm(id) + " " + have + "/" + n));
+    need.appendChild(s);
+  });
+  need.appendChild(elT("p", "hint peq-craft-hint", "밤하늘천은 마을 › 제작에서 마수의 파편 10개로 만든다."));
+  panel.appendChild(need);
+
+  const can = typeof peqCanCraft === "function" && peqCanCraft();
+  const go = elT("button", "btn peq-craft-go", "제작하기");
+  go.type = "button";
+  go.disabled = !can;
+  go.onclick = () => peqDoCraft(peqCraftSel);
+  panel.appendChild(go);
+  box.appendChild(panel);
+
+  if (peqCraftLast && peqCraftLast.bc === peqCraftSel) box.appendChild(peqCraftResultEl(peqCraftLast));
+}
+
+function peqCraftResultEl(inst) {
+  const d = PET_EQ[inst.bc] || {};
+  const wrap = elT("div", "peq-craft-result");
+  wrap.appendChild(elT("div", "peq-craft-result-h", "제작 결과"));
+  const card = elT("div", "peq-craft-result-card");
+  card.appendChild(peqEqIcon(inst.bc, inst.hue, inst.sat, "lg"));
+  const tx = elT("div", "peq-craft-result-tx");
+  tx.appendChild(elT("b", null, d.nm || inst.bc));
+  tx.appendChild(elT("small", null, "+0 · 색 " + Math.round(Number(inst.hue) || 0) + "° · 채도 " + (Number(inst.sat) || 1)));
+  if (d.lab) tx.appendChild(elT("small", null, typeof peqBaseTxt === "function" ? peqBaseTxt(inst.bc, 0) : d.lab));
+  card.appendChild(tx);
+  wrap.appendChild(card);
+  return wrap;
+}
+
+function peqDoCraft(bc) {
+  if (!C || !bc || !PET_EQ[bc] || typeof PET_EQ_NEED === "undefined") return;
+  if (typeof peqCanCraft !== "function" || !peqCanCraft()) {
+    if (typeof toast === "function") toast("재료가 부족하다.");
+    drawPeqCraft();
+    return;
+  }
+  const tint = typeof peqRollTint === "function" ? peqRollTint() : {hue: 0, sat: 1};
+  const inst = typeof peqMake === "function" ? peqMake(bc, tint.hue, tint.sat) : null;
+  if (!inst || !inst.id) return;
+
+  C.inv = C.inv || {};
+  C.peq = C.peq && typeof C.peq === "object" ? C.peq : {};
+  const fields = {};
+  Object.keys(PET_EQ_NEED).forEach(id => {
+    const n = PET_EQ_NEED[id];
+    C.inv[id] = Math.max(0, peqHave(id) - n);
+    fields["inv/" + id] = C.inv[id];
+  });
+  C.peq[inst.id] = inst;
+  fields["peq/" + inst.id] = inst;
+  C.stats = C.stats || {};
+  C.stats.peqCraft = (Number(C.stats.peqCraft) || 0) + 1;
+  fields["stats/peqCraft"] = C.stats.peqCraft;
+  try {
+    if (typeof dexAdd === "function" && dexAdd("peq", bc)) fields["dex/peq/" + bc] = C.dex.peq[bc];
+  } catch (e) {}
+
+  peqCraftLast = inst;
+  if (typeof apiAccountWrite === "function") apiAccountWrite(fields).catch(() => { try { save(); } catch (e) {} });
+  else if (typeof save === "function") save();
+  try { if (typeof titleState === "function") titleState(); } catch (e) {}
+  drawPeqCraft();
+  if (typeof toast === "function") toast((PET_EQ[bc].nm || "장비") + "을(를) 만들었다.");
+}

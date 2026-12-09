@@ -9,9 +9,14 @@ const PET_EQ_RARE = {1: "일반", 2: "희귀", 3: "전설"};
 /* 강화 상한(+10). 특수 스탯 해금은 +5. */
 const PET_EQ_EN_MAX = 10;
 const PET_EQ_SS_LV = 5;
+/* 네로 작업실 제작 재료(장비 공통). 밤하늘천(ncloth)은 공방 r_ncloth·마수의 파편 10. */
+const PET_EQ_NEED = {mana: 50, whet: 30, m_ore: 20, ncloth: 10};
+const PET_EQ_ORDER = ["ribbon", "potpourri", "harness", "scarf", "cape"];
 
-/* bc → { nm, desc, rare, eff, lab, a, b, unit, icon }
-   val = a + b*en. unit pct=% · pp=%p · n=가산. */
+/* 장비 그림: assets/equipments/{img}.png. 바꾸면 PET_EQ_IMG_V 를 올린다. */
+const PET_EQ_IMG_V = 1;
+/* bc → { nm, desc, rare, eff, lab, a, b, unit, icon, img }
+   val = a + b*en. unit pct=% · pp=%p · n=가산. img 없으면 icon 이모지. */
 const PET_EQ = {
   ribbon: {
     nm: "나비날개 리본",
@@ -22,7 +27,8 @@ const PET_EQ = {
     a: 5,
     b: 1,
     unit: "pct",
-    icon: "🎀"
+    icon: "🎀",
+    img: "p_butterfly_wing_ribbon"
   },
   potpourri: {
     nm: "햇살향 포푸리",
@@ -33,7 +39,8 @@ const PET_EQ = {
     a: 5,
     b: 1,
     unit: "pct",
-    icon: "🌼"
+    icon: "🌼",
+    img: "p_sun_kissed_potpourri"
   },
   harness: {
     nm: "꽃잎 하네스",
@@ -44,7 +51,8 @@ const PET_EQ = {
     a: 10,
     b: 2,
     unit: "n",
-    icon: "🌿"
+    icon: "🌿",
+    img: "p_petal_harness"
   },
   scarf: {
     nm: "새벽빛 스카프",
@@ -55,7 +63,8 @@ const PET_EQ = {
     a: 5,
     b: 1,
     unit: "pp",
-    icon: "🧣"
+    icon: "🧣",
+    img: "p_dawn_scarf"
   },
   cape: {
     nm: "잔물결 케이프",
@@ -66,9 +75,15 @@ const PET_EQ = {
     a: 1,
     b: 0.5,
     unit: "n",
-    icon: "🧥"
+    icon: "🧥",
+    img: "p_ripple_cloak"
   }
 };
+function peqImgSrc(bc) {
+  const d = PET_EQ[bc];
+  if (!d || !d.img) return "";
+  return "/assets/equipments/" + d.img + ".png?v=" + PET_EQ_IMG_V;
+}
 
 /* [코드, 효과키, 이름, en=5 취득, 상승(en-5당), 단위]
    단위 pp=%p(효과 /100), pct=표시 %, n=가산. */
@@ -153,6 +168,19 @@ function peqSsTxt(code, en) {
 function peqNewId() {
   return "e" + Date.now().toString(36) + Math.floor(Math.random() * 36).toString(36);
 }
+/* 제작 시 색·채도. hue 0~359, sat 0.45~1.25. */
+function peqRollTint(rand) {
+  const R = typeof rand === "function" ? rand : Math.random;
+  return {
+    hue: Math.floor(R() * 360),
+    sat: Math.round((0.45 + R() * 0.8) * 100) / 100
+  };
+}
+function peqTintStyle(hue, sat) {
+  const h = Number(hue) || 0;
+  const s = sat == null ? 1 : Number(sat);
+  return "filter:hue-rotate(" + h + "deg) saturate(" + s + ")";
+}
 /* 제작 직후 인스턴스 뼈대(클라·서버 공통 형태). hue/sat 은 호출측에서 넣는다. */
 function peqMake(bc, hue, sat) {
   const id = peqNewId();
@@ -164,6 +192,13 @@ function peqMake(bc, hue, sat) {
     sat: sat == null ? 1 : Number(sat),
     ts: Date.now()
   };
+}
+function peqHave(id) {
+  return Math.max(0, Math.floor(Number((C && C.inv && C.inv[id]) || 0)));
+}
+function peqCanCraft() {
+  if (typeof PET_EQ_NEED === "undefined") return false;
+  return Object.keys(PET_EQ_NEED).every(id => peqHave(id) >= PET_EQ_NEED[id]);
 }
 /* 착용 중인지: pets 스캔. */
 function peqWornBy(eqId, pets) {
