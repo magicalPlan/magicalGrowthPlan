@@ -1,6 +1,7 @@
-/* 특별 의뢰(미니게임 목록·진입).
+/* 특별 의뢰(목록·진입).
    화면: html/act/special.html (#v-special) · 본문 자리 html/act/mini.html (#v-mini)
-   목록: data/act/special-list.js (SPECIAL_GAMES).
+   구역 UI: 납품 재료/제작과 같은 fold-h (연속된 노력 · 평생의 유희 · 찰나의 추억).
+   목록: data/act/special-list.js (SPECIAL_CATS · SPECIAL_GAMES) → #sp-list-<cat>.
    상위 메뉴: 실전(html/home/main.html) — 장기 의뢰와 대련 사이.
    주소: #/special(목록) · #/{path}(미니, SPECIAL_GAMES.path). 뒤로가기=history.back.
 
@@ -26,6 +27,13 @@ function spMiniStop(){
 
 function spGames(){
  return typeof SPECIAL_GAMES!=="undefined"&&Array.isArray(SPECIAL_GAMES)?SPECIAL_GAMES:[]
+}
+function spCats(){
+ return typeof SPECIAL_CATS!=="undefined"&&Array.isArray(SPECIAL_CATS)?SPECIAL_CATS:[
+  {id:"daily",nm:"연속된 노력",tag:"일일 던전"},
+  {id:"weekly",nm:"평생의 유희",tag:"주간 던전"},
+  {id:"mini",nm:"찰나의 추억",tag:"미니게임"}
+ ]
 }
 function spGame(id){
  return spGames().find(g=>g&&g.id===id)||null
@@ -56,24 +64,57 @@ function spReplace(hash){
  try{history.replaceState({sp:1},"",h)}catch(e){location.hash=h}
  spRouteSkip=false
 }
+/* 카테고리 접기. 납품(재료·제작)과 같음. 기본 펼침. 키 "0" 이면 접힘(mgr_sp_<catId>). */
+function spFoldKey(catId){return "mgr_sp_"+String(catId||"")}
+function spFoldOpen(catId){try{return localStorage.getItem(spFoldKey(catId))!=="0"}catch(e){return true}}
+function spFold(btn,body,catId,open){
+ if(!btn||!body)return
+ body.hidden=!open
+ btn.textContent=open?"접기 ▲":"펼치기 ▼"
+ btn.setAttribute("aria-expanded",open?"true":"false")
+ try{localStorage.setItem(spFoldKey(catId),open?"1":"0")}catch(e){}
+}
+function spBindFolds(){
+ spCats().forEach(c=>{
+  if(!c||!c.id)return
+  const btn=$("#sp-tog-"+c.id),body=$("#sp-box-"+c.id)
+  if(!btn||!body||btn._spFold)return
+  btn._spFold=1
+  btn.onclick=()=>spFold(btn,body,c.id,!!body.hidden)
+  spFold(btn,body,c.id,spFoldOpen(c.id))
+ })
+}
 function specialDraw(){
- const box=$("#sp-list");if(!box)return
- box.innerHTML=""
  const list=spGames()
- if(!list.length){box.appendChild(elT("p","hint","등록된 특별 의뢰가 없다."));return}
+ const cats=spCats()
+ const known=new Set(cats.map(c=>c&&c.id).filter(Boolean))
+ const by={}
+ cats.forEach(c=>{if(c&&c.id)by[c.id]=[]})
  list.forEach(g=>{
   if(!g||!g.id)return
-  const row=elT("button","sp-item");row.type="button"
-  const nm=String(g.nm||g.id)
-  row.appendChild(elT("b","sp-item-nm",nm))
-  if(g.ds)row.appendChild(elT("small","sp-item-ds",String(g.ds)))
-  row.onclick=()=>specialPlay(g.id,true)
-  box.appendChild(row)
+  const k=known.has(g.cat)?g.cat:(by.mini?"mini":(cats[0]&&cats[0].id))
+  if(!k||!by[k])return
+  by[k].push(g)
  })
+ cats.forEach(c=>{
+  if(!c||!c.id)return
+  const host=$("#sp-list-"+c.id);if(!host)return
+  host.innerHTML=""
+  const rows=by[c.id]||[]
+  if(!rows.length){host.appendChild(elT("p","hint","아직 열린 의뢰가 없다."));return}
+  rows.forEach(g=>{
+   const row=elT("button","sp-item");row.type="button"
+   row.appendChild(elT("b","sp-item-nm",String(g.nm||g.id)))
+   if(g.ds)row.appendChild(elT("small","sp-item-ds",String(g.ds)))
+   row.onclick=()=>specialPlay(g.id,true)
+   host.appendChild(row)
+  })
+ })
+ spBindFolds()
 }
 /* 목록만. 네트워크·RTDB 없음 — 위 금지 규칙. */
 function special(opts){
- if(typeof includeHeal==="function"&&!$("#sp-list")){includeHeal();return}
+ if(typeof includeHeal==="function"&&!$("#sp-box-daily")){includeHeal();return}
  const push=!(opts&&opts.noPush)
  if(typeof curView!=="undefined"&&curView==="mini")spMiniStop()
  spCur=null
@@ -136,7 +177,7 @@ function spRouteApply(){
  if(path==="special"){
   spMiniStop()
   spCur=null
-  if(typeof includeHeal==="function"&&!$("#sp-list")){includeHeal();return}
+  if(typeof includeHeal==="function"&&!$("#sp-box-daily")){includeHeal();return}
   show("special")
   specialDraw()
   const m=$("#sp-msg");if(m)m.textContent=""

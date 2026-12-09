@@ -93,10 +93,11 @@ function dlvCraftSchedule(){
 
 /* 마을 › 제작 하위 탭에「납품」등록. craft.js 의 CRAFT_TABS 를 확장한다. */
 function craftDeliveryRegister(){
- if(!CRAFT_DELIVERY_ON)return;
  if(typeof CRAFT_TABS==="undefined"||!Array.isArray(CRAFT_TABS))return;
+ if(!CRAFT_DELIVERY_ON){try{if(typeof drawCraftTabs==="function")drawCraftTabs()}catch(e){}return}
  if(CRAFT_TABS.some(t=>t&&t[0]==="delivery"))return;
- CRAFT_TABS.push(["delivery","납품"])
+ CRAFT_TABS.push(["delivery","납품"]);
+ try{if(typeof drawCraftTabs==="function")drawCraftTabs()}catch(e){}
 }
 
 function craftDeliveryMount(){
@@ -642,12 +643,11 @@ function drawCraftDelivery(msg){
  if(msg!=null&&msg!=="")dlvMsg(msg);else dlvMsg("")
 }
 
-/* 탭 등록 · 이전「납품」선택·접힘 복원 · 마크업 부착 */
+/* 탭 등록 · 이전「납품」선택 복원 · 마크업 부착 */
 craftDeliveryRegister();
 (()=>{try{
  if(!CRAFT_DELIVERY_ON)return;
- const s=localStorage.getItem("mgr_craft_tab"),o=localStorage.getItem("mgr_cfopen");
+ const s=localStorage.getItem("mgr_craft_tab");
  if(s==="delivery")craftTab="delivery";
- if(o==="1")craftOpen=true;else if(o==="0")craftOpen=false;
 }catch(e){}})();
 craftDeliveryMount();

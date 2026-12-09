@@ -5,58 +5,31 @@
    출정(js/room.js 의 settle), 장기 토벌(js/main.js 의 lhClaim), 보스 레이드(js/boss.js)는 matGain 을 그대로 부른다. */
 /* 마을 › 제작 하위 탭. 기본은 공방「제작」만.
    납품 탭·플래그·패널은 js/create/delivery.js 가 CRAFT_TABS 에 붙이고 craftTryShowDelivery 로 그린다. */
-let craftTab="build",craftOpen=false;
+let craftTab="build";
 const CRAFT_TABS=[["build","제작"]];
 const craftTabKey=()=>craftTab==="delivery"?"delivery":"build";
-
-function craftOpenSave () {
-   try {
-      localStorage.setItem("mgr_cfopen", craftOpen ? "1" : "0")
-   } catch (e) {}
-}
-
-function craftOpenSet (v) {
-   craftOpen=!!v;
-   craftOpenSave();
-   /* main.js 가 open 만 토글하고 drawCraftTabs 를 안 부르는 경로가 있다.
-      그때 납품 버튼에 남은 hidden 을 풀려면 여기서 다시 그려야 한다. */
-   try{drawCraftTabs()}catch(e){}
-}
 
 function craftSetTab (k) {
    if (!CRAFT_TABS.some(t => t[0] === k)) return;
    if (craftTab === k) {
-      craftOpenSet(!craftOpen);
-      drawCraftTabs();
+      if(typeof navSync==="function")navSync("craft",false);
       return
    }
-   
    craftTab = k;
-   craftOpenSet(false);
-   
    try {
       localStorage.setItem("mgr_craft_tab",k)
    }catch (e) {}
-   
    craft()
 }
 
+/* 마을 서브바에 제작·납품이 상시 있다. 납품 등록 여부에 따라 숨김만 맞춘다. */
 function drawCraftTabs () {
-   const row = document.querySelector('#nav .nav-sec[data-for="craft"]');
-   if (!row) return;
-   row.innerHTML = "";
-   row.classList.toggle("open", craftOpen);
-   row.setAttribute("data-open",craftOpen ? "1" : "0");
-   row.dataset.active = craftTabKey();
- CRAFT_TABS.forEach(([k,lab])=>{
-  const b=elT("button","",lab);b.type="button";b.dataset.cf=k;
-  b.setAttribute("role","tab");b.setAttribute("aria-pressed",craftTab===k?"true":"false");
-  b.setAttribute("aria-selected",craftTab===k?"true":"false");
-  b.setAttribute("aria-expanded",craftTab===k?(craftOpen?"true":"false"):"false");
-  b.onclick=()=>craftSetTab(k);
-  if(!craftOpen&&craftTab!==k){b.hidden=true;b.setAttribute("aria-hidden","true");b.tabIndex=-1}
-  row.appendChild(b)
- })
+   const delOn=CRAFT_TABS.some(t=>t&&t[0]==="delivery");
+   document.querySelectorAll('#nav .nav-sub button[data-cf]').forEach(b=>{
+    if(b.dataset.cf==="delivery")b.hidden=!delOn;
+    b.setAttribute("aria-pressed",craftTab===b.dataset.cf?"true":"false");
+    b.removeAttribute("aria-expanded")
+   });
 }
 let craftQ=1,craftBusy=false,craftGoBusy=false;
 /* 제작 대기 중 클라 PATCH 가 서버 차감·지급(골드·가방·시즌·통계)을 덮지 않게 한다. */
@@ -160,7 +133,7 @@ function craftMatFold(open){const b=$("#cfmtog"),box=$("#cfmbox");if(!b||!box)re
 
 function craft(msg){if(!C)return;C.inv=C.inv||{};
  /* 납품 스크립트가 없거나 꺼졌는데 delivery 에 남아 있으면 공방으로. */
- if(craftTab==="delivery"&&(typeof CRAFT_DELIVERY_ON==="undefined"||!CRAFT_DELIVERY_ON)){craftTab="build";craftOpenSet(false)}
+ if(craftTab==="delivery"&&(typeof CRAFT_DELIVERY_ON==="undefined"||!CRAFT_DELIVERY_ON))craftTab="build"
  const fresh=$("#v-craft").hidden,again=!fresh,y=window.scrollY;show("craft");if(again)window.scrollTo(0,y);
  drawCraftTabs();
  /* 납품 패널은 delivery.js 의 craftTryShowDelivery 가 담당. true 면 공방 UI 를 그리지 않는다. */
@@ -295,9 +268,8 @@ async function vtownUse(){const to=vtownPick,from=C.v;if(vtownBusy||!to||!VL[to]
  if(typeof facTouchKey==="function")facTouchKey("workshop").catch(()=>{});
  if(typeof hub==="function")hub();else bag()}
 
-/* 공방 탭·접힘만 복원. 납품 선택 복원은 delivery.js. */
+/* 공방 탭만 복원. 납품 선택 복원은 delivery.js. */
 (()=>{try{
- const s=localStorage.getItem("mgr_craft_tab"),o=localStorage.getItem("mgr_cfopen");
+ const s=localStorage.getItem("mgr_craft_tab");
  if(s==="build")craftTab="build";
- if(o==="1")craftOpen=true;else if(o==="0")craftOpen=false;
 }catch(e){}})();

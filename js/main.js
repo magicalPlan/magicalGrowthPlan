@@ -594,14 +594,13 @@ function updNav(){const cb=document.querySelector("#nav [data-g=chat]");if(cb&&C
  const b=document.querySelector("#nav [data-v=friends]");if(b){const n=Object.keys((C&&C.fq)||{}).length+Object.keys((C&&C.rqIn)||{}).length;b.textContent=n?"친구 ("+n+")":"친구"}
  const dub=document.querySelector("#nav [data-v=arena]");if(dub&&C){const n=(typeof DUI!=="undefined"?DUI.length:0),on=C.du&&!C.du.fin;dub.textContent=on?"대련 ⚔":n?"대련 ("+n+")":"대련";const act=document.querySelector("#nav [data-g=act]"),actOpen=document.querySelector('#nav .nav-sub[data-for="act"]');if(act)act.textContent=(on||n)&&actOpen&&actOpen.hidden?(on?"실전 ⚔":"실전 ("+n+")"):"실전"}
  const bgb=document.querySelector("#nav [data-v=bag]");if(bgb&&C){const n=ginList.length;bgb.textContent=n?"가방 ("+n+")":"가방"}
- const grb=document.querySelector("#nav .nav-growth-gate");if(grb&&C){growthGateLabel(grReady())}
- const cfb=document.querySelector("#nav .nav-craft-gate");if(cfb&&C){craftGateLabel()}
+ const grb=document.querySelector('#nav .nav-sub button[data-gr="pet"]');if(grb&&C){growthGateLabel(grReady())}
  const h=document.querySelector("#nav [data-v=hub]");if(h&&C){let k=dqReady();try{k+=facReady()}catch(e){}h.textContent=k?"마을 ("+k+")":"마을"}
  {const nb2=document.querySelector("#nav [data-v=ntc]");if(nb2&&C){let k=0;try{k=NTC.filter(n=>Number(n.ts)>(C.ntcSeen||0)).length}catch(e){}nb2.textContent=k?"공지 ("+k+")":"공지"}}
  const ib=document.querySelector("#nav [data-v=inbox]");if(ib&&C){const k=(C.nt||[]).filter(n=>!n.r).length;ib.textContent=k?"알림 ("+(k>9?"9+":k)+")":"알림";
   const rp=document.querySelector("#nav [data-g=record]");const recOpen=document.querySelector('#nav .nav-sub[data-for="record"]');if(rp)rp.textContent=k&&recOpen&&recOpen.hidden?"기록 ("+(k>9?"9+":k)+")":"기록"}
  {const nbP=document.querySelector("#nav [data-g=board]");const bdOpen=document.querySelector('#nav .nav-sub[data-for="board"]');const nk=(()=>{try{return NTC.filter(n=>Number(n.ts)>(C.ntcSeen||0)).length}catch(e){return 0}})();if(nbP)nbP.textContent=nk&&bdOpen&&bdOpen.hidden?"게시판 ("+nk+")":"게시판"}
- {const townP=document.querySelector("#nav [data-g=town]"),townOpen=document.querySelector('#nav .nav-sub[data-for="town"]');if(townP&&h&&bgb){const folded=!townOpen||townOpen.hidden,hm=(h.textContent.match(/\((\d+)\)$/)||[])[1],bm=(bgb.textContent.match(/\((\d+)\)$/)||[])[1],gm=(grb&&grb.textContent.match(/\((\d+)\)$/)||[])[1],cm=(cfb&&cfb.textContent.match(/\((\d+)\)$/)||[])[1],sum=(Number(hm)||0)+(Number(bm)||0)+(Number(gm)||0)+(Number(cm)||0);townP.textContent=folded&&sum?"마을 ("+sum+")":"마을"}}
+ {const townP=document.querySelector("#nav [data-g=town]"),townOpen=document.querySelector('#nav .nav-sub[data-for="town"]');if(townP&&h&&bgb){const folded=!townOpen||townOpen.hidden,hm=(h.textContent.match(/\((\d+)\)$/)||[])[1],bm=(bgb.textContent.match(/\((\d+)\)$/)||[])[1],gm=(grb&&grb.textContent.match(/\((\d+)\)$/)||[])[1],sum=(Number(hm)||0)+(Number(bm)||0)+(Number(gm)||0);townP.textContent=folded&&sum?"마을 ("+sum+")":"마을"}}
  // "이름 (3)" 꼴의 숫자는 작은 배지로 바꿔서, 숫자가 생겨도 탭 글자가 잘리지 않게 한다.
  document.querySelectorAll("#nav button").forEach(b=>{const m=b.textContent.match(/^(.*) \((\d+\+?)\)$/);if(m){b.textContent=m[1];b.appendChild(elT("span","nav-n",m[2]))}});if(typeof vcMark==="function")vcMark()}
 let unH=null;
@@ -616,44 +615,41 @@ $("#nav").onclick=e=>{
    const open=sub&&!sub.hidden;
    const here=navGroup(curView)===g;
 
-  if(open&&here&&(!v||curView===v)){sub.hidden=true;b.setAttribute("aria-expanded","false");const ps=document.querySelector('#nav .nav-sec[data-for="plaza"]');if(ps){ps.hidden=true;ps.classList.remove("open")}const gt=document.querySelector("#nav .nav-plaza-gate");if(gt)gt.hidden=false;const gs=document.querySelector('#nav .nav-sec[data-for="growth"]');if(gs){gs.hidden=true;gs.classList.remove("open")}const gg=document.querySelector("#nav .nav-growth-gate");if(gg)gg.hidden=false;const cs=document.querySelector('#nav .nav-sec[data-for="craft"]');if(cs){cs.hidden=true;cs.classList.remove("open")}const cg=document.querySelector("#nav .nav-craft-gate");if(cg)cg.hidden=false;plazaGateLabel();updNav();return}
-  document.querySelectorAll("#nav .nav-sub").forEach(s=>{s.hidden=s!==sub});
-  document.querySelectorAll("#nav .nav-bar>button[data-g]").forEach(p=>p.setAttribute("aria-expanded",p===b?"true":"false"));
-  if(g!=="chat"){const ps=document.querySelector('#nav .nav-sec[data-for="plaza"]');if(ps){ps.hidden=true;ps.classList.remove("open")}const gt=document.querySelector("#nav .nav-plaza-gate");if(gt)gt.hidden=false;plazaGateLabel()}
-  if(g!=="town"){const gs=document.querySelector('#nav .nav-sec[data-for="growth"]');if(gs){gs.hidden=true;gs.classList.remove("open")}const gg=document.querySelector("#nav .nav-growth-gate");if(gg)gg.hidden=false;const cs=document.querySelector('#nav .nav-sec[data-for="craft"]');if(cs){cs.hidden=true;cs.classList.remove("open")}const cg=document.querySelector("#nav .nav-craft-gate");if(cg)cg.hidden=false}
-  if(g==="town"){if(!here)hub();else updNav();return}
-  if(g==="act"){if(!here&&typeof openRooms==="function")openRooms();else if(!here)ord();else updNav();return}
-  if(g==="setting"){if(!here){show("setting");drawSetting()}else updNav();return}
-  if(g==="board"){if(curView!=="board"&&curView!=="ntc")board(null);else updNav();return}
-  if(g==="record"){if(curView!=="titles"&&curView!=="inbox"&&curView!=="roster")openRec();else updNav();return}
-  if(g==="chat"){if(curView!=="chat"){ct="g";plazaOpen=false;chat()}else{updNav();navSync("chat",false)}return}
+  /* 같은 그룹에서 서브가 열려 있으면 접기 */
+  if(open&&here&&(!v||curView===v)){if(typeof navCloseSub==="function")navCloseSub();else{sub.hidden=true;b.setAttribute("aria-expanded","false");updNav()}return}
+  /* 화면 전환 후 서브만 연다(전환 시 navSync 가 서브을 접음) */
+  if(g==="town"){if(!here)hub();if(typeof navOpenSub==="function")navOpenSub("town");else updNav();return}
+  if(g==="act"){if(!here&&typeof openRooms==="function")openRooms();else if(!here)ord();if(typeof navOpenSub==="function")navOpenSub("act");else updNav();return}
+  if(g==="setting"){if(!here){show("setting");drawSetting()}if(typeof navOpenSub==="function")navOpenSub("setting");else updNav();return}
+  if(g==="board"){if(curView!=="board"&&curView!=="ntc")board(null);if(typeof navOpenSub==="function")navOpenSub("board");else updNav();return}
+  if(g==="record"){if(curView!=="titles"&&curView!=="inbox"&&curView!=="roster")openRec();if(typeof navOpenSub==="function")navOpenSub("record");else updNav();return}
+  if(g==="chat"){if(curView!=="chat"){ct="g";chat()}if(typeof navOpenSub==="function")navOpenSub("chat");else{updNav();navSync("chat",false)}return}
   return}
- if(b.dataset.ch){const ch=b.dataset.ch;if(ch!=="g"&&ch!=="h")return;const cur=typeof gCh==="string"&&gCh==="h"?"h":"g";if(curView==="chat"&&ct==="g"&&ch===cur){plazaOpen=!plazaOpen;navSync("chat",false);return}plazaOpen=false;if(curView!=="chat"||ct!=="g"){ct="g";if(typeof gCh!=="undefined")gCh=ch;chat();if(typeof setGCh==="function")setGCh(ch,true)}else if(typeof setGCh==="function")setGCh(ch);else navSync("chat",false);return}
- if(b.dataset.gr){const k=b.dataset.gr;if(k!=="pet"&&k!=="shop")return;const cur=typeof grTab==="string"&&grTab==="shop"?"shop":"pet";if(curView==="growth"&&k===cur){if(typeof grOpenSet==="function")grOpenSet(!(typeof grOpen!=="undefined"&&grOpen));navSync("growth",false);return}if(typeof grSetTab==="function")grSetTab(k);else{grTab=k;growth()}if(curView!=="growth")growth();else navSync("growth",false);return}
- if(b.dataset.cf){const k=b.dataset.cf;if(k!=="build"&&k!=="delivery")return;const cur=typeof craftTab==="string"&&craftTab==="delivery"?"delivery":"build";if(curView==="craft"&&k===cur){if(typeof craftOpenSet==="function")craftOpenSet(!(typeof craftOpen!=="undefined"&&craftOpen));navSync("craft",false);return}if(typeof craftSetTab==="function")craftSetTab(k);else{craftTab=k;craft()}if(curView!=="craft")craft();else navSync("craft",false);return}
- if(b.dataset.ct){const t=b.dataset.ct;if(curView==="chat"&&ct===t&&!(t==="d"&&peer))return;if(t==="g")plazaOpen=false;ct=t;chat();return}
- if(v==="hub")hub();
- if(v==="rooms"&&typeof openRooms==="function")openRooms();
- if(v==="shop")shop();
+ if(b.dataset.ch){const ch=b.dataset.ch;if(ch!=="g"&&ch!=="h")return;const cur=typeof gCh==="string"&&gCh==="h"?"h":"g";if(curView==="chat"&&ct==="g"&&ch===cur){if(typeof navCloseSub==="function")navCloseSub();else navSync("chat",false);return}if(curView!=="chat"||ct!=="g"){ct="g";if(typeof gCh!=="undefined")gCh=ch;chat();if(typeof setGCh==="function")setGCh(ch,true)}else if(typeof setGCh==="function")setGCh(ch);else navSync("chat",false);if(typeof navCloseSub==="function")navCloseSub();return}
+ if(b.dataset.gr){const k=b.dataset.gr;if(k!=="pet"&&k!=="shop")return;if(typeof grSetTab==="function"){if(curView!=="growth"){grTab=k;try{localStorage.setItem("mgr_grtab",k)}catch(e){}growth()}else grSetTab(k)}else{grTab=k;growth()}if(typeof navCloseSub==="function")navCloseSub();return}
+ if(b.dataset.cf){const k=b.dataset.cf;if(k!=="build"&&k!=="delivery")return;if(typeof craftSetTab==="function"){if(curView!=="craft"){craftTab=k;try{localStorage.setItem("mgr_craft_tab",k)}catch(e){}craft()}else craftSetTab(k)}else{craftTab=k;craft()}if(typeof navCloseSub==="function")navCloseSub();return}
+ if(b.dataset.ct){const t=b.dataset.ct;if(curView==="chat"&&ct===t&&!(t==="d"&&peer)){if(typeof navCloseSub==="function")navCloseSub();return}ct=t;chat();if(typeof navCloseSub==="function")navCloseSub();return}
+ if(v==="hub"){hub();if(typeof navCloseSub==="function")navCloseSub()}
+ if(v==="rooms"&&typeof openRooms==="function"){openRooms();if(typeof navCloseSub==="function")navCloseSub()}
+ if(v==="shop"){shop();if(typeof navCloseSub==="function")navCloseSub()}
  if(v==="friends")friends();
- if(v==="board")board(null);
- if(v==="ntc")ntcView();
- if(v==="arena")arena();
- if(v==="ord")ord();
- if(v==="special"&&typeof special==="function")special();
- if(v==="bag")bag();
- if(v==="pact"&&typeof pact==="function")pact();
- if(v==="craft")craft();
- if(v==="growth")growth();
- if(v==="titles")openRec();
- if(v==="inbox")inbox();
- if(v==="roster")roster();
- if(v==="world"&&typeof worldView==="function")worldView();
- if(v==="wev"&&typeof worldEvent==="function")worldEvent();
- if(v==="wqa"&&typeof worldQa==="function")worldQa();
- if(v==="setting"){show("setting");
-   drawSetting()
-}};
+ if(v==="board"){board(null);if(typeof navCloseSub==="function")navCloseSub()}
+ if(v==="ntc"){ntcView();if(typeof navCloseSub==="function")navCloseSub()}
+ if(v==="arena"){arena();if(typeof navCloseSub==="function")navCloseSub()}
+ if(v==="ord"){ord();if(typeof navCloseSub==="function")navCloseSub()}
+ if(v==="special"&&typeof special==="function"){special();if(typeof navCloseSub==="function")navCloseSub()}
+ if(v==="bag"){bag();if(typeof navCloseSub==="function")navCloseSub()}
+ if(v==="pact"&&typeof pact==="function"){pact();if(typeof navCloseSub==="function")navCloseSub()}
+ if(v==="craft"){craft();if(typeof navCloseSub==="function")navCloseSub()}
+ if(v==="growth"){growth();if(typeof navCloseSub==="function")navCloseSub()}
+ if(v==="titles"){openRec();if(typeof navCloseSub==="function")navCloseSub()}
+ if(v==="inbox"){inbox();if(typeof navCloseSub==="function")navCloseSub()}
+ if(v==="roster"){roster();if(typeof navCloseSub==="function")navCloseSub()}
+ if(v==="world"&&typeof worldView==="function"){worldView();if(typeof navCloseSub==="function")navCloseSub()}
+ if(v==="wev"&&typeof worldEvent==="function"){worldEvent();if(typeof navCloseSub==="function")navCloseSub()}
+ if(v==="wqa"&&typeof worldQa==="function"){worldQa();if(typeof navCloseSub==="function")navCloseSub()}
+ if(v==="setting"){show("setting");drawSetting();if(typeof navCloseSub==="function")navCloseSub()}
+};
 
 /* 계약 마법: js/pact/skills.js */
 /* 튜토리얼: js/tut/tut.js */

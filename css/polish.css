@@ -20,51 +20,28 @@ body:has(#nav:not([hidden])) .sub{margin:0 0 10px;font-size:.8rem;letter-spacing
 #nav .nav-bar>button[aria-pressed=true]{color:var(--gold-hi)!important;background:var(--pn3)!important;font-weight:700;box-shadow:inset 0 -2px 0 var(--gold)}
 #nav .nav-bar>button[data-g]::after{content:"";display:inline-block;width:0;height:0;margin-left:5px;border-left:3px solid transparent;border-right:3px solid transparent;border-top:4px solid currentColor;vertical-align:2px;opacity:.65}
 #nav .nav-bar>button[aria-expanded=true]::after{border-top:0;border-bottom:4px solid currentColor;vertical-align:3px;opacity:1}
-/* 광장/화원: 현재 채널은 항상 ▼/▲ 로 토글 가능함을 표시(접힌 상태 포함) */
-#nav .nav-sec[data-for=plaza]>button[aria-pressed=true]::after{content:"▼"!important;display:inline!important;width:auto!important;height:auto!important;margin-left:5px;border:0!important;font-size:.62em;line-height:1;vertical-align:middle;opacity:.78}
-#nav .nav-sec[data-for=plaza]>button[aria-pressed=true][aria-expanded=true]::after{content:"▲"!important}
-#nav .nav-sec[data-for=growth]>button[aria-pressed=true]::after{content:"▼"!important;display:inline!important;width:auto!important;height:auto!important;margin-left:5px;border:0!important;font-size:.62em;line-height:1;vertical-align:middle;opacity:.78}
-#nav .nav-sec[data-for=growth]>button[aria-pressed=true][aria-expanded=true]::after{content:"▲"!important}
-#nav .nav-sec[data-for=craft]>button[aria-pressed=true]::after{content:"▼"!important;display:inline!important;width:auto!important;height:auto!important;margin-left:5px;border:0!important;font-size:.62em;line-height:1;vertical-align:middle;opacity:.78}
-#nav .nav-sec[data-for=craft]>button[aria-pressed=true][aria-expanded=true]::after{content:"▲"!important}
-/* 서브 막대: 메인보다 옅게. 강조는 채도 낮은 보라(--nav-vio) */
+/* 서브 막대: 메인보다 옅게. 강조는 채도 낮은 보라(--nav-vio).
+   마을·채팅은 납품/제작·광장/화원·사역마/네로의 작업실을 한 번에 리스트로 둔다. */
 #nav{--nav-vio:#7e7594}
 html[data-theme="light"] #nav{--nav-vio:#6a6280}
 #nav .nav-sub{background:color-mix(in srgb,var(--ink) 5%,transparent);border:0}
-#nav .nav-sec{background:transparent}
-#nav .nav-sub button,#nav .nav-plaza-gate,#nav .nav-sec[data-for=plaza]>button[aria-pressed=true],#nav .nav-sec[data-for=growth]>button[aria-pressed=true],#nav .nav-sec[data-for=craft]>button[aria-pressed=true]{border:0!important;background:transparent!important;color:color-mix(in srgb,var(--ink) 68%,var(--mu))!important;font-weight:500;box-shadow:none!important}
-#nav .nav-sub button:hover,#nav .nav-plaza-gate:hover,#nav .nav-sec[data-for=growth]>button[aria-pressed=true]:hover,#nav .nav-sec[data-for=craft]>button[aria-pressed=true]:hover{color:var(--ink)!important;background:color-mix(in srgb,var(--ink) 7%,transparent)!important}
-#nav .nav-sub button[aria-pressed=true],#nav .nav-plaza-gate[aria-pressed=true],#nav .nav-sec[data-for=plaza]>button[aria-pressed=true],#nav .nav-sec[data-for=growth]>button[aria-pressed=true],#nav .nav-sec[data-for=craft]>button[aria-pressed=true]{color:color-mix(in srgb,var(--nav-vio) 45%,var(--ink))!important;background:color-mix(in srgb,var(--nav-vio) 18%,transparent)!important;font-weight:600;box-shadow:none!important}
+#nav .nav-sub button{border:0!important;background:transparent!important;color:color-mix(in srgb,var(--ink) 68%,var(--mu))!important;font-weight:500;box-shadow:none!important}
+#nav .nav-sub button:hover{color:var(--ink)!important;background:color-mix(in srgb,var(--ink) 7%,transparent)!important}
+#nav .nav-sub button[aria-pressed=true]{color:color-mix(in srgb,var(--nav-vio) 45%,var(--ink))!important;background:color-mix(in srgb,var(--nav-vio) 18%,transparent)!important;font-weight:600;box-shadow:none!important}
 html[data-theme="light"] #nav .nav-sub{background:color-mix(in srgb,#fff 55%,transparent)}
-html[data-theme="light"] #nav .nav-sub button[aria-pressed=true],html[data-theme="light"] #nav .nav-plaza-gate[aria-pressed=true],html[data-theme="light"] #nav .nav-sec[data-for=plaza]>button[aria-pressed=true],html[data-theme="light"] #nav .nav-sec[data-for=growth]>button[aria-pressed=true],html[data-theme="light"] #nav .nav-sec[data-for=craft]>button[aria-pressed=true]{color:color-mix(in srgb,var(--nav-vio) 35%,#2a1a3a)!important;background:color-mix(in srgb,var(--nav-vio) 12%,transparent)!important}
+html[data-theme="light"] #nav .nav-sub button[aria-pressed=true]{color:color-mix(in srgb,var(--nav-vio) 35%,#2a1a3a)!important;background:color-mix(in srgb,var(--nav-vio) 12%,transparent)!important}
 @media (max-width:600px){#nav{top:4px;padding:3px}#nav button{padding:8px 2px!important}}
 
-/* 성장 기록: 상단 메뉴 안에서 광장/화원과 같은 토글 패턴 */
-#nav .nav-sub[data-for=town]{align-items:flex-start;flex-wrap:nowrap;overflow:visible;position:relative}
-#nav .nav-sub[data-for=town]>button,#nav .nav-growth,#nav .nav-craft{flex:1 1 0;min-width:0;max-width:none}
-#nav .nav-growth{display:flex;flex-direction:column;align-items:stretch;position:relative;overflow:visible;z-index:2}
-#nav .nav-growth-gate{flex:0 0 auto;width:100%;min-width:0}
-#nav .nav-sec[data-for=growth]{display:flex!important;flex-direction:column;width:100%;margin:0;padding:0;border:0;border-radius:0;background:transparent!important;box-shadow:none;overflow:visible;position:static}
-#nav .nav-sec[data-for=growth][hidden]{display:none!important}
-#nav .nav-sec[data-for=growth][data-active=pet] button[data-gr=pet],#nav .nav-sec[data-for=growth][data-active=shop] button[data-gr=shop]{order:1}
-#nav .nav-sec[data-for=growth][data-active=pet] button[data-gr=shop],#nav .nav-sec[data-for=growth][data-active=shop] button[data-gr=pet]{order:2}
-#nav .nav-sec[data-for=growth]:not(.open) button:not([aria-pressed=true]){display:none!important}
-#nav .nav-sec[data-for=growth]>button[aria-pressed=true]{flex:none!important;width:100%;min-width:0;padding:9px 6px}
-#nav .nav-sec[data-for=growth].open>button:not([aria-pressed=true]){position:absolute;left:0;top:calc(100% + 8px);z-index:46;width:100%;min-width:0;margin:0;padding:9px 6px;border:0!important;border-radius:12px!important;background:color-mix(in srgb,var(--pn2) 82%,transparent)!important;backdrop-filter:blur(12px);box-shadow:0 6px 18px #00000033;color:color-mix(in srgb,var(--ink) 68%,var(--mu))!important;font-weight:500}
-#nav .nav-sec[data-for=growth].open>button:not([aria-pressed=true]):hover{color:var(--ink)!important;background:color-mix(in srgb,var(--nav-vio) 14%,var(--pn2))!important}
-html[data-theme="light"] #nav .nav-sec[data-for=growth].open>button:not([aria-pressed=true]){background:color-mix(in srgb,#fff 88%,transparent)!important;box-shadow:0 6px 16px #3a2c1818}
-#nav .nav-craft{display:flex;flex-direction:column;align-items:stretch;position:relative;overflow:visible;z-index:2}
-#nav .nav-craft-gate{flex:0 0 auto;width:100%;min-width:0}
-#nav .nav-sec[data-for=craft]{display:flex!important;flex-direction:column;width:100%;margin:0;padding:0;border:0;border-radius:0;background:transparent!important;box-shadow:none;overflow:visible;position:static}
-#nav .nav-sec[data-for=craft][hidden]{display:none!important}
-#nav .nav-sec[data-for=craft][data-active=build] button[data-cf=build],#nav .nav-sec[data-for=craft][data-active=delivery] button[data-cf=delivery]{order:1}
-#nav .nav-sec[data-for=craft][data-active=build] button[data-cf=delivery],#nav .nav-sec[data-for=craft][data-active=delivery] button[data-cf=build]{order:2}
-#nav .nav-sec[data-for=craft]:not(.open) button:not([aria-pressed=true]){display:none!important}
-#nav .nav-sec[data-for=craft]>button[aria-pressed=true]{flex:none!important;width:100%;min-width:0;padding:9px 6px}
-#nav .nav-sec[data-for=craft].open>button:not([aria-pressed=true]){position:absolute;left:0;top:calc(100% + 8px);z-index:46;width:100%;min-width:0;margin:0;padding:9px 6px;border:0!important;border-radius:12px!important;background:color-mix(in srgb,var(--pn2) 82%,transparent)!important;backdrop-filter:blur(12px);box-shadow:0 6px 18px #00000033;color:color-mix(in srgb,var(--ink) 68%,var(--mu))!important;font-weight:500}
-#nav .nav-sec[data-for=craft].open>button:not([aria-pressed=true]):hover{color:var(--ink)!important;background:color-mix(in srgb,var(--nav-vio) 14%,var(--pn2))!important}
-html[data-theme="light"] #nav .nav-sec[data-for=craft].open>button:not([aria-pressed=true]){background:color-mix(in srgb,#fff 88%,transparent)!important;box-shadow:0 6px 16px #3a2c1818}
-@media (max-width:600px){#nav .nav-growth,#nav .nav-craft{flex:1 1 0;max-width:none}}
+/* 마을·채팅 서브: 짝 항목은 같은 칸에서 위·아래로(가로 칸 수 유지)
+   마을|상점|가방|계약|네로의 작업실|제작
+                       |사역마      |납품
+   광장|마을 채팅|1:1
+   화원|         |    */
+#nav .nav-sub[data-for=town],#nav .nav-sub[data-for=chat]{align-items:flex-start;flex-wrap:nowrap;overflow:visible}
+#nav .nav-sub[data-for=town]>button,#nav .nav-sub[data-for=town]>.nav-col,#nav .nav-sub[data-for=chat]>button,#nav .nav-sub[data-for=chat]>.nav-col{flex:1 1 0;min-width:0;max-width:none}
+#nav .nav-col{display:flex;flex-direction:column;align-items:stretch;gap:2px;min-width:0}
+#nav .nav-col>button{flex:0 0 auto;width:100%;min-width:0;padding:9px 6px}
+@media (max-width:600px){#nav .nav-sub[data-for=town]>button,#nav .nav-sub[data-for=town]>.nav-col,#nav .nav-sub[data-for=chat]>button,#nav .nav-sub[data-for=chat]>.nav-col{flex:1 1 0}#nav .nav-col>button{padding:8px 2px;font-size:.72rem}}
 
 /* 4. 제목 정리: 입력칸 이름표(lbl)와 접기 제목(fold-h) */
 h2.lbl{font-family:inherit;font-size:.85rem;font-weight:700;color:var(--mu)!important;letter-spacing:.02em;margin:14px 0 6px;border:0!important;padding:0}
@@ -190,21 +167,8 @@ body:has(#v-chat:not([hidden])) main{max-width:780px}
 #ct button[aria-pressed=true]{background:var(--pn3)!important;color:var(--gold-hi)!important;font-weight:700;box-shadow:inset 0 -2px 0 var(--gold)}
 #v-chat>.hint:first-of-type{font-size:.78rem!important;margin:0 0 10px!important;opacity:.85}
 
-/* 광장|화원: 현재 채널은 sub 안, 다른 채널은 sub 밖(아래)에 떠 있는 알약 */
+/* 광장|화원: 채팅 서브에 둘 다 상시 노출(navSync 가 pressed 맞춤) */
 #nav{overflow:visible}
-#nav .nav-sub[data-for=chat]{align-items:flex-start;flex-wrap:nowrap;overflow:visible;position:relative}
-#nav .nav-plaza{display:flex;flex-direction:column;align-items:stretch;flex:0 1 148px;min-width:0;max-width:148px;position:relative;overflow:visible;z-index:2}
-#nav .nav-plaza-gate{flex:0 0 auto;width:100%;min-width:0}
-#nav .nav-sec[data-for=plaza]{display:flex!important;flex-direction:column;width:100%;margin:0;padding:0;border:0;border-radius:0;background:transparent!important;box-shadow:none;overflow:visible;position:static}
-#nav .nav-sec[data-for=plaza][hidden]{display:none!important}
-#nav .nav-sec[data-for=plaza][data-active=g] button[data-ch=g],#nav .nav-sec[data-for=plaza][data-active=h] button[data-ch=h]{order:1}
-#nav .nav-sec[data-for=plaza][data-active=g] button[data-ch=h],#nav .nav-sec[data-for=plaza][data-active=h] button[data-ch=g]{order:2}
-#nav .nav-sec[data-for=plaza]:not(.open) button:not([aria-pressed=true]){display:none!important}
-#nav .nav-sec[data-for=plaza]>button[aria-pressed=true]{flex:none!important;width:100%;min-width:0;padding:9px 6px}
-#nav .nav-sec[data-for=plaza].open>button:not([aria-pressed=true]){position:absolute;left:0;top:calc(100% + 8px);z-index:46;width:100%;min-width:0;margin:0;padding:9px 6px;border:0!important;border-radius:12px!important;background:color-mix(in srgb,var(--pn2) 82%,transparent)!important;backdrop-filter:blur(12px);box-shadow:0 6px 18px #00000033;color:color-mix(in srgb,var(--ink) 68%,var(--mu))!important;font-weight:500}
-#nav .nav-sec[data-for=plaza].open>button:not([aria-pressed=true]):hover{color:var(--ink)!important;background:color-mix(in srgb,var(--nav-vio) 14%,var(--pn2))!important}
-html[data-theme="light"] #nav .nav-sec[data-for=plaza].open>button:not([aria-pressed=true]){background:color-mix(in srgb,#fff 88%,transparent)!important;box-shadow:0 6px 16px #3a2c1818}
-@media (max-width:600px){#nav .nav-plaza{flex:1 1 0;max-width:none}}
 #cg[data-ch=g] #hl,#cg[data-ch=h] #gl,#cg[data-ch=g] #hl-nb,#cg[data-ch=h] #gl-nb{display:none!important}
 
 /* 대화창: 화면 높이에 맞춰 크게, 은은한 배경 */
@@ -391,13 +355,19 @@ html[data-theme="light"] .qa-tag{color:#7a5f22}
 
 html[data-theme="light"] .world-page{color:#6e5316;text-shadow:none}
 html[data-theme="light"] .world-lead{color:#7a5f22}
-html[data-theme="light"] .world-fold{border-color:#c4a15a;background:linear-gradient(180deg,#fffaf0,#f6efe2);box-shadow:0 6px 18px #8a6a1e1a}
+ /* 라이트: 페이지(#f4efe6)보다 한 톤 어둡게 — 다크처럼 컨테이너 구분 */
+html[data-theme="light"] .world-fold{border-color:#c4a15a;background:linear-gradient(180deg,#ebe2d2,#e0d5c2);box-shadow:0 6px 18px #8a6a1e1a}
 html[data-theme="light"] .world-name{color:#5c4510;text-shadow:none}
-html[data-theme="light"] .world-fold.hope{border-color:#8d74c4;background:linear-gradient(180deg,#f7f2ff,#f6efe2)}
+html[data-theme="light"] .world-fold.hope{border-color:#8d74c4;background:linear-gradient(180deg,#e8e0f2,#ddd4e6)}
 html[data-theme="light"] .world-fold.hope .world-name{color:#4c3478}
-html[data-theme="light"] .world-fold.despair{border-color:#c46a7a;background:linear-gradient(180deg,#fff3f4,#f6efe2)}
+html[data-theme="light"] .world-fold.despair{border-color:#c46a7a;background:linear-gradient(180deg,#f0ddd8,#e6d0ca)}
 html[data-theme="light"] .world-fold.despair .world-name{color:#7d1a2e}
+html[data-theme="light"] .world-fold.sub{background:#d4c8b4;border-color:#c4a15a88}
 html[data-theme="light"] .world-mark{color:#7a5f22;border-color:#c4a15a}
+ /* 이벤트 탭: 챕터 카드 · 이야기 행도 배경보다 어둡게 */
+html[data-theme="light"] #v-wev .wev-chapter.card{background:linear-gradient(180deg,#ebe2d2,#e0d5c2);border:1px solid #c4a15a99;box-shadow:0 4px 14px #8a6a1e14}
+html[data-theme="light"] #v-wev .clp-story{background:#d6cab6;border-color:#c4a15a88}
+html[data-theme="light"] #v-wev .clp-story.wait{background:#e0d5c2;opacity:.9}
 @media (max-width:440px){.world-page{font-size:1.45rem;letter-spacing:.18em}.world-name{font-size:1.15rem;letter-spacing:.06em}}
 
 /* 공방 제작 (마을 › 제작) */
@@ -803,9 +773,11 @@ html[data-theme="light"] .dex-it.lock .wp-ic{filter:brightness(0) opacity(.2)}
 .pet-snack-row .chip{font-size:.78rem;padding:8px 10px}
 html[data-theme="light"] .pet-snack{border-top-color:var(--ln)}
 
-/* 특별 의뢰(미니게임 목록). 실전 › #v-special · js/act/special.js
+/* 특별 의뢰. 실전 › #v-special · js/act/special.js
+   구역 UI는 납품(.dlv-sec · fold-h)과 같음: 연속된 노력 · 평생의 유희 · 찰나의 추억.
    목록만 그릴 때는 RTDB 없음(special.js 상단 규칙). */
-.sp-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.sp-sec{margin:0 0 18px}
+.sp-sec-list{display:flex;flex-direction:column;gap:8px;margin-top:8px}
 .sp-item{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;margin:0;padding:12px 14px;text-align:left;font:inherit;color:inherit;cursor:pointer;border:1px solid var(--ln);border-radius:var(--r);background:var(--pn)}
 .sp-item:hover{border-color:var(--c,var(--hi))}
 .sp-item-nm{font-weight:700;font-size:1rem}
@@ -896,7 +868,7 @@ html[data-theme="light"] .pet-more-menu{box-shadow:0 10px 24px #0002}
 /* 기억의 파편 버튼. 목록은 js/world.js, 창은 js/story/vn.js */
 .world-shard{display:flex;width:100%;margin-top:12px;padding:16px 18px;text-align:left;font:inherit;font-family:"Gowun Batang",serif;font-weight:700;font-size:1.15rem;letter-spacing:.12em;color:#f6edd4;cursor:pointer;border:1px solid #b89b5e88;border-radius:18px;background:linear-gradient(180deg,#221b38,#120f20 70%)}
 .world-shard:hover{border-color:#e6c56a}
-html[data-theme="light"] .world-shard{color:#5c4510;border-color:#c4a15a;background:linear-gradient(180deg,#fffaf0,#f6efe2)}
+html[data-theme="light"] .world-shard{color:#5c4510;border-color:#c4a15a;background:linear-gradient(180deg,#ebe2d2,#e0d5c2)}
 
 /* 비주얼 노벨 floating view. js/story/vn.js 가 body 끝에 붙인다. */
 body.vn-open{overflow:hidden}
