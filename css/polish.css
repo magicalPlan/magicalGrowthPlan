@@ -40,7 +40,7 @@ html[data-theme="light"] #nav .nav-sub button[aria-pressed=true]{color:color-mix
 #nav .nav-sub[data-for=town],#nav .nav-sub[data-for=chat]{align-items:flex-start;flex-wrap:nowrap;overflow:visible}
 #nav .nav-sub[data-for=town]>button,#nav .nav-sub[data-for=town]>.nav-col,#nav .nav-sub[data-for=chat]>button,#nav .nav-sub[data-for=chat]>.nav-col{flex:1 1 0;min-width:0;max-width:none}
 #nav .nav-col{display:flex;flex-direction:column;align-items:stretch;gap:2px;min-width:0}
-#nav .nav-col>button{flex:0 0 auto;width:100%;min-width:0;padding:9px 6px}
+#nav .nav-col>button{position:relative;flex:0 0 auto;width:100%;min-width:0;padding:9px 6px;overflow:visible}
 @media (max-width:600px){#nav .nav-sub[data-for=town]>button,#nav .nav-sub[data-for=town]>.nav-col,#nav .nav-sub[data-for=chat]>button,#nav .nav-sub[data-for=chat]>.nav-col{flex:1 1 0}#nav .nav-col>button{padding:8px 2px;font-size:.72rem}}
 
 /* 4. 제목 정리: 입력칸 이름표(lbl)와 접기 제목(fold-h) */

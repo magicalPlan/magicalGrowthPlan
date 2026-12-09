@@ -488,7 +488,7 @@ function bootWait(name,ms){if(typeof window[name]==="function")return Promise.re
 async function boot(){natHeal();try{if(typeof fallCheck==="function")fallCheck()}catch(e){}try{if(typeof itIcWarm==="function")itIcWarm()}catch(e){}if(C){try{if(typeof flagsBoot==="function")flagsBoot(C)}catch(e){}if(typeof ntTrim==="function"&&ntTrim())save();const moved=typeof xpMigrate==="function"&&xpMigrate();titleState();const day=new Date().toISOString().slice(0,10);if(C.stats.lastDay!==day){C.stats.loginDays=(C.stats.loginDays||1)+1;C.stats.lastDay=day;save()}else if(moved)save();checkTitles();try{if(typeof flandersSideUnlock==="function")flandersSideUnlock()}catch(e){}try{if(typeof flandersConcoursUnlock==="function")flandersConcoursUnlock()}catch(e){}}try{if(XON()&&typeof loadDoom==="function")loadDoom();else if(typeof drawDoom==="function")drawDoom()}catch(e){}let rf=0;if(C&&C.inv){const n=Number(C.inv[0]||0);if(n>0){rf=n;C.gd=(C.gd||0)+30*n;C.inv={};save()}}
  const need=C?"hub":"rc",ready=typeof window[need]==="function";
  if(!ready)try{if(typeof loadingShow==="function")loadingShow(C?"마을로 들어가는 중...":"캐릭터 만들기를 준비하는 중...")}catch(e){}
- try{await bootWait(need);if(C)hub();else{show("create");rc()}}
+ try{await bootWait(need);if(C){if(typeof routeBoot==="function")routeBoot();else hub()}else{show("create");rc()}}
  finally{if(!ready)try{if(typeof loadingHide==="function")loadingHide()}catch(e){}}
  try{lhNtArm()}catch(e){}try{if(typeof clueNtArm==="function")clueNtArm()}catch(e){}if(rf){const h=$("#hm");h.style.color="var(--mu)";h.textContent="상점에서 회복약이 사라져서 가지고 있던 "+rf+"개를 "+30*rf+"골드로 돌려받았다."}}
 /* 새 버전 알림: 10분마다 게임 파일의 '바뀐 시각' 표시만(내용 없이) 확인해서, 운영자가 새 파일을 올렸으면 새로고침하라고 알려 준다.
@@ -587,20 +587,21 @@ setInterval(()=>{if(!document.hidden&&(lhOn()||savePending))accSoftSync()},60000
 /* 프로필 사진: js/profile/pic.js · 보기·편집: js/profile/profile.js
    공개 카드: js/roster/pub.js · 선물함: js/bag/gift.js */
 
-/* 성장 기록 뱃지: 부화 대기 알(0~1) + 귀환한 사역마 출정. C.egg.t1 · C.pex[*].t1 시계 비교만(서버 GET 없음). */
-function grReady(){if(!C)return 0;let n=0;if(C.egg&&Date.now()>=(Number(C.egg.t1)||0))n++;
- if(typeof pexRuns==="function")n+=pexRuns().filter(r=>Date.now()>=(Number(r.t1)||0)).length;return n}
+/* 성장 기록 뱃지: 부화 알 → 사역마, 출정 귀환 → 네로의 작업실. C.egg.t1 · C.pex[*].t1 시계 비교만(서버 GET 없음). */
+function grReadyEgg(){if(!C)return 0;return C.egg&&Date.now()>=(Number(C.egg.t1)||0)?1:0}
+function grReadyPex(){if(!C||typeof pexRuns!=="function")return 0;return pexRuns().filter(r=>Date.now()>=(Number(r.t1)||0)).length}
+function grReady(){return grReadyEgg()+grReadyPex()}
 function updNav(){const cb=document.querySelector("#nav [data-g=chat]");if(cb&&C){const k=Object.keys(C.dmu||{}).length,chatOpen=document.querySelector('#nav .nav-sub[data-for="chat"]'),folded=!chatOpen||chatOpen.hidden;cb.textContent=k&&folded?"채팅 ("+k+")":"채팅";const dm=document.querySelector("#nav [data-ct=d]");if(dm)dm.textContent=k&&!folded?"1:1 채팅 ("+k+")":"1:1 채팅";document.title=(k?"("+k+") ":"")+"魔法 成長記錄"}
  const b=document.querySelector("#nav [data-v=friends]");if(b){const n=Object.keys((C&&C.fq)||{}).length+Object.keys((C&&C.rqIn)||{}).length;b.textContent=n?"친구 ("+n+")":"친구"}
  const dub=document.querySelector("#nav [data-v=arena]");if(dub&&C){const n=(typeof DUI!=="undefined"?DUI.length:0),on=C.du&&!C.du.fin;dub.textContent=on?"대련 ⚔":n?"대련 ("+n+")":"대련";const act=document.querySelector("#nav [data-g=act]"),actOpen=document.querySelector('#nav .nav-sub[data-for="act"]');if(act)act.textContent=(on||n)&&actOpen&&actOpen.hidden?(on?"실전 ⚔":"실전 ("+n+")"):"실전"}
  const bgb=document.querySelector("#nav [data-v=bag]");if(bgb&&C){const n=ginList.length;bgb.textContent=n?"가방 ("+n+")":"가방"}
- const grb=document.querySelector('#nav .nav-sub button[data-gr="pet"]');if(grb&&C){growthGateLabel(grReady())}
+ if(C&&typeof growthGateLabel==="function")growthGateLabel()
  const h=document.querySelector("#nav [data-v=hub]");if(h&&C){let k=dqReady();try{k+=facReady()}catch(e){}h.textContent=k?"마을 ("+k+")":"마을"}
  {const nb2=document.querySelector("#nav [data-v=ntc]");if(nb2&&C){let k=0;try{k=NTC.filter(n=>Number(n.ts)>(C.ntcSeen||0)).length}catch(e){}nb2.textContent=k?"공지 ("+k+")":"공지"}}
  const ib=document.querySelector("#nav [data-v=inbox]");if(ib&&C){const k=(C.nt||[]).filter(n=>!n.r).length;ib.textContent=k?"알림 ("+(k>9?"9+":k)+")":"알림";
   const rp=document.querySelector("#nav [data-g=record]");const recOpen=document.querySelector('#nav .nav-sub[data-for="record"]');if(rp)rp.textContent=k&&recOpen&&recOpen.hidden?"기록 ("+(k>9?"9+":k)+")":"기록"}
  {const nbP=document.querySelector("#nav [data-g=board]");const bdOpen=document.querySelector('#nav .nav-sub[data-for="board"]');const nk=(()=>{try{return NTC.filter(n=>Number(n.ts)>(C.ntcSeen||0)).length}catch(e){return 0}})();if(nbP)nbP.textContent=nk&&bdOpen&&bdOpen.hidden?"게시판 ("+nk+")":"게시판"}
- {const townP=document.querySelector("#nav [data-g=town]"),townOpen=document.querySelector('#nav .nav-sub[data-for="town"]');if(townP&&h&&bgb){const folded=!townOpen||townOpen.hidden,hm=(h.textContent.match(/\((\d+)\)$/)||[])[1],bm=(bgb.textContent.match(/\((\d+)\)$/)||[])[1],gm=(grb&&grb.textContent.match(/\((\d+)\)$/)||[])[1],sum=(Number(hm)||0)+(Number(bm)||0)+(Number(gm)||0);townP.textContent=folded&&sum?"마을 ("+sum+")":"마을"}}
+ {const townP=document.querySelector("#nav [data-g=town]"),townOpen=document.querySelector('#nav .nav-sub[data-for="town"]');if(townP&&h&&bgb){const folded=!townOpen||townOpen.hidden,hm=(h.textContent.match(/\((\d+)\)$/)||[])[1],bm=(bgb.textContent.match(/\((\d+)\)$/)||[])[1],gm=grReady(),sum=(Number(hm)||0)+(Number(bm)||0)+(Number(gm)||0);townP.textContent=folded&&sum?"마을 ("+sum+")":"마을"}}
  // "이름 (3)" 꼴의 숫자는 작은 배지로 바꿔서, 숫자가 생겨도 탭 글자가 잘리지 않게 한다.
  document.querySelectorAll("#nav button").forEach(b=>{const m=b.textContent.match(/^(.*) \((\d+\+?)\)$/);if(m){b.textContent=m[1];b.appendChild(elT("span","nav-n",m[2]))}});if(typeof vcMark==="function")vcMark()}
 let unH=null;

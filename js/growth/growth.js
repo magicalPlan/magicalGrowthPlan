@@ -15,7 +15,8 @@ function grSetTab(k){
  if(grTab===k){if(typeof navSync==="function")navSync("growth",false);return}
  grTab=k;
  try{localStorage.setItem("mgr_grtab",k)}catch(e){}
- drawGrowth()
+ drawGrowth();
+ if(typeof routeSync==="function")routeSync("growth",true)
 }
 function drawGrowthTabs(){
  grSyncTab();

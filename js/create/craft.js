@@ -19,7 +19,8 @@ function craftSetTab (k) {
    try {
       localStorage.setItem("mgr_craft_tab",k)
    }catch (e) {}
-   craft()
+   craft();
+   if(typeof routeSync==="function")routeSync("craft",true)
 }
 
 /* 마을 서브바에 제작·납품이 상시 있다. 납품 등록 여부에 따라 숨김만 맞춘다. */

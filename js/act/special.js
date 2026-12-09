@@ -3,7 +3,8 @@
    구역 UI: 납품 재료/제작과 같은 fold-h (연속된 노력 · 평생의 유희 · 찰나의 추억).
    목록: data/act/special-list.js (SPECIAL_CATS · SPECIAL_GAMES) → #sp-list-<cat>.
    상위 메뉴: 실전(html/home/main.html) — 장기 의뢰와 대련 사이.
-   주소: #/special(목록) · #/{path}(미니, SPECIAL_GAMES.path). 뒤로가기=history.back.
+   주소: /request/special(목록) · /{path}(미니, 예: /request/minigame1). 뒤로가기=history.back.
+   전역 라우팅은 js/ui/route.js. 여기 push 는 routePush 를 우선 쓴다.
 
    ── 목록·진입 전 불필요 통신 금지 (이 파일 규칙) ─────────────────
    · 목록을 그릴 때 DB.doc / live / onSnapshot / poll / fetch(RTDB) 를 부르지 않는다.
@@ -13,7 +14,7 @@
      목록만 볼 때는 src 파일을 미리 받지 않는다.
    · 미니게임 안에서 RTDB·HTTP 가 필요하면, 게임 시작 버튼 등 명시적 조작 이후에만 연다.
    · 허용: 로컬 DOM 그리기, localStorage(접기 기억 등 UI만), show() 화면 전환,
-     location.hash / history.pushState·replaceState·back (라우팅만; RTDB 아님).
+     history.pushState·replaceState·back (라우팅만; RTDB 아님).
    ─────────────────────────────────────────────────────────────── */
 let spCur=null;
 let spRouteSkip=false;
@@ -43,25 +44,29 @@ function spGameByPath(path){
  return spGames().find(g=>g&&String(g.path||g.id)===p)||null
 }
 function spHashNow(){
- return String(location.hash||"").replace(/^#/,"")
+ return typeof routePath==="function"?("/"+routePath()):String(location.pathname||"/")
 }
 function spPathOf(g){
- if(!g)return "#/special"
+ if(!g)return "/request/special"
  const p=String(g.path||g.id||"").replace(/^\/+/,"")
- return p?("#/"+p):"#/special"
+ return p?("/"+p):"/request/special"
 }
-function spPush(hash){
- const h=hash.charAt(0)==="#"?hash:("#"+hash)
- if(location.hash===h)return
+function spPush(path){
+ const raw=String(path||"").replace(/^#/,"").replace(/^\/+/,"")
+ if(typeof routePush==="function"){routePush(raw||"request/special");return}
+ const url=raw?("/"+raw):"/request/special"
+ if(location.pathname===url)return
  spRouteSkip=true
- try{history.pushState({sp:1},"",h)}catch(e){location.hash=h}
+ try{history.pushState({sp:1},"",url)}catch(e){}
  spRouteSkip=false
 }
-function spReplace(hash){
- const h=hash.charAt(0)==="#"?hash:("#"+hash)
- if(location.hash===h)return
+function spReplace(path){
+ const raw=String(path||"").replace(/^#/,"").replace(/^\/+/,"")
+ if(typeof routeReplace==="function"){routeReplace(raw||"request/special");return}
+ const url=raw?("/"+raw):"/request/special"
+ if(location.pathname===url)return
  spRouteSkip=true
- try{history.replaceState({sp:1},"",h)}catch(e){location.hash=h}
+ try{history.replaceState({sp:1},"",url)}catch(e){}
  spRouteSkip=false
 }
 /* 카테고리 접기. 납품(재료·제작)과 같음. 기본 펼침. 키 "0" 이면 접힘(mgr_sp_<catId>). */
@@ -121,10 +126,10 @@ function special(opts){
  show("special")
  specialDraw()
  const m=$("#sp-msg");if(m)m.textContent=""
- if(push)spPush("#/special")
- else if(spHashNow()!=="/special")spReplace("#/special")
+ if(push)spPush("/request/special")
+ else if(spHashNow()!=="/request/special")spReplace("/request/special")
 }
-/* 미니게임 화면. push=true 이면 #/{path} 를 history 에 쌓음.
+/* 미니게임 화면. push=true 이면 /{path} 를 history 에 쌓음.
    RTDB 를 열지 않는다. 게임 본문이 필요하면 mini-root 에만 붙인다. */
 function specialPlay(id,push){
  const g=spGame(id)
@@ -170,32 +175,8 @@ function specialBack(){
  if(history.length>1)history.back()
  else{spCur=null;special({noPush:true})}
 }
-function spRouteApply(){
- if(spRouteSkip)return
- const raw=spHashNow()
- const path=raw.charAt(0)==="/"?raw.slice(1):raw
- if(path==="special"){
-  spMiniStop()
-  spCur=null
-  if(typeof includeHeal==="function"&&!$("#sp-box-daily")){includeHeal();return}
-  show("special")
-  specialDraw()
-  const m=$("#sp-msg");if(m)m.textContent=""
-  return
- }
- if(path){
-  const g=spGameByPath(path)
-  if(g){specialPlay(g.id,false);return}
- }
- if(typeof curView!=="undefined"&&(curView==="special"||curView==="mini")){
-  if(curView==="mini")spMiniStop()
-  spCur=null
- }
-}
+/* 해시 적용은 js/ui/route.js 의 routeApply 가 담당. 옛 #/special · #/minigame1 은 routeNormalize. */
 (()=>{
- const on=()=>spRouteApply()
- window.addEventListener("hashchange",on)
- window.addEventListener("popstate",on)
  const b=$("#mini-back")
  if(b&&!b._spBack){b._spBack=1;b.onclick=()=>specialBack()}
 })();

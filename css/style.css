@@ -184,7 +184,7 @@ textarea::placeholder{color:#6f6785}
 }
 .nav-bar,.nav-sub,.nav-sec{display:flex;gap:2px}
 .nav-bar{overflow-x:auto;scrollbar-width:none}.nav-bar::-webkit-scrollbar{display:none}
-.nav-bar>button,.nav-sub>button,.nav-sec>button{position:relative;flex:1 1 0;min-width:0;padding:10px 6px;white-space:nowrap;overflow:visible;font-size:.92rem}
+.nav-bar>button,.nav-sub>button,.nav-sec>button,#nav .nav-col>button{position:relative;flex:1 1 0;min-width:0;padding:10px 6px;white-space:nowrap;overflow:visible;font-size:.92rem}
 .nav-sub,.nav-sec{justify-content:center;padding:3px;border-radius:10px}
 .nav-sub[hidden],.nav-sec[hidden]{display:none}
 .nav-sub>button,.nav-sec>button{flex:0 1 148px}
