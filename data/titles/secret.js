@@ -18,5 +18,11 @@ const TITLE_SECRET=[
 ["s_phys","마법(물리)","장비 장착 없이 매지컬 마치를 100번 클리어했다.",c=>(c.stats?.marchBare||0)>=100,"secret","100번을 단련하라. 진정한 강함은 수단에서 오지 않는다."],
 ["s_march1000","절대적인","매지컬 마치를 1000번 클리어했다.",c=>(c.stats?.huntsWon||0)>=1000,"secret","두려움을 모르고 나아가는 희망은 마수들의 절대적인 적이다"],
 ["s_usurper","찬탈자","절망의 마인을 50번 공격했다.",c=>(c.stats?.witchHits||0)>=50,"secret","마인의 왕관을 바스라뜨려라"],
-["s_hope_flood","희망도 망이다","가챠에서 희망의 결정을 100개 뽑았다.",c=>(c.stats?.shadyHope||0)>=100,"secret","희망이 흘러넘치고 말았다."]
+["s_hope_flood","희망도 망이다","가챠에서 희망의 결정을 100개 뽑았다.",c=>(c.stats?.shadyHope||0)>=100,"secret","희망이 흘러넘치고 말았다."],
+/* 도감 분류 완성(마법·이벤트·보스·무기·아이템). dexN·dexTot 는 js/dex.js. */
+["s_dex_sk","무지개","모든 마법 속성을 도감에 기록했다.",c=>typeof dexN==="function"&&dexN(c,"sk")>=dexTot("sk"),"secret","하나로 시작해 여섯 갈래의 빛으로 갈라진다"],
+["s_dex_ev","노련한","모든 이벤트를 도감에 기록했다.",c=>typeof dexN==="function"&&dexN(c,"ev")>=dexTot("ev"),"secret","수도 없는 경험은 당신을 빛나게 만든다"],
+["s_dex_bs","타르타로스의 천적","모든 보스를 도감에 기록했다.",c=>typeof dexN==="function"&&dexN(c,"bs")>=dexTot("bs"),"secret","무너지지 않고 지켜낸 자를 위한 찬사"],
+["s_dex_wp","다재다능한","모든 무기를 도감에 기록했다.",c=>typeof dexN==="function"&&dexN(c,"wp")>=dexTot("wp"),"secret","하나씩 쥐어라. 그렇게 성장한다."],
+["s_dex_it","호기심 많은","모든 아이템을 도감에 기록했다.",c=>typeof dexN==="function"&&dexN(c,"it")>=dexTot("it"),"secret","세상에는 재미있는 아이템이 너무 많아!"]
 ];
