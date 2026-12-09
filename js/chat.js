@@ -51,7 +51,7 @@ async function dmPng(el,title){let ms=(el&&el._ms||[]).slice();
   toast("대화를 PDF로 저장했다"+(made.pages>1?" ("+made.pages+"쪽).":"."))
  }catch(e){toast("PDF를 만들지 못했다.")}}
 let dmFontP=null;
-function dmFontOpen(){if(!dmFontP)dmFontP=fetch("fonts/PretendardVariable.ttf").then(r=>{if(!r.ok)throw new Error("font");return r.arrayBuffer()}).then(ttfOpen).catch(e=>{dmFontP=null;throw e});return dmFontP}
+function dmFontOpen(){if(!dmFontP)dmFontP=fetch("/fonts/PretendardVariable.ttf").then(r=>{if(!r.ok)throw new Error("font");return r.arrayBuffer()}).then(ttfOpen).catch(e=>{dmFontP=null;throw e});return dmFontP}
 /* 1:1 PDF: 화면을 그림으로 넣지 않고, [이름]: 내용 (시간) 글만 넣는다.
    fonts/PretendardVariable.ttf 에서 이 대화에 나온 글자만 골라 기본 굵기 윤곽을 심는다. */
 function ttfOpen(buf){const src=buf instanceof Uint8Array?buf:new Uint8Array(buf),bytes=new Uint8Array(src.byteLength);bytes.set(src);const view=new DataView(bytes.buffer),n=view.getUint16(4),tables={};

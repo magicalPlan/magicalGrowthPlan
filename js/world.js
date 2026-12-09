@@ -35,7 +35,7 @@ function worldVillage(name, text) {
 }
 
 /* 개요 JSON. folds[]: { title, tone?, paras?:string[], villages?:{name,text}[] }. 글을 고치면 URL 의 v 를 올린다. */
-const WORLD_OV_URL="data/world/overview.json?v=1";
+const WORLD_OV_URL="/data/world/overview.json?v=1";
 
 let wovBusy = false, wovData = null, wovP = null;
 
@@ -172,7 +172,7 @@ function worldEvent() {
 /* Q&A. 글은 data/world/qa.json.
    한 란은 { "title": "제목", "tone": "hope 또는 despair, 없으면 생략", "qa": [ { "q": "질문", "a": "답변" } ] }.
    답을 여러 줄로 쓰려면 a 안에 \n 을 넣는다. 질문을 고친 뒤에는 아래 주소의 v 숫자를 올린다. */
-const WORLD_QA_URL = "data/world/qa.json?v=3";
+const WORLD_QA_URL = "/data/world/qa.json?v=3";
 
 function worldQaItem (it) {
    const q = String(it && it.q || "").trim();

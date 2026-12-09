@@ -150,7 +150,7 @@ function craft(msg){if(!C)return;C.inv=C.inv||{};
  const ml=$("#cfm");ml.innerHTML="";MAT.forEach(m=>{const c=elT("button","chip cf-mat");c.type="button";c.title=m[3]+" 얻는 곳: "+m[4];c.onclick=()=>{mm.style.color="var(--mu)";mm.textContent=m[2]+" "+m[1]+": "+m[3]+" 얻는 곳: "+m[4]+"."};
   c.append(itIc(m[0],"sm")||elT("span","cf-ic",m[2]),elT("b",null,m[1]),elT("span","cf-n",String(cfHave(m[0]))));c.setAttribute("aria-label",m[1]+" "+cfHave(m[0])+"개. "+m[3]+" 얻는 곳: "+m[4]);ml.appendChild(c)});
  /* 제작 카드의 이름 위 그림. 아이템 id 파일(license.png 등)이 아니라 이 주소를 쓴다. */
-const CF_ART={license:"assets/items/they_look_very_polite.png",g4:"assets/items/dream_music_box.png",prism:"assets/items/elemental_prism.png",vtown:"assets/items/move_to_other_town.png"};
+const CF_ART={license:"/assets/items/they_look_very_polite.png",g4:"/assets/items/dream_music_box.png",prism:"/assets/items/elemental_prism.png",vtown:"/assets/items/move_to_other_town.png"};
 function cfArt(id){const src=CF_ART[id];if(!src)return null;const i=document.createElement("img");i.src=src;i.alt="";i.width=32;i.height=32;i.decoding="async";i.className="it-ic lg";return i}
 // 만들 수량
  const qb=$("#cfq");qb.innerHTML="";qb.appendChild(elT("span","shopq-l","만들 수량"));

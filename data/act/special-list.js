@@ -13,5 +13,5 @@ const SPECIAL_CATS=[
  {id:"mini",nm:"찰나의 추억",tag:""}
 ];
 const SPECIAL_GAMES=[
- {id:"flanders",path:"request/minigame1",cat:"mini",nm:"🎨 플랜더스의 밑그림",src:"js/act/mini/demo.js",data:"data/act/mini/flanders.js",ds:"1분 동안 흐릿한 밑그림 선을 최대한 많이 따라 그린다. 한 판 최고 장수로 랭킹이 매겨진다."}
+ {id:"flanders",path:"request/minigame1",cat:"mini",nm:"🎨 플랜더스의 밑그림",src:"/js/act/mini/demo.js",data:"/data/act/mini/flanders.js",ds:"1분 동안 흐릿한 밑그림 선을 최대한 많이 따라 그린다. 한 판 최고 장수로 랭킹이 매겨진다."}
 ];

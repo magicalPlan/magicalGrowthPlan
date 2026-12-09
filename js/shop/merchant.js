@@ -43,7 +43,7 @@ function shadyPaintGrid(list){const grid=$("#shdgrid");if(!grid)return;
   if(!r){cell.appendChild(elT("span","shady-q","?"));continue}
   if(r.k==="inv"&&typeof itIc==="function"){const ic=itIc(r.id,"sm");if(ic)cell.appendChild(ic)}
   else if(r.k==="eggs"||r.k==="eggsEv"){const e=r.k==="eggsEv"?shadyEvEgg():null;cell.appendChild(elT("span","shady-ic",e&&e.meta&&e.meta.ic?e.meta.ic:"🥚"))}
-  else if(r.k==="gd"){const i=document.createElement("img");i.src="assets/items/gold.png"+(typeof ITEM_IMG_V!=="undefined"?"?v="+ITEM_IMG_V:"");i.alt="";i.width=32;i.height=32;i.decoding="async";i.className="it-ic sm";cell.appendChild(i)}
+  else if(r.k==="gd"){const i=document.createElement("img");i.src="/assets/items/gold.png"+(typeof ITEM_IMG_V!=="undefined"?"?v="+ITEM_IMG_V:"");i.alt="";i.width=32;i.height=32;i.decoding="async";i.className="it-ic sm";cell.appendChild(i)}
   cell.appendChild(elT("b","",shadyName(r)));cell.appendChild(elT("small","","×"+r.n))}}
 async function shadyWait(path,ms){ms=ms||25000;const t0=Date.now();
  while(Date.now()-t0<ms){try{const s=await DB.doc(path).get(),v=s.exists?s.data():null;if(v&&v.done)return v}catch(e){}await new Promise(r=>setTimeout(r,400))}

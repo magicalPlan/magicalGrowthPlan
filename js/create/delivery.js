@@ -325,7 +325,7 @@ function dlvRfBtn(q){
  b.title=maxed?"오늘 갱신 "+dlvRfMax()+"회 모두 사용":"카드 갱신 (남은 "+left+"/"+dlvRfMax()+"회)";
  b.disabled=!!dlvRfBusy||maxed;
  const im=document.createElement("img");
- im.src="assets/resource/refresh.png"+(typeof APP_VER==="string"&&APP_VER?"?v="+encodeURIComponent(APP_VER):"");
+ im.src="/assets/resource/refresh.png"+(typeof APP_VER==="string"&&APP_VER?"?v="+encodeURIComponent(APP_VER):"");
  im.alt="";im.width=22;im.height=22;im.decoding="async";im.draggable=false;
  b.appendChild(im);
  b.appendChild(elT("small","",maxed?"소진":refreshG+"골드"));

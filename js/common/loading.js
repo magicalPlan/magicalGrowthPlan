@@ -1,7 +1,8 @@
-/* 공용 로딩 오버레이. css/common/loading.css · assets/icon/favicon.ico
-   loadingShow([msg]) · loadingHide() · loadingSet(msg). 중첩 show/hide 참조 카운트. */
+/* 공용 로딩 오버레이. css/common/loading.css · /assets/icon/favicon.ico
+   loadingShow([msg]) · loadingHide() · loadingSet(msg). 중첩 show/hide 참조 카운트.
+   경로는 사이트 루트 기준(/…) — /setting/settings 등 세부 URL 에서도 깨지지 않게. */
 (function(){
- const SRC="assets/icon/favicon.ico",DEF="로딩 중입니다..";
+ const SRC="/assets/icon/favicon.ico",DEF="로딩 중입니다..";
  let n=0,root=null,txt=null;
  function ensure(){
   if(root)return root;

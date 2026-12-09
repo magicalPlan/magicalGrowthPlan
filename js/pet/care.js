@@ -24,7 +24,7 @@ function petCloseMore(){if(petMoreOpen==null)return;petMoreOpen=null;if(typeof d
 /* 카드 우측 more.png: 이름 바꾸기·보내 주기. 자주 쓰는 쓰다듬기·간식·함께하기는 밖에 둔다. */
 function petMoreBtn(q){const set=elT("div","pet-more-set"),open=petMoreOpen===q.id;
  const b=elT("button","pet-more");b.type="button";b.setAttribute("aria-label","더보기");b.setAttribute("aria-haspopup","true");b.setAttribute("aria-expanded",open?"true":"false");
- const img=document.createElement("img");img.src="assets/resource/more.png";img.alt="";img.width=16;img.height=16;img.decoding="async";b.appendChild(img);
+ const img=document.createElement("img");img.src="/assets/resource/more.png";img.alt="";img.width=16;img.height=16;img.decoding="async";b.appendChild(img);
  const menu=elT("div","pet-more-menu card");menu.hidden=!open;menu.setAttribute("role","menu");
  const item=(lab,fn,cls)=>{const x=elT("button","chip"+(cls?" "+cls:""),lab);x.type="button";x.setAttribute("role","menuitem");
   x.onclick=e=>{e.stopPropagation();petMoreOpen=null;fn()};menu.appendChild(x)};
