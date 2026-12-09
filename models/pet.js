@@ -3,7 +3,8 @@
    한 마리는 [키, 이름, 아이콘, 희귀도, 설명, 효과 문구] 이다.
    효과 문구는 친밀도 단계(L)를 받아 화면에 보일 문장을 만든다.
    실제로 적용되는 종 효과는 js/pet/effect.js 의 petEff() 에 있다.
-   특성(tr)은 종 효과와 별개: data/pet-traits.js 정의, 서버가 굴려 PATCH. */
+   특성(tr)은 종 효과와 별개: data/pet-traits.js 정의, 서버가 굴려 PATCH.
+   장비(eq)는 사역마당 최대 1개. 인스턴스는 C.peq, 정의는 models/pet-eq.js · data/pet-eq.js. */
 const PET={
  id:"고유 키. 부화 결과와 도감이 이 키로 사역마를 찾는다.",
  name:"종류 이름",
@@ -14,7 +15,8 @@ const PET={
  /* 인스턴스(C.pets[i])에만 있는 칸 */
  xp:"친밀도 XP. 단계 문턱은 PET_LV.",
  lm:"친밀도 상한(기본 PET_LV_DEF, 밀크로 PET_LV_HARD까지).",
- tr:"특성 맵. 키는 해금 단계 문자열(\"5\"|\"10\"|\"15\"), 값은 {c:특성코드, r:등급1~3}. 첫 받기는 서버(pettr), 변광석 변경은 클라 PATCH."
+ tr:"특성 맵. 키는 해금 단계 문자열(\"5\"|\"10\"|\"15\"), 값은 {c:특성코드, r:등급1~3}. 첫 받기는 서버(pettr), 변광석 변경은 클라 PATCH.",
+ eq:"착용 중 사역마 장비 인스턴스 id(C.peq 키). 없으면 미착용. 마리당 최대 1개. PATCH는 c/pets/{i}/eq 만."
 };
 const PET_RARE={
  1:"일반",

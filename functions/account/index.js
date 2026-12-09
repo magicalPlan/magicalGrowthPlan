@@ -6,6 +6,7 @@ const write = require("./write");
 const drops = require("./drops");
 const boost = require("./boost");
 const petTraits = require("./pet-traits");
+const petEq = require("./pet-eq");
 const craftTable = require("./craft-table");
 const craft = require("./craft");
 
@@ -37,6 +38,13 @@ module.exports = {
   todayStr: boost.todayStr,
   grantPetTraits: petTraits.grantPetTraits,
   petTraitEff: petTraits.petTraitEff,
+  peqEff: petEq.peqEff,
+  peqEffAll: petEq.peqEffAll,
+  peqBaseVal: petEq.peqBaseVal,
+  peqSsVal: petEq.peqSsVal,
+  peqMake: petEq.peqMake,
+  PET_EQ: petEq.PET_EQ,
+  PET_EQ_SS: petEq.PET_EQ_SS,
   petEff: boost.petEff,
   MAT_DROP: drops.MAT_DROP,
   /* 공방 제작표. data/craft.js → scripts/pack-craft.js → craft-table.js */
