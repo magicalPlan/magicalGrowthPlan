@@ -195,7 +195,32 @@ function drawBagEq() {
     const ic = peqEqIcon(inst.bc, inst.hue, inst.sat);
     if (ic) cell.appendChild(ic);
     cell.appendChild(elT("span", "bag-peq-en", "+" + en));
+    cell.onclick = () => peqItemDialog(inst, cell);
     grid.appendChild(cell);
   });
   box.appendChild(grid);
+}
+
+/* 공용 itemDialog 로 사역마 장비 설명. */
+function peqItemDialog(inst, from) {
+  if (!inst || typeof itemDialogOpen !== "function") return;
+  const d = typeof PET_EQ !== "undefined" && PET_EQ[inst.bc];
+  const en = typeof peqEnClamp === "function" ? peqEnClamp(inst.en) : Math.max(0, Math.floor(Number(inst.en) || 0));
+  const worn = typeof peqWornBy === "function" ? peqWornBy(inst.id, C && C.pets) : null;
+  const stats = [];
+  if (typeof peqBaseTxt === "function") stats.push(peqBaseTxt(inst.bc, en));
+  else if (d && d.lab) stats.push(d.lab + (en ? " (+" + en + ")" : ""));
+  if (inst.ss && typeof peqSsTxt === "function") stats.push(peqSsTxt(inst.ss, en));
+  else if (en < (typeof PET_EQ_SS_LV === "number" ? PET_EQ_SS_LV : 5)) stats.push("특수 스탯: +" + (typeof PET_EQ_SS_LV === "number" ? PET_EQ_SS_LV : 5) + " 강화 시 해금");
+  if (worn) stats.push("착용 중: " + (worn.nm || worn.sp || "사역마"));
+  const ic = peqEqIcon(inst.bc, inst.hue, inst.sat, "lg");
+  itemDialogOpen({
+    img: ic || "",
+    emoji: (d && d.icon) || "◆",
+    name: (d && d.nm) || inst.bc,
+    en: en,
+    desc: (d && d.desc) || "",
+    stats: stats.join("\n"),
+    how: "성장 기록 › 네로의 작업실에서 제작한다."
+  }, from);
 }

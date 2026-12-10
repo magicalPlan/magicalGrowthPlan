@@ -21,14 +21,15 @@
             [hidden]{display:none!important}
         </style>
         <!-- APP_VER·includeCss·includeHtml. CSS 는 아래에서 APP_VER 와 함께 ?v= 가 붙는다. 배포 시 APP_VER 와 이 주소 버전을 같이 올린다. -->
-        <script src="/js/common/include.js?v=1.0.2.68"></script>
+        <script src="/js/common/include.js?v=1.0.2.72"></script>
         <script>
             /* FOUC 방지는 style.css 한 장만 기다린다. (theme·polish·시즌은 병렬 로드, 화면은 막지 않음)
                ?v=파일버전.APP_VER 로 브라우저 캐시. APP_VER 를 올리면 URL 이 바뀌어 다시 받는다. */
             var _cssPaint=includeCss("css/style.css","1.0.0.131");
             includeCss("css/theme-light.css","1.0.0.4");    /* 라이트 모드. docs/theme.md */
-            includeCss("css/polish.css","1.0.0.135");    /* UI 다듬기: 이 한 줄을 지우면 예전 모습으로 돌아간다 */
+            includeCss("css/polish.css","1.0.0.136");    /* UI 다듬기: 이 한 줄을 지우면 예전 모습으로 돌아간다 */
             includeCss("css/common/info-sheet.css","1.0.0.3");    /* 공용 인포 시트. html/common/info-sheet/ */
+            includeCss("css/common/item-dialog.css","1.0.0.8");    /* 공용 아이템 설명 dialog. html/common/item-dialog/ */
             includeCss("css/common/loading.css","1.0.0.2");    /* 공용 로딩 오버레이. js/common/loading.js */
             /* 장기 의뢰 시즌 테마. #v-ord[data-event] ← ordPaint · EVENT.key. HANDOFF.md */
             includeCss("css/event/snow.css","1.0.0.1");
@@ -76,6 +77,7 @@
         <script src="/js/common/formula.js?v=1.0.0.46"></script>
         <script src="/html/common/info-sheet/guidelines.js?v=1.0.0.2"></script>    <!-- 인포 시트 본문(채팅 가이드 등). js/common/info-sheet.js -->
         <script src="/js/common/info-sheet.js?v=1.0.0.1"></script>    <!-- 공용 인포 시트. html/common/info-sheet/ -->
+        <script src="/js/common/item-dialog.js?v=1.0.0.4"></script>    <!-- 공용 아이템 설명 dialog. html/common/item-dialog/ -->
         <script src="/js/db/local.js?v=1.0.0.1"></script>
         <script src="/js/db/remote.js?v=1.0.0.26"></script>
         <script src="/js/db/fs.js?v=1.0.0.8"></script>    <!-- Firestore REST. mail·elogin·meta·notice·board·activity · FB_FS_DB -->
@@ -139,7 +141,7 @@
         <script src="/js/pet/care.js?v=1.0.0.51"></script>
         <script src="/js/growth/growth.js?v=1.0.0.11"></script>    <!-- 마을 하위 성장 기록. html/growth/growth.html -->
         <script src="/js/growth/shop.js?v=1.0.0.7"></script>    <!-- 성장 기록 › 무인 상점. html/growth/shop.html -->
-        <script src="/js/growth/peq-craft.js?v=1.0.0.5"></script>    <!-- 사역마 장비 제작·가방 목록. data/pet-eq.js · #gscbox · #bgpeq -->
+        <script src="/js/growth/peq-craft.js?v=1.0.0.9"></script>    <!-- 사역마 장비 제작·가방 목록·itemDialog. data/pet-eq.js -->
         <script src="/js/growth/raid.js?v=1.0.0.18"></script>    <!-- 사역마 출정. data/pet-raid.js · functions/pex.js -->
         <script src="/js/pact/skills.js?v=1.0.0.1"></script>    <!-- 계약 마법 arm·마력·drawSkills. pact.js 이전 -->
         <script src="/js/pact/pact.js?v=1.0.0.3"></script>    <!-- 마을 하위 계약. html/pact/pact.html -->

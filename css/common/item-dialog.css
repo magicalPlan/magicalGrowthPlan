@@ -1,0 +1,30 @@
+/* 공용 아이템 설명 dialog. html/common/item-dialog/ · js/common/item-dialog.js */
+.item-dialog{position:fixed;inset:0;z-index:76;display:flex;align-items:center;justify-content:center;padding:18px;pointer-events:none}
+.item-dialog[hidden]{display:none!important}
+.item-dialog-scrim{position:absolute;inset:0;border:0;padding:0;margin:0;background:#000c;cursor:pointer;pointer-events:auto}
+.item-dialog-panel{position:relative;z-index:1;width:min(420px,100%);max-height:min(78vh,560px);margin:0;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));border:1px solid var(--ln);border-radius:16px;background:var(--pn);display:flex;flex-direction:column;box-sizing:border-box;pointer-events:auto;box-shadow:0 16px 48px #00000066;overflow:hidden}
+.item-dialog-scroll{overflow:auto;min-height:0;flex:1;scrollbar-gutter:stable}
+.item-dialog-top{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+.item-dialog-head{flex:1;min-width:0;display:flex;align-items:center;gap:12px}
+.item-dialog-ic{flex:0 0 auto;width:56px;height:56px;display:grid;place-items:center;border-radius:12px;background:color-mix(in srgb,var(--ink) 7%,transparent);overflow:hidden;font-size:1.8rem;line-height:1}
+.item-dialog-ic img,.item-dialog-ic .peq-ic{width:48px;height:48px;object-fit:contain;display:block}
+/* 이름·강화는 같은 h2 한 줄. 전역 h2(테두리·여백·고운바탕) 덮어씀. */
+.item-dialog-title{flex:1;min-width:0;display:flex;align-items:center;flex-wrap:nowrap;gap:8px;margin:0!important;padding:0!important;border:0!important;font-family:"Gowun Batang","Noto Serif KR","Noto Serif CJK KR",serif!important;font-size:1.12rem!important;font-weight:700!important;line-height:1.35!important;letter-spacing:.04em;color:inherit;word-break:keep-all}
+.item-dialog-title #itdn{min-width:0}
+.item-dialog-en{flex:0 0 auto;font:inherit!important;font-family:inherit!important;font-size:inherit!important;font-weight:inherit!important;line-height:inherit!important;letter-spacing:inherit;color:var(--gold,#c9a96a)}
+.item-dialog-en[hidden]{display:none!important}
+html[data-theme="light"] .item-dialog-title{color:inherit!important}
+.item-dialog-x{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;margin:0;padding:0;border:0;border-radius:0;background:transparent;cursor:pointer;line-height:0}
+.item-dialog-x img{display:block;width:18px;height:18px;pointer-events:none;filter:brightness(0) invert(1);opacity:.92}
+.item-dialog-x:hover img,.item-dialog-x:focus-visible img{opacity:1}
+html[data-theme="light"] .item-dialog-x img{filter:none;opacity:.75}
+html[data-theme="light"] .item-dialog-x:hover img,html[data-theme="light"] .item-dialog-x:focus-visible img{opacity:1}
+.item-dialog-desc{margin:0 0 14px;color:var(--mu);font-size:.92rem;line-height:1.55;white-space:pre-wrap;word-break:keep-all}
+/* 성능: 별도 박스 없이 설명과 같은 흐름. 제목만 조금 크게. */
+.item-dialog-stats{margin:0 0 14px;padding:0;border:0;background:transparent}
+.item-dialog-stats[hidden],.item-dialog-how[hidden]{display:none!important}
+.item-dialog-stats-h{margin:0 0 6px;font-size:1.02rem;font-weight:700;color:inherit;letter-spacing:.02em}
+.item-dialog-stats-b{margin:0;font-size:.92rem;line-height:1.55;color:var(--mu);white-space:pre-wrap;word-break:keep-all}
+.item-dialog-how{margin:0;padding-top:10px;border-top:1px dashed var(--ln)}
+.item-dialog-how-h{margin:0 0 6px;font-size:.78rem;font-weight:700;color:var(--mu);letter-spacing:.02em}
+.item-dialog-how-b{margin:0;font-size:.88rem;line-height:1.5;color:var(--mu);white-space:pre-wrap;word-break:keep-all}
