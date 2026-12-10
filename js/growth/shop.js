@@ -3,7 +3,8 @@
    접기는 상점 무기·아이템(shopWpFold · shopItFold)과 같다.
    출정 mgr_gshop_raid / #gsrtog · #gsrbox → drawPex (raid.js). UI 본문은 raid.js 가 그림.
    제작 mgr_gshop_craft / #gsctog · #gscbox · 이야기 ▶(#gscplay) → flanders-side2
-   강화 mgr_gshop_enhance / #gsetog · #gsebox */
+   강화 mgr_gshop_enhance / #gsetog · #gsebox
+   분해 mgr_gshop_dismantle / #gsdtog · #gsdbox (준비 중) */
 function growthShopMount(){
  const host=$("#gr-shop"),inner=$("#gr-shop-inner");
  if(!host||!inner)return;
@@ -37,16 +38,18 @@ function growthShopCraftStoryPlay(){
  }).catch(()=>growthShopCraftStoryFail("이야기를 불러오지 못했다.")).finally(()=>{if(play)play.disabled=false})
 }
 function drawGrowthShop(){
- /* 예전 캐시 HTML 에는 #gsrbox·#gscplay 가 없다 → 화면 조각을 다시 받는다. */
- if(typeof includeHeal==="function"&&(!$("#gsrbox")||!$("#gscplay"))){includeHeal();return}
+ /* 예전 캐시 HTML 에는 #gsrbox·#gscplay·#gsdbox 가 없다 → 화면 조각을 다시 받는다. */
+ if(typeof includeHeal==="function"&&(!$("#gsrbox")||!$("#gscplay")||!$("#gsdbox"))){includeHeal();return}
  growthShopMount();
  if(!$("#gr-shop-inner")||!$("#gsrbox"))return;
  growthShopFold("#gsrtog","#gsrbox","mgr_gshop_raid",growthShopOpen("mgr_gshop_raid"));
  growthShopFold("#gsctog","#gscbox","mgr_gshop_craft",growthShopOpen("mgr_gshop_craft"));
  growthShopFold("#gsetog","#gsebox","mgr_gshop_enhance",growthShopOpen("mgr_gshop_enhance"));
+ growthShopFold("#gsdtog","#gsdbox","mgr_gshop_dismantle",growthShopOpen("mgr_gshop_dismantle"));
  growthShopBind("#gsrtog","#gsrbox","mgr_gshop_raid");
  growthShopBind("#gsctog","#gscbox","mgr_gshop_craft");
  growthShopBind("#gsetog","#gsebox","mgr_gshop_enhance");
+ growthShopBind("#gsdtog","#gsdbox","mgr_gshop_dismantle");
  const play=$("#gscplay");if(play&&!play._gshopStory){play._gshopStory=1;play.onclick=()=>growthShopCraftStoryPlay()}
  /* 접힘 여부와 관계없이 채운다(펼치면 바로 보이게). */
  if(typeof drawPex==="function")try{drawPex()}catch(e){}

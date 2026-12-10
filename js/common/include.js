@@ -1,7 +1,7 @@
 /* 앱 버전. 설정 화면·화면 HTML 캐시·CSS ?v= 접미가 이 값을 쓴다.
    화면 HTML·CSS 를 고친 배포에서는 이 문자열과 index.html 의 include.js 주소 뒤 버전을 같이 올린다.
    CSS 는 includeCss(경로, 파일버전) — 실제 URL 은 경로?v=파일버전.APP_VER 이라 앱 버전만 올려도 캐시가 갱신된다. */
-var APP_VER="1.0.2.79";
+var APP_VER="1.0.2.80";
 
 /* 사이트 루트 기준 경로. /setting/… 등 세부 URL 에서도 css·html 이 깨지지 않게. */
 function includeRoot(p){
