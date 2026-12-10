@@ -140,12 +140,32 @@
         },
         "flanders_artist_default": {
           "name": "플랜더스의 화가",
-          "img": "assets/standing/fd_artist_default.png",
+          "img": "assets/standing/nero_2_default.png",
           "side": "right"
         },
-        "flanders_artist_hah": {
+        "flanders_artist_heh": {
           "name": "플랜더스의 화가",
-          "img": "assets/standing/fd_artist_hah.png",
+          "img": "assets/standing/nero_2_heh.png",
+          "side": "right"
+        },
+        "flanders_artist_eh": {
+          "name": "플랜더스의 화가",
+          "img": "assets/standing/nero_2_eh.png",
+          "side": "right"
+        },
+        "flanders_artist_hmm": {
+          "name": "플랜더스의 화가",
+          "img": "assets/standing/nero_2_hmm.png",
+          "side": "right"
+        },
+        "flanders_artist_sigh": {
+          "name": "플랜더스의 화가",
+          "img": "assets/standing/nero_2_sigh.png",
+          "side": "right"
+        },
+        "flanders_artist_smile": {
+          "name": "플랜더스의 화가",
+          "img": "assets/standing/nero_2_smile.png",
           "side": "right"
         }
       },
@@ -154,7 +174,7 @@
         "why_im_here": {
           "lines": [
             {
-              "who": "flanders_artist_hah",
+              "who": "flanders_artist_heh",
               "text": "..."
             },
             {
@@ -162,15 +182,15 @@
               "text": "왜 난 떠나지 않냐고?"
             },
             {
-              "who": "flanders_artist_default",
+              "who": "flanders_artist_smile",
               "text": "하긴, 악당은 이쯤에서 성불할 타이밍이긴 하지?"
             },
             {
-              "who": "flanders_artist_default",
+              "who": "flanders_artist_sigh",
               "text": "음... 근데, 난 안 할 거야."
             },
             {
-              "who": "flanders_artist_default",
+              "who": "flanders_artist_smile",
               "text": "새로운 꿈이 생겼거든."
             }
           ],
@@ -188,24 +208,24 @@
         "yes_dream_p": {
           "lines": [
             {
-              "who": "flanders_artist_default",
+              "who": "flanders_artist_heh",
               "text": "그래, 꿈."
             },
             {
-              "who": "flanders_artist_default",
+              "who": "flanders_artist_smile",
               "text": "너희와 함께하겠어."
             }
           ],
           "next": "nono_cute_pet"
         },
-        "just_go_away": {
+        "just_go_plz": {
           "lines": [
             {
-              "who": "flanders_artist_default",
+              "who": "flanders_artist_sigh",
               "text": "하하, 냉정하네."
             },
             {
-              "who": "flanders_artist_hah",
+              "who": "flanders_artist_smile",
               "text": "조금 상처인 걸."
             }
           ],
@@ -214,11 +234,11 @@
         "nono_cute_pet": {
           "lines": [
             {
-              "who": "flanders_artist_hah",
+              "who": "flanders_artist_smile",
               "text": "여기 내 작업실을 열어보려고 해."
             },
             {
-              "who": "flanders_artist_hah",
+              "who": "flanders_artist_heh",
               "text": "겸사겸사 네 어깨에 있는 그 친구도 좀 돕고."
             }
           ],
@@ -236,7 +256,7 @@
         "idont_know_this_pet": {
           "lines": [
             {
-              "who": "flanders_artist_default",
+              "who": "flanders_artist_smile",
               "text": "그래, 네 어깨의 그 아이 말이야."
             },
             {
@@ -249,7 +269,7 @@
         "isnt_this_your_familliar": {
           "lines": [
             {
-              "who": "flanders_artist_hah",
+              "who": "flanders_artist_eh",
               "text": "아, 키우는 애가 아니야...?"
             }
           ],
@@ -258,31 +278,31 @@
         "hwan_yeong5": {
           "lines": [
             {
-              "who": "flanders_artist_default",
+              "who": "flanders_artist_smile",
               "text": "하하, 어쨌든... 네 곁의 사역마를 강하게 하고 싶다면, 언제든 날 찾아와."
             },
             {
-              "who": "flanders_artist_default",
+              "who": "flanders_artist_smile",
               "text": "물론, 이제 타르타로스의 힘은 쓰지 않으니 안심하고."
             },
             {
-              "who": "flanders_artist_hah",
+              "who": "flanders_artist_heh",
               "text": "아무래도 타르타로스의 영향 때문에, 회귀해도 난 기억을 잃지 않는 모양이거든..."
             },
             {
-              "who": "flanders_artist_hah",
+              "who": "flanders_artist_heh",
               "text": "...꿈이란 건 멋진 거야. 그렇지?"
             },
             {
-              "who": "flanders_artist_hah",
+              "who": "flanders_artist_heh",
               "text": "놓아줘도 괜찮아. 놓은 주먹에 새로운 꿈을 쥘 수 있으니까."
             },
             {
-              "who": "flanders_artist_hah",
+              "who": "flanders_artist_heh",
               "text": "그러니까..."
             },
             {
-              "who": "flanders_artist_default",
+              "who": "flanders_artist_heh",
               "text": "꿈이 있다는 건 정말 좋은 일이야, 그렇지?"
             },
             {
