@@ -37,7 +37,6 @@ function drawPeqEnhance() {
   const tx = elT("div", "peq-en-tx");
   if (!inst) {
     tx.appendChild(elT("b", "peq-en-nm", "강화할 장비를 선택해주십시오."));
-    tx.appendChild(elT("p", "hint peq-en-hint", "이미지 칸을 눌러 보유 장비를 고른다."));
   } else {
     const d = PET_EQ[inst.bc] || {};
     const en = typeof peqEnClamp === "function" ? peqEnClamp(inst.en) : Math.max(0, Math.floor(Number(inst.en) || 0));
