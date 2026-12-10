@@ -279,7 +279,7 @@ async function vtownUse(){const to=vtownPick,from=C.v;if(vtownBusy||!to||!VL[to]
  if((C.inv.vtown||0)<1)return;if(C.fall){bag("타락한 동안에는 마을을 떠날 수 없다.");$("#bgm").style.color="var(--bad)";return}
  if(!confirm((VL[from]?VL[from].n:from)+"에서 "+VL[to].n+"(으)로 옮길까?\n\n· 소속만 바뀐다\n· 시설 기여·순위는 옛 마을에 남는다(새 마을로는 옮기지 않는다)\n· 오늘 시설 이용 기록은 그대로다\n· 되돌리려면 이동권이 하나 더 필요하다"))return;
  vtownBusy=true;try{if(typeof bag==="function")bag()}catch(e){}
- C.inv.vtown--;C.v=to;C.fc={};C.stats=C.stats||{};C.stats.townMoves=(C.stats.townMoves||0)+1;C.stats.vSeen=C.stats.vSeen&&typeof C.stats.vSeen==="object"?C.stats.vSeen:{};if(from&&VL[from])C.stats.vSeen[from]=1;C.stats.vSeen[to]=1;vtownOn=false;vtownPick=null;titleState();
+ C.inv.vtown--;C.v=to;C.fc={};C.stats=C.stats||{};C.stats.townMoves=(C.stats.townMoves||0)+1;C.stats.vSeen=C.stats.vSeen&&typeof C.stats.vSeen==="object"&&!Array.isArray(C.stats.vSeen)?C.stats.vSeen:{};if(from&&VL[from])C.stats.vSeen[from]=1;C.stats.vSeen[to]=1;vtownOn=false;vtownPick=null;titleState();
  /* 화면 캐시만 비운다. vfac/vfactop 서버 칸은 건드리지 않는다. */
  try{if(typeof facFly==="object"&&facFly)Object.keys(FAC_KEY||{}).forEach(k=>{delete facFly[from+"/"+k];delete facFly[to+"/"+k]});if(typeof facSrv==="object"&&facSrv)Object.keys(FAC_KEY||{}).forEach(k=>{delete facSrv[from+"/"+k];delete facSrv[to+"/"+k]});if(typeof facVill!=="undefined")facVill="";if(typeof vfacReady==="object"&&vfacReady){delete vfacReady[from];delete vfacReady[to]};if(typeof scoreSig!=="undefined")scoreSig=""}catch(e){}
  note("quest","마을 이동권: "+(VL[from]?VL[from].n:from)+"에서 "+VL[to].n+"(으)로 옮겼다.");save();regPlayer();try{if(typeof pubScore==="function")pubScore()}catch(e){}checkTitles();
