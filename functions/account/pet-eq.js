@@ -9,6 +9,7 @@
 const PET_EQ_EN_MAX = 10;
 const PET_EQ_SS_LV = 5;
 const PET_EQ_NEED = {mana: 50, whet: 30, m_ore: 20, ncloth: 10};
+const PET_EQ_EN_NEED = {mana: 25, whet: 15, m_ore: 10, m_abyss: 10};
 const PET_EQ_ORDER = ["ribbon", "potpourri", "harness", "scarf", "cape"];
 
 /* data/pet-eq.js PET_EQ 와 동일(아이콘 제외). */
@@ -44,6 +45,19 @@ const PET_EQ_SS_CODES = PET_EQ_SS.map(t => t[0]);
 
 function peqEnClamp(en) {
   return Math.min(PET_EQ_EN_MAX, Math.max(0, Math.floor(Number(en) || 0)));
+}
+/* 현재 en → en+1 성공 확률(0~1). data/pet-eq.js peqEnRate 와 동일. */
+function peqEnRate(en) {
+  const n = Math.max(0, Math.floor(Number(en) || 0));
+  if (n <= 1) return 1;
+  if (n < 10) return Math.round((0.08 + 0.96 / (1 + Math.exp(0.65 * (n - 5)))) * 1000) / 1000;
+  if (n === 10) return 0.1;
+  return Math.round(0.05 * Math.pow(0.447, n - 11) * 10000) / 10000;
+}
+function peqRollSs(rand) {
+  const R = typeof rand === "function" ? rand : Math.random;
+  if (!PET_EQ_SS_CODES.length) return null;
+  return PET_EQ_SS_CODES[Math.floor(R() * PET_EQ_SS_CODES.length)] || null;
 }
 function peqBaseRaw(bc, en) {
   const d = PET_EQ[bc];
@@ -134,8 +148,11 @@ module.exports = {
   PET_EQ_EN_MAX,
   PET_EQ_SS_LV,
   PET_EQ_NEED,
+  PET_EQ_EN_NEED,
   PET_EQ_ORDER,
   peqEnClamp,
+  peqEnRate,
+  peqRollSs,
   peqBaseRaw,
   peqBaseVal,
   peqSsRaw,

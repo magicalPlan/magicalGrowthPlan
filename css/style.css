@@ -393,6 +393,17 @@ textarea::placeholder{color:#6f6785}
 .pet-act{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.pet-act .chip{flex:0 0 auto;min-width:0;padding:6px 10px;font-size:.8rem}
 .pet-r1{color:#9fe0a0}.pet-r2{color:#6fc1d1}.pet-r3{color:#f3d27a;text-shadow:0 0 8px rgba(243,210,122,.6)}
 /* 사역마 특성: 카드 하단 접기 + 3행(5·10·15). 등급 글자 없이 색만(일반 흰·희귀 파랑·전설 노랑) */
+.pet-eq-wrap{margin-top:10px;padding-top:8px;border-top:1px solid var(--ln);width:100%}
+.pet-eq-status{display:block;color:var(--mu);font-size:.78rem;line-height:1.4}
+.pet-eq-tog{display:inline-block;font-size:.78rem;color:var(--mu);cursor:pointer;user-select:none;line-height:1.4}
+.pet-eq-tog:hover,.pet-eq-tog:focus-visible{color:var(--tx);outline:none;text-decoration:underline}
+.pet-eq-box{margin-top:8px}
+.pet-eq-view{display:flex;align-items:flex-start;gap:10px}
+.pet-eq-view .peq-ic{flex:0 0 auto;width:40px;height:40px;object-fit:contain}
+.pet-eq-view-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.pet-eq-view-nm{display:flex;align-items:center;flex-wrap:nowrap;gap:8px;font-size:.92rem;font-weight:700;line-height:1.35;word-break:keep-all}
+.pet-eq-view-en{flex:0 0 auto;color:var(--gold,#c9a96a)}
+.pet-eq-view-stats{font-size:.84rem;line-height:1.5;color:var(--mu);white-space:pre-wrap;word-break:keep-all}
 .pet-tr-wrap{margin-top:10px;padding-top:8px;border-top:1px solid var(--ln);width:100%}
 .pet-tr-tog{display:inline-block;font-size:.78rem;color:var(--mu);cursor:pointer;user-select:none;line-height:1.4}
 .pet-tr-tog:hover,.pet-tr-tog:focus-visible{color:var(--tx);outline:none;text-decoration:underline}

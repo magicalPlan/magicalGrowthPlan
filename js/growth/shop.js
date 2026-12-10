@@ -18,6 +18,7 @@ function growthShopFold(tog,box,key,open){
  /* 출정·제작 칸은 JS 로만 채운다. 접혀 있어도 미리 그려 두고, 펼칠 때도 다시 그린다. */
  if(open&&box==="#gsrbox"&&typeof drawPex==="function")try{drawPex()}catch(e){}
  if(open&&box==="#gscbox"&&typeof drawPeqCraft==="function")try{drawPeqCraft()}catch(e){}
+ if(open&&box==="#gsebox"&&typeof drawPeqEnhance==="function")try{drawPeqEnhance()}catch(e){}
 }
 function growthShopBind(tog,box,key){
  const b=$(tog);if(!b||b._gshopFold)return;b._gshopFold=1;
@@ -50,5 +51,6 @@ function drawGrowthShop(){
  /* 접힘 여부와 관계없이 채운다(펼치면 바로 보이게). */
  if(typeof drawPex==="function")try{drawPex()}catch(e){}
  if(typeof drawPeqCraft==="function")try{drawPeqCraft()}catch(e){}
+ if(typeof drawPeqEnhance==="function")try{drawPeqEnhance()}catch(e){}
 }
 growthShopMount();

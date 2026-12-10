@@ -11,6 +11,8 @@ const PET_EQ_EN_MAX = 10;
 const PET_EQ_SS_LV = 5;
 /* 네로 작업실 제작 재료(장비 공통). 밤하늘천(ncloth)은 공방 r_ncloth·마수의 파편 10. */
 const PET_EQ_NEED = {mana: 50, whet: 30, m_ore: 20, ncloth: 10};
+/* 강화 1회 재료(현재 en → en+1). 성공·실패 모두 소모. */
+const PET_EQ_EN_NEED = {mana: 25, whet: 15, m_ore: 10, m_abyss: 10};
 const PET_EQ_ORDER = ["ribbon", "potpourri", "harness", "scarf", "cape"];
 
 /* 장비 그림: assets/equipments/{img}.png. 바꾸면 PET_EQ_IMG_V 를 올린다. */
@@ -121,6 +123,29 @@ function peqFmt(raw, unit, eff) {
 
 function peqEnClamp(en) {
   return Math.min(PET_EQ_EN_MAX, Math.max(0, Math.floor(Number(en) || 0)));
+}
+/* 현재 en 에서 다음 단계로 갈 성공 확률(0~1).
+   Excel: IF(n<=1,1, IF(n<10, ROUND(0.08+0.96/(1+EXP(0.65*(n-5))),3), IF(n=10,0.1, …))) */
+function peqEnRate(en) {
+  const n = Math.max(0, Math.floor(Number(en) || 0));
+  if (n <= 1) return 1;
+  if (n < 10) return Math.round((0.08 + 0.96 / (1 + Math.exp(0.65 * (n - 5)))) * 1000) / 1000;
+  if (n === 10) return 0.1;
+  return Math.round(0.05 * Math.pow(0.447, n - 11) * 10000) / 10000;
+}
+function peqEnRatePct(en) {
+  return Math.round(peqEnRate(en) * 1000) / 10;
+}
+function peqCanEnhanceMats() {
+  if (typeof PET_EQ_EN_NEED === "undefined") return false;
+  return Object.keys(PET_EQ_EN_NEED).every(id => peqHave(id) >= PET_EQ_EN_NEED[id]);
+}
+/* +5 도달 시 특수 스탯 코드 1회 부여. */
+function peqRollSs(rand) {
+  const R = typeof rand === "function" ? rand : Math.random;
+  const codes = typeof PET_EQ_SS !== "undefined" ? PET_EQ_SS.map(t => t[0]) : [];
+  if (!codes.length) return null;
+  return codes[Math.floor(R() * codes.length)] || null;
 }
 /* 기본 스탯 표시용 숫자(단위 붙이기 전). */
 function peqBaseRaw(bc, en) {

@@ -890,6 +890,27 @@ html[data-theme="light"] .peq-craft-mat.no{color:#b8304a}
 .peq-craft-result-tx{display:flex;flex-direction:column;gap:2px;min-width:0}
 .peq-craft-result-tx small{color:var(--mu);font-weight:400}
 @media (max-width:420px){.peq-craft-row{gap:6px}.peq-ic{font-size:1.35rem}.peq-ic.lg{font-size:1.9rem}}
+
+/* 사역마 장비 강화 (#gsebox · js/growth/peq-enhance.js) */
+.peq-en-panel{padding:12px 14px;border:1px solid var(--ln);border-radius:var(--r);background:var(--pn)}
+.peq-en-top{display:flex;align-items:flex-start;gap:12px;margin:0 0 12px}
+.peq-en-slot{flex:0 0 auto;width:72px;height:72px;display:grid;place-items:center;margin:0;padding:0;border:1px dashed var(--ln);border-radius:12px;background:color-mix(in srgb,var(--ink) 6%,transparent);cursor:pointer;font:inherit;color:inherit}
+.peq-en-slot.on{border-style:solid;border-color:color-mix(in srgb,var(--gold,#c9a96a) 55%,var(--ln));background:color-mix(in srgb,var(--gold,#c9a96a) 10%,var(--pn))}
+.peq-en-slot .peq-ic{width:56px;height:56px;object-fit:contain}
+.peq-en-add{display:block;width:36px;height:36px;opacity:.45;filter:grayscale(1);pointer-events:none}
+html[data-theme="light"] .peq-en-add{opacity:.4}
+.peq-en-tx{flex:1;min-width:0}
+.peq-en-nm{display:flex;align-items:center;flex-wrap:nowrap;gap:8px;margin:0 0 4px;font-size:1.05rem;font-weight:700;line-height:1.35;word-break:keep-all}
+.peq-en-en{flex:0 0 auto;color:var(--gold,#c9a96a)}
+.peq-en-hint{margin:4px 0 0}
+.peq-en-desc{margin:0 0 8px;font-size:.88rem;line-height:1.5;color:var(--mu);white-space:pre-wrap;word-break:keep-all}
+.peq-en-stats{margin:0 0 4px}
+.peq-en-stats-h{margin:0 0 4px;font-size:1.02rem;font-weight:700}
+.peq-en-stats-b{font-size:.88rem;line-height:1.5;color:var(--mu);white-space:pre-wrap;word-break:keep-all}
+.peq-en-need{display:flex;flex-direction:column;gap:6px;margin:0 0 10px}
+.peq-en-need-h{font-size:.84rem;font-weight:700;color:var(--mu)}
+.peq-en-short,.peq-en-rate{margin:0 0 10px}
+.peq-en-go{width:100%}
 @media (max-width:420px){.pex-run{gap:9px;padding:10px}.pex-run-ic{width:34px;height:34px;font-size:1.2rem}.pex-take{padding:9px 12px}}
 html[data-theme="light"] .pex-head,html[data-theme="light"] .pex-run,html[data-theme="light"] .pex-map,html[data-theme="light"] .pex-pet{background:var(--pn);border-color:var(--ln)}
 html[data-theme="light"] #gsrbox{--pex-gold:#9a7428}
