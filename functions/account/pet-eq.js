@@ -16,7 +16,7 @@ const PET_EQ_ORDER = ["ribbon", "potpourri", "harness", "scarf", "cape"];
 const PET_EQ = {
   ribbon: {nm: "나비날개 리본", desc: "가벼운 날개 리본. 착용한 사역마와 함께할 때 경험치 습득량이 오른다.", rare: 1, eff: "ex", lab: "경험치 습득량 상승", a: 5, b: 1, unit: "pct", img: "p_butterfly_wing_ribbon"},
   potpourri: {nm: "햇살향 포푸리", desc: "햇살을 가둔 향주머니. 골드 획득량이 오른다.", rare: 1, eff: "gd", lab: "골드 획득량 상승", a: 5, b: 1, unit: "pct", img: "p_sun_kissed_potpourri"},
-  harness: {nm: "꽃잎 하네스", desc: "꽃잎을 엮은 하네스. 전투력이 오른다.", rare: 1, eff: "pw", lab: "전투력 증가", a: 10, b: 2, unit: "n", img: "p_petal_harness"},
+  harness: {nm: "밤빛 하네스", desc: "밤빛을 머금은 하네스. 전투력이 오른다.", rare: 1, eff: "pw", lab: "전투력 증가", a: 10, b: 2, unit: "n", img: "p_night_harness"},
   scarf: {nm: "새벽빛 스카프", desc: "새벽빛으로 물든 스카프. 사역마 출정 재료 획득량이 오른다.", rare: 1, eff: "pexmat", lab: "펫 출정 재료 획득량 증가", a: 5, b: 1, unit: "pp", img: "p_dawn_scarf"},
   cape: {nm: "잔물결 케이프", desc: "잔물결처럼 출렁이는 케이프. 절망도 자연회복이 오른다.", rare: 1, eff: "heal", lab: "절망도 자연회복 증가", a: 1, b: 0.5, unit: "n", img: "p_ripple_cloak"}
 };
