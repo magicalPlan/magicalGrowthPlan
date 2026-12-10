@@ -393,10 +393,34 @@ function keepMerge(dst,src){if(!dst||!src||dst===src)return dst;try{
  dst.petMax=Math.max(Number(dst.petMax)||0,Number(src.petMax)||0)||undefined;
  /* 일일 의뢰·칭호용 카운터는 max 합친다. 서버 옛 stats 로 resonances 등이 줄어들면
     「2번 공명하기」 등 진행도가 0으로 되돌아가는 것처럼 난다. */
- dst.stats=dst.stats||{};const stMax=["chats","townMoves","resonances","gifts","giftsUsed","purchases","huntsWon","huntsLost","bossHits","crafts","upgrades","dqAll","trialWins","lhDone","lhAbyss","duW","duL","duD","wfLightMax","witchHits","shadyHope"];
+ dst.stats=dst.stats||{};const stMax=["chats","townMoves","resonances","gifts","giftsUsed","purchases","huntsWon","huntsLost","bossHits","bossRead","bossKillsD","bossKillsW","bossMvp","ebHits","ebRead","ebKills","ebMvp","waveHits","waveBest","waveFull","crafts","upgrades","dqAll","trialWins","lhDone","lhAbyss","duW","duL","duD","wfLightMax","witchHits","shadyHope"];
  stMax.forEach(k=>{const v=Math.max(Number(dst.stats[k])||0,Number(src.stats&&src.stats[k])||0);if(v)dst.stats[k]=v});
  dst.stats.vSeen=Object.assign({},src.stats&&src.stats.vSeen||{},dst.stats.vSeen||{});
  dst.dml=dst.dml||{};Object.keys(src.dml||{}).forEach(id=>{const t=Number(src.dml[id])||0;if(t>(Number(dst.dml[id])||0))dst.dml[id]=t});
+ /* 몬스터 웨이브 공격 쿨(C.wva): 알림 note→save→accSyncIfNewer 도중 서버 옛 wva 가
+    로컬 now 를 덮으면 버튼이 다시 켜져 30초 안에 두 번 칠 수 있다. max 로 지킨다.
+    wvj(참가)·wvc(보상 수령)도 로컬만 있는 id 가 sync 로 빠지지 않게 합친다. */
+ const wva=Math.max(Number(dst.wva)||0,Number(src.wva)||0);if(wva)dst.wva=wva;
+ if((src.wvj&&typeof src.wvj==="object")||(dst.wvj&&typeof dst.wvj==="object"))dst.wvj=Object.assign({},src.wvj&&typeof src.wvj==="object"?src.wvj:{},dst.wvj&&typeof dst.wvj==="object"?dst.wvj:{});
+ if((src.wvc&&typeof src.wvc==="object")||(dst.wvc&&typeof dst.wvc==="object"))dst.wvc=Object.assign({},src.wvc&&typeof src.wvc==="object"?src.wvc:{},dst.wvc&&typeof dst.wvc==="object"?dst.wvc:{});
+ /* 보스 레이드 횟수(C.wb.d/w)·이벤트 보스(C.eb.n): sync 가 서버 옛 횟수로 덮으면
+    알림→save 직후 버튼이 다시 열려 wboss 피해가 두 번 들어간다. 같은 날짜면 횟수 max, 로컬 날짜가 더 새면 로컬 유지.
+    (wb.d 는 오전·오후 공격 횟수라 날짜 칸이 아님 — 날짜는 wb.day / eb.d.)
+    wbp/wbc·ebp/ebc(참가·보상)도 합친다. */
+ if(src.wb||dst.wb){const a=dst.wb,b=src.wb;if(!b||typeof b!=="object"){}
+  else if(!a||typeof a!=="object")dst.wb=Object.assign({},b);
+  else if(String(b.day||"")>String(a.day||""))dst.wb=Object.assign({},b);
+  else if(String(b.day||"")===String(a.day||"")){dst.wb=Object.assign({},a,{d:Math.max(Number(a.d)||0,Number(b.d)||0),w:Math.max(Number(a.w)||0,Number(b.w)||0),h:a.h||b.h})}
+ }
+ if(src.eb||dst.eb){const a=dst.eb,b=src.eb;if(!b||typeof b!=="object"){}
+  else if(!a||typeof a!=="object")dst.eb=Object.assign({},b);
+  else if(String(b.d||"")>String(a.d||""))dst.eb=Object.assign({},b);
+  else if(String(b.d||"")===String(a.d||"")){dst.eb=Object.assign({},a,{n:Math.max(Number(a.n)||0,Number(b.n)||0),id:a.id||b.id})}
+ }
+ if((src.wbp&&typeof src.wbp==="object")||(dst.wbp&&typeof dst.wbp==="object"))dst.wbp=Object.assign({},src.wbp&&typeof src.wbp==="object"?src.wbp:{},dst.wbp&&typeof dst.wbp==="object"?dst.wbp:{});
+ if((src.wbc&&typeof src.wbc==="object")||(dst.wbc&&typeof dst.wbc==="object"))dst.wbc=Object.assign({},src.wbc&&typeof src.wbc==="object"?src.wbc:{},dst.wbc&&typeof dst.wbc==="object"?dst.wbc:{});
+ if((src.ebp&&typeof src.ebp==="object")||(dst.ebp&&typeof dst.ebp==="object"))dst.ebp=Object.assign({},src.ebp&&typeof src.ebp==="object"?src.ebp:{},dst.ebp&&typeof dst.ebp==="object"?dst.ebp:{});
+ if((src.ebc&&typeof src.ebc==="object")||(dst.ebc&&typeof dst.ebc==="object"))dst.ebc=Object.assign({},src.ebc&&typeof src.ebc==="object"?src.ebc:{},dst.ebc&&typeof dst.ebc==="object"?dst.ebc:{});
  /* 공명·친구 소식 워터마크는 숫자 max 로만 합친다. 작은 쪽으로 덮이면 옛 알림이 되살아난다. */
  const maxTs=(a,b)=>{const o=Object.assign({},a&&typeof a==="object"?a:{});Object.keys(b&&typeof b==="object"?b:{}).forEach(k=>{const t=Number(b[k])||0;if(t>(Number(o[k])||0))o[k]=t});return o};
  dst.rss=maxTs(dst.rss,src.rss);dst.fs=maxTs(dst.fs,src.fs);dst.rkT=maxTs(dst.rkT,src.rkT);

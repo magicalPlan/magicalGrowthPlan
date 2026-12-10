@@ -51,22 +51,29 @@ function wvWatchStart(w){if(!w||!DB||typeof XON!=="function"||!XON())return;if(u
 async function loadWave(w,force){if(!w||!XON()||wvBusy)return;if(wvReady&&wvWatchId===w.id)return;if(!force&&Date.now()-wvT<5000)return;wvBusy=true;wvT=Date.now();try{const s=await once(DB.collection("wboss/"+w.id));if(wvWatchId===w.id&&wvReady)return;WVL=s.docs.map(d=>d.data()).filter(v=>v&&v.u);wvListId=w.id;wvReady=true;if(typeof $==="function"&&!$("#v-wave").hidden)wvDraw()}catch(e){}finally{wvBusy=false}}
 const wvSum=()=>WVL.reduce((a,v)=>a+(Number(v.d)||0),0);
 /* 공격 잠금: 쿨 검사와 C.wva 기록 사이에 await loadWave 가 있어, 예전에는 연타가 둘 다 통과했다.
-   누르면 바로 wvAtkBusy·C.wva 를 올려 두 번째 입력을 막고, 실패 시에만 쿨을 되돌린다. */
+   누르면 바로 wvAtkBusy·C.wva 를 올려 두 번째 입력을 막는다.
+   쓰기 전 실패(목록 없음·이미 클리어)만 쿨을 되돌리고, DB set 실패·await 중 sync 로 wva 가
+   덮여도 쿨은 유지한다(알림→save→accSyncIfNewer / 백그라운드 abort 로 이중 타격 나던 경로). */
 let wvAtkBusy=false;
 async function wvAttack(){const {cur:w}=wvAt(Date.now()),m=$("#wvm"),now=Date.now();if(!w||now>=w.T1||wvAtkBusy)return;
  if(C.fall||C.dz>=90){m.style.color="var(--bad)";m.textContent=C.fall?"타락한 동안에는 싸울 수 없다.":"절망도가 너무 높아 싸울 수 없다.";return}
- if(now-(C.wva||0)<WV_CD)return;wvAtkBusy=true;const prevWa=C.wva||0;C.wva=now;wvDraw();
- try{if(!(wvListId===w.id&&wvReady))await loadWave(w,true);if(wvListId!==w.id){m.style.color="var(--bad)";m.textContent="전장 기록을 불러오지 못했다. 잠시 뒤에 다시 시도해 보자.";C.wva=prevWa;return}
-  const st=wvState(wvSum());if(st.cleared>=WV_N){m.style.color="var(--mu)";m.textContent="모든 웨이브를 막아 냈다!";C.wva=prevWa;return}
+ if(now-(C.wva||0)<WV_CD)return;wvAtkBusy=true;const prevWa=C.wva||0;C.wva=now;let holdCd=true;wvDraw();
+ try{if(!(wvListId===w.id&&wvReady))await loadWave(w,true);
+  /* await 중 note/save sync 가 C 를 갈아끼워도 이번 공격 쿨은 유지 */
+  C.wva=Math.max(Number(C.wva)||0,now);
+  if(wvListId!==w.id){m.style.color="var(--bad)";m.textContent="전장 기록을 불러오지 못했다. 잠시 뒤에 다시 시도해 보자.";C.wva=prevWa;holdCd=false;return}
+  const st=wvState(wvSum());if(st.cleared>=WV_N){m.style.color="var(--mu)";m.textContent="모든 웨이브를 막아 냈다!";C.wva=prevWa;holdCd=false;return}
   const mine=WVL.find(v=>v.u===UID)||{},fire=typeof armedSk==="function"&&armedSk("fire"),fireSk=fire?(typeof DMG_FIRE_SKILL_MUL==="number"?DMG_FIRE_SKILL_MUL:2):1;
   /* 불 속성 패시브(+10%)는 보스 레이드만(AT·calcBossDamage). 웨이브는 홍련의 일격(fireSk)만. */
   const d=Math.max(1,Math.round(pw()*(1.5+Math.random())*((VL[C.v]||{}).bd||1)*(1+(typeof petEff==="function"?petEff("wave"):0))*fireSk));
   const b0=Number(mine.b0)||wvBase(),t0=Number(mine.t0)||now;
-  try{await DB.doc("wboss/"+w.id+"/"+UID).set({u:UID,n:nmOf(),d:(Number(mine.d)||0)+d,p:pw(),c:(Number(mine.c)||0)+1,ts:now,t0,b0})}catch(e){m.style.color="var(--bad)";m.textContent="공격하지 못했다. 잠시 뒤에 다시 시도해 보자.";C.wva=prevWa;return}
+  /* set 이 클라이언트에선 실패해도 서버엔 들어갔을 수 있다(탭 숨김·abort). 쿨을 되돌리면 이중 타격. */
+  try{await DB.doc("wboss/"+w.id+"/"+UID).set({u:UID,n:nmOf(),d:(Number(mine.d)||0)+d,p:pw(),c:(Number(mine.c)||0)+1,ts:now,t0,b0})}catch(e){C.wva=Math.max(Number(C.wva)||0,now);m.style.color="var(--bad)";m.textContent="공격하지 못했다. 잠시 뒤에 다시 시도해 보자.";return}
+  C.wva=Math.max(Number(C.wva)||0,now);
   if(fire)useSk("fire");C.wvj=keepIds(C.wvj,w.id);C.gd=(C.gd||0)+WV_HIT;titleState();C.stats.waveHits=(C.stats.waveHits||0)+1;save();
   const i=WVL.findIndex(v=>v.u===UID);const rec={u:UID,n:nmOf(),d:(Number(mine.d)||0)+d,p:pw(),c:(Number(mine.c)||0)+1,ts:now,t0,b0};if(i>=0)WVL[i]=rec;else WVL.push(rec);
   const st2=wvState(wvSum());m.style.color="var(--mu)";m.textContent=st2.cur+"웨이브 「"+WV_NAMES[st2.cur-1]+"」에 "+d+"의 피해"+(fire?" (홍련의 일격!)":"")+"! (골드 +"+WV_HIT+")"+(st2.cleared>st.cleared?" "+st2.cleared+"웨이브를 막아 냈다!":"")}
- finally{wvAtkBusy=false;wvDraw()}}
+ finally{if(holdCd)C.wva=Math.max(Number(C.wva)||0,now);wvAtkBusy=false;wvDraw()}}
 // 끝난 웨이브의 보상: 참가자 모두 막아 낸 웨이브 수만큼, 피해 1위는 마력석 2개 추가.
 async function wvClaim(){if(!C||!XON())return;const {cur:w}=wvAt(Date.now());if(!w||Date.now()<w.T1||!(C.wvj&&C.wvj[w.id])||(C.wvc&&C.wvc[w.id]))return;
  if(!(wvListId===w.id&&wvReady))await loadWave(w,true);if(wvListId!==w.id)return;const list=WVL.slice(),st=wvState(list.reduce((a,v)=>a+(Number(v.d)||0),0)),top=list.slice().sort((a,b)=>(b.d||0)-(a.d||0))[0],mvp=!!top&&top.u===UID;if(C.wvc&&C.wvc[w.id])return;C.wvc=keepIds(C.wvc,w.id);
