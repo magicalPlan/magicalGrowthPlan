@@ -136,7 +136,8 @@ async function applyCraft(db, uid, reqId, body) {
 
   let extra = 0, doje = 0;
   const bonusP = Number(CRAFT_C_BONUS) || 0;
-  if (village === "C" && !season && r.out !== "candle") {
+  /* 밤하늘천·촛불은 C마을 보너스 없음. */
+  if (village === "C" && !season && r.out !== "candle" && r.out !== "ncloth") {
     for (let i = 0; i < k; i++) if (Math.random() < bonusP) extra += r.n;
   }
   if (traitIs({t: trait}, "apprentice") && !season && r.out !== "candle") {
