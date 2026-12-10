@@ -170,8 +170,8 @@ function drawBagEq() {
   const list = Object.keys(map).map(k => map[k]).filter(e => e && e.id && e.bc);
   list.sort((a, b) => (Number(b.ts) || 0) - (Number(a.ts) || 0));
   if (hint) hint.textContent = list.length
-    ? "네로의 작업실에서 만들고 사역마에게 입힌다. (보유 " + list.length + ")"
-    : "네로의 작업실에서 만들고 사역마에게 입힌다.";
+    ? "소중한 사역마에게 입힐 장비들. (보유 " + list.length + ")"
+    : "소중한 사역마에게 입힐 장비들.";
   if (!list.length) {
     box.appendChild(elT("p", "hint bag-peq-empty", "가진 사역마 장비가 없다. 성장 기록 › 네로의 작업실에서 만들 수 있다."));
     return;
