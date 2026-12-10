@@ -82,6 +82,9 @@ const MAT_WHERE={
    C마을은 오래 전 여왕과의 약속대로 공방 제작(RCP) 때 CRAFT_C_BONUS 확률로 하나를 더 만든다.
    납품 가공(DLV_RCP·dlvDoCraft)에는 적용하지 않는다. 제작 골드는 RCP 정가만(상점 pr 할인·할증 없음). */
 const MAT_VIL={B:"m_herb",D:"m_ash"},CRAFT_C_BONUS=.15;
+/* 밤하늘천(ncloth) 하루 제작 상한. 계정 c/ncN·c/ncD · 인덱스 ncdaily/{ymd}/{uid}.
+   자정: rfReset → runNclothDailyReset (만든 사람만 ncN=0). */
+const NCLOTH_DAY_MAX=3;
 
 /* 시즌(회귀)당 1회만 제작할 수 있는 결과물 id.
    만들면 C.scf[id]=1 로 남기고, 회귀(rstShape) 때 C.scf 는 RST_KEEP 밖이라 지워진다. 나중에 같은 제한을 쓰는 아이템은 여기만 추가하면 된다. */
@@ -108,7 +111,7 @@ const RCP=[
 ["r_aspire","m_aspire",1,{m_shard:50,m_ore:50,m_ash:100,m_dew:100},20000,0,""],
 ["r_rcp","rcp",1,{m_world:1,m_aspire:1,seal:20},10000,0,""],
 ["r_purify","m_dew",1,{m_ash:3},10,0,"절망의 재를 정화해 꿈의 이슬로 되돌린다."],
-["r_ncloth","ncloth",1,{m_shard:10},0,0,"파편을 풀어 밤하늘처럼 짙은 천으로 직조한다. 사역마 장비 제작에 쓴다."],
+["r_ncloth","ncloth",1,{m_shard:10},0,0,"파편을 풀어 밤하늘처럼 짙은 천으로 직조한다. 사역마 장비 제작에 쓴다. 하루 "+NCLOTH_DAY_MAX+"개까지."],
 ["r_whet","whet",1,{m_ore:3,m_shard:2},0,1,"철광석을 갈아 강화를 지켜 줄 숫돌을 만든다."],
 ["r_map","map",1,{m_shard:2,m_ash:1,m_herb:1},0,1,"재로 마수의 흔적을 그린 사냥 지도."],
 ["r_candle","candle",1,{m_ash:2,m_dew:1},20,2,"절망과 희망을 함께 태우는 계약의 촛불."],

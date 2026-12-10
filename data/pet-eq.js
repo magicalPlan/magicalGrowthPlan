@@ -9,7 +9,8 @@ const PET_EQ_RARE = {1: "일반", 2: "희귀", 3: "전설"};
 /* 강화 상한(+10). 특수 스탯 해금은 +5. */
 const PET_EQ_EN_MAX = 10;
 const PET_EQ_SS_LV = 5;
-/* 네로 작업실 제작 재료(장비 공통). 밤하늘천(ncloth)은 공방 r_ncloth·마수의 파편 10. */
+/* 네로 작업실 제작 재료(장비 공통). 밤하늘천(ncloth)은 공방 r_ncloth·마수의 파편 10.
+   밤하늘천 하루 3회: c/ncN·c/ncD · ncdaily/{ymd}/{uid} · rfReset. */
 const PET_EQ_NEED = {mana: 50, whet: 30, m_ore: 20, ncloth: 10};
 /* 강화 1회 재료(현재 en → en+1). 성공·실패 모두 소모. */
 const PET_EQ_EN_NEED = {mana: 25, whet: 15, m_ore: 10, m_abyss: 10};

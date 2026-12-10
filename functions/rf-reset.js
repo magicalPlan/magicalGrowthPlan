@@ -2,11 +2,13 @@
    rfReset 한 스케줄 안에서:
      1) runGuardTallyReconcile — 마을 경쟁 guardt 재맞춤
      2) runDlvRfDailyReset — 납품 카드 갱신 횟수 c/dlv/rf=0
+     3) runNclothDailyReset — 밤하늘천 일일 제작 c/ncN=0 (만든 사람만)
    배포: firebase deploy --only functions:rfReset
    (옛 guardTallyReconcile · dlvRfDailyReset 은 콘솔에서 삭제) */
 const {onSchedule} = require("firebase-functions/v2/scheduler");
 const {runGuardTallyReconcile} = require("./guard");
 const {runDlvRfDailyReset} = require("./dlv-rf");
+const {runNclothDailyReset} = require("./ncloth-daily");
 
 function createRfReset(getDatabase) {
   return onSchedule({
@@ -19,6 +21,7 @@ function createRfReset(getDatabase) {
     const db = getDatabase();
     await runGuardTallyReconcile(db);
     await runDlvRfDailyReset(db);
+    await runNclothDailyReset(db);
   });
 }
 

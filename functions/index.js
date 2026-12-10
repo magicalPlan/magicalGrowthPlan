@@ -101,7 +101,7 @@ exports.dmNtin = createDmNtin(getDatabase);
 exports.adminsSync = createAdminsSync(getDatabase);
 
 /* 마을 경쟁: guard 쓰기 → guardt 증분. 운영자 POST guardSync.
-   일일 00:05 KST(guardt 재맞춤 + 납품 rf 리셋)는 rfReset. */
+   일일 00:05 KST(guardt 재맞춤 + 납품 rf + 밤하늘천 ncN 리셋)는 rfReset. */
 exports.guardTally = createGuardTally(getDatabase);
 exports.guardSync = createGuardSync(getDatabase);
 exports.rfReset = createRfReset(getDatabase);

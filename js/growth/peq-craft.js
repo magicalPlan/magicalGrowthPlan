@@ -97,7 +97,7 @@ function drawPeqCraft() {
     s.appendChild(document.createTextNode(peqMatNm(id) + " " + have + "/" + n));
     need.appendChild(s);
   });
-  need.appendChild(elT("p", "hint peq-craft-hint", "밤하늘천은 마을 › 제작에서 마수의 파편 10개로 만든다."));
+  need.appendChild(elT("p", "hint peq-craft-hint", "밤하늘천은 마을 › 제작에서 마수의 파편 10개로 만든다. (하루 "+(typeof NCLOTH_DAY_MAX==="number"?NCLOTH_DAY_MAX:3)+"개)"));
   panel.appendChild(need);
 
   const can = typeof peqCanCraft === "function" && peqCanCraft();

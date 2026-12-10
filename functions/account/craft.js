@@ -11,11 +11,14 @@ const {accountExists} = require("./write");
 const {RCP_BY_ID, CRAFT_SEASON, CRAFT_C_BONUS, recipe} = require("./craft-table");
 const {facLvFromRec} = require("./boost");
 const {traitIs, traitFx} = require("./char-traits");
+const {ymdKst} = require("../dlv-rf");
 
 const MAT_IDS = {
   m_shard: 1, m_herb: 1, m_ore: 1, m_dew: 1, m_ash: 1, m_crown: 1,
   m_forest: 1, m_coast: 1, m_valley: 1, m_abyss: 1, m_world: 1, m_aspire: 1
 };
+/* data/craft.js NCLOTH_DAY_MAX 와 동일. */
+const NCLOTH_DAY_MAX = 3;
 
 function craftKey(reqId) {
   return String(reqId || "").replace(/[^a-zA-Z0-9_]/g, "").slice(0, 64);
@@ -68,21 +71,26 @@ async function applyCraft(db, uid, reqId, body) {
     try { await root.child("craftpay/" + gk).set(null); } catch (e) { /* ignore */ }
   };
 
-  let village = "", trait = "", gd = 0, haveOut = 0, scfOn = 0;
+  let village = "", trait = "", gd = 0, haveOut = 0, scfOn = 0, ncN = 0, ncD = "";
   const have = {};
+  const day = ymdKst(Date.now());
   try {
-    const [vSn, tSn, gSn, oSn, sSn] = await Promise.all([
+    const [vSn, tSn, gSn, oSn, sSn, ncNSn, ncDSn] = await Promise.all([
       root.child("c/v").get(),
       root.child("c/t").get(),
       root.child("c/gd").get(),
       root.child("c/inv/" + r.out).get(),
-      root.child("c/scf/" + r.out).get()
+      root.child("c/scf/" + r.out).get(),
+      root.child("c/ncN").get(),
+      root.child("c/ncD").get()
     ]);
     village = String(vSn.val() || "");
     trait = String(tSn.val() || "");
     gd = readN(gSn.val());
     haveOut = readN(oSn.val());
     scfOn = sSn.exists() && sSn.val() ? 1 : 0;
+    ncD = String(ncDSn.val() || "");
+    ncN = ncD === day ? readN(ncNSn.val()) : 0;
     const ids = Object.keys(r.need || {});
     await Promise.all(ids.map(async id => {
       const sn = await root.child("c/inv/" + id).get();
@@ -108,6 +116,7 @@ async function applyCraft(db, uid, reqId, body) {
   let k = kWant;
   if (season) k = 1;
   if (r.out === "candle") k = Math.min(k, Math.max(0, 1 - haveOut));
+  if (r.out === "ncloth") k = Math.min(k, Math.max(0, NCLOTH_DAY_MAX - ncN));
   Object.keys(r.need || {}).forEach(id => {
     const unit = Math.max(0, Math.floor(Number(r.need[id]) || 0));
     if (!unit) return;
@@ -117,11 +126,13 @@ async function applyCraft(db, uid, reqId, body) {
   if (goldUnit) k = Math.min(k, Math.floor(gd / goldUnit));
   if (k < 1) {
     await unlock();
+    if (r.out === "ncloth" && ncN >= NCLOTH_DAY_MAX) return {ok: 0, why: "ncloth", rid, out: r.out};
     if (r.out === "candle" && haveOut >= 1) return {ok: 0, why: "cap", rid, out: r.out};
     if (season && scfOn) return {ok: 0, why: "season", rid, out: r.out};
     if (goldUnit && gd < goldUnit) return {ok: 0, why: "gold", gold: goldUnit, rid, out: r.out};
     return {ok: 0, why: "mat", rid, out: r.out};
   }
+  const ncNext = r.out === "ncloth" ? ncN + k : null;
 
   let extra = 0, doje = 0;
   const bonusP = Number(CRAFT_C_BONUS) || 0;
@@ -150,12 +161,19 @@ async function applyCraft(db, uid, reqId, body) {
   bump["c/inv/" + r.out] = ServerValue.increment(outN);
   if (MAT_IDS[r.out]) bump["c/stats/mats"] = ServerValue.increment(outN);
   if (season) bump["c/scf/" + r.out] = 1;
+  if (ncNext != null) {
+    bump["c/ncN"] = ncNext;
+    bump["c/ncD"] = day;
+  }
 
   try {
     await root.update(bump);
   } catch (e) {
     await unlock();
     return {ok: 0, why: "err"};
+  }
+  if (ncNext != null) {
+    try { await db.ref("ncdaily/" + day + "/" + uid).set(ncNext); } catch (e) { /* ignore */ }
   }
 
   return {
@@ -168,7 +186,9 @@ async function applyCraft(db, uid, reqId, body) {
     extra,
     doje,
     season: season ? 1 : 0,
-    accTs
+    accTs,
+    ncN: ncNext != null ? ncNext : undefined,
+    ncD: ncNext != null ? day : undefined
   };
 }
 
