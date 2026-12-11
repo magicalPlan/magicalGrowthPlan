@@ -4,7 +4,7 @@
    출정 mgr_gshop_raid / #gsrtog · #gsrbox → drawPex (raid.js). UI 본문은 raid.js 가 그림.
    제작 mgr_gshop_craft / #gsctog · #gscbox · 이야기 ▶(#gscplay) → flanders-side2
    강화 mgr_gshop_enhance / #gsetog · #gsebox
-   분해 mgr_gshop_dismantle / #gsdtog · #gsdbox (준비 중) */
+   분해 mgr_gshop_dismantle / #gsdtog · #gsdbox → drawPeqDismantle (peq-dismantle.js · 서버 peqDm) */
 function growthShopMount(){
  const host=$("#gr-shop"),inner=$("#gr-shop-inner");
  if(!host||!inner)return;
@@ -20,6 +20,7 @@ function growthShopFold(tog,box,key,open){
  if(open&&box==="#gsrbox"&&typeof drawPex==="function")try{drawPex()}catch(e){}
  if(open&&box==="#gscbox"&&typeof drawPeqCraft==="function")try{drawPeqCraft()}catch(e){}
  if(open&&box==="#gsebox"&&typeof drawPeqEnhance==="function")try{drawPeqEnhance()}catch(e){}
+ if(open&&box==="#gsdbox"&&typeof drawPeqDismantle==="function")try{drawPeqDismantle()}catch(e){}
 }
 function growthShopBind(tog,box,key){
  const b=$(tog);if(!b||b._gshopFold)return;b._gshopFold=1;
@@ -55,5 +56,6 @@ function drawGrowthShop(){
  if(typeof drawPex==="function")try{drawPex()}catch(e){}
  if(typeof drawPeqCraft==="function")try{drawPeqCraft()}catch(e){}
  if(typeof drawPeqEnhance==="function")try{drawPeqEnhance()}catch(e){}
+ if(typeof drawPeqDismantle==="function")try{drawPeqDismantle()}catch(e){}
 }
 growthShopMount();

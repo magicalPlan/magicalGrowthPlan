@@ -2,7 +2,7 @@
    · 클라 data/pet-eq.js 와 숫자·코드·식을 맞춘다. 고치면 양쪽 + Functions 배포.
    · DB 인스턴스: c/peq/{eqId} = { id, bc, en, ss?, hue, sat, ts }. 이름·식은 여기/클라 표.
    · 착용: c/pets/{i}.eq = eqId. 잎 PATCH만. peq/pets 통째 교체 금지.
-   · 제작·강화 API는 아직 없음. 표·peqBaseVal·peqSsVal·peqEff 만 준비. */
+   · 분해: peqdm/go → peq-dm.js applyPeqDm. 제작·강화 API는 아직 클라/준비 중. */
 "use strict";
 
 /* 강화 상한(+10). 특수 스탯 해금은 +5. data/pet-eq.js 와 동일. */

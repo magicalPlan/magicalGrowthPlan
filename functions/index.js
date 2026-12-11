@@ -18,6 +18,7 @@ const {createDuelDevScore, createDuelDevClaim} = require("./duel");
 const {createPexStart, createPexClaim} = require("./pex");
 const {createShadyPull} = require("./shady");
 const {createCraftGo} = require("./craft");
+const {createPeqDm} = require("./peq-dm");
 const {createMgFlandersSubmit} = require("./mg-flanders");
 const {createAccountLeave} = require("./leave");
 const {
@@ -79,6 +80,9 @@ exports.shadyPull = createShadyPull(getDatabase);
 
 /* 공방 제작: craft/go 요청 → 서버 재고·골드·단계 판단 후 차감·지급. 클라 낙관 제작 금지(온라인). */
 exports.craftGo = createCraftGo(getDatabase);
+
+/* 사역마 장비 분해: peqdm/go → 서버 삭제·착용 해제·밤하늘천 굴림. */
+exports.peqDm = createPeqDm(getDatabase);
 
 /* 플랜더스 밑그림: go 제출 → play 세션 확인 후 rank·total_amount increment. 클라는 합계 직접 불가. */
 exports.mgFlandersSubmit = createMgFlandersSubmit(getDatabase);

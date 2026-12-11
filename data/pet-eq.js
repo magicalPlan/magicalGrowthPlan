@@ -14,6 +14,18 @@ const PET_EQ_SS_LV = 5;
 const PET_EQ_NEED = {mana: 50, whet: 30, m_ore: 20, ncloth: 10};
 /* 강화 1회 재료(현재 en → en+1). 성공·실패 모두 소모. */
 const PET_EQ_EN_NEED = {mana: 25, whet: 15, m_ore: 10, m_abyss: 10};
+/* 분해 보상 밤하늘천 [[개수, 확률], …]. 서버 functions/account/peq-dm.js 와 동일. 굴림은 서버. */
+const PEQ_DM_NCLOTH = [[4, .6], [5, .3], [6, .1]];
+function peqDmRollNcloth(rand) {
+  const R = typeof rand === "function" ? rand : Math.random;
+  const roll = R();
+  let acc = 0;
+  for (let i = 0; i < PEQ_DM_NCLOTH.length; i++) {
+    acc += PEQ_DM_NCLOTH[i][1];
+    if (roll < acc) return PEQ_DM_NCLOTH[i][0];
+  }
+  return PEQ_DM_NCLOTH[0][0];
+}
 const PET_EQ_ORDER = ["ribbon", "potpourri", "harness", "scarf", "cape"];
 
 /* 장비 그림: assets/equipments/{img}.png. 바꾸면 PET_EQ_IMG_V 를 올린다. */
