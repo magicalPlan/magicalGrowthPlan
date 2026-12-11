@@ -1,5 +1,6 @@
 /* 화면 위 알림과 짧은 알림음. main.js 다음에 불러야 한다.
    출정, 보스, 상점, 마을, 공지는 toast 와 ding 을 그대로 부른다.
+   · toast: 성공·상태용 짧은 알림. 막아야 하는 실패·거절은 alertBox(js/main.js) / 도메인 래퍼(예: pexAlert).
    AudioContext 는 첫 클릭·키 입력 뒤에만 만든다(Chrome autoplay). 그 전에는 ding 이 조용히 무시된다.
    음량 mgr_vol(0~1)은 이 브라우저 localStorage 만. 계정·로그아웃·탈퇴와 무관하다. */
 function toast(t,go){let w=$("#toasts");if(!w){w=elT("div");w.id="toasts";w.setAttribute("aria-live","polite");document.body.appendChild(w)}
