@@ -379,7 +379,18 @@ function keepMerge(dst,src){if(!dst||!src||dst===src)return dst;try{
  if(typeof eggClearIfDone==="function")eggClearIfDone(dst);else if(dst.egg&&(Number(dst.egg.t0)||0)>0&&(Number(dst.egg.t0)||0)<=(Number(dst.eggDone)||0))dst.egg=null;
  dst.titles=Array.isArray(dst.titles)?dst.titles:[];(src.titles||[]).forEach(t=>{if(!dst.titles.includes(t))dst.titles.push(t)});
  dst.petSeen=Object.assign({},src.petSeen||{},dst.petSeen||{});
- /* 도감(C.dex): 출정·사역마 출정(px) 등 발견 기록. 서버 동기 때 로컬만 있는 칸이 사라지지 않게 합친다.
+ /* 사역마 출정(c/pex): 서버(rem=dst) 권위. 클라는 PATCH 하지 않는다.
+    출발 직후 sync 가 옛 rem 을 읽으면 방금 받은 run 이 화면에서만 빠질 수 있어,
+    rem에 없는 로컬 run 중 출발 2분 이내·미완료만 잠시 유지한다(다음 sync 가 서버본으로 맞춤). */
+ if((src.pex&&typeof src.pex==="object")||(dst.pex&&typeof dst.pex==="object")){
+  const rem=dst.pex&&typeof dst.pex==="object"?dst.pex:{},mine=src.pex&&typeof src.pex==="object"?src.pex:{},out=Object.assign({},rem),now=Date.now();
+  Object.keys(mine).forEach(id=>{
+   if(out[id])return;const r=mine[id];if(!r||typeof r!=="object")return;
+   const t0=Number(r.t0)||0,t1=Number(r.t1)||0;
+   if(t1>t0&&t0>0&&now-t0<120000)out[id]=r});
+  dst.pex=Object.keys(out).length?out:null}
+ /* 도감(C.dex): 출정·사역마 출정(px) 등 발견 기록. 서버 동기 때 로컬만 있는 칸이 사라지지 않게 합친다. */
+
     rw(보상 수령)도 합집합. 숫자 칸(bs 만남/처치 등)은 더 큰 쪽. */
  dst.dex=(()=>{const a=dst.dex&&typeof dst.dex==="object"?dst.dex:{},b=src.dex&&typeof src.dex==="object"?src.dex:{},out={};
   const keys={};Object.keys(a).forEach(k=>keys[k]=1);Object.keys(b).forEach(k=>keys[k]=1);
