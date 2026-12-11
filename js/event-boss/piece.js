@@ -8,8 +8,8 @@
 let CLPN=0,CLPTOP=[],clpBusy=false,clpAt=0,clpMigBusy=false,clpMigDone=false;
 const clpOn=()=>typeof eventLive==="function"?!!eventLive():(Date.now()>=CLP.from&&Date.now()<CLP.to);
 const clpMine=()=>{if(!C)return{id:CLP.id,n:0,got:{}};if(!C.clp||C.clp.id!==CLP.id)C.clp={id:CLP.id,n:0,got:{}};C.clp.got=C.clp.got||{};return C.clp};
-/* 단서 조각/물감 도트. pack.piece.img → assets/event_items/{img}.png. 없으면 이모지(CLP.ic)만. */
-const clpImgSrc=()=>{const f=CLP&&CLP.img?String(CLP.img).replace(/[^\w.-]/g,""):"";return f?"assets/event_items/"+f+".png":""};
+/* 단서 조각/물감 도트. pack.piece.img → /assets/event_items/{img}.png. 없으면 이모지(CLP.ic)만. */
+const clpImgSrc=()=>{const f=CLP&&CLP.img?String(CLP.img).replace(/[^\w.-]/g,""):"";return f?"/assets/event_items/"+f+".png":""};
 function clpImg(cls){const src=clpImgSrc();if(!src)return null;const i=document.createElement("img");i.src=src;i.alt="";i.width=32;i.height=32;i.decoding="async";i.className="clp-ic-img"+(cls?" "+cls:"");return i}
 function clpImgHtml(){const src=clpImgSrc();return src?'<img class="clp-ic-img inline" src="'+src+'" alt="" width="32" height="32" decoding="async">':(CLP&&CLP.ic||"")}
 const clpPath=()=>"tally/clue/"+CLP.id;
@@ -77,8 +77,8 @@ function clpRwTxt(r){const b=[];if(r.g)b.push("골드 "+r.g);if(r.m)b.push("마�
    날짜·밑그림만 남았으면 잠금 안내. 글은 STORY_INDEX_URL→chapters/*.json, 합계는 CLPN·MGN.
    반환: { chapters:[{id,title,lead,world,shards}], shards:[...평탄...] }. 옛 단일 {shards} 파일도 받는다. */
 let storyBook=null,storyBookP=null,clpStoryGen=0,MGN=0,mgnAt=0,mgnPath="";
-function storyIndexBase(url){const bare=String(url||"").split("?")[0];const i=bare.lastIndexOf("/");return i>=0?bare.slice(0,i+1):"data/story/"}
-function storyFileUrl(file,base){if(!file)return"";if(/^(https?:)?\/\//.test(file)||file.charAt(0)==="/"||file.indexOf("data/")===0)return file;return(base||"data/story/")+file}
+function storyIndexBase(url){const bare=String(url||"").split("?")[0];const i=bare.lastIndexOf("/");return i>=0?bare.slice(0,i+1):"/data/story/"}
+function storyFileUrl(file,base){if(!file)return"";if(/^(https?:)?\/\//.test(file)||file.charAt(0)==="/")return file;if(file.indexOf("data/")===0)return "/"+file;return(base||"/data/story/")+file}
 function storyLoad(){const indexUrl=typeof STORY_INDEX_URL!=="undefined"?STORY_INDEX_URL:(typeof STORY_URL!=="undefined"?STORY_URL:"");if(!indexUrl)return Promise.reject();if(storyBook)return Promise.resolve(storyBook);if(storyBookP)return storyBookP;
  storyBookP=fetch(indexUrl).then(r=>{if(!r.ok)throw new Error(String(r.status));return r.json()}).then(idx=>{
   /* 예전: 한 파일에 shards 만. */if(Array.isArray(idx&&idx.shards)&&!Array.isArray(idx.chapters)){storyBook={chapters:[{id:"",title:"",lead:"",world:true,order:0,shards:idx.shards}],shards:idx.shards.slice()};return storyBook}

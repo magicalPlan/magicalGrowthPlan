@@ -239,6 +239,17 @@ const RCP = [
     "note": "절망의 재를 정화해 꿈의 이슬로 되돌린다."
   },
   {
+    "id": "r_ncloth",
+    "out": "ncloth",
+    "n": 1,
+    "need": {
+      "m_shard": 10
+    },
+    "gold": 0,
+    "workshop": 0,
+    "note": "파편을 풀어 밤하늘처럼 짙은 천으로 직조한다. 사역마 장비 제작에 쓴다. 하루 세 개 까지 만들 수 있다."
+  },
+  {
     "id": "r_whet",
     "out": "whet",
     "n": 1,
@@ -708,6 +719,17 @@ const RCP_BY_ID = {
     "gold": 10,
     "workshop": 0,
     "note": "절망의 재를 정화해 꿈의 이슬로 되돌린다."
+  },
+  "r_ncloth": {
+    "id": "r_ncloth",
+    "out": "ncloth",
+    "n": 1,
+    "need": {
+      "m_shard": 10
+    },
+    "gold": 0,
+    "workshop": 0,
+    "note": "파편을 풀어 밤하늘처럼 짙은 천으로 직조한다. 사역마 장비 제작에 쓴다. 하루 3개까지."
   },
   "r_whet": {
     "id": "r_whet",

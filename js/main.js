@@ -195,7 +195,7 @@ async function rstAbortStaleSave(){if(!AUTH.uid||!C||!DB)return false;const due=
   /* 회귀 서버본으로 통째 교체. keepPwBonus 금지 — 옛 C.b 가 더 커도 회귀 우선.
      장기·단서는 서버본에 남아 있어도 강제 취소(진행·완료 미수령 포함, 보상 없음).
      알 부화·재고는 0(옛 서버본에 남아 있어도). */
-  if(ch&&typeof ch==="object"&&(Number(ch.rsv)||0)>=due){C=JSON.parse(JSON.stringify(ch));C.lh=null;C.clue=null;C.lhGot={};C.clueGot={};try{lhDefer=null}catch(e){}try{lhNtClear()}catch(e){}try{if(typeof clueNtClear==="function")clueNtClear()}catch(e){}
+  if(ch&&typeof ch==="object"&&(Number(ch.rsv)||0)>=due){C=JSON.parse(JSON.stringify(ch));C.lh=null;C.clue=null;C.lhGot={};C.clueGot={};try{lhNtClear()}catch(e){}try{if(typeof clueNtClear==="function")clueNtClear()}catch(e){}
    try{if(typeof eggRstAbort==="function")eggRstAbort(C);else{C.egg=null;C.eggs=0;C.eggsEv=0;C.eggsEv2=0}}catch(e){C.egg=null;C.eggs=0;C.eggsEv=0;C.eggsEv2=0}
    accSeen=Number(d.ts)||Date.now();accMark(C);accReady=true;
    try{keep("mgr_rr_"+AUTH.uid,String(due))}catch(e){}
@@ -280,7 +280,7 @@ async function accSyncIfNewer(){if(!AUTH.uid||!C||!DB||accSeen==null)return fals
     알: 부화·재고 전부 0(옛 탭·keepMerge 되살리기 금지). */
  if(rstNewer){C.lh=null;C.clue=null;C.lhGot={};C.clueGot={};
   try{if(typeof eggRstAbort==="function")eggRstAbort(C);else{C.egg=null;C.eggs=0;C.eggsEv=0;C.eggsEv2=0}}catch(e){C.egg=null;C.eggs=0;C.eggsEv=0;C.eggsEv2=0}
-  try{lhDefer=null}catch(e){}try{lhNtClear()}catch(e){}try{if(typeof clueNtClear==="function")clueNtClear()}catch(e){}
+  try{lhNtClear()}catch(e){}try{if(typeof clueNtClear==="function")clueNtClear()}catch(e){}
   try{clearPend()}catch(e){}try{whoLastSent=null;if(typeof whoPut==="function")whoPut(true)}catch(e){}}
  else{
   /* lhGot/clueGot 는 정산 판별에 쓰므로 먼저 합친다(로컬에만 있는 시드 유지). */
@@ -379,6 +379,19 @@ function keepMerge(dst,src){if(!dst||!src||dst===src)return dst;try{
  if(typeof eggClearIfDone==="function")eggClearIfDone(dst);else if(dst.egg&&(Number(dst.egg.t0)||0)>0&&(Number(dst.egg.t0)||0)<=(Number(dst.eggDone)||0))dst.egg=null;
  dst.titles=Array.isArray(dst.titles)?dst.titles:[];(src.titles||[]).forEach(t=>{if(!dst.titles.includes(t))dst.titles.push(t)});
  dst.petSeen=Object.assign({},src.petSeen||{},dst.petSeen||{});
+ /* 사역마 출정(c/pex) sync 합치기 — 인수인계.
+    · 출발/귀환 본문은 서버만 씀(클라 accDiff 는 pexStripPatch). 여기도 서버(rem=dst)가 기본.
+    · 출발 직후 응답으로 로컬에만 넣은 run 이, 뒤늦은 옛 rem sync 에 덮이면 UI 에서만 빠질 수 있음.
+    · 그래서 rem 에 없는 mine run 중 「미완료(t1>t0) + 출발 후 2분 이내」만 잠시 유지.
+      서버 추가 부하 없음(이미 받은 rem/mine 메모리 합치기). 창 값은 120000ms.
+    · 관련: js/growth/raid.js pexStart(holdBusy)·pexStripPatch · functions/account/pet-raid.js */
+ if((src.pex&&typeof src.pex==="object")||(dst.pex&&typeof dst.pex==="object")){
+  const rem=dst.pex&&typeof dst.pex==="object"?dst.pex:{},mine=src.pex&&typeof src.pex==="object"?src.pex:{},out=Object.assign({},rem),now=Date.now();
+  Object.keys(mine).forEach(id=>{
+   if(out[id])return;const r=mine[id];if(!r||typeof r!=="object")return;
+   const t0=Number(r.t0)||0,t1=Number(r.t1)||0;
+   if(t1>t0&&t0>0&&now-t0<120000)out[id]=r});
+  dst.pex=Object.keys(out).length?out:null}
  /* 도감(C.dex): 출정·사역마 출정(px) 등 발견 기록. 서버 동기 때 로컬만 있는 칸이 사라지지 않게 합친다.
     rw(보상 수령)도 합집합. 숫자 칸(bs 만남/처치 등)은 더 큰 쪽. */
  dst.dex=(()=>{const a=dst.dex&&typeof dst.dex==="object"?dst.dex:{},b=src.dex&&typeof src.dex==="object"?src.dex:{},out={};
@@ -393,10 +406,34 @@ function keepMerge(dst,src){if(!dst||!src||dst===src)return dst;try{
  dst.petMax=Math.max(Number(dst.petMax)||0,Number(src.petMax)||0)||undefined;
  /* 일일 의뢰·칭호용 카운터는 max 합친다. 서버 옛 stats 로 resonances 등이 줄어들면
     「2번 공명하기」 등 진행도가 0으로 되돌아가는 것처럼 난다. */
- dst.stats=dst.stats||{};const stMax=["chats","townMoves","resonances","gifts","giftsUsed","purchases","huntsWon","huntsLost","bossHits","crafts","upgrades","dqAll","trialWins","lhDone","lhAbyss","duW","duL","duD","wfLightMax","witchHits","shadyHope"];
+ dst.stats=dst.stats||{};const stMax=["chats","townMoves","resonances","gifts","giftsUsed","purchases","huntsWon","huntsLost","bossHits","bossRead","bossKillsD","bossKillsW","bossMvp","ebHits","ebRead","ebKills","ebMvp","waveHits","waveBest","waveFull","crafts","upgrades","dqAll","trialWins","lhDone","lhAbyss","duW","duL","duD","wfLightMax","witchHits","shadyHope"];
  stMax.forEach(k=>{const v=Math.max(Number(dst.stats[k])||0,Number(src.stats&&src.stats[k])||0);if(v)dst.stats[k]=v});
  dst.stats.vSeen=Object.assign({},src.stats&&src.stats.vSeen||{},dst.stats.vSeen||{});
  dst.dml=dst.dml||{};Object.keys(src.dml||{}).forEach(id=>{const t=Number(src.dml[id])||0;if(t>(Number(dst.dml[id])||0))dst.dml[id]=t});
+ /* 몬스터 웨이브 공격 쿨(C.wva): 알림 note→save→accSyncIfNewer 도중 서버 옛 wva 가
+    로컬 now 를 덮으면 버튼이 다시 켜져 30초 안에 두 번 칠 수 있다. max 로 지킨다.
+    wvj(참가)·wvc(보상 수령)도 로컬만 있는 id 가 sync 로 빠지지 않게 합친다. */
+ const wva=Math.max(Number(dst.wva)||0,Number(src.wva)||0);if(wva)dst.wva=wva;
+ if((src.wvj&&typeof src.wvj==="object")||(dst.wvj&&typeof dst.wvj==="object"))dst.wvj=Object.assign({},src.wvj&&typeof src.wvj==="object"?src.wvj:{},dst.wvj&&typeof dst.wvj==="object"?dst.wvj:{});
+ if((src.wvc&&typeof src.wvc==="object")||(dst.wvc&&typeof dst.wvc==="object"))dst.wvc=Object.assign({},src.wvc&&typeof src.wvc==="object"?src.wvc:{},dst.wvc&&typeof dst.wvc==="object"?dst.wvc:{});
+ /* 보스 레이드 횟수(C.wb.d/w)·이벤트 보스(C.eb.n): sync 가 서버 옛 횟수로 덮으면
+    알림→save 직후 버튼이 다시 열려 wboss 피해가 두 번 들어간다. 같은 날짜면 횟수 max, 로컬 날짜가 더 새면 로컬 유지.
+    (wb.d 는 오전·오후 공격 횟수라 날짜 칸이 아님 — 날짜는 wb.day / eb.d.)
+    wbp/wbc·ebp/ebc(참가·보상)도 합친다. */
+ if(src.wb||dst.wb){const a=dst.wb,b=src.wb;if(!b||typeof b!=="object"){}
+  else if(!a||typeof a!=="object")dst.wb=Object.assign({},b);
+  else if(String(b.day||"")>String(a.day||""))dst.wb=Object.assign({},b);
+  else if(String(b.day||"")===String(a.day||"")){dst.wb=Object.assign({},a,{d:Math.max(Number(a.d)||0,Number(b.d)||0),w:Math.max(Number(a.w)||0,Number(b.w)||0),h:a.h||b.h})}
+ }
+ if(src.eb||dst.eb){const a=dst.eb,b=src.eb;if(!b||typeof b!=="object"){}
+  else if(!a||typeof a!=="object")dst.eb=Object.assign({},b);
+  else if(String(b.d||"")>String(a.d||""))dst.eb=Object.assign({},b);
+  else if(String(b.d||"")===String(a.d||"")){dst.eb=Object.assign({},a,{n:Math.max(Number(a.n)||0,Number(b.n)||0),id:a.id||b.id})}
+ }
+ if((src.wbp&&typeof src.wbp==="object")||(dst.wbp&&typeof dst.wbp==="object"))dst.wbp=Object.assign({},src.wbp&&typeof src.wbp==="object"?src.wbp:{},dst.wbp&&typeof dst.wbp==="object"?dst.wbp:{});
+ if((src.wbc&&typeof src.wbc==="object")||(dst.wbc&&typeof dst.wbc==="object"))dst.wbc=Object.assign({},src.wbc&&typeof src.wbc==="object"?src.wbc:{},dst.wbc&&typeof dst.wbc==="object"?dst.wbc:{});
+ if((src.ebp&&typeof src.ebp==="object")||(dst.ebp&&typeof dst.ebp==="object"))dst.ebp=Object.assign({},src.ebp&&typeof src.ebp==="object"?src.ebp:{},dst.ebp&&typeof dst.ebp==="object"?dst.ebp:{});
+ if((src.ebc&&typeof src.ebc==="object")||(dst.ebc&&typeof dst.ebc==="object"))dst.ebc=Object.assign({},src.ebc&&typeof src.ebc==="object"?src.ebc:{},dst.ebc&&typeof dst.ebc==="object"?dst.ebc:{});
  /* 공명·친구 소식 워터마크는 숫자 max 로만 합친다. 작은 쪽으로 덮이면 옛 알림이 되살아난다. */
  const maxTs=(a,b)=>{const o=Object.assign({},a&&typeof a==="object"?a:{});Object.keys(b&&typeof b==="object"?b:{}).forEach(k=>{const t=Number(b[k])||0;if(t>(Number(o[k])||0))o[k]=t});return o};
  dst.rss=maxTs(dst.rss,src.rss);dst.fs=maxTs(dst.fs,src.fs);dst.rkT=maxTs(dst.rkT,src.rkT);
@@ -432,6 +469,8 @@ function saveCloud(now){
    if(typeof shadyBusy!=="undefined"&&shadyBusy){savePending=true;saveBusy=false;return}
    if(typeof craftGoBusy!=="undefined"&&craftGoBusy){savePending=true;saveBusy=false;return}
    if(typeof pexBusy!=="undefined"&&pexBusy){savePending=true;saveBusy=false;return}
+   /* 납품 제작·납품·갱신 직렬 쓰기 중: 지연 saveCloud 가 가방·슬롯을 되돌리지 않게. */
+   if(typeof dlvWriting==="function"?dlvWriting():(typeof dlvBusy!=="undefined"&&(dlvBusy||dlvCraftBusy||dlvRfBusy))){savePending=true;saveBusy=false;return}
    /* craft/shady/pex done 직후 accTs 대기·sync 중: 서버 반영 전 PATCH 금지(accServerHold). */
    if(accServerHold>0){savePending=true;saveBusy=false;return}
    saveBusy=true;saveAgain=false;
@@ -443,9 +482,10 @@ function saveCloud(now){
    /* 회귀가 이 탭보다 새로우면 이번 저장(옛 PATCH/set)을 버리고 서버본만 맞춘다. */
    try{if(await rstAbortStaleSave())return finishNoWrite()}catch(e){}
    const sent=JSON.parse(JSON.stringify(C)),stamp=JSON.stringify(sent);
-   const done=()=>{accBase=JSON.parse(stamp);accReady=true;saveSoft=0;
+   /* C 가 stamp 이후 바뀌었으면(납품 apiAccountWrite 등) accBase 를 옛 stamp 로 되돌리지 않는다. */
+   const done=()=>{accReady=true;saveSoft=0;
     if(saveAgain||JSON.stringify(C)!==stamp){savePending=true;saveAgain=false;return go()}
-    savePending=false;saveBusy=false;clearPend();wakeSave(true)};
+    accBase=JSON.parse(stamp);savePending=false;saveBusy=false;clearPend();wakeSave(true)};
    const fail=async e=>{const c=String(e&&e.message||e);
     if((c==="401"||c==="403")&&await saveRescue()){saveWarn("");done();return}
     /* 네트워크·응답 지연은 배너 전에 SAVE_SOFT_MAX 번 조용히 재시도. soft 중에는 saveWait 를 풀지 않는다. */
@@ -455,11 +495,16 @@ function saveCloud(now){
     try{if(await rstAbortStaleSave())return finishNoWrite()}catch(e){}
     return DB.doc("accounts/"+AUTH.uid).set(savePayload(AUTH.jc&&!AUTH.nojc)).then(()=>{accSeen=lastPut;saveWarn("");done()}).catch(fail)}
    /* 직렬화 후 여기 올 때의 sent 가 대기 중 변경의 마지막 상태 → 같은 칸은 마지막 값만 PATCH. */
-   let body=accDiff(sent);body=accPwBonusPatch(body,accBase);if(!Object.keys(body).length){done();return}
+   let body=accDiff(sent);body=accPwBonusPatch(body,accBase);
+   try{if(typeof pexStripPatch==="function")pexStripPatch(body);if(typeof shadyStripPatch==="function")shadyStripPatch(body);if(typeof craftStripPatch==="function")craftStripPatch(body);if(typeof dlvStripPatch==="function")dlvStripPatch(body)}catch(e){}
+   if(!Object.keys(body).length){done();return}
    body.ts=Date.now();body.sid=MY_SID;lastPut=body.ts;
-   try{const slim={};Object.keys(body).forEach(k=>{if(k!=="ts"&&k!=="sid")slim[k]=body[k]});if(typeof pexStripPatch==="function")pexStripPatch(slim);if(typeof shadyStripPatch==="function")shadyStripPatch(slim);if(typeof craftStripPatch==="function")craftStripPatch(slim);pendWrite(slim)}catch(e){}
+   try{const slim={};Object.keys(body).forEach(k=>{if(k!=="ts"&&k!=="sid")slim[k]=body[k]});if(typeof pexStripPatch==="function")pexStripPatch(slim);if(typeof shadyStripPatch==="function")shadyStripPatch(slim);if(typeof craftStripPatch==="function")craftStripPatch(slim);if(typeof dlvStripPatch==="function")dlvStripPatch(slim);pendWrite(slim)}catch(e){}
    /* PATCH 직전 한 번 더: sync~diff 사이에 회귀 set 이 들어오면 버린다. */
    try{if(await rstAbortStaleSave())return finishNoWrite()}catch(e){}
+   /* sync~PATCH 사이에 납품·시설 등 낙관 반영이 끼면 옛 body 를 보내지 않고 다시 diff. */
+   if(JSON.stringify(C)!==stamp){savePending=true;saveAgain=false;return go()}
+   if(typeof dlvWriting==="function"&&dlvWriting()){savePending=true;saveBusy=false;return}
    return DB.doc("accounts/"+AUTH.uid).patch(body).then(()=>{accSeen=lastPut;saveWarn("");done()}).catch(fail)};
   if(now)go();else sct=setTimeout(()=>go(),600)})}
 /* 자연 회복 켜고 끄기: 꺼 둔 동안에는 절망도가 저절로 내려가지 않는다. 다시 켜면 그때부터 10분을 새로 센다(꺼 둔 시간은 소급되지 않는다). */
@@ -480,7 +525,7 @@ function bootWait(name,ms){if(typeof window[name]==="function")return Promise.re
 async function boot(){natHeal();try{if(typeof fallCheck==="function")fallCheck()}catch(e){}try{if(typeof itIcWarm==="function")itIcWarm()}catch(e){}if(C){try{if(typeof flagsBoot==="function")flagsBoot(C)}catch(e){}if(typeof ntTrim==="function"&&ntTrim())save();const moved=typeof xpMigrate==="function"&&xpMigrate();titleState();const day=new Date().toISOString().slice(0,10);if(C.stats.lastDay!==day){C.stats.loginDays=(C.stats.loginDays||1)+1;C.stats.lastDay=day;save()}else if(moved)save();checkTitles();try{if(typeof flandersSideUnlock==="function")flandersSideUnlock()}catch(e){}try{if(typeof flandersConcoursUnlock==="function")flandersConcoursUnlock()}catch(e){}}try{if(XON()&&typeof loadDoom==="function")loadDoom();else if(typeof drawDoom==="function")drawDoom()}catch(e){}let rf=0;if(C&&C.inv){const n=Number(C.inv[0]||0);if(n>0){rf=n;C.gd=(C.gd||0)+30*n;C.inv={};save()}}
  const need=C?"hub":"rc",ready=typeof window[need]==="function";
  if(!ready)try{if(typeof loadingShow==="function")loadingShow(C?"마을로 들어가는 중...":"캐릭터 만들기를 준비하는 중...")}catch(e){}
- try{await bootWait(need);if(C)hub();else{show("create");rc()}}
+ try{await bootWait(need);if(C){if(typeof routeBoot==="function")routeBoot();else hub()}else{show("create");rc()}}
  finally{if(!ready)try{if(typeof loadingHide==="function")loadingHide()}catch(e){}}
  try{lhNtArm()}catch(e){}try{if(typeof clueNtArm==="function")clueNtArm()}catch(e){}if(rf){const h=$("#hm");h.style.color="var(--mu)";h.textContent="상점에서 회복약이 사라져서 가지고 있던 "+rf+"개를 "+30*rf+"골드로 돌려받았다."}}
 /* 새 버전 알림: 10분마다 게임 파일의 '바뀐 시각' 표시만(내용 없이) 확인해서, 운영자가 새 파일을 올렸으면 새로고침하라고 알려 준다.
@@ -561,7 +606,7 @@ let accSoftBusy=false;
 async function accSoftSync(){if(!AUTH.uid||!C||!DB||document.hidden||accSoftBusy)return;accSoftBusy=true;
  try{let changed=false;try{changed=!!(await accSyncIfNewer())}catch(e){}
   let hasPend=false;try{hasPend=!!localStorage.getItem("mgr_pend_"+AUTH.uid)}catch(e){}
-  if(hasPend||savePending||lhDefer||lhOn()){const ok=await saveNowOk();if(ok&&lhDefer)lhFlushDefer()}
+  if(hasPend||savePending||lhOn())await saveNowOk();
   if(changed&&!$("#v-hub").hidden)hubLH()}finally{accSoftBusy=false}}
 /* 정산 시드 기록: 같은 출정을 재접속·동기화로 두 번 받지 않는다. 최근 30개만 남긴다. */
 function tripGot(map,sd){const k=String(sd||"");if(!k)return false;const o=C[map]=C[map]&&typeof C[map]==="object"?C[map]:{};if(o[k])return true;o[k]=1;const ks=Object.keys(o);if(ks.length>30)ks.slice(0,ks.length-30).forEach(x=>delete o[x]);return false}
@@ -574,26 +619,26 @@ function tripNtSave(kind,o){const k=tripNtKey(kind);if(!k||!o)return;try{const k
 function tripNtHad(kind,sd){const s=String(sd||"");return!!(s&&tripNtLoad(kind)[s])}
 function tripNtMark(kind,sd){const s=String(sd||"");if(!s)return;const o=tripNtLoad(kind);o[s]=1;tripNtSave(kind,o)}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){accSoftSync();try{lhNtArm()}catch(e){}try{if(typeof clueNtArm==="function")clueNtArm()}catch(e){}try{if(!$("#v-hub").hidden)hubLH()}catch(e){}try{if(typeof clueDraw==="function"&&$("#v-ord")&&!$("#v-ord").hidden)clueDraw()}catch(e){}try{if(typeof avRequestTsCheck==="function"&&$("#v-chat")&&!$("#v-chat").hidden)avRequestTsCheck()}catch(e){}}});
-setInterval(()=>{if(!document.hidden&&(lhOn()||lhDefer||savePending))accSoftSync()},60000);
+setInterval(()=>{if(!document.hidden&&(lhOn()||savePending))accSoftSync()},60000);
 
 /* 프로필 사진: js/profile/pic.js · 보기·편집: js/profile/profile.js
    공개 카드: js/roster/pub.js · 선물함: js/bag/gift.js */
 
-/* 성장 기록 뱃지: 부화 대기 알(0~1) + 귀환한 사역마 출정. C.egg.t1 · C.pex[*].t1 시계 비교만(서버 GET 없음). */
-function grReady(){if(!C)return 0;let n=0;if(C.egg&&Date.now()>=(Number(C.egg.t1)||0))n++;
- if(typeof pexRuns==="function")n+=pexRuns().filter(r=>Date.now()>=(Number(r.t1)||0)).length;return n}
+/* 성장 기록 뱃지: 부화 알 → 사역마, 출정 귀환 → 네로의 작업실. C.egg.t1 · C.pex[*].t1 시계 비교만(서버 GET 없음). */
+function grReadyEgg(){if(!C)return 0;return C.egg&&Date.now()>=(Number(C.egg.t1)||0)?1:0}
+function grReadyPex(){if(!C||typeof pexRuns!=="function")return 0;return pexRuns().filter(r=>Date.now()>=(Number(r.t1)||0)).length}
+function grReady(){return grReadyEgg()+grReadyPex()}
 function updNav(){const cb=document.querySelector("#nav [data-g=chat]");if(cb&&C){const k=Object.keys(C.dmu||{}).length,chatOpen=document.querySelector('#nav .nav-sub[data-for="chat"]'),folded=!chatOpen||chatOpen.hidden;cb.textContent=k&&folded?"채팅 ("+k+")":"채팅";const dm=document.querySelector("#nav [data-ct=d]");if(dm)dm.textContent=k&&!folded?"1:1 채팅 ("+k+")":"1:1 채팅";document.title=(k?"("+k+") ":"")+"魔法 成長記錄"}
  const b=document.querySelector("#nav [data-v=friends]");if(b){const n=Object.keys((C&&C.fq)||{}).length+Object.keys((C&&C.rqIn)||{}).length;b.textContent=n?"친구 ("+n+")":"친구"}
  const dub=document.querySelector("#nav [data-v=arena]");if(dub&&C){const n=(typeof DUI!=="undefined"?DUI.length:0),on=C.du&&!C.du.fin;dub.textContent=on?"대련 ⚔":n?"대련 ("+n+")":"대련";const act=document.querySelector("#nav [data-g=act]"),actOpen=document.querySelector('#nav .nav-sub[data-for="act"]');if(act)act.textContent=(on||n)&&actOpen&&actOpen.hidden?(on?"실전 ⚔":"실전 ("+n+")"):"실전"}
  const bgb=document.querySelector("#nav [data-v=bag]");if(bgb&&C){const n=ginList.length;bgb.textContent=n?"가방 ("+n+")":"가방"}
- const grb=document.querySelector("#nav .nav-growth-gate");if(grb&&C){growthGateLabel(grReady())}
- const cfb=document.querySelector("#nav .nav-craft-gate");if(cfb&&C){craftGateLabel()}
+ if(C&&typeof growthGateLabel==="function")growthGateLabel()
  const h=document.querySelector("#nav [data-v=hub]");if(h&&C){let k=dqReady();try{k+=facReady()}catch(e){}h.textContent=k?"마을 ("+k+")":"마을"}
  {const nb2=document.querySelector("#nav [data-v=ntc]");if(nb2&&C){let k=0;try{k=NTC.filter(n=>Number(n.ts)>(C.ntcSeen||0)).length}catch(e){}nb2.textContent=k?"공지 ("+k+")":"공지"}}
  const ib=document.querySelector("#nav [data-v=inbox]");if(ib&&C){const k=(C.nt||[]).filter(n=>!n.r).length;ib.textContent=k?"알림 ("+(k>9?"9+":k)+")":"알림";
   const rp=document.querySelector("#nav [data-g=record]");const recOpen=document.querySelector('#nav .nav-sub[data-for="record"]');if(rp)rp.textContent=k&&recOpen&&recOpen.hidden?"기록 ("+(k>9?"9+":k)+")":"기록"}
  {const nbP=document.querySelector("#nav [data-g=board]");const bdOpen=document.querySelector('#nav .nav-sub[data-for="board"]');const nk=(()=>{try{return NTC.filter(n=>Number(n.ts)>(C.ntcSeen||0)).length}catch(e){return 0}})();if(nbP)nbP.textContent=nk&&bdOpen&&bdOpen.hidden?"게시판 ("+nk+")":"게시판"}
- {const townP=document.querySelector("#nav [data-g=town]"),townOpen=document.querySelector('#nav .nav-sub[data-for="town"]');if(townP&&h&&bgb){const folded=!townOpen||townOpen.hidden,hm=(h.textContent.match(/\((\d+)\)$/)||[])[1],bm=(bgb.textContent.match(/\((\d+)\)$/)||[])[1],gm=(grb&&grb.textContent.match(/\((\d+)\)$/)||[])[1],cm=(cfb&&cfb.textContent.match(/\((\d+)\)$/)||[])[1],sum=(Number(hm)||0)+(Number(bm)||0)+(Number(gm)||0)+(Number(cm)||0);townP.textContent=folded&&sum?"마을 ("+sum+")":"마을"}}
+ {const townP=document.querySelector("#nav [data-g=town]"),townOpen=document.querySelector('#nav .nav-sub[data-for="town"]');if(townP&&h&&bgb){const folded=!townOpen||townOpen.hidden,hm=(h.textContent.match(/\((\d+)\)$/)||[])[1],bm=(bgb.textContent.match(/\((\d+)\)$/)||[])[1],gm=grReady(),sum=(Number(hm)||0)+(Number(bm)||0)+(Number(gm)||0);townP.textContent=folded&&sum?"마을 ("+sum+")":"마을"}}
  // "이름 (3)" 꼴의 숫자는 작은 배지로 바꿔서, 숫자가 생겨도 탭 글자가 잘리지 않게 한다.
  document.querySelectorAll("#nav button").forEach(b=>{const m=b.textContent.match(/^(.*) \((\d+\+?)\)$/);if(m){b.textContent=m[1];b.appendChild(elT("span","nav-n",m[2]))}});if(typeof vcMark==="function")vcMark()}
 let unH=null;
@@ -608,48 +653,50 @@ $("#nav").onclick=e=>{
    const open=sub&&!sub.hidden;
    const here=navGroup(curView)===g;
 
-  if(open&&here&&(!v||curView===v)){sub.hidden=true;b.setAttribute("aria-expanded","false");const ps=document.querySelector('#nav .nav-sec[data-for="plaza"]');if(ps){ps.hidden=true;ps.classList.remove("open")}const gt=document.querySelector("#nav .nav-plaza-gate");if(gt)gt.hidden=false;const gs=document.querySelector('#nav .nav-sec[data-for="growth"]');if(gs){gs.hidden=true;gs.classList.remove("open")}const gg=document.querySelector("#nav .nav-growth-gate");if(gg)gg.hidden=false;const cs=document.querySelector('#nav .nav-sec[data-for="craft"]');if(cs){cs.hidden=true;cs.classList.remove("open")}const cg=document.querySelector("#nav .nav-craft-gate");if(cg)cg.hidden=false;plazaGateLabel();updNav();return}
-  document.querySelectorAll("#nav .nav-sub").forEach(s=>{s.hidden=s!==sub});
-  document.querySelectorAll("#nav .nav-bar>button[data-g]").forEach(p=>p.setAttribute("aria-expanded",p===b?"true":"false"));
-  if(g!=="chat"){const ps=document.querySelector('#nav .nav-sec[data-for="plaza"]');if(ps){ps.hidden=true;ps.classList.remove("open")}const gt=document.querySelector("#nav .nav-plaza-gate");if(gt)gt.hidden=false;plazaGateLabel()}
-  if(g!=="town"){const gs=document.querySelector('#nav .nav-sec[data-for="growth"]');if(gs){gs.hidden=true;gs.classList.remove("open")}const gg=document.querySelector("#nav .nav-growth-gate");if(gg)gg.hidden=false;const cs=document.querySelector('#nav .nav-sec[data-for="craft"]');if(cs){cs.hidden=true;cs.classList.remove("open")}const cg=document.querySelector("#nav .nav-craft-gate");if(cg)cg.hidden=false}
-  if(g==="town"){if(!here)hub();else updNav();return}
-  if(g==="act"){if(!here&&typeof openRooms==="function")openRooms();else if(!here)ord();else updNav();return}
-  if(g==="setting"){if(!here){show("setting");drawSetting()}else updNav();return}
-  if(g==="board"){if(curView!=="board"&&curView!=="ntc")board(null);else updNav();return}
-  if(g==="record"){if(curView!=="titles"&&curView!=="inbox"&&curView!=="roster")openRec();else updNav();return}
-  if(g==="chat"){if(curView!=="chat"){ct="g";plazaOpen=false;chat()}else{updNav();navSync("chat",false)}return}
+  /* 같은 그룹에서 서브가 열려 있으면 접기 */
+  if(open&&here&&(!v||curView===v)){if(typeof navCloseSub==="function")navCloseSub();else{sub.hidden=true;b.setAttribute("aria-expanded","false");updNav()}return}
+  /* 화면 전환 후 서브만 연다(전환 시 navSync 가 서브을 접음) */
+  if(g==="town"){if(!here)hub();if(typeof navOpenSub==="function")navOpenSub("town");else updNav();return}
+  if(g==="act"){if(!here&&typeof openRooms==="function")openRooms();else if(!here)ord();if(typeof navOpenSub==="function")navOpenSub("act");else updNav();return}
+  if(g==="setting"){if(!here){show("setting");drawSetting()}if(typeof navOpenSub==="function")navOpenSub("setting");else updNav();return}
+  if(g==="board"){if(curView!=="board"&&curView!=="ntc")board(null);if(typeof navOpenSub==="function")navOpenSub("board");else updNav();return}
+  if(g==="record"){if(curView!=="titles"&&curView!=="inbox"&&curView!=="roster")openRec();if(typeof navOpenSub==="function")navOpenSub("record");else updNav();return}
+  if(g==="chat"){if(curView!=="chat"){ct="g";chat()}if(typeof navOpenSub==="function")navOpenSub("chat");else{updNav();navSync("chat",false)}return}
   return}
- if(b.dataset.ch){const ch=b.dataset.ch;if(ch!=="g"&&ch!=="h")return;const cur=typeof gCh==="string"&&gCh==="h"?"h":"g";if(curView==="chat"&&ct==="g"&&ch===cur){plazaOpen=!plazaOpen;navSync("chat",false);return}plazaOpen=false;if(curView!=="chat"||ct!=="g"){ct="g";if(typeof gCh!=="undefined")gCh=ch;chat();if(typeof setGCh==="function")setGCh(ch,true)}else if(typeof setGCh==="function")setGCh(ch);else navSync("chat",false);return}
- if(b.dataset.gr){const k=b.dataset.gr;if(k!=="pet"&&k!=="shop")return;const cur=typeof grTab==="string"&&grTab==="shop"?"shop":"pet";if(curView==="growth"&&k===cur){if(typeof grOpenSet==="function")grOpenSet(!(typeof grOpen!=="undefined"&&grOpen));navSync("growth",false);return}if(typeof grSetTab==="function")grSetTab(k);else{grTab=k;growth()}if(curView!=="growth")growth();else navSync("growth",false);return}
- if(b.dataset.cf){const k=b.dataset.cf;if(k!=="build"&&k!=="delivery")return;const cur=typeof craftTab==="string"&&craftTab==="delivery"?"delivery":"build";if(curView==="craft"&&k===cur){if(typeof craftOpenSet==="function")craftOpenSet(!(typeof craftOpen!=="undefined"&&craftOpen));navSync("craft",false);return}if(typeof craftSetTab==="function")craftSetTab(k);else{craftTab=k;craft()}if(curView!=="craft")craft();else navSync("craft",false);return}
- if(b.dataset.ct){const t=b.dataset.ct;if(curView==="chat"&&ct===t&&!(t==="d"&&peer))return;if(t==="g")plazaOpen=false;ct=t;chat();return}
- if(v==="hub")hub();
- if(v==="rooms"&&typeof openRooms==="function")openRooms();
- if(v==="shop")shop();
+ if(b.dataset.ch){const ch=b.dataset.ch;if(ch!=="g"&&ch!=="h")return;const cur=typeof gCh==="string"&&gCh==="h"?"h":"g";if(curView==="chat"&&ct==="g"&&ch===cur){if(typeof navCloseSub==="function")navCloseSub();else navSync("chat",false);return}if(curView!=="chat"||ct!=="g"){ct="g";if(typeof gCh!=="undefined")gCh=ch;chat();if(typeof setGCh==="function")setGCh(ch,true)}else if(typeof setGCh==="function")setGCh(ch);else navSync("chat",false);if(typeof navCloseSub==="function")navCloseSub();return}
+ if(b.dataset.gr){const k=b.dataset.gr;if(k!=="pet"&&k!=="shop")return;if(typeof grSetTab==="function"){if(curView!=="growth"){grTab=k;try{localStorage.setItem("mgr_grtab",k)}catch(e){}growth()}else grSetTab(k)}else{grTab=k;growth()}if(typeof navCloseSub==="function")navCloseSub();return}
+ if(b.dataset.cf){const k=b.dataset.cf;if(k!=="build"&&k!=="delivery")return;if(typeof craftSetTab==="function"){if(curView!=="craft"){craftTab=k;try{localStorage.setItem("mgr_craft_tab",k)}catch(e){}craft()}else craftSetTab(k)}else{craftTab=k;craft()}if(typeof navCloseSub==="function")navCloseSub();return}
+ if(b.dataset.ct){const t=b.dataset.ct;if(curView==="chat"&&ct===t&&!(t==="d"&&peer)){if(typeof navCloseSub==="function")navCloseSub();return}ct=t;chat();if(typeof navCloseSub==="function")navCloseSub();return}
+ if(v==="hub"){hub();if(typeof navCloseSub==="function")navCloseSub()}
+ if(v==="rooms"&&typeof openRooms==="function"){openRooms();if(typeof navCloseSub==="function")navCloseSub()}
+ if(v==="shop"){shop();if(typeof navCloseSub==="function")navCloseSub()}
  if(v==="friends")friends();
- if(v==="board")board(null);
- if(v==="ntc")ntcView();
- if(v==="arena")arena();
- if(v==="ord")ord();
- if(v==="special"&&typeof special==="function")special();
- if(v==="bag")bag();
- if(v==="pact"&&typeof pact==="function")pact();
- if(v==="craft")craft();
- if(v==="growth")growth();
- if(v==="titles")openRec();
- if(v==="inbox")inbox();
- if(v==="roster")roster();
- if(v==="world"&&typeof worldView==="function")worldView();
- if(v==="wev"&&typeof worldEvent==="function")worldEvent();
- if(v==="wqa"&&typeof worldQa==="function")worldQa();
- if(v==="setting"){show("setting");
-   drawSetting()
-}};
+ if(v==="board"){board(null);if(typeof navCloseSub==="function")navCloseSub()}
+ if(v==="ntc"){ntcView();if(typeof navCloseSub==="function")navCloseSub()}
+ if(v==="arena"){arena();if(typeof navCloseSub==="function")navCloseSub()}
+ if(v==="ord"){ord();if(typeof navCloseSub==="function")navCloseSub()}
+ if(v==="special"&&typeof special==="function"){special();if(typeof navCloseSub==="function")navCloseSub()}
+ if(v==="bag"){bag();if(typeof navCloseSub==="function")navCloseSub()}
+ if(v==="pact"&&typeof pact==="function"){pact();if(typeof navCloseSub==="function")navCloseSub()}
+ if(v==="craft"){craft();if(typeof navCloseSub==="function")navCloseSub()}
+ if(v==="growth"){growth();if(typeof navCloseSub==="function")navCloseSub()}
+ if(v==="titles"){openRec();if(typeof navCloseSub==="function")navCloseSub()}
+ if(v==="inbox"){inbox();if(typeof navCloseSub==="function")navCloseSub()}
+ if(v==="roster"){roster();if(typeof navCloseSub==="function")navCloseSub()}
+ if(v==="world"&&typeof worldView==="function"){worldView();if(typeof navCloseSub==="function")navCloseSub()}
+ if(v==="wev"&&typeof worldEvent==="function"){worldEvent();if(typeof navCloseSub==="function")navCloseSub()}
+ if(v==="wqa"&&typeof worldQa==="function"){worldQa();if(typeof navCloseSub==="function")navCloseSub()}
+ if(v==="setting"){show("setting");drawSetting();if(typeof navCloseSub==="function")navCloseSub()}
+};
 
 /* 계약 마법: js/pact/skills.js */
 /* 튜토리얼: js/tut/tut.js */
-/* after: 확인을 누른 뒤 한 번 부를 함수(선택). 칭호→스토리 이어붙이기 등에 쓴다. */
+/* 공용 알림 UI — 인수인계.
+   · alertBox(title, body, after?): 막아야 하는 안내·에러용 단일 다이얼로그(#alo/#alt/#alx/#alc, html/home/main.html).
+     after 는 확인 클릭 뒤 한 번(칭호→스토리 이어붙이기 등). 기능 실패·거절은 이쪽으로.
+   · toast(msg): 짧은 떠다니는 알림(js/alarm/toast.js). 성공·상태용. 에러 본처리로 쓰지 말 것.
+   · dmAsk({text,yes,no}): 예/아니오(#dask, js/chat.js). 브라우저 confirm() 도 아직 혼용.
+   · 사역마 출정 실패 래퍼: js/growth/raid.js 의 pexAlert → alertBox("사역마 출정", …). */
 let alertAfter=null;
 function alertBox(t,x,after){alertAfter=typeof after==="function"?after:null;$("#alt").textContent=t;$("#alx").textContent=x;$("#alo").hidden=false;$("#alc").focus({preventScroll:true})}
 $("#alc").onclick=()=>{$("#alo").hidden=true;const cb=alertAfter;alertAfter=null;if(typeof cb==="function")try{cb()}catch(e){}};

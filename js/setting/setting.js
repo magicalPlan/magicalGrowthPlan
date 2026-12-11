@@ -137,11 +137,14 @@ function oddsDraw(){const box=$("#set-odds");if(!box||typeof PETS==="undefined"|
  const sh=oddsShady();if(sh)box.appendChild(sh)}
 (function(){const d=$("#set-odds-fold");if(!d)return;const m=d.querySelector(".set-fold-mark");
  d.addEventListener("toggle",()=>{if(m)m.textContent=d.open?"접기":"펼치기"})})();
-(function(){const bindDialog=(openId,dialogId)=>{const open=$("#"+openId),dialog=$("#"+dialogId);if(!open||!dialog)return;
- open.onclick=()=>{if(!dialog.open)dialog.showModal()};
- const close=dialog.querySelector(".set-dialog-close");if(close)close.onclick=()=>dialog.close();
- dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close()})};
- bindDialog("set-terms-open","set-terms-dialog");bindDialog("set-privacy-open","set-privacy-dialog");
+(function(){
+ /* 이용약관: 공용 termsOpen (js/legal/terms.js). 개인정보만 설정 화면 dialog. */
+ const t=$("#set-terms-open");if(t)t.onclick=()=>{if(typeof termsOpen==="function")termsOpen(t)};
+ const bindDialog=(openId,dialogId)=>{const open=$("#"+openId),dialog=$("#"+dialogId);if(!open||!dialog)return;
+  open.onclick=()=>{if(!dialog.open)dialog.showModal()};
+  const close=dialog.querySelector(".set-dialog-close");if(close)close.onclick=()=>dialog.close();
+  dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close()})};
+ bindDialog("set-privacy-open","set-privacy-dialog");
  const d=$("#set-license-fold");if(d){const m=d.querySelector(".set-fold-mark");d.addEventListener("toggle",()=>{if(m)m.textContent=d.open?"접기":"펼치기"})}})();
 {const b=$("#set-theme");if(b)b.onclick=()=>{thmSet(document.documentElement.dataset.theme==="light"?"dark":"light");drawSetting()}}
 {const r=$("#set-vol");if(r){let t=null;r.oninput=()=>{volApply(r.value,false);clearTimeout(t);t=setTimeout(()=>volApply(r.value,true),120)};r.onchange=()=>volApply(r.value,true)}}

@@ -22,24 +22,32 @@ function petEffSp(k){const q=petCur();if(!q)return 0;const L=petEffLv(q),sp=q.sp
  /* pwp: 전투력 비율. formula.js pw() 가 (1+pwp) 를 곱한다. 올베르스네이크: 절망도≥60 일 때 +1%×L */
  if(k==="pwp")return sp==="olberssnake"&&(Number(C&&C.dz)||0)>=60?.01*L:0;
  return 0}
-/* 함께하는 사역마가 보태는 값 = 종 효과 + 특성(petTraitEff). L 은 min(친밀도, PET_EFF_LV).
-   ex  토끼·희망: 경험치 +2% × L
-   gd  참새·희망 +2% × L, 용 +3% × L
-   dz  젤리·희망: 절망도 감소 +2% × L
-   pw  여우·용 +3 × L, 희망 +2 × L
-   heal 고양이: 3단계 1, 5단계 2, 그 전 0
-   lh  거북·용: 장기 토벌 성공 확률 +2% × L
-   gift 양: 선물 효과 +10% × L
-   shop 쥐: 상점 가격 -2% × L
-   trial 올빼미: 재계약 판정 +L
-   mana 까마귀: 마력석 확률 +3% × L
-   up  고슴도치: 강화 확률 +2% × L
-   res 나비: 공명 절망도 감소 +2 × L, 얼음장미 +1 × L
-   mat 검은 고양이: 공방 MAT_DROP 재료 +3% × L (특성 mat 합산). 납품 d_* 미적용
-   wave 매지컬 하운드: 몬스터 웨이브 피해 +4% × L (특성 wave 와 합산)
+/* 함께하는 사역마가 보태는 값 = 종 + 특성(petTraitEff) + 장비(peqEff).
+   L 은 min(친밀도, PET_EFF_LV). 장비는 함께하기 펫 착용분만(data/pet-eq.js peqEff).
+   ex  토끼·희망: 경험치 +2% × L · 나비날개 리본(peqEff ex)
+   gd  참새·희망 +2% × L, 용 +3% × L · 햇살향 포푸리(peqEff gd)
+   dz  젤리·희망: 절망도 감소 +2% × L · 장비 희귀 dz(peqEff, pp)
+   pw  여우·용 +3 × L, 희망 +2 × L · 밤빛 하네스(peqEff pw, n 가산)
+   heal 고양이: 3단계 1, 5단계 2, 그 전 0 · 잔물결 케이프(peqEff heal, n)
+   lh  거북·용: 장기 토벌 성공 확률 +2% × L · 장비 희귀 lh(peqEff, pp)
+   gift 양: 선물 효과 +10% × L · 장비 희귀 gift(peqEff, pp)
+   shop 쥐: 상점 가격 -2% × L · 장비 희귀 shop(peqEff, pp)
+   trial 올빼미: 재계약 판정 +L · 장비 희귀 trial(peqEff, n)
+   mana 까마귀: 마력석 확률 +3% × L · 장비 희귀 mana(peqEff, pp)
+   up  고슴도치: 강화 확률 +2% × L · 장비 희귀 up(peqEff, pct→%p 가산)
+   res 나비: 공명 절망도 감소 +2 × L, 얼음장미 +1 × L · 장비 희귀 res(peqEff, n)
+   mat 검은 고양이: 공방 MAT_DROP 재료 +3% × L · 장비 희귀 mat(peqEff, pp). 납품 d_* 미적용
+   wave 매지컬 하운드: 몬스터 웨이브 피해 +4% × L · 장비 희귀 wave(peqEff, pp)
    pwp 올베르스네이크: 절망도≥60 이면 전투력 +1% × L
    (기간 한정) lh 북극광 순록 +2% × L, lhmat 순록: 장기 토벌 시간마다 재료 1개 더 10% × L
-   boss 거울파편 요정: 보스 레이드 피해 +4% × L / raid 얼음장미 정령: 타락 레이드 피해 +5% × L */
+   boss 거울파편 요정: 보스 레이드 피해 +4% × L · 장비 희귀 boss(pp)
+   raid 얼음장미 정령: 타락 레이드 피해 +5% × L · 장비 희귀 raid(pp) */
 function petEff (k) {
-   return petEffSp(k)+(typeof petTraitEff==="function"?petTraitEff(k):0)
+   /* peqKeys: 장비 peqEff 를 petEff 에 넣을 효과키 허용 목록.
+      (아직 안 연 키·단위 미정 키는 빼 두고, 하나씩 연다.) */
+   const q = petCur();
+   const peqKeys = {ex:1, gd:1, pw:1, heal:1, dz:1, lh:1, gift:1, shop:1, trial:1, mana:1, up:1, res:1, mat:1, boss:1, raid:1, wave:1};
+   const eq = (peqKeys[k] && q && typeof peqEff === "function")
+     ? (peqEff(C, q, k) || 0) : 0;
+   return petEffSp(k)+(typeof petTraitEff==="function"?petTraitEff(k):0)+eq;
 }

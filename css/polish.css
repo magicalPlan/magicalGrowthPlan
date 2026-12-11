@@ -13,58 +13,41 @@ body:has(#nav:not([hidden])) h1{font-size:1.55rem;letter-spacing:.18em;text-shad
 body:has(#nav:not([hidden])) h1::after{display:none}
 body:has(#nav:not([hidden])) .sub{margin:0 0 10px;font-size:.8rem;letter-spacing:.22em}
 
-/* 3. 메뉴: 메인(nav-bar)은 진한 선택, 서브는 옅은 톤·얇은 테두리로 구분 */
+/* 3. 메뉴: 메인(nav-bar)은 짧은 하단 인디케이터·옅은 배경, 서브는 옅은 톤으로 구분 */
 #nav{position:sticky;top:6px;left:auto;z-index:40;padding:4px;border:1px solid var(--ln);border-radius:14px;background:color-mix(in srgb,var(--pn2) 88%,transparent);backdrop-filter:blur(10px);box-shadow:var(--shadow)}
-#nav button{border:0!important;background:transparent!important;border-radius:10px;color:var(--mu)!important;padding:9px 6px;transition:background .15s,color .15s,border-color .15s}
+#nav button{border:0!important;background:transparent!important;border-radius:10px;color:var(--mu)!important;padding:9px 6px;transition:background .2s ease,color .2s ease}
+#nav .nav-bar>button{position:relative}
 #nav .nav-bar>button:hover{color:var(--ink)!important;background:var(--gold-soft)!important}
-#nav .nav-bar>button[aria-pressed=true]{color:var(--gold-hi)!important;background:var(--pn3)!important;font-weight:700;box-shadow:inset 0 -2px 0 var(--gold)}
+/* 선택: 꽉 찬 블록·inset 노란 줄 대신 글자 강조 + 가운데 짧은 바 */
+#nav .nav-bar>button::before{content:"";position:absolute;left:50%;bottom:3px;width:min(2.6rem,62%);height:2px;border-radius:999px;background:var(--gold);transform:translateX(-50%) scaleX(0);transform-origin:center;opacity:0;transition:transform .22s ease,opacity .22s ease;pointer-events:none}
+#nav .nav-bar>button[aria-pressed=true]{color:var(--gold-hi)!important;background:color-mix(in srgb,var(--gold) 12%,transparent)!important;font-weight:650;box-shadow:none!important}
+#nav .nav-bar>button[aria-pressed=true]::before{transform:translateX(-50%) scaleX(1);opacity:1}
 #nav .nav-bar>button[data-g]::after{content:"";display:inline-block;width:0;height:0;margin-left:5px;border-left:3px solid transparent;border-right:3px solid transparent;border-top:4px solid currentColor;vertical-align:2px;opacity:.65}
 #nav .nav-bar>button[aria-expanded=true]::after{border-top:0;border-bottom:4px solid currentColor;vertical-align:3px;opacity:1}
-/* 광장/화원: 현재 채널은 항상 ▼/▲ 로 토글 가능함을 표시(접힌 상태 포함) */
-#nav .nav-sec[data-for=plaza]>button[aria-pressed=true]::after{content:"▼"!important;display:inline!important;width:auto!important;height:auto!important;margin-left:5px;border:0!important;font-size:.62em;line-height:1;vertical-align:middle;opacity:.78}
-#nav .nav-sec[data-for=plaza]>button[aria-pressed=true][aria-expanded=true]::after{content:"▲"!important}
-#nav .nav-sec[data-for=growth]>button[aria-pressed=true]::after{content:"▼"!important;display:inline!important;width:auto!important;height:auto!important;margin-left:5px;border:0!important;font-size:.62em;line-height:1;vertical-align:middle;opacity:.78}
-#nav .nav-sec[data-for=growth]>button[aria-pressed=true][aria-expanded=true]::after{content:"▲"!important}
-#nav .nav-sec[data-for=craft]>button[aria-pressed=true]::after{content:"▼"!important;display:inline!important;width:auto!important;height:auto!important;margin-left:5px;border:0!important;font-size:.62em;line-height:1;vertical-align:middle;opacity:.78}
-#nav .nav-sec[data-for=craft]>button[aria-pressed=true][aria-expanded=true]::after{content:"▲"!important}
-/* 서브 막대: 메인보다 옅게. 강조는 채도 낮은 보라(--nav-vio) */
+/* 서브 막대: 메인보다 옅게. 강조는 채도 낮은 보라(--nav-vio).
+   마을·채팅은 납품/제작·광장/화원·사역마/네로의 작업실을 한 번에 리스트로 둔다. */
 #nav{--nav-vio:#7e7594}
 html[data-theme="light"] #nav{--nav-vio:#6a6280}
 #nav .nav-sub{background:color-mix(in srgb,var(--ink) 5%,transparent);border:0}
-#nav .nav-sec{background:transparent}
-#nav .nav-sub button,#nav .nav-plaza-gate,#nav .nav-sec[data-for=plaza]>button[aria-pressed=true],#nav .nav-sec[data-for=growth]>button[aria-pressed=true],#nav .nav-sec[data-for=craft]>button[aria-pressed=true]{border:0!important;background:transparent!important;color:color-mix(in srgb,var(--ink) 68%,var(--mu))!important;font-weight:500;box-shadow:none!important}
-#nav .nav-sub button:hover,#nav .nav-plaza-gate:hover,#nav .nav-sec[data-for=growth]>button[aria-pressed=true]:hover,#nav .nav-sec[data-for=craft]>button[aria-pressed=true]:hover{color:var(--ink)!important;background:color-mix(in srgb,var(--ink) 7%,transparent)!important}
-#nav .nav-sub button[aria-pressed=true],#nav .nav-plaza-gate[aria-pressed=true],#nav .nav-sec[data-for=plaza]>button[aria-pressed=true],#nav .nav-sec[data-for=growth]>button[aria-pressed=true],#nav .nav-sec[data-for=craft]>button[aria-pressed=true]{color:color-mix(in srgb,var(--nav-vio) 45%,var(--ink))!important;background:color-mix(in srgb,var(--nav-vio) 18%,transparent)!important;font-weight:600;box-shadow:none!important}
+#nav .nav-sub button{border:0!important;background:transparent!important;color:color-mix(in srgb,var(--ink) 68%,var(--mu))!important;font-weight:500;box-shadow:none!important}
+#nav .nav-sub button:hover{color:var(--ink)!important;background:color-mix(in srgb,var(--ink) 7%,transparent)!important}
+#nav .nav-sub button[aria-pressed=true]{color:color-mix(in srgb,var(--nav-vio) 45%,var(--ink))!important;background:color-mix(in srgb,var(--nav-vio) 18%,transparent)!important;font-weight:600;box-shadow:none!important}
 html[data-theme="light"] #nav .nav-sub{background:color-mix(in srgb,#fff 55%,transparent)}
-html[data-theme="light"] #nav .nav-sub button[aria-pressed=true],html[data-theme="light"] #nav .nav-plaza-gate[aria-pressed=true],html[data-theme="light"] #nav .nav-sec[data-for=plaza]>button[aria-pressed=true],html[data-theme="light"] #nav .nav-sec[data-for=growth]>button[aria-pressed=true],html[data-theme="light"] #nav .nav-sec[data-for=craft]>button[aria-pressed=true]{color:color-mix(in srgb,var(--nav-vio) 35%,#2a1a3a)!important;background:color-mix(in srgb,var(--nav-vio) 12%,transparent)!important}
+html[data-theme="light"] #nav .nav-sub button[aria-pressed=true]{color:color-mix(in srgb,var(--nav-vio) 35%,#2a1a3a)!important;background:color-mix(in srgb,var(--nav-vio) 12%,transparent)!important}
 @media (max-width:600px){#nav{top:4px;padding:3px}#nav button{padding:8px 2px!important}}
 
-/* 성장 기록: 상단 메뉴 안에서 광장/화원과 같은 토글 패턴 */
-#nav .nav-sub[data-for=town]{align-items:flex-start;flex-wrap:nowrap;overflow:visible;position:relative}
-#nav .nav-sub[data-for=town]>button,#nav .nav-growth,#nav .nav-craft{flex:1 1 0;min-width:0;max-width:none}
-#nav .nav-growth{display:flex;flex-direction:column;align-items:stretch;position:relative;overflow:visible;z-index:2}
-#nav .nav-growth-gate{flex:0 0 auto;width:100%;min-width:0}
-#nav .nav-sec[data-for=growth]{display:flex!important;flex-direction:column;width:100%;margin:0;padding:0;border:0;border-radius:0;background:transparent!important;box-shadow:none;overflow:visible;position:static}
-#nav .nav-sec[data-for=growth][hidden]{display:none!important}
-#nav .nav-sec[data-for=growth][data-active=pet] button[data-gr=pet],#nav .nav-sec[data-for=growth][data-active=shop] button[data-gr=shop]{order:1}
-#nav .nav-sec[data-for=growth][data-active=pet] button[data-gr=shop],#nav .nav-sec[data-for=growth][data-active=shop] button[data-gr=pet]{order:2}
-#nav .nav-sec[data-for=growth]:not(.open) button:not([aria-pressed=true]){display:none!important}
-#nav .nav-sec[data-for=growth]>button[aria-pressed=true]{flex:none!important;width:100%;min-width:0;padding:9px 6px}
-#nav .nav-sec[data-for=growth].open>button:not([aria-pressed=true]){position:absolute;left:0;top:calc(100% + 8px);z-index:46;width:100%;min-width:0;margin:0;padding:9px 6px;border:0!important;border-radius:12px!important;background:color-mix(in srgb,var(--pn2) 82%,transparent)!important;backdrop-filter:blur(12px);box-shadow:0 6px 18px #00000033;color:color-mix(in srgb,var(--ink) 68%,var(--mu))!important;font-weight:500}
-#nav .nav-sec[data-for=growth].open>button:not([aria-pressed=true]):hover{color:var(--ink)!important;background:color-mix(in srgb,var(--nav-vio) 14%,var(--pn2))!important}
-html[data-theme="light"] #nav .nav-sec[data-for=growth].open>button:not([aria-pressed=true]){background:color-mix(in srgb,#fff 88%,transparent)!important;box-shadow:0 6px 16px #3a2c1818}
-#nav .nav-craft{display:flex;flex-direction:column;align-items:stretch;position:relative;overflow:visible;z-index:2}
-#nav .nav-craft-gate{flex:0 0 auto;width:100%;min-width:0}
-#nav .nav-sec[data-for=craft]{display:flex!important;flex-direction:column;width:100%;margin:0;padding:0;border:0;border-radius:0;background:transparent!important;box-shadow:none;overflow:visible;position:static}
-#nav .nav-sec[data-for=craft][hidden]{display:none!important}
-#nav .nav-sec[data-for=craft][data-active=build] button[data-cf=build],#nav .nav-sec[data-for=craft][data-active=delivery] button[data-cf=delivery]{order:1}
-#nav .nav-sec[data-for=craft][data-active=build] button[data-cf=delivery],#nav .nav-sec[data-for=craft][data-active=delivery] button[data-cf=build]{order:2}
-#nav .nav-sec[data-for=craft]:not(.open) button:not([aria-pressed=true]){display:none!important}
-#nav .nav-sec[data-for=craft]>button[aria-pressed=true]{flex:none!important;width:100%;min-width:0;padding:9px 6px}
-#nav .nav-sec[data-for=craft].open>button:not([aria-pressed=true]){position:absolute;left:0;top:calc(100% + 8px);z-index:46;width:100%;min-width:0;margin:0;padding:9px 6px;border:0!important;border-radius:12px!important;background:color-mix(in srgb,var(--pn2) 82%,transparent)!important;backdrop-filter:blur(12px);box-shadow:0 6px 18px #00000033;color:color-mix(in srgb,var(--ink) 68%,var(--mu))!important;font-weight:500}
-#nav .nav-sec[data-for=craft].open>button:not([aria-pressed=true]):hover{color:var(--ink)!important;background:color-mix(in srgb,var(--nav-vio) 14%,var(--pn2))!important}
-html[data-theme="light"] #nav .nav-sec[data-for=craft].open>button:not([aria-pressed=true]){background:color-mix(in srgb,#fff 88%,transparent)!important;box-shadow:0 6px 16px #3a2c1818}
-@media (max-width:600px){#nav .nav-growth,#nav .nav-craft{flex:1 1 0;max-width:none}}
+/* 마을·채팅 서브: 짝 항목은 같은 칸에서 위·아래로(가로 칸 수 유지)
+   마을|상점|가방|계약|네로의 작업실|제작
+                       |사역마      |납품
+   광장|마을 채팅|1:1
+   화원|         |    */
+#nav .nav-sub[data-for=town],#nav .nav-sub[data-for=chat]{align-items:flex-start;flex-wrap:nowrap;overflow:visible}
+#nav .nav-sub[data-for=town]>button,#nav .nav-sub[data-for=town]>.nav-col,#nav .nav-sub[data-for=chat]>button,#nav .nav-sub[data-for=chat]>.nav-col{flex:1 1 0;min-width:0;max-width:none}
+#nav .nav-col{display:flex;flex-direction:column;align-items:stretch;gap:2px;min-width:0}
+#nav .nav-col>button{position:relative;flex:0 0 auto;width:100%;min-width:0;padding:9px 6px;overflow:visible}
+@media (max-width:600px){#nav .nav-sub[data-for=town]>button,#nav .nav-sub[data-for=town]>.nav-col,#nav .nav-sub[data-for=chat]>button,#nav .nav-sub[data-for=chat]>.nav-col{flex:1 1 0}#nav .nav-col>button{padding:8px 2px;font-size:.72rem}}
+/* 좁은 화면: 「네로의 작업실」두 줄(네로의 / 작업실). style.css nowrap 을 푼다. */
+@media (max-width:600px){#nav .nav-growth>button[data-gr=shop]{white-space:normal;line-height:1.15;word-break:keep-all}}
 
 /* 4. 제목 정리: 입력칸 이름표(lbl)와 접기 제목(fold-h) */
 h2.lbl{font-family:inherit;font-size:.85rem;font-weight:700;color:var(--mu)!important;letter-spacing:.02em;margin:14px 0 6px;border:0!important;padding:0}
@@ -190,21 +173,8 @@ body:has(#v-chat:not([hidden])) main{max-width:780px}
 #ct button[aria-pressed=true]{background:var(--pn3)!important;color:var(--gold-hi)!important;font-weight:700;box-shadow:inset 0 -2px 0 var(--gold)}
 #v-chat>.hint:first-of-type{font-size:.78rem!important;margin:0 0 10px!important;opacity:.85}
 
-/* 광장|화원: 현재 채널은 sub 안, 다른 채널은 sub 밖(아래)에 떠 있는 알약 */
+/* 광장|화원: 채팅 서브에 둘 다 상시 노출(navSync 가 pressed 맞춤) */
 #nav{overflow:visible}
-#nav .nav-sub[data-for=chat]{align-items:flex-start;flex-wrap:nowrap;overflow:visible;position:relative}
-#nav .nav-plaza{display:flex;flex-direction:column;align-items:stretch;flex:0 1 148px;min-width:0;max-width:148px;position:relative;overflow:visible;z-index:2}
-#nav .nav-plaza-gate{flex:0 0 auto;width:100%;min-width:0}
-#nav .nav-sec[data-for=plaza]{display:flex!important;flex-direction:column;width:100%;margin:0;padding:0;border:0;border-radius:0;background:transparent!important;box-shadow:none;overflow:visible;position:static}
-#nav .nav-sec[data-for=plaza][hidden]{display:none!important}
-#nav .nav-sec[data-for=plaza][data-active=g] button[data-ch=g],#nav .nav-sec[data-for=plaza][data-active=h] button[data-ch=h]{order:1}
-#nav .nav-sec[data-for=plaza][data-active=g] button[data-ch=h],#nav .nav-sec[data-for=plaza][data-active=h] button[data-ch=g]{order:2}
-#nav .nav-sec[data-for=plaza]:not(.open) button:not([aria-pressed=true]){display:none!important}
-#nav .nav-sec[data-for=plaza]>button[aria-pressed=true]{flex:none!important;width:100%;min-width:0;padding:9px 6px}
-#nav .nav-sec[data-for=plaza].open>button:not([aria-pressed=true]){position:absolute;left:0;top:calc(100% + 8px);z-index:46;width:100%;min-width:0;margin:0;padding:9px 6px;border:0!important;border-radius:12px!important;background:color-mix(in srgb,var(--pn2) 82%,transparent)!important;backdrop-filter:blur(12px);box-shadow:0 6px 18px #00000033;color:color-mix(in srgb,var(--ink) 68%,var(--mu))!important;font-weight:500}
-#nav .nav-sec[data-for=plaza].open>button:not([aria-pressed=true]):hover{color:var(--ink)!important;background:color-mix(in srgb,var(--nav-vio) 14%,var(--pn2))!important}
-html[data-theme="light"] #nav .nav-sec[data-for=plaza].open>button:not([aria-pressed=true]){background:color-mix(in srgb,#fff 88%,transparent)!important;box-shadow:0 6px 16px #3a2c1818}
-@media (max-width:600px){#nav .nav-plaza{flex:1 1 0;max-width:none}}
 #cg[data-ch=g] #hl,#cg[data-ch=h] #gl,#cg[data-ch=g] #hl-nb,#cg[data-ch=h] #gl-nb{display:none!important}
 
 /* 대화창: 화면 높이에 맞춰 크게, 은은한 배경 */
@@ -391,13 +361,19 @@ html[data-theme="light"] .qa-tag{color:#7a5f22}
 
 html[data-theme="light"] .world-page{color:#6e5316;text-shadow:none}
 html[data-theme="light"] .world-lead{color:#7a5f22}
-html[data-theme="light"] .world-fold{border-color:#c4a15a;background:linear-gradient(180deg,#fffaf0,#f6efe2);box-shadow:0 6px 18px #8a6a1e1a}
+ /* 라이트: 페이지(#f4efe6)보다 한 톤 어둡게 — 다크처럼 컨테이너 구분 */
+html[data-theme="light"] .world-fold{border-color:#c4a15a;background:linear-gradient(180deg,#ebe2d2,#e0d5c2);box-shadow:0 6px 18px #8a6a1e1a}
 html[data-theme="light"] .world-name{color:#5c4510;text-shadow:none}
-html[data-theme="light"] .world-fold.hope{border-color:#8d74c4;background:linear-gradient(180deg,#f7f2ff,#f6efe2)}
+html[data-theme="light"] .world-fold.hope{border-color:#8d74c4;background:linear-gradient(180deg,#e8e0f2,#ddd4e6)}
 html[data-theme="light"] .world-fold.hope .world-name{color:#4c3478}
-html[data-theme="light"] .world-fold.despair{border-color:#c46a7a;background:linear-gradient(180deg,#fff3f4,#f6efe2)}
+html[data-theme="light"] .world-fold.despair{border-color:#c46a7a;background:linear-gradient(180deg,#f0ddd8,#e6d0ca)}
 html[data-theme="light"] .world-fold.despair .world-name{color:#7d1a2e}
+html[data-theme="light"] .world-fold.sub{background:#d4c8b4;border-color:#c4a15a88}
 html[data-theme="light"] .world-mark{color:#7a5f22;border-color:#c4a15a}
+ /* 이벤트 탭: 챕터 카드 · 이야기 행도 배경보다 어둡게 */
+html[data-theme="light"] #v-wev .wev-chapter.card{background:linear-gradient(180deg,#ebe2d2,#e0d5c2);border:1px solid #c4a15a99;box-shadow:0 4px 14px #8a6a1e14}
+html[data-theme="light"] #v-wev .clp-story{background:#d6cab6;border-color:#c4a15a88}
+html[data-theme="light"] #v-wev .clp-story.wait{background:#e0d5c2;opacity:.9}
 @media (max-width:440px){.world-page{font-size:1.45rem;letter-spacing:.18em}.world-name{font-size:1.15rem;letter-spacing:.06em}}
 
 /* 공방 제작 (마을 › 제작) */
@@ -711,12 +687,12 @@ html[data-theme="light"] #v-ord .clue-chip.clp{color:var(--ord-light-accent)}
 /* 도감 아이템 아래 재료. 얻었는지와 관계없이 획득 방법을 펼친다. */
 #dex-mat{margin-top:6px}
 #dex-mat .dex-rule{border:0;border-top:1px solid var(--ln);margin:18px 0 14px}
-/* 수상한 상인 제목 옆 스토리 재생. 아이콘은 검정 PNG → 금색 틴트. */
-#v-shop .shady-play{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;margin:0;border:1px solid #b89b5e88;border-radius:999px;background:#120f2088;cursor:pointer;vertical-align:middle}
-#v-shop .shady-play img{display:block;width:16px;height:16px;/* 검정→금(#e6c56a) */filter:brightness(0) saturate(100%) invert(86%) sepia(28%) saturate(679%) hue-rotate(358deg) brightness(97%) contrast(92%)}
-#v-shop .shady-play:hover,#v-shop .shady-play:focus-visible{border-color:#e6c56a;background:#1c1730}
-html[data-theme="light"] #v-shop .shady-play{background:#fffaf0;border-color:#c4a15a}
-html[data-theme="light"] #v-shop .shady-play:hover,html[data-theme="light"] #v-shop .shady-play:focus-visible{border-color:#7a5f22}
+/* 수상한 상인·네로의 작업실(사역마 장비 제작) 제목 옆 스토리 재생. 아이콘은 검정 PNG → 금색 틴트. */
+#v-shop .shady-play,#gr-shop .shady-play{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;margin:0;border:1px solid #b89b5e88;border-radius:999px;background:#120f2088;cursor:pointer;vertical-align:middle}
+#v-shop .shady-play img,#gr-shop .shady-play img{display:block;width:16px;height:16px;/* 검정→금(#e6c56a) */filter:brightness(0) saturate(100%) invert(86%) sepia(28%) saturate(679%) hue-rotate(358deg) brightness(97%) contrast(92%)}
+#v-shop .shady-play:hover,#v-shop .shady-play:focus-visible,#gr-shop .shady-play:hover,#gr-shop .shady-play:focus-visible{border-color:#e6c56a;background:#1c1730}
+html[data-theme="light"] #v-shop .shady-play,html[data-theme="light"] #gr-shop .shady-play{background:#fffaf0;border-color:#c4a15a}
+html[data-theme="light"] #v-shop .shady-play:hover,html[data-theme="light"] #v-shop .shady-play:focus-visible,html[data-theme="light"] #gr-shop .shady-play:hover,html[data-theme="light"] #gr-shop .shady-play:focus-visible{border-color:#7a5f22}
 /* 수상한 상인: 좁으면 상자↑결과↓(2×1), 넓으면 상자|결과(1×2). 결과 칸은 2×5. */
 #v-shop .shady-layout{display:grid;gap:14px;align-items:stretch;grid-template-columns:1fr}
 /* 가로 병렬: 두 칸 높이를 맞춘 뒤, 결과(그리드+버튼)를 세로 가운데 두어 상자 기준 위·아래 여백이 같게. */
@@ -803,9 +779,11 @@ html[data-theme="light"] .dex-it.lock .wp-ic{filter:brightness(0) opacity(.2)}
 .pet-snack-row .chip{font-size:.78rem;padding:8px 10px}
 html[data-theme="light"] .pet-snack{border-top-color:var(--ln)}
 
-/* 특별 의뢰(미니게임 목록). 실전 › #v-special · js/act/special.js
+/* 특별 의뢰. 실전 › #v-special · js/act/special.js
+   구역 UI는 납품(.dlv-sec · fold-h)과 같음: 연속된 노력 · 평생의 유희 · 찰나의 추억.
    목록만 그릴 때는 RTDB 없음(special.js 상단 규칙). */
-.sp-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.sp-sec{margin:0 0 18px}
+.sp-sec-list{display:flex;flex-direction:column;gap:8px;margin-top:8px}
 .sp-item{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;margin:0;padding:12px 14px;text-align:left;font:inherit;color:inherit;cursor:pointer;border:1px solid var(--ln);border-radius:var(--r);background:var(--pn)}
 .sp-item:hover{border-color:var(--c,var(--hi))}
 .sp-item-nm{font-weight:700;font-size:1rem}
@@ -878,6 +856,69 @@ html[data-theme="light"] .sp-item{background:var(--pn);border-color:var(--ln)}
 .gs-soon-ic{font-size:1.3rem;opacity:.8}
 .gs-soon b{display:block;color:var(--ink);font-size:.92rem}
 .gs-soon small{display:block;font-size:.8rem;margin-top:1px}
+/* 사역마 장비 제작 (#gscbox · js/growth/peq-craft.js) */
+.peq-craft-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.peq-craft-tile{aspect-ratio:1;display:grid;place-items:center;margin:0;padding:0;font:inherit;cursor:pointer;border:1px solid var(--ln);border-radius:var(--r);background:var(--pn)}
+.peq-craft-tile.on{border-color:var(--c,var(--hi));background:color-mix(in srgb,var(--c,var(--hi)) 16%,var(--pn));box-shadow:0 0 0 1px var(--c,var(--hi)) inset}
+.peq-ic{line-height:1;font-size:1.6rem;width:40px;height:40px;object-fit:contain;display:block}
+span.peq-ic{display:grid;place-items:center;width:40px;height:40px}
+.peq-ic.lg{font-size:2.2rem;width:56px;height:56px}
+span.peq-ic.lg{width:56px;height:56px}
+.peq-ic.sm{width:32px;height:32px;font-size:1.2rem}
+span.peq-ic.sm{width:32px;height:32px}
+#bgpeq{margin:0}
+.bag-peq-empty{grid-column:1 / -1}
+/* 좁은 화면(모바일 등): 6열. 480px↑: 8열. 720px↑: 고정 칸 폭. */
+.bag-peq-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+@media (min-width:480px){.bag-peq-grid{grid-template-columns:repeat(8,minmax(0,1fr))}}
+.bag-peq-cell{position:relative;aspect-ratio:1;display:grid;place-items:center;margin:0;padding:7px;font:inherit;color:inherit;cursor:pointer;border:1px solid var(--ln);border-radius:10px;background:var(--pn)}
+.bag-peq-cell.worn{border-color:color-mix(in srgb,var(--gold,#c9a96a) 70%,var(--ln));background:color-mix(in srgb,var(--gold,#c9a96a) 12%,var(--pn))}
+.bag-peq-cell .peq-ic{width:100%;height:100%;max-width:40px;max-height:40px;object-fit:contain}
+.bag-peq-en{position:absolute;right:4px;top:3px;z-index:1;padding:0 3px;border-radius:4px;font-size:.62rem;font-weight:800;line-height:1.3;color:var(--bt,#fff);background:color-mix(in srgb,#000 55%,transparent);pointer-events:none}
+html[data-theme="light"] .bag-peq-en{color:#fff;background:color-mix(in srgb,#2b2238 70%,transparent)}
+@media (min-width:720px){.bag-peq-grid{grid-template-columns:repeat(8,minmax(0,56px));justify-content:start}.bag-peq-cell .peq-ic{max-width:44px;max-height:44px}}
+.peq-craft-panel{padding:12px 14px;border:1px solid var(--ln);border-radius:var(--r);background:var(--pn)}
+.peq-craft-top{display:flex;justify-content:flex-start;margin:0 0 10px}
+.peq-craft-head{display:flex;align-items:center;gap:10px;text-align:left}
+.peq-craft-nm{font-size:1.05rem}
+.peq-craft-desc{margin:0 0 8px;font-size:.9rem;line-height:1.5;color:var(--mu)}
+.peq-craft-lab{margin:0 0 12px;font-size:.84rem;font-weight:700}
+.peq-craft-need{display:flex;flex-direction:column;gap:6px;margin:0 0 14px}
+.peq-craft-need-h{font-size:.84rem;font-weight:700;color:var(--mu)}
+.peq-craft-mat{display:inline-flex;align-items:center;gap:6px;font-size:.88rem}
+.peq-craft-mat.ok{color:#9fd8a8}
+.peq-craft-mat.no{color:#ff8da0}
+html[data-theme="light"] .peq-craft-mat.ok{color:#2e7d3a}
+html[data-theme="light"] .peq-craft-mat.no{color:#b8304a}
+.peq-craft-hint{margin:4px 0 0}
+.peq-craft-go{width:100%}
+.peq-craft-result{margin-top:12px;padding:12px 14px;border:1px solid color-mix(in srgb,var(--gold,#c9a96a) 55%,var(--ln));border-radius:var(--r);background:color-mix(in srgb,var(--gold,#c9a96a) 10%,var(--pn))}
+.peq-craft-result-h{margin:0 0 8px;font-size:.84rem;font-weight:700;color:var(--mu)}
+.peq-craft-result-card{display:flex;align-items:center;gap:12px}
+.peq-craft-result-tx{display:flex;flex-direction:column;gap:2px;min-width:0}
+.peq-craft-result-tx small{color:var(--mu);font-weight:400}
+@media (max-width:420px){.peq-craft-row{gap:6px}.peq-ic{font-size:1.35rem}.peq-ic.lg{font-size:1.9rem}}
+
+/* 사역마 장비 강화 (#gsebox · js/growth/peq-enhance.js) */
+.peq-en-panel{padding:12px 14px;border:1px solid var(--ln);border-radius:var(--r);background:var(--pn)}
+.peq-en-top{display:flex;align-items:flex-start;gap:12px;margin:0 0 12px}
+.peq-en-slot{flex:0 0 auto;width:72px;height:72px;display:grid;place-items:center;margin:0;padding:0;border:1px dashed var(--ln);border-radius:12px;background:color-mix(in srgb,var(--ink) 6%,transparent);cursor:pointer;font:inherit;color:inherit}
+.peq-en-slot.on{border-style:solid;border-color:color-mix(in srgb,var(--gold,#c9a96a) 55%,var(--ln));background:color-mix(in srgb,var(--gold,#c9a96a) 10%,var(--pn))}
+.peq-en-slot .peq-ic{width:56px;height:56px;object-fit:contain}
+.peq-en-add{display:block;width:36px;height:36px;opacity:.45;filter:grayscale(1);pointer-events:none}
+html[data-theme="light"] .peq-en-add{opacity:.4}
+.peq-en-tx{flex:1;min-width:0}
+.peq-en-nm{display:flex;align-items:center;flex-wrap:nowrap;gap:8px;margin:0 0 4px;font-size:1.05rem;font-weight:700;line-height:1.35;word-break:keep-all}
+.peq-en-en{flex:0 0 auto;color:var(--gold,#c9a96a)}
+.peq-en-hint{margin:4px 0 0}
+.peq-en-desc{margin:0 0 8px;font-size:.88rem;line-height:1.5;color:var(--mu);white-space:pre-wrap;word-break:keep-all}
+.peq-en-stats{margin:0 0 4px}
+.peq-en-stats-h{margin:0 0 4px;font-size:1.02rem;font-weight:700}
+.peq-en-stats-b{font-size:.88rem;line-height:1.5;color:var(--mu);white-space:pre-wrap;word-break:keep-all}
+.peq-en-need{display:flex;flex-direction:column;gap:6px;margin:0 0 10px}
+.peq-en-need-h{font-size:.84rem;font-weight:700;color:var(--mu)}
+.peq-en-short,.peq-en-rate{margin:0 0 10px}
+.peq-en-go{width:100%}
 @media (max-width:420px){.pex-run{gap:9px;padding:10px}.pex-run-ic{width:34px;height:34px;font-size:1.2rem}.pex-take{padding:9px 12px}}
 html[data-theme="light"] .pex-head,html[data-theme="light"] .pex-run,html[data-theme="light"] .pex-map,html[data-theme="light"] .pex-pet{background:var(--pn);border-color:var(--ln)}
 html[data-theme="light"] #gsrbox{--pex-gold:#9a7428}
@@ -896,7 +937,7 @@ html[data-theme="light"] .pet-more-menu{box-shadow:0 10px 24px #0002}
 /* 기억의 파편 버튼. 목록은 js/world.js, 창은 js/story/vn.js */
 .world-shard{display:flex;width:100%;margin-top:12px;padding:16px 18px;text-align:left;font:inherit;font-family:"Gowun Batang",serif;font-weight:700;font-size:1.15rem;letter-spacing:.12em;color:#f6edd4;cursor:pointer;border:1px solid #b89b5e88;border-radius:18px;background:linear-gradient(180deg,#221b38,#120f20 70%)}
 .world-shard:hover{border-color:#e6c56a}
-html[data-theme="light"] .world-shard{color:#5c4510;border-color:#c4a15a;background:linear-gradient(180deg,#fffaf0,#f6efe2)}
+html[data-theme="light"] .world-shard{color:#5c4510;border-color:#c4a15a;background:linear-gradient(180deg,#ebe2d2,#e0d5c2)}
 
 /* 비주얼 노벨 floating view. js/story/vn.js 가 body 끝에 붙인다. */
 body.vn-open{overflow:hidden}

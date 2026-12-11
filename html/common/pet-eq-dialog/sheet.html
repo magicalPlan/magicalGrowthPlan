@@ -1,0 +1,36 @@
+<!-- 사역마 장비 관리 dialog. js/pet/peq-equip.js · css/common/pet-eq-dialog.css -->
+<div id="peqdo" class="pet-eq-dialog" hidden role="dialog" aria-modal="true" aria-labelledby="peqdt">
+ <button type="button" class="pet-eq-dialog-scrim" id="peqds" aria-label="닫기" tabindex="-1"></button>
+ <div class="pet-eq-dialog-panel">
+  <div class="pet-eq-dialog-scroll">
+   <div class="pet-eq-dialog-top">
+    <h2 class="pet-eq-dialog-title" id="peqdt">장비 관리</h2>
+    <button type="button" class="pet-eq-dialog-x" id="peqdx" aria-label="닫기"><img src="/assets/resource/close.png" alt="" width="18" height="18" decoding="async"></button>
+   </div>
+   <p class="pet-eq-dialog-cur" id="peqdc"></p>
+   <div class="pet-eq-dialog-grid" id="peqdg"></div>
+   <p class="hint pet-eq-dialog-empty" id="peqde" hidden>가진 사역마 장비가 없다. 네로의 작업실에서 만들 수 있다.</p>
+   <section class="pet-eq-dialog-detail" id="peqdd" hidden>
+    <div class="pet-eq-dialog-detail-hd">
+     <div class="pet-eq-dialog-ic" id="peqdic" aria-hidden="true"></div>
+     <div class="pet-eq-dialog-detail-tx">
+      <div class="pet-eq-dialog-nm">
+       <span id="peqdnm"></span>
+       <span class="pet-eq-dialog-en" id="peqden" hidden></span>
+      </div>
+      <p class="pet-eq-dialog-desc" id="peqdds"></p>
+     </div>
+    </div>
+    <section class="pet-eq-dialog-stats" aria-label="성능">
+     <h3 class="pet-eq-dialog-stats-h">성능</h3>
+     <div class="pet-eq-dialog-stats-b" id="peqdst"></div>
+    </section>
+    <p class="pet-eq-dialog-worn" id="peqdw" hidden></p>
+    <div class="pet-eq-dialog-act">
+     <button type="button" class="btn" id="peqdb">장착</button>
+    </div>
+   </section>
+   <p class="hint pet-eq-dialog-pick" id="peqdp"></p>
+  </div>
+ </div>
+</div>

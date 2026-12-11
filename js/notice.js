@@ -180,8 +180,8 @@ let RST=null;
 /* duSeen·duNt·du·duD 는 KEEP에 넣지 않는다. 회귀하면 대련 신청 표시·진행·일일 보상 횟수가 비워진다. stats.duW/duL/duD 는 rstShape 에서 0으로 맞춘다. */
 /* flags(일반·스토리 플래그 가방)는 시즌 회귀에도 남긴다 — 스토리/해금 진행 유지. */
 /* 친구: fr·fq·fo·fs(워터마크). rel(프로필 관계란)도 유지.
-   사역마: pets(각 lm=친밀도 상한)·pet·petMax(보유 상한)·stats(안에 petMax). 알 재고는 비움. */
-const RST_KEEP=["n","v","a","t","img","pf","rel","picSig","titles","ti","dex","stats","pets","pet","petSeen","petGone","petMax",
+   사역마: pets(각 lm=친밀도 상한·eq 착용)·pet·petMax(보유 상한)·peq(장비 인스턴스 맵)·stats(안에 petMax). 알 재고는 비움. */
+const RST_KEEP=["n","v","a","t","img","pf","rel","picSig","titles","ti","dex","stats","pets","pet","petSeen","petGone","petMax","peq",
  "fr","fq","fo","fs","flags","cmp","founder","origin","rescued","tut","healOff","ntcl","doom","rst","born","last",
  "rs","gs","nts","ntcSeen","vcSeen","bdSeen","rsn","pn","drn","drw","wvn1","wvn2","pc","wvc","wbc","gwc"];
 const rstOld=p=>!!RST&&!!p&&typeof p==="object"&&(Number(p.rv)||0)<RST.id;
@@ -291,7 +291,7 @@ async function rosterForceRun(btn,msg){if(!ADM[UID]||!XON()||!DB)return;
   msg.style.color="var(--bad)";msg.textContent=c==="403"||c==="401"?"운영자만 서버 명부 동기화를 쓸 수 있다.":c==="MIRROR_URL"?"서버 주소를 찾지 못했다. 배포·캐시를 확인해 보자.":c==="write"?"계정은 조회됐지만 공개 카드·명부 쓰기에 실패했다. 잠시 뒤 다시 시도해 보자.":"동기화를 끝내지 못했다. 인터넷 연결과 함수 배포를 확인하고 다시 시도해 보자."}
  btn.disabled=false}
 /* 회귀 본선은 서버 accountRst(계정당 되돌림+명부). 클라 rstWrite 는 쓰지 않는다. */
-function rstClearTripUI(){try{lhDefer=null}catch(e){}
+function rstClearTripUI(){
  try{if(typeof lhNtClear==="function")lhNtClear()}catch(e){}
  try{if(typeof clueNtClear==="function")clueNtClear()}catch(e){}
  try{if(typeof hubLH==="function")hubLH()}catch(e){}

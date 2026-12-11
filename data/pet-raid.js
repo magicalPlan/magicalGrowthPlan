@@ -1,14 +1,15 @@
 /* 사역마 출정(무인 상점) 표·대사.
    보상 굴림·확정은 서버(functions/account/pet-raid.js). 숫자·맵·스크립트를 고치면 서버도 같이.
-   화면·미리보기는 js/growth/raid.js. */
+   화면·미리보기는 js/growth/raid.js.
+   새벽빛 스카프(pexmat): 함께하기 펫 착용 시, 서버가 소모품 아이템쪽·특별(50%) 아이템 확률만 가산. */
 const PEX_MAX=3,PEX_EARLY_MS=3600000;
 /* 소모품 개수 1차. */
 const PEX_CONS_N=[[1,.65],[2,.25],[3,.1]];
 /* [키, 이름, 시간(시), 기본, 소모품1, 소모품2, 조각, 특별(확정), 특별(50%)].
    보상칸: {g:n} 골드 · {id,n} 가방 아이템. 해양의 조각 → 해안의 조각(m_coast). */
 const PEX=[
- ["usher","A마을",8,{id:"bond",n:2},{id:"m_shard",n:1},{g:500},{id:"m_forest",n:4},{g:250},{g:250}],
- ["batil","B마을",4,{id:"bond",n:1},{id:"m_shard",n:1},{g:250},{id:"m_coast",n:2},{id:"m_herb",n:1},{id:"m_dew",n:5}],
+ ["usher","A마을",8,{id:"bond",n:2},{id:"m_shard",n:1},{g:500},{id:"m_coast",n:4},{g:250},{g:250}],
+ ["batil","B마을",4,{id:"bond",n:1},{id:"m_shard",n:1},{g:250},{id:"m_forest",n:2},{id:"m_herb",n:1},{id:"m_dew",n:5}],
  ["calow","C마을",4,{id:"bond",n:1},{id:"m_shard",n:1},{g:250},{id:"m_valley",n:1},{id:"m_ore",n:1},{id:"g4",n:1}],
  ["downh","D마을",8,{id:"bond",n:2},{id:"m_shard",n:1},{g:500},{id:"m_abyss",n:1},{id:"m_crown",n:1},{id:"m_shard",n:10}]
 ];

@@ -17,13 +17,13 @@
         <button type="button" data-v="shop" aria-pressed="false">상점</button>
         <button type="button" data-v="bag" aria-pressed="false">가방</button>
         <button type="button" data-v="pact" aria-pressed="false">계약</button>
-        <div class="nav-growth">
-            <button type="button" class="nav-growth-gate" data-v="growth" aria-pressed="false">사역마</button>
-            <div class="nav-sec" data-for="growth" hidden data-active="pet"></div>
+        <div class="nav-col nav-growth">
+            <button type="button" data-gr="shop" aria-pressed="false">네로의 작업실</button>
+            <button type="button" data-gr="pet" aria-pressed="false">사역마</button>
         </div>
-        <div class="nav-craft">
-            <button type="button" class="nav-craft-gate" data-v="craft" aria-pressed="false">제작</button>
-            <div class="nav-sec" data-for="craft" hidden data-active="build"></div>
+        <div class="nav-col nav-craft">
+            <button type="button" data-cf="build" aria-pressed="false">제작</button>
+            <button type="button" data-cf="delivery" aria-pressed="false">납품</button>
         </div>
     </div>
     <div class="nav-sub" data-for="act" hidden>
@@ -33,13 +33,9 @@
         <button type="button" data-v="arena" aria-pressed="false">대련</button>
     </div>
     <div class="nav-sub" data-for="chat" hidden>
-        <div class="nav-plaza">
-            <!-- 문구는 navSync·plazaGateLabel 이 gCh(광장|화원)에 맞춰 갱신. 누르면 ct=g 로 마지막 채널 입장. -->
-            <button type="button" class="nav-plaza-gate" data-ct="g" aria-pressed="false">광장</button>
-            <div class="nav-sec" data-for="plaza" hidden data-active="g">
-                <button type="button" data-ch="g" aria-pressed="true" aria-expanded="false">광장</button>
-                <button type="button" data-ch="h" aria-pressed="false">화원</button>
-            </div>
+        <div class="nav-col nav-plaza">
+            <button type="button" data-ch="g" aria-pressed="false">광장</button>
+            <button type="button" data-ch="h" aria-pressed="false">화원</button>
         </div>
         <button type="button" data-ct="v" aria-pressed="false">마을 채팅</button>
         <button type="button" data-ct="d" aria-pressed="false">1:1 채팅</button>
@@ -115,6 +111,9 @@
 </main>
 <footer class="site-foot"><div id="doom" hidden></div></footer>
 <script>includeHtml("html/common/info-sheet/sheet.html")</script>
+<script>includeHtml("html/common/item-dialog/sheet.html")</script>
+<script>includeHtml("html/common/pet-eq-dialog/sheet.html")</script>
+<script>includeHtml("html/legal/terms-dialog.html")</script>
 <div id="alo" class="ovl ovl-alo" role="alertdialog" aria-modal="true" aria-labelledby="alt" hidden><div class="card alert-card" style="max-width:420px;width:100%;text-align:center"><h2 id="alt"></h2><p id="alx" style="white-space:pre-wrap;margin:10px 0 4px"></p><button class="btn" id="alc" type="button">확인</button></div></div>
 <div id="dask" class="ovl ovl-dask" role="alertdialog" aria-modal="true" aria-labelledby="daskm" hidden><div class="card alert-card" style="max-width:420px;width:100%;text-align:center"><p id="daskm" style="white-space:pre-wrap;margin:4px 0 12px"></p><div class="row" style="justify-content:center"><button class="btn" id="dasky" type="button" style="width:auto;margin:0;padding:10px 22px">예</button><button class="btn g" id="daskn" type="button" style="width:auto;margin:0;padding:10px 22px">아니오</button></div></div></div>
 <div id="pfo" class="ovl ovl-pfo" role="dialog" aria-modal="true" aria-label="프로필" hidden>

@@ -4,11 +4,14 @@
    · 귀환: pex/take/{uid}/{runId} → 시드 굴림 · 지급 · c/pex 제거 · c/dex/px/{제목키}=1. 롤백 없음.
    · 이중 지급 방지: accounts/{uid}/pexpay/{sd}=1 을 보상과 같은 update 에.
    · 도감 px 는 서버만 씀(클라 PATCH 금지). sid:"pex" → 클라 accSync 가 서버 지급·도감을 받는다.
-   · 계정 update 의 ts 를 accTs 로 반환 → done.accTs → 클라 워터마크 sync(accSeen=0 상시 금지). */
+   · 계정 update 의 ts 를 accTs 로 반환 → done.accTs → 클라 워터마크 sync(accSeen=0 상시 금지).
+   · 새벽빛 스카프(pexmat): c/pet 함께하기 펫 peqEff → rollPexPay 확률 아이템 칸만 가산. */
 "use strict";
 
 const {ServerValue} = require("firebase-admin/database");
 const {accountExists} = require("./write");
+/* 새벽빛 스카프 등: 함께하기 펫 장비 peqEff(ch,q,"pexmat"). */
+const {peqEff} = require("./pet-eq");
 
 const PEX_MAX = 3;
 const PEX_EARLY_MS = 3600000;
@@ -131,6 +134,25 @@ function addLoot(g, inv, cell) {
   if (id && n && id.indexOf("/") < 0) inv[id] = (inv[id] || 0) + n;
   return g;
 }
+/* 가방 아이템 칸인지(골드만이면 false). */
+function pexLootIsItem(cell) {
+  if (!cell || typeof cell !== "object") return false;
+  const id = String(cell.id || "");
+  const n = Math.max(0, Math.floor(Number(cell.n) || 0));
+  return !!(id && n && id.indexOf("/") < 0);
+}
+/* 소모품 1·2 중 하나. 한쪽만 아이템이면 pexmat(%p→소수)만큼 아이템 쪽 확률을 올린다.
+   예: 기본 50% + 스카프 +5%p → 55%. 상한 100%. */
+function pexPickCons(row, rand, pexmat) {
+  const a = row[4], b = row[5];
+  const aItem = pexLootIsItem(a), bItem = pexLootIsItem(b);
+  const bonus = Math.max(0, Number(pexmat) || 0);
+  if (aItem === bItem) return (typeof rand === "function" ? rand() : Math.random()) < .5 ? a : b;
+  const p = Math.min(1, .5 + bonus);
+  const r = typeof rand === "function" ? rand() : Math.random();
+  if (aItem) return r < p ? a : b;
+  return r < p ? b : a;
+}
 
 function rollConsCount(rand) {
   const roll = typeof rand === "function" ? rand() : Math.random();
@@ -166,9 +188,12 @@ function lootLines(g, inv) {
   return a;
 }
 
-function rollPexPay(row, early, seed, petNm) {
+/* pexmat: 함께하기 펫의 새벽빛 스카프 등(peqEff … "pexmat", 0~1 소수).
+   출정 나간 다른 사역마 보상의 「확률 아이템」칸만 올린다(확정 보상·개수 굴림은 그대로). */
+function rollPexPay(row, early, seed, petNm, pexmat) {
   const rand = rng(seedHash("pex|" + seed));
   const nm = String(petNm || "사역마").slice(0, 20);
+  const matBonus = Math.max(0, Number(pexmat) || 0);
   /* 중도 귀환: 보상 없음(언제 불러도 동일). */
   if (early) {
     const inv = {};
@@ -182,10 +207,12 @@ function rollPexPay(row, early, seed, petNm) {
   g = addLoot(g, inv, row[7]);
   const n = rollConsCount(rand);
   for (let i = 0; i < n; i++) {
-    const cell = rand() < .5 ? row[4] : row[5];
-    g = addLoot(g, inv, cell);
+    g = addLoot(g, inv, pexPickCons(row, rand, matBonus));
   }
-  if (rand() < .5) g = addLoot(g, inv, row[8]);
+  /* 특별(50%) 칸: 아이템이면 스카프 %p 가산. 골드만이면 기본 50% 유지. */
+  const bonusCell = row[8];
+  const bonusP = pexLootIsItem(bonusCell) ? Math.min(1, .5 + matBonus) : .5;
+  if (rand() < bonusP) g = addLoot(g, inv, bonusCell);
   const pool = PEX_EV.concat(PEX_EV_MAP[row[0]] || []);
   const sc = pickScript(pool, rand, nm);
   return {g, inv, early: 0, sc, lines: lootLines(g, inv)};
@@ -279,7 +306,18 @@ async function applyPexClaim(db, uid, runIdKey, body) {
   const pets = petsArr((await root.child("c/pets").get()).val());
   const pet = pets.find(q => q && String(q.id) === petId);
   const petNm = pet && pet.nm ? String(pet.nm).slice(0, 20) : "사역마";
-  const pay = rollPexPay(row, early, sd, petNm);
+  /* 함께하기 펫이 새벽빛 스카프 등을 입었으면, 이 출정(다른 사역마) 재료 확률에 가산.
+     함께하기 본인은 출정 불가(applyPexStart why:"with")라 자기 출정에는 쓰이지 않는다. */
+  let pexmat = 0;
+  try {
+    const togetherId = String((await root.child("c/pet").get()).val() || "");
+    const together = togetherId ? pets.find(q => q && String(q.id) === togetherId) : null;
+    if (together) {
+      const peq = (await root.child("c/peq").get()).val();
+      pexmat = peqEff({peq}, together, "pexmat") || 0;
+    }
+  } catch (e) { pexmat = 0; }
+  const pay = rollPexPay(row, early, sd, petNm, pexmat);
 
   const bump = {
     ["c/pex/" + id]: null,

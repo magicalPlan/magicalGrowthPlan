@@ -1,11 +1,15 @@
-<!-- 가방. 받은 선물 · 소지품 · 무기(스크롤로 이어짐).
+<!-- 가방. 받은 선물 · 소지품 · 무기 · 사역마 장비(스크롤로 이어짐).
      그리기는 js/main.js 의 bag(). 탭은 html/home/main.html.
+     받은 선물 bagRgFold / #bgrgtog · #bgrgbox (기본 펼침, mgr_bag_rg).
      소지품 bagInvFold / #bgitog · #bgibox (기본 펼침, mgr_bag_it).
-     무기 bagWpFold / #bgwtog · #bgwbox (기본 펼침, mgr_bag_wp). -->
+     무기 bagWpFold / #bgwtog · #bgwbox (기본 펼침, mgr_bag_wp).
+     사역마 장비 bagPeqFold / #bgpeqtog · #bgpeqbox (기본 펼침, mgr_bag_peq). drawBagEq: js/growth/peq-craft.js -->
 <div id="v-bag" hidden>
-<h2>받은 선물</h2>
+<h2 class="fold-h">받은 선물<button class="chip fold-btn" id="bgrgtog" type="button" aria-expanded="true" aria-controls="bgrgbox">접기 ▲</button></h2>
+<div id="bgrgbox">
 <p class="hint" id="rgh"></p>
 <div class="hist" id="bgrg"></div>
+</div>
 <h2 class="fold-h">소지품<button class="chip fold-btn" id="bgitog" type="button" aria-expanded="true" aria-controls="bgibox">접기 ▲</button></h2>
 <div id="bgibox">
 <div class="hist" id="bgi"></div>
@@ -15,6 +19,11 @@
 <div class="hist" id="bgw"></div>
 <!-- 강화 설명. 글은 js/weapon.js 의 bagUpHint 가 채운다. -->
 <div class="hint" id="bgwh"></div>
+</div>
+<h2 class="fold-h">사역마 장비<button class="chip fold-btn" id="bgpeqtog" type="button" aria-expanded="true" aria-controls="bgpeqbox">접기 ▲</button></h2>
+<div id="bgpeqbox">
+<p class="hint" id="bgpeqh">네로의 작업실에서 만들고 사역마에게 입힌다.</p>
+<div class="hist" id="bgpeq"></div>
 </div>
 <p class="msg" id="bgm" role="alert"></p>
 </div>

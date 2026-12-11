@@ -62,6 +62,14 @@ async function bossMetaPull(id,tries,gap){tries=tries||4;gap=gap||150;for(let i=
 async function bossMetaAdd(id,hp0,add,first){const prev=bossSnap[id]||{hp0,sum:0,n:0};bossSnap[id]={hp0:Number(prev.hp0)>0?Number(prev.hp0):hp0,sum:(Number(prev.sum)||0)+add,n:(Number(prev.n)||0)+(first?1:0),x:0};const sum=bossSnap[id].sum,hp=bossSnap[id].hp0;if(hp>0&&sum>=hp)bossSnap[id].x=1;const m=await bossMetaPull(id,4,150);if(!m)void bossMetaPull(id,8,300);return m||bossSnap[id]}
 /* 쓰기 직전 서버의 내 기록을 다시 읽어 c·d 기준을 맞춘다. 화면 캐시(ebLast/bossLast)만 보면 연타·재시도 때 횟수가 어긋난다. */
 async function bossMineFresh(id,fallback){try{const ms=await DB.doc("wboss/"+id+"/"+UID).get();if(ms.exists&&ms.data()&&ms.data().u)return ms.data()}catch(e){}return fallback&&fallback.u?fallback:{}}
+/* set 실패 직후 내 칸 GET 으로 이번 기록이 들어갔는지 본다.
+   "applied" 들어감 → 횟수 유지·성공 처리 가능.
+   "miss" 미적용 → 횟수 환급.
+   "unknown" 확인 실패 → 횟수 유지(이중 타격이 환급보다 치명적). */
+async function bossHitApplied(id,rec){try{const ms=await DB.doc("wboss/"+id+"/"+UID).get();if(!ms.exists||!ms.data()||!ms.data().u)return"miss";
+ const cur=ms.data();if(Number(cur.ts)===Number(rec.ts))return"applied";
+ if((Number(cur.c)||0)>=(Number(rec.c)||0)&&(Number(cur.d)||0)>=(Number(rec.d)||0))return"applied";
+ return"miss"}catch(e){return"unknown"}}
 // 공격 횟수: 오전·오후 보스는 반나절마다, 주간 보스는 하루마다 다시 채워진다.
 function bossDay(){const hk=bossOf("d").id;if(!C.wb||C.wb.day!==today())C.wb={day:today(),h:hk,d:0,w:0};else if(C.wb.h!==hk){C.wb.h=hk;C.wb.d=0}}
 function bossView(){show("boss");$("#bsm").textContent="";bossDay();unB&&unB();unB=null;const box=$("#bsl");box.innerHTML="";
@@ -103,7 +111,9 @@ function drawBoss(k,b,list){const c=$("#bs-"+k);if(!c||!C)return;bossDay();const
    }
    c.appendChild(elT("p","boss-info","공격 1번: 피해 전투력×2~3(대응에 따라 ×0.5~1.8), 골드 +"+cfg.hit+", 절망도 +"+cfg.dz+"(🛡 방어 태세면 0) · 처치 보상: "+rwTxt(cfg.kill)+", 피해 1위는 마력석 +"+cfg.mvp+" 추가"))}
 /* 공격 중 hitBusy. await 동안 drawBoss 가 버튼을 다시 그려도 잠가 둔다. 연타 시 기록·meta 가 두 번 쓰이는 일을 막는다.
-   (쓰기 자체는 내 칸 set + meta 합계 두 통신이 정상이다. 문제는 공격 동작이 두 번 들어가는 쪽이다.) */
+   횟수(C.wb[k])는 set 전에 올려 두고, 쓰기 전 취소(이미 사망 등)만 바로 되돌린다.
+   set 실패 시 bossHitApplied 로 재확인: 미적용이면 환급, 들어갔거나 확인 불가면 유지(이중 타격 방지).
+   알림→save→accSyncIfNewer 로 횟수가 덮여도 finally 에서 max 로 지킨다. */
    let hitBusy=false;
 
 async function hitBoss (k, bt, act) {
@@ -114,6 +124,9 @@ async function hitBoss (k, bt, act) {
    if (hitBusy || C.fall || C.dz >= 90 || C.wb[k] >= cfg.t) return;
    
    hitBusy = true;
+   const prevN = Number(C.wb[k]) || 0;
+   C.wb[k] = prevN + 1;
+   let holdHit = true, committed = false;
    
    if (bt) bt.disabled = true;
    
@@ -121,14 +134,19 @@ async function hitBoss (k, bt, act) {
    
    try {
       if (bScaled(k, b.id)) {
-         await hitBossFast(k,b,cfg,m,pt,ef,good,act);
+         /* false 환급 · "keep" 확인 불가(횟수 유지·보상 없음) · true 성공 */
+         const spent = await hitBossFast(k,b,cfg,m,pt,ef,good,act);
+         if (spent === false) { C.wb[k] = prevN; holdHit = false }
+         else committed = true;
          return
       }
       await bossTopPw();
+      C.wb[k] = Math.max(Number(C.wb[k]) || 0, prevN + 1);
       const list = await bossList(b), mine = list.find(v => v.u === UID) || {}, p = Number(mine.p) || pw(), hp = bossDead(k, list, b.id) ? 0 : bhp(k, mine.u ? list : list.concat([{p}]), b.id) - sumHits(list);
       if (hp <= 0) {
          m.style.color = "var(--mu)";
          m.textContent = "이미 쓰러진 보스다.";
+         C.wb[k] = prevN; holdHit = false;
          drawBoss(k, b, list);
          return
       }
@@ -143,9 +161,16 @@ async function hitBoss (k, bt, act) {
       if (bScaled(k, b.id)) rec.hp0 = bhpScaled(k, list);
       else if (k === "d") rec.hp0 = Number(mineRec.hp0) || (list.length ? (Number((bFirst(list) || {}).hp0) || 0) : 0) || dHpNow();
       if (mineRec.x || hp - d <= 0) rec.x = 1;
-      await DB.doc("wboss/"+b.id+"/"+UID).set(rec);
+      /* set 실패 → 내 칸 재확인. 미적용만 횟수 환급. */
+      try{await DB.doc("wboss/"+b.id+"/"+UID).set(rec)}
+      catch(e){const st=await bossHitApplied(b.id,rec);
+       if(st==="miss"){C.wb[k]=prevN;holdHit=false;m.style.color="var(--bad)";m.textContent=bossWhy(e);return}
+       if(st==="unknown"){committed=true;m.style.color="var(--bad)";m.textContent=bossWhy(e);return}
+       /* applied: 응답만 실패한 것이므로 아래 성공 처리로 이어간다. */}
+      committed = true;
+      C.wb[k] = Math.max(Number(C.wb[k]) || 0, prevN + 1);
       
-      if (dexAdd("bs", b.def[0])) note("dex","도감에 새 보스가 기록되었다: "+b.def[0]);C.wb[k]++;C.wbp=keepIds(C.wbp,b.id);C.gd=(C.gd||0)+cfg.hit;titleState();C.stats.bossHits=(C.stats.bossHits||0)+1;if(good)C.stats.bossRead=(C.stats.bossRead||0)+1;guardAdd(3);const mt=matGain(["boss"]);const dz=ef[2]?0:cfg.dz+ef[1];if(dz)gain(0,dz);else save();checkTitles();
+      if (dexAdd("bs", b.def[0])) note("dex","도감에 새 보스가 기록되었다: "+b.def[0]);C.wbp=keepIds(C.wbp,b.id);C.gd=(C.gd||0)+cfg.hit;titleState();C.stats.bossHits=(C.stats.bossHits||0)+1;if(good)C.stats.bossRead=(C.stats.bossRead||0)+1;guardAdd(3);const mt=matGain(["boss"]);const dz=ef[2]?0:cfg.dz+ef[1];if(dz)gain(0,dz);else save();checkTitles();
       
       const say=good?(act==="def"?" 반격을 막고 되받아쳤다!":act==="weak"?" 모인 마력을 꿰뚫었다! 약점 적중!":" 빈틈에 강타가 꽂혔다!"):act==="str"&&pt.id==="charge"?" 돌진에 반격당했다!":act==="weak"?" 약점을 찾지 못했다.":act==="def"?" 조심스럽게 싸웠다.":"";
       
@@ -154,15 +179,19 @@ async function hitBoss (k, bt, act) {
       
       drawBoss(k, b, await bossList(b))
    } catch (e) {
+      /* 쓰기 전 오류만 환급. 이미 서버에 반영된 뒤(보상·목록 갱신 중) 터지면 횟수는 유지. */
+      if (!committed) { C.wb[k] = prevN; holdHit = false }
       m.style.color = "var(--bad)";
       m.textContent = bossWhy(e);
       drawBoss(k, b, bossLast[k] || [])
    } finally {
+      if (holdHit) C.wb[k] = Math.max(Number(C.wb[k]) || 0, prevN + 1);
       hitBusy = false;
       if (!$("#v-boss").hidden) drawBoss(k, b, bossLast[k] || [])
    }
 }
 
+/* true: 횟수 소모·성공. false: 환급(이미 사망·set 미적용). "keep": set 실패·확인 불가(횟수 유지). */
 async function hitBossFast(k, b, cfg, m, pt, ef, good, act) {
    const id = b.id, read = await bossHitRead(id);
    let meta = read.meta, mine = read.mine;
@@ -197,19 +226,24 @@ async function hitBossFast(k, b, cfg, m, pt, ef, good, act) {
       m.textContent = "이미 쓰러진 보스다.";
       
       drawBoss(k, b, bossLast[k] || []);
-      return
+      return false
    }
    
    const weak = (C.a || []).includes(b.def[2]);
    const d=typeof calcBossDamage==="function"?calcBossDamage(pw(),ef[0],weak,_attrs().includes("불"),((VL[C.v]||{}).bd||1),petEff("boss")):Math.max(1,Math.round(pw()*(2+Math.random())*ef[0]*(weak?1.3:1)*(_attrs().includes("불")?1.1:1)*((VL[C.v]||{}).bd||1)*(1+petEff("boss"))));
    const mineRec=await bossMineFresh(id,mine);
    const rec={u:UID,n:nmOf(),d:(Number(mineRec.d)||0)+d,p:Number(mineRec.p)||pw(),c:(Number(mineRec.c)||0)+1,ts:Date.now(),t0:Number(mineRec.t0)||Date.now(),hp0};if(mineRec.x||sum+d>=hp0)rec.x=1;
- await DB.doc("wboss/"+id+"/"+UID).set(rec);
+ try{await DB.doc("wboss/"+id+"/"+UID).set(rec)}
+ catch(e){const st=await bossHitApplied(id,rec);
+  /* 미적용 → 호출측 환급. 확인 불가 → 횟수만 유지. 들어감 → 아래 성공 처리. */
+  if(st==="miss"){m.style.color="var(--bad)";m.textContent=bossWhy(e);return false}
+  if(st==="unknown"){m.style.color="var(--bad)";m.textContent=bossWhy(e);return"keep"}}
  try{await bossMetaAdd(id,hp0,d,!mineRec.u)}catch(e){const prev=bossSnap[id]||{hp0,sum,n:0};bossSnap[id]={hp0,sum:(Number(prev.sum)||0)+d,n:(Number(prev.n)||0)+(!mineRec.u?1:0),x:prev.x||rec.x||0}}
- if(dexAdd("bs",b.def[0]))note("dex","도감에 새 보스가 기록되었다: "+b.def[0]);C.wb[k]++;C.wbp=keepIds(C.wbp,b.id);C.gd=(C.gd||0)+cfg.hit;titleState();C.stats.bossHits=(C.stats.bossHits||0)+1;if(good)C.stats.bossRead=(C.stats.bossRead||0)+1;guardAdd(3);const mt=matGain(["boss"]);const dz=ef[2]?0:cfg.dz+ef[1];try{if(dz)gain(0,dz);else save()}catch(e){}checkTitles();
+ /* 횟수(C.wb[k])는 hitBoss 진입 때 이미 +1. 여기서 또 올리면 sync 전에 두 칸이 나간다. */
+ if(dexAdd("bs",b.def[0]))note("dex","도감에 새 보스가 기록되었다: "+b.def[0]);C.wbp=keepIds(C.wbp,b.id);C.gd=(C.gd||0)+cfg.hit;titleState();C.stats.bossHits=(C.stats.bossHits||0)+1;if(good)C.stats.bossRead=(C.stats.bossRead||0)+1;guardAdd(3);const mt=matGain(["boss"]);const dz=ef[2]?0:cfg.dz+ef[1];try{if(dz)gain(0,dz);else save()}catch(e){}checkTitles();
  const say=good?(act==="def"?" 반격을 막고 되받아쳤다!":act==="weak"?" 모인 마력을 꿰뚫었다! 약점 적중!":" 빈틈에 강타가 꽂혔다!"):act==="str"&&pt.id==="charge"?" 돌진에 반격당했다!":act==="weak"?" 약점을 찾지 못했다.":act==="def"?" 조심스럽게 싸웠다.":"";
  m.style.color="var(--mu)";m.textContent=BA[act].ic+" "+BA[act].nm+" → "+pt.ic+" "+pt.nm+":"+say+" "+b.def[0]+"에게 "+d+"의 피해"+(weak?" (약점 속성!)":"")+". 골드 +"+cfg.hit+", 절망도 +"+dz+"."+(mt?" "+mt+".":"")+(sum+d>=hp0?" 보스를 쓰러뜨렸다! 처치 보상을 받자.":"");
- drawBoss(k,b,bossMinePatch(bossLast[k]||[],rec))}
+ drawBoss(k,b,bossMinePatch(bossLast[k]||[],rec));return true}
 
 // 처치 보상: 참가했고, 보스가 쓰러졌고, 아직 안 받았을 때만
 async function claimBoss(b){if(!C.wbp||!C.wbp[b.id]||(C.wbc&&C.wbc[b.id]))return null;let list=[];try{list=await bossList(b)}catch(e){return null}

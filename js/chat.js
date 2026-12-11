@@ -51,7 +51,7 @@ async function dmPng(el,title){let ms=(el&&el._ms||[]).slice();
   toast("대화를 PDF로 저장했다"+(made.pages>1?" ("+made.pages+"쪽).":"."))
  }catch(e){toast("PDF를 만들지 못했다.")}}
 let dmFontP=null;
-function dmFontOpen(){if(!dmFontP)dmFontP=fetch("fonts/PretendardVariable.ttf").then(r=>{if(!r.ok)throw new Error("font");return r.arrayBuffer()}).then(ttfOpen).catch(e=>{dmFontP=null;throw e});return dmFontP}
+function dmFontOpen(){if(!dmFontP)dmFontP=fetch("/fonts/PretendardVariable.ttf").then(r=>{if(!r.ok)throw new Error("font");return r.arrayBuffer()}).then(ttfOpen).catch(e=>{dmFontP=null;throw e});return dmFontP}
 /* 1:1 PDF: 화면을 그림으로 넣지 않고, [이름]: 내용 (시간) 글만 넣는다.
    fonts/PretendardVariable.ttf 에서 이 대화에 나온 글자만 골라 기본 굵기 윤곽을 심는다. */
 function ttfOpen(buf){const src=buf instanceof Uint8Array?buf:new Uint8Array(buf),bytes=new Uint8Array(src.byteLength);bytes.set(src);const view=new DataView(bytes.buffer),n=view.getUint16(4),tables={};
@@ -194,10 +194,10 @@ function avLoad(){if(!DB||avBusy)return;const now=Date.now(),check=avTsCheck,ids
   if(!knownTs)try{knownTs=Number((await DB.doc("players/"+u+"/ts").get()).data())||0}catch(e2){}
   AV_TS[u]=knownTs||Date.now();AV_CHK[u]=1
  }catch(e){AVT[u]=Date.now()+20000}})).then(()=>{avBusy=false;avPersist();avApply();avLoad()},()=>{avBusy=false;avTsCheck=false})}
-/* 광장 채널(g|h). 내비 3단(nav-sec)과 #cg data-ch·로그·실시간 연결을 맞춘다. */
+/* 광장 채널(g|h). 채팅 서브 버튼과 #cg data-ch·로그·실시간 연결을 맞춘다. */
 function setGCh(ch,force){ch=ch==="h"?"h":"g";if(!force&&gCh===ch&&ct==="g"&&chatLiveKey===ch&&unC){gCh=ch;if(typeof navSync==="function")navSync("chat",false);return}gCh=ch;
  const box=$("#cg");if(box)box.dataset.ch=ch;
- document.querySelectorAll("#nav .nav-sec[data-for=plaza] button[data-ch]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ch===ch?"true":"false"));
+ document.querySelectorAll("#nav .nav-sub button[data-ch]").forEach(b=>b.setAttribute("aria-pressed",(ct==="g"&&b.dataset.ch===ch)?"true":"false"));
  const gl=$("#gl"),hl=$("#hl");if(gl)gl.hidden=ch!=="g";if(hl)hl.hidden=ch!=="h";
  if(ct!=="g"){if(typeof navSync==="function")navSync(curView||"chat",false);return}
  const key=ch,el=ch==="h"?hl:gl;

@@ -14,7 +14,7 @@ const {buildPlayers, buildWho, collectUids, okUid} = require("./roster-mirror");
 const AT_NAMES = ["불", "물", "바람", "땅", "빛", "어둠"];
 const RST_KEEP = [
   "n", "v", "a", "t", "img", "pf", "rel", "picSig", "titles", "ti", "dex", "stats",
-  "pets", "pet", "petSeen", "petGone", "petMax",
+  "pets", "pet", "petSeen", "petGone", "petMax", "peq",
   "fr", "fq", "fo", "fs", "flags", "cmp", "founder", "origin", "rescued", "tut", "healOff",
   "ntcl", "doom", "rst", "born", "last",
   "rs", "gs", "nts", "ntcSeen", "vcSeen", "bdSeen", "rsn", "pn", "drn", "drw",
@@ -122,7 +122,9 @@ async function rstOneAccount(db, uid, rstId) {
     delQuiet(db, "shady/go/" + uid),
     delQuiet(db, "accounts/" + uid + "/shadypay"),
     delQuiet(db, "craft/go/" + uid),
-    delQuiet(db, "accounts/" + uid + "/craftpay")
+    delQuiet(db, "accounts/" + uid + "/craftpay"),
+    delQuiet(db, "peqdm/go/" + uid),
+    delQuiet(db, "accounts/" + uid + "/peqdmpay")
   ]);
 
   try {

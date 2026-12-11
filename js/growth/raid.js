@@ -1,13 +1,18 @@
 /* 사역마 출정. 성장 기록 › 무인 상점 #gsrbox.
-   표·대사는 data/pet-raid.js. 출발·보상은 서버(functions/pex.js). 클라는 요청·표시만.
+   표·대사는 data/pet-raid.js. 출발·보상은 서버(functions/pex.js · account/pet-raid.js). 클라는 요청·표시만.
    · 함께하기 펫은 보낼 수 없다. 동시에 최대 PEX_MAX마리. 맵은 여러 마리가 같아도 된다.
-   · 완료 시각(t1) 스탬프만 두고, 받을 때 서버가 굴린다(클라 타이머 보상 금지). */
+   · 완료 시각(t1) 스탬프만 두고, 받을 때 서버가 굴린다(클라 타이머 보상 금지).
+   · c/pex 는 서버 권위(pexStripPatch). 출발 확정은 pex/go → Function 이 c/pex 에 씀. sync 는 화면 맞춤용.
+   · 실패·거절 UX: pexAlert → alertBox(공용). 성공 짧은 알림만 toast. 조용히 return 하지 말 것. */
 let pexBusy=false,pexPickPet=null,pexPickMap=null,pexNtBusy=false;
 const pexWhy={
  bad:"요청이 올바르지 않다.",acc:"계정을 찾지 못했다.",pet:"그 사역마가 없다.",with:"함께하는 사역마는 보낼 수 없다.",
  full:"이미 세 마리가 출정 중이다.",busy:"그 사역마는 이미 출정 중이다.",
  wait:"아직 돌아올 시각이 아니다.",gone:"이미 돌아온 출정이다.",dup:"이미 받은 보상이다.",err:"서버에서 처리하지 못했다."
 };
+/* 출정/귀환 실패·거절용. 공용 alertBox(title,body) — js/main.js · #alo.
+   alertBox 가 없을 때만 toast 로 폴백. 새 거절 사유는 pexWhy 에 키를 추가하고 여기/서버 why 를 맞출 것. */
+function pexAlert(msg){const x=String(msg||"보내지 못했다.");try{if(typeof alertBox==="function"){alertBox("사역마 출정",x);return}}catch(e){}try{if(typeof toast==="function")toast(x)}catch(e){}}
 function pexRuns(){if(!C||!C.pex||typeof C.pex!=="object")return[];return Object.keys(C.pex).map(id=>{const r=C.pex[id];if(!r||typeof r!=="object")return null;const row=typeof PEXM!=="undefined"&&PEXM[r.k];if(!row)return null;return{id,petId:String(r.petId||""),k:String(r.k||""),t0:Number(r.t0)||0,t1:Number(r.t1)||0,sd:String(r.sd||""),nt:r.nt?1:0,row}}).filter(x=>x&&x.petId&&x.t1>x.t0)}
 function pexAwaySet(){const s=new Set();pexRuns().forEach(r=>s.add(r.petId));return s}
 function pexAway(q){return!!(q&&pexAwaySet().has(q.id))}
@@ -44,33 +49,48 @@ function pexShowRw(res){if(!res||!res.ok)return;
  try{if(typeof save==="function")save()}catch(e){}
  alertBox("🐾 "+nm+" · "+tag,head+sc+"\n\n"+rw);
  try{if(typeof note==="function")note("quest",nm+": "+head+(rw?" ("+rw+")":""))}catch(e){}}
-async function pexStart(){if(pexBusy||!C||!DB||!UID)return;
+/* 출발. 가드·서버 why 실패는 모두 pexAlert(조용히 return 금지).
+   흐름: 확인 → pex/go set → pexWait(done) → 로컬 C.pex[id]=run → pexSyncBg.
+   holdBusy: 성공 시 sync 콜백까지 pexBusy 유지(연타·연달아 보내기 + 옛 rem sync UI 누락 완화).
+   실패 시 finally 에서 busy 해제. keepMerge 의 pex 2분 보전(js/main.js)도 같이 볼 것. */
+async function pexStart(){
+ if(pexBusy){pexAlert("이미 출정 요청을 처리 중이다. 잠시 후 다시 시도해 주세요.");return}
+ if(!C||!DB||!UID){pexAlert("계정을 불러오지 못해 보낼 수 없다. 새로고침 후 다시 시도해 주세요.");return}
  const petId=pexPickPet,k=pexPickMap,row=typeof PEXM!=="undefined"&&PEXM[k],q=pexPetOf(petId);
- if(!row||!q){toast("사역마와 맵을 골라 주세요.");return}
- if(C.pet===petId){toast("함께하는 사역마는 보낼 수 없다.");return}
- if(pexAway(q)){toast("이미 출정 중인 사역마다.");return}
- const runs=pexRuns(); if(runs.length>=(typeof PEX_MAX==="number"?PEX_MAX:3)){toast("동시에 세 마리까지만 보낼 수 있다.");return}
- if(!confirm(q.nm+"을(를) "+row[1]+"("+row[2]+"시간)으로 보낼까?\n돌아오면 성장 기록 › ??의 작업실에서 보상을 받는다."))return;
+ if(!row||!q){pexAlert("사역마와 목적지를 고른 뒤 다시 보내 주세요.");return}
+ if(C.pet===petId){pexAlert("함께하는 사역마는 보낼 수 없다.");return}
+ if(pexAway(q)){pexAlert("이미 출정 중인 사역마다.");return}
+ const runs=pexRuns(); if(runs.length>=(typeof PEX_MAX==="number"?PEX_MAX:3)){pexAlert("동시에 세 마리까지만 보낼 수 있다.");return}
+ if(!confirm(q.nm+"을(를) "+row[1]+"("+row[2]+"시간)으로 보낼까?\n돌아오면 성장 기록 › 네로의 작업실에서 보상을 받는다."))return;
  pexBusy=true;drawPex();
+ let holdBusy=false;
  try{if(typeof loadingShow==="function")loadingShow("사역마에게 가야 할 길을 알려주는 중..")}catch(e){}
  const reqId="r"+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36);
  try{
   await DB.doc("pex/go/"+UID+"/"+reqId).set({petId,k,ts:Date.now()});
   const res=await pexWait("pex/go/"+UID+"/"+reqId,25000);
   const accTs=res?Math.floor(Number(res.accTs)||0):0;
-  if(!res||!res.ok){pexSyncBg(null,accTs);toast(pexWhy[(res&&res.why)||"err"]||"출발하지 못했다.");return}
-  /* 응답 run 으로 바로 그리고, 계정 sync 는 백그라운드(accTs 워터마크). */
+  if(!res||!res.ok){pexSyncBg(null,accTs);pexAlert(pexWhy[(res&&res.why)||"err"]||"출발하지 못했다.");return}
+  /* 서버가 이미 c/pex 에 썼고 res.run 으로 UI 선반영. 계정 sync 는 백그라운드(accTs). */
   if(res.id&&res.run){C.pex=C.pex&&typeof C.pex==="object"?C.pex:{};C.pex[res.id]=res.run}
   pexPickPet=null;
   toast("🐾 "+q.nm+" → "+row[1]+"! "+row[2]+"시간 뒤에 돌아온다.");
   try{note("quest",q.nm+"을(를) "+row[1]+"로 보냈다. "+row[2]+"시간 뒤에 돌아온다.")}catch(e){}
-  pexSyncBg(()=>{try{if(typeof drawPex==="function"&&$("#gsrbox")&&!$("#gsrbox").hidden)drawPex()}catch(e){}
-   try{if(typeof drawPets==="function"&&$("#gr-pet")&&!$("#gr-pet").hidden)drawPets()}catch(e){}},accTs);
- }catch(e){toast("출발 요청을 보내지 못했다.")}
+  holdBusy=true;
+  pexSyncBg(()=>{
+   pexBusy=false;
+   try{if(typeof drawPex==="function"&&$("#gsrbox")&&!$("#gsrbox").hidden)drawPex()}catch(e){}
+   try{if(typeof drawPets==="function"&&$("#gr-pet")&&!$("#gr-pet").hidden)drawPets()}catch(e){}
+  },accTs);
+ }catch(e){pexAlert("출발 요청을 보내지 못했다. 연결을 확인한 뒤 다시 시도해 주세요.")}
  finally{
   try{if(typeof loadingHide==="function")loadingHide()}catch(e){}
-  pexBusy=false;drawPex();try{if(typeof drawPets==="function"&&$("#gr-pet")&&!$("#gr-pet").hidden)drawPets()}catch(e){}}}
-async function pexClaim(run,early){if(pexBusy||!run||!DB||!UID)return;
+  if(!holdBusy){pexBusy=false}
+  drawPex();try{if(typeof drawPets==="function"&&$("#gr-pet")&&!$("#gr-pet").hidden)drawPets()}catch(e){}}}
+/* 귀환·중도 불러오기. 실패도 pexAlert. 보상 팝업은 pexShowRw(alertBox). */
+async function pexClaim(run,early){
+ if(pexBusy){pexAlert("이미 출정 요청을 처리 중이다. 잠시 후 다시 시도해 주세요.");return}
+ if(!run||!DB||!UID){pexAlert("계정을 불러오지 못해 처리할 수 없다. 새로고침 후 다시 시도해 주세요.");return}
  const now=Date.now(),done=now>=run.t1;
  if(!done&&!early)return;
  if(early){if(!confirm("지금 불러올까? 중도 귀환이면 보상을 받지 못한다."))return}
@@ -80,7 +100,7 @@ async function pexClaim(run,early){if(pexBusy||!run||!DB||!UID)return;
   await DB.doc("pex/take/"+UID+"/"+run.id).set({early:early?1:0,ts:Date.now()});
   const res=await pexWait("pex/take/"+UID+"/"+run.id,25000);
   const accTs=res?Math.floor(Number(res.accTs)||0):0;
-  if(!res||!res.ok){pexSyncBg(null,accTs);toast(pexWhy[(res&&res.why)||"err"]||"보상을 받지 못했다.");return}
+  if(!res||!res.ok){pexSyncBg(null,accTs);pexAlert(pexWhy[(res&&res.why)||"err"]||"보상을 받지 못했다.");return}
   /* 서버가 이미 지급·pex 제거. 클라 가산 금지. done 요약으로 팝업 먼저, sync 는 백그라운드. */
   if(C.pex&&C.pex[run.id])delete C.pex[run.id];
   pexShowRw(res);
@@ -89,7 +109,7 @@ async function pexClaim(run,early){if(pexBusy||!run||!DB||!UID)return;
    try{if(typeof drawPex==="function"&&$("#gsrbox")&&!$("#gsrbox").hidden)drawPex()}catch(e){}
    try{if(typeof drawPets==="function"&&$("#gr-pet")&&!$("#gr-pet").hidden)drawPets()}catch(e){}
   },accTs);
- }catch(e){toast("귀환 요청을 보내지 못했다.")}
+ }catch(e){pexAlert("귀환 요청을 보내지 못했다. 연결을 확인한 뒤 다시 시도해 주세요.")}
  finally{
   try{if(typeof loadingHide==="function")loadingHide()}catch(e){}
   pexBusy=false;drawPex();try{if(typeof drawPets==="function"&&$("#gr-pet")&&!$("#gr-pet").hidden)drawPets()}catch(e){}}}

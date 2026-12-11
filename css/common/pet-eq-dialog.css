@@ -1,0 +1,42 @@
+/* 사역마 장비 관리 dialog. html/common/pet-eq-dialog/ · js/pet/peq-equip.js */
+.pet-eq-dialog{position:fixed;inset:0;z-index:77;display:flex;align-items:center;justify-content:center;padding:18px;pointer-events:none}
+.pet-eq-dialog[hidden]{display:none!important}
+.pet-eq-dialog-scrim{position:absolute;inset:0;border:0;padding:0;margin:0;background:#000c;cursor:pointer;pointer-events:auto}
+.pet-eq-dialog-panel{position:relative;z-index:1;width:min(420px,100%);max-height:min(78vh,560px);margin:0;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));border:1px solid var(--ln);border-radius:16px;background:var(--pn);display:flex;flex-direction:column;box-sizing:border-box;pointer-events:auto;box-shadow:0 16px 48px #00000066;overflow:hidden}
+.pet-eq-dialog-scroll{overflow:auto;min-height:0;flex:1;scrollbar-gutter:stable}
+.pet-eq-dialog-top{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+.pet-eq-dialog-title{flex:1;min-width:0;margin:0!important;padding:0!important;border:0!important;font-family:"Gowun Batang","Noto Serif KR","Noto Serif CJK KR",serif!important;font-size:1.12rem!important;font-weight:700!important;line-height:1.35!important;letter-spacing:.04em;color:inherit;word-break:keep-all}
+.pet-eq-dialog-x{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;margin:0;padding:0;border:0;border-radius:0;background:transparent;cursor:pointer;line-height:0}
+.pet-eq-dialog-x img{display:block;width:18px;height:18px;pointer-events:none;filter:brightness(0) invert(1);opacity:.92}
+.pet-eq-dialog-x:hover img,.pet-eq-dialog-x:focus-visible img{opacity:1}
+html[data-theme="light"] .pet-eq-dialog-x img{filter:none;opacity:.75}
+html[data-theme="light"] .pet-eq-dialog-x:hover img,html[data-theme="light"] .pet-eq-dialog-x:focus-visible img{opacity:1}
+.pet-eq-dialog-cur{margin:0 0 12px;font-size:.88rem;line-height:1.45;color:var(--mu)}
+/* 장비 목록: 가로 한 줄 · 옆으로 스크롤 */
+.pet-eq-dialog-grid{display:flex;flex-wrap:nowrap;gap:8px;margin:0 0 12px;padding:2px 2px 8px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-gutter:stable;overscroll-behavior-x:contain}
+.pet-eq-dialog-grid:empty{display:none}
+.pet-eq-dialog-cell{position:relative;flex:0 0 auto;width:56px;height:56px;display:grid;place-items:center;margin:0;padding:6px;font:inherit;color:inherit;cursor:pointer;border:1px solid var(--ln);border-radius:10px;background:var(--pn)}
+.pet-eq-dialog-cell.on{border-color:color-mix(in srgb,var(--gold,#c9a96a) 70%,var(--ln));background:color-mix(in srgb,var(--gold,#c9a96a) 14%,var(--pn));box-shadow:0 0 0 1px color-mix(in srgb,var(--gold,#c9a96a) 40%,transparent) inset}
+.pet-eq-dialog-cell.sel{outline:2px solid color-mix(in srgb,var(--hi,#c9a96a) 70%,transparent);outline-offset:1px}
+.pet-eq-dialog-cell.worn{opacity:.72}
+.pet-eq-dialog-cell .peq-ic{width:100%;height:100%;max-width:40px;max-height:40px;object-fit:contain}
+.pet-eq-dialog-cell-en{position:absolute;right:3px;top:2px;z-index:1;padding:0 3px;border-radius:4px;font-size:.6rem;font-weight:800;line-height:1.3;color:var(--bt,#fff);background:color-mix(in srgb,#000 55%,transparent);pointer-events:none}
+html[data-theme="light"] .pet-eq-dialog-cell-en{color:#fff;background:color-mix(in srgb,#2b2238 70%,transparent)}
+.pet-eq-dialog-empty{margin:0 0 12px}
+.pet-eq-dialog-detail{margin:0 0 4px}
+.pet-eq-dialog-detail[hidden],.pet-eq-dialog-empty[hidden],.pet-eq-dialog-pick[hidden],.pet-eq-dialog-worn[hidden]{display:none!important}
+.pet-eq-dialog-detail-hd{display:flex;align-items:flex-start;gap:12px;margin:0 0 12px}
+.pet-eq-dialog-ic{flex:0 0 auto;width:56px;height:56px;display:grid;place-items:center;border-radius:12px;background:color-mix(in srgb,var(--ink) 7%,transparent);overflow:hidden}
+.pet-eq-dialog-ic img,.pet-eq-dialog-ic .peq-ic{width:48px;height:48px;object-fit:contain;display:block}
+.pet-eq-dialog-detail-tx{flex:1;min-width:0}
+.pet-eq-dialog-nm{display:flex;align-items:center;flex-wrap:nowrap;gap:8px;font-family:"Gowun Batang","Noto Serif KR","Noto Serif CJK KR",serif;font-size:1.05rem;font-weight:700;line-height:1.35;letter-spacing:.04em;word-break:keep-all}
+.pet-eq-dialog-en{flex:0 0 auto;color:var(--gold,#c9a96a)}
+.pet-eq-dialog-en[hidden]{display:none!important}
+.pet-eq-dialog-desc{margin:6px 0 0;color:var(--mu);font-size:.88rem;line-height:1.5;white-space:pre-wrap;word-break:keep-all}
+.pet-eq-dialog-stats{margin:0 0 10px}
+.pet-eq-dialog-stats-h{margin:0 0 6px;font-size:1.02rem;font-weight:700;letter-spacing:.02em}
+.pet-eq-dialog-stats-b{margin:0;font-size:.92rem;line-height:1.55;color:var(--mu);white-space:pre-wrap;word-break:keep-all}
+.pet-eq-dialog-worn{margin:0 0 10px;font-size:.84rem;color:var(--mu)}
+.pet-eq-dialog-act{display:flex;gap:8px}
+.pet-eq-dialog-act .btn{flex:1}
+.pet-eq-dialog-pick{margin:0}

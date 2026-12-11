@@ -5,58 +5,32 @@
    출정(js/room.js 의 settle), 장기 토벌(js/main.js 의 lhClaim), 보스 레이드(js/boss.js)는 matGain 을 그대로 부른다. */
 /* 마을 › 제작 하위 탭. 기본은 공방「제작」만.
    납품 탭·플래그·패널은 js/create/delivery.js 가 CRAFT_TABS 에 붙이고 craftTryShowDelivery 로 그린다. */
-let craftTab="build",craftOpen=false;
+let craftTab="build";
 const CRAFT_TABS=[["build","제작"]];
 const craftTabKey=()=>craftTab==="delivery"?"delivery":"build";
-
-function craftOpenSave () {
-   try {
-      localStorage.setItem("mgr_cfopen", craftOpen ? "1" : "0")
-   } catch (e) {}
-}
-
-function craftOpenSet (v) {
-   craftOpen=!!v;
-   craftOpenSave();
-   /* main.js 가 open 만 토글하고 drawCraftTabs 를 안 부르는 경로가 있다.
-      그때 납품 버튼에 남은 hidden 을 풀려면 여기서 다시 그려야 한다. */
-   try{drawCraftTabs()}catch(e){}
-}
 
 function craftSetTab (k) {
    if (!CRAFT_TABS.some(t => t[0] === k)) return;
    if (craftTab === k) {
-      craftOpenSet(!craftOpen);
-      drawCraftTabs();
+      if(typeof navSync==="function")navSync("craft",false);
       return
    }
-   
    craftTab = k;
-   craftOpenSet(false);
-   
    try {
       localStorage.setItem("mgr_craft_tab",k)
    }catch (e) {}
-   
-   craft()
+   craft();
+   if(typeof routeSync==="function")routeSync("craft",true)
 }
 
+/* 마을 서브바에 제작·납품이 상시 있다. 납품 등록 여부에 따라 숨김만 맞춘다. */
 function drawCraftTabs () {
-   const row = document.querySelector('#nav .nav-sec[data-for="craft"]');
-   if (!row) return;
-   row.innerHTML = "";
-   row.classList.toggle("open", craftOpen);
-   row.setAttribute("data-open",craftOpen ? "1" : "0");
-   row.dataset.active = craftTabKey();
- CRAFT_TABS.forEach(([k,lab])=>{
-  const b=elT("button","",lab);b.type="button";b.dataset.cf=k;
-  b.setAttribute("role","tab");b.setAttribute("aria-pressed",craftTab===k?"true":"false");
-  b.setAttribute("aria-selected",craftTab===k?"true":"false");
-  b.setAttribute("aria-expanded",craftTab===k?(craftOpen?"true":"false"):"false");
-  b.onclick=()=>craftSetTab(k);
-  if(!craftOpen&&craftTab!==k){b.hidden=true;b.setAttribute("aria-hidden","true");b.tabIndex=-1}
-  row.appendChild(b)
- })
+   const delOn=CRAFT_TABS.some(t=>t&&t[0]==="delivery");
+   document.querySelectorAll('#nav .nav-sub button[data-cf]').forEach(b=>{
+    if(b.dataset.cf==="delivery")b.hidden=!delOn;
+    b.setAttribute("aria-pressed",craftTab===b.dataset.cf?"true":"false");
+    b.removeAttribute("aria-expanded")
+   });
 }
 let craftQ=1,craftBusy=false,craftGoBusy=false;
 /* 제작 대기 중 클라 PATCH 가 서버 차감·지급(골드·가방·시즌·통계)을 덮지 않게 한다. */
@@ -67,8 +41,19 @@ function craftStripPatch(body){if(!body||!craftGoBusy)return body;Object.keys(bo
 const craftWhy={
  mat:"재료가 모자라다.",gold:"골드가 부족하다.",ws:"마을 공방 단계가 모자라다.",
  season:"이번 시즌에는 이미 만들었다.",cap:"계약의 촛불은 1개까지만 가질 수 있다.",
+ ncloth:"오늘은 밤하늘천을 더 만들 수 없다. (하루 "+(typeof NCLOTH_DAY_MAX==="number"?NCLOTH_DAY_MAX:3)+"개)",
  acc:"계정을 찾지 못했다.",bad:"요청이 올바르지 않다.",dup:"이미 처리된 요청이다.",err:"서버에서 만들지 못했다."
 };
+/* 밤하늘천 일일 횟수. c/ncN·c/ncD. 서버 ncdaily 인덱스·rfReset 리셋과 맞춤. */
+function ncEnsure(){
+ if(!C)return;
+ const day=typeof today==="function"?today():"";
+ if(C.ncD!==day){C.ncD=day;C.ncN=0}
+ C.ncN=Math.max(0,Math.floor(Number(C.ncN)||0))
+}
+function ncUsed(){ncEnsure();return Math.max(0,Math.floor(Number(C&&C.ncN)||0))}
+function ncMax(){return typeof NCLOTH_DAY_MAX==="number"?NCLOTH_DAY_MAX:3}
+function ncLeft(){return Math.max(0,ncMax()-ncUsed())}
 /* done 대기: 초반 100ms, 이후 300ms. SSE live 는 쓰지 않는다(짧은 일회 요청). */
 async function craftWait(path,ms){ms=ms||25000;const t0=Date.now();
  while(Date.now()-t0<ms){try{const s=await DB.doc(path).get(),v=s.exists?s.data():null;if(v&&v.done)return v}catch(e){}
@@ -86,10 +71,12 @@ function craftBusyUI(){
  const mm=$("#cfmsg");if(mm){mm.style.color="var(--mu)";mm.textContent="만드는 중..."}}
 /* 낙관·롤백용 스냅샷. 관련 inv·gd·scf·crafts 만. */
 function craftSnap(r){if(!C||!r)return null;const inv={};Object.keys(r[3]||{}).forEach(id=>{inv[id]=cfHave(id)});inv[r[1]]=cfHave(r[1]);
- return{inv,gd:C.gd||0,scf:!!(C.scf&&C.scf[r[1]]),crafts:(C.stats&&C.stats.crafts)||0,out:r[1]}}
+ ncEnsure();
+ return{inv,gd:C.gd||0,scf:!!(C.scf&&C.scf[r[1]]),crafts:(C.stats&&C.stats.crafts)||0,out:r[1],ncN:C.ncN||0,ncD:C.ncD||""}}
 function craftRestore(snap){if(!C||!snap)return;C.inv=C.inv||{};Object.keys(snap.inv||{}).forEach(id=>{C.inv[id]=snap.inv[id]});
  C.gd=snap.gd;C.scf=C.scf&&typeof C.scf==="object"?C.scf:{};if(snap.scf)C.scf[snap.out]=1;else delete C.scf[snap.out];
  C.stats=C.stats||{};C.stats.crafts=snap.crafts;
+ if(snap.out==="ncloth"||snap.ncD!=null){C.ncN=Math.max(0,Math.floor(Number(snap.ncN)||0));C.ncD=snap.ncD||""}
  try{if(typeof accBase!=="undefined"&&accBase)accBase.gd=snap.gd}catch(e){}}
 /* 확정분만 즉시 반영(보너스 미포함). 골드 낙관 시 accBase.gd 를 맞춰 dGd 이중 차감을 막는다. */
 function craftOptimistic(r,k){if(!C||!r||k<1)return;C.inv=C.inv||{};C.stats=C.stats||{};
@@ -98,6 +85,7 @@ function craftOptimistic(r,k){if(!C||!r||k<1)return;C.inv=C.inv||{};C.stats=C.st
  if(g){C.gd=Math.max(0,(C.gd||0)-g);try{if(typeof accBase!=="undefined"&&accBase)accBase.gd=C.gd}catch(e){}}
  if(out)C.inv[r[1]]=cfHave(r[1])+out;
  if(cfSeason(r)){C.scf=C.scf&&typeof C.scf==="object"?C.scf:{};C.scf[r[1]]=1}
+ if(r[1]==="ncloth"){ncEnsure();C.ncN=ncUsed()+k}
  C.stats.crafts=(C.stats.crafts||0)+k}
 /* 스냅샷 복구 직후 서버 done 으로 확정. 골드는 res.gold 만큼 깎고 accBase 를 맞춤. */
 function craftApplyLocal(r,res){if(!C||!r||!res||!res.ok)return;C.inv=C.inv||{};C.stats=C.stats||{};
@@ -106,6 +94,10 @@ function craftApplyLocal(r,res){if(!C||!r||!res||!res.ok)return;C.inv=C.inv||{};
  if(out)C.inv[r[1]]=cfHave(r[1])+out;
  if(g){C.gd=Math.max(0,(C.gd||0)-g);try{if(typeof accBase!=="undefined"&&accBase)accBase.gd=C.gd}catch(e){}}
  if(res.season){C.scf=C.scf&&typeof C.scf==="object"?C.scf:{};C.scf[r[1]]=1}
+ if(r[1]==="ncloth"){
+  if(res.ncN!=null){C.ncN=Math.max(0,Math.floor(Number(res.ncN)||0));C.ncD=String(res.ncD||(typeof today==="function"?today():""))}
+  else{ncEnsure();C.ncN=ncUsed()+kk}
+ }
  if(kk)C.stats.crafts=(C.stats.crafts||0)+kk}
 
 // 이름표: 공방 MAT → 납품 DLVM(d_*) → ITM. 마치 그룹 드롭 d_* 영수증용.
@@ -149,7 +141,7 @@ function matGain(tables,times,pMul,pAdjOpt){if(!C)return "";C.inv=C.inv||{};cons
 const cfGold=r=>Math.max(0,Math.floor(Number(r[4])||0));
 const cfSeason=r=>!!(typeof CRAFT_SEASON!=="undefined"&&CRAFT_SEASON[r[1]]);
 const cfSeasonDone=r=>cfSeason(r)&&!!((C.scf||{})[r[1]]);
-const cfCap=r=>{if(cfSeason(r))return cfSeasonDone(r)?0:1;return r[1]==="candle"?Math.max(0,1-cfHave("candle")):99};
+const cfCap=r=>{if(cfSeason(r))return cfSeasonDone(r)?0:1;if(r[1]==="candle")return Math.max(0,1-cfHave("candle"));if(r[1]==="ncloth")return ncLeft();return 99};
 function cfMax(r){let n=cfCap(r);Object.entries(r[3]).forEach(([id,k])=>{n=Math.min(n,Math.floor(cfHave(id)/k))});const g=cfGold(r);if(g)n=Math.min(n,Math.floor((C.gd||0)/g));return Math.max(0,n)}
 
 /* 공방 단계(facLv workshop)용 sum 한 칸만. 마을 시설 전체 loadFac 는 하지 않는다. */
@@ -160,7 +152,7 @@ function craftMatFold(open){const b=$("#cfmtog"),box=$("#cfmbox");if(!b||!box)re
 
 function craft(msg){if(!C)return;C.inv=C.inv||{};
  /* 납품 스크립트가 없거나 꺼졌는데 delivery 에 남아 있으면 공방으로. */
- if(craftTab==="delivery"&&(typeof CRAFT_DELIVERY_ON==="undefined"||!CRAFT_DELIVERY_ON)){craftTab="build";craftOpenSet(false)}
+ if(craftTab==="delivery"&&(typeof CRAFT_DELIVERY_ON==="undefined"||!CRAFT_DELIVERY_ON))craftTab="build"
  const fresh=$("#v-craft").hidden,again=!fresh,y=window.scrollY;show("craft");if(again)window.scrollTo(0,y);
  drawCraftTabs();
  /* 납품 패널은 delivery.js 의 craftTryShowDelivery 가 담당. true 면 공방 UI 를 그리지 않는다. */
@@ -176,7 +168,7 @@ function craft(msg){if(!C)return;C.inv=C.inv||{};
  const ml=$("#cfm");ml.innerHTML="";MAT.forEach(m=>{const c=elT("button","chip cf-mat");c.type="button";c.title=m[3]+" 얻는 곳: "+m[4];c.onclick=()=>{mm.style.color="var(--mu)";mm.textContent=m[2]+" "+m[1]+": "+m[3]+" 얻는 곳: "+m[4]+"."};
   c.append(itIc(m[0],"sm")||elT("span","cf-ic",m[2]),elT("b",null,m[1]),elT("span","cf-n",String(cfHave(m[0]))));c.setAttribute("aria-label",m[1]+" "+cfHave(m[0])+"개. "+m[3]+" 얻는 곳: "+m[4]);ml.appendChild(c)});
  /* 제작 카드의 이름 위 그림. 아이템 id 파일(license.png 등)이 아니라 이 주소를 쓴다. */
-const CF_ART={license:"assets/items/they_look_very_polite.png",g4:"assets/items/dream_music_box.png",prism:"assets/items/elemental_prism.png",vtown:"assets/items/move_to_other_town.png"};
+const CF_ART={license:"/assets/items/they_look_very_polite.png",g4:"/assets/items/dream_music_box.png",prism:"/assets/items/elemental_prism.png",vtown:"/assets/items/move_to_other_town.png"};
 function cfArt(id){const src=CF_ART[id];if(!src)return null;const i=document.createElement("img");i.src=src;i.alt="";i.width=32;i.height=32;i.decoding="async";i.className="it-ic lg";return i}
 // 만들 수량
  const qb=$("#cfq");qb.innerHTML="";qb.appendChild(elT("span","shopq-l","만들 수량"));
@@ -186,7 +178,7 @@ function cfArt(id){const src=CF_ART[id];if(!src)return null;const i=document.cre
   const it=ITM.find(t=>t[0]===r[1]),ds=it?it[2]:(MATM[r[1]]||[])[3]||"";
   {const ic=cfArt(r[1])||itIc(r[1],"lg");if(ic)b.appendChild(ic)}b.appendChild(elT("b",null,(r[0]==="r_purify"?"정화 → ":"")+cfNm(r[1])+(r[2]>1?" ×"+r[2]:"")));b.appendChild(elT("small","item-feature",r[6]+" "+ds));
   const need=elT("small","cf-need");Object.entries(r[3]).forEach(([id,n])=>{const s=elT("span",cfHave(id)>=n?"ok":"no",cfNm(id)+" "+cfHave(id)+"/"+n);{const ic=itIc(id,"xs");if(ic)s.prepend(ic)}need.appendChild(s)});if(g)need.appendChild(elT("span",(C.gd||0)>=g?"ok":"no","골드 "+g));b.appendChild(need);
-  const st=lock?"🔒 마을 공방 "+r[5]+"단계에 열린다":cfSeasonDone(r)?"이번 시즌에는 이미 만들었다":mx<=0?(r[1]==="candle"&&cfHave("candle")>=1?"계약의 촛불은 1개까지만 가질 수 있다":"재료가 모자라다"):(cfSeason(r)?"시즌마다 1개 · 지금 만들 수 있다":"지금 "+mx+"개까지 만들 수 있다"+(k>1?" · "+k+"개 만들기":""));
+  const st=lock?"🔒 마을 공방 "+r[5]+"단계에 열린다":cfSeasonDone(r)?"이번 시즌에는 이미 만들었다":mx<=0?(r[1]==="candle"&&cfHave("candle")>=1?"계약의 촛불은 1개까지만 가질 수 있다":r[1]==="ncloth"&&ncLeft()<=0?"오늘은 밤하늘천을 더 만들 수 없다. (하루 "+ncMax()+"개 · "+ncUsed()+"/"+ncMax()+")":"재료가 모자라다"):(r[1]==="ncloth"?"오늘 "+ncUsed()+"/"+ncMax()+" · 지금 "+mx+"개까지"+(k>1?" · "+k+"개 만들기":""):(cfSeason(r)?"시즌마다 1개 · 지금 만들 수 있다":"지금 "+mx+"개까지 만들 수 있다"+(k>1?" · "+k+"개 만들기":"")));
   b.appendChild(elT("small",null,st));b.appendChild(elT("small",null,"보유 "+cfHave(r[1])));
   b.setAttribute("aria-label",cfName(r[1])+" 만들기. "+st+". "+r[6]);b.disabled=lock||mx<=0||craftGoBusy;b.onclick=()=>doCraft(r[0]);rl.appendChild(b)});
  if(fresh)craftRead()}
@@ -196,13 +188,14 @@ function doCraftLocal(r,k){
  C.inv=C.inv||{};C.stats=C.stats||{};const g=cfGold(r)*k,fields={};
  Object.entries(r[3]).forEach(([id,n])=>{C.inv[id]=cfHave(id)-n*k;fields["inv/"+id]=C.inv[id]});
  if(g){C.gd=(C.gd||0)-g;fields.gd=C.gd}
- let out=r[2]*k,extra=0,doje=0;if(C.v==="C")for(let i=0;i<k;i++)if(Math.random()<CRAFT_C_BONUS)extra+=r[2];if(traitIs(C,"apprentice")){const dp=traitFx(C).craftDupP||.05;for(let i=0;i<k;i++)if(Math.random()<dp)doje+=1}if(r[1]==="candle"||cfSeason(r)){extra=0;doje=0}out+=extra+doje;
+ let out=r[2]*k,extra=0,doje=0;if(C.v==="C"&&r[1]!=="candle"&&r[1]!=="ncloth")for(let i=0;i<k;i++)if(Math.random()<CRAFT_C_BONUS)extra+=r[2];if(traitIs(C,"apprentice")){const dp=traitFx(C).craftDupP||.05;for(let i=0;i<k;i++)if(Math.random()<dp)doje+=1}if(r[1]==="candle"||cfSeason(r)){extra=0;doje=0}if(r[1]==="ncloth")extra=0;out+=extra+doje;
  C.inv[r[1]]=cfHave(r[1])+out;fields["inv/"+r[1]]=C.inv[r[1]];
  if(cfSeason(r)){C.scf=C.scf&&typeof C.scf==="object"?C.scf:{};C.scf[r[1]]=1;fields["scf/"+r[1]]=1}
+ if(r[1]==="ncloth"){ncEnsure();C.ncN=ncUsed()+k;fields.ncN=C.ncN;fields.ncD=C.ncD}
  if(ITM.some(t=>t[0]===r[1])&&dexAdd("it",r[1]))fields["dex/it/"+r[1]]=C.dex.it[r[1]];
  C.stats.crafts=(C.stats.crafts||0)+k;fields["stats/crafts"]=C.stats.crafts;
  apiAccountWrite(fields).catch(()=>{try{save()}catch(e){}});titleState();checkTitles();
- craft("🔨 "+cfName(r[1])+" "+out+"개를 만들었다."+(extra?" (C마을의 솜씨로 "+extra+"개 더!)":"")+(doje?" (도제: "+doje+"개 더!)":"")+(g?" (골드 "+g+")":"")+(cfSeason(r)?" (시즌 1회)":""))}
+ craft("🔨 "+cfName(r[1])+" "+out+"개를 만들었다."+(extra?" (C마을의 솜씨로 "+extra+"개 더!)":"")+(doje?" (도제: "+doje+"개 더!)":"")+(g?" (골드 "+g+")":"")+(cfSeason(r)?" (시즌 1회)":"")+(r[1]==="ncloth"?" (오늘 "+C.ncN+"/"+ncMax()+")":""))}
 
 /* 만들기: 확정분 낙관 반영 → craftGo 대기 → 성공 시 스냅샷+서버 결과로 보정, 실패 시 롤백. sync 는 백그라운드. */
 async function doCraft(rid){const r=RCP.find(x=>x[0]===rid);if(!r||!C||craftGoBusy)return;if(facLv("workshop")<r[5])return;if(cfSeasonDone(r))return;const k=Math.min(craftQ,cfMax(r));if(k<=0)return;
@@ -244,12 +237,13 @@ async function doCraft(rid){const r=RCP.find(x=>x[0]===rid);if(!r||!C||craftGoBu
  }}
 
 /* 속성의 프리즘: 가방에서 '사용'을 누르면 아래 상자가 열린다. 바꿀 속성(가진 것)과 새 속성(아직 없는 것)을 고르고 확인하면 바뀐다.
+   가진 속성 칩은 C.a 저장 순서. 아직 없는 속성은 AT 표 순서.
    준비해 둔 마법은 속성이 맞을 때만 쓰이므로(armedSk), 사라진 속성의 마법은 저절로 쓰이지 않는다. 숫자는 data/game.js 의 PRISM_DZ. */
 let prismOn=false,prismPick=null;
-function prismBox(){const box=elT("div","card prism-box"),own=C.a||[],free=AT.filter(t=>!own.includes(t[0]));
+function prismBox(){const box=elT("div","card prism-box"),own=C.a||[],owned=own.map(a=>AT.find(t=>t[0]===a)).filter(Boolean),free=AT.filter(t=>!own.includes(t[0]));
  if(prismPick==null&&own.length===1)prismPick={from:own[0],to:null};prismPick=prismPick||{from:null,to:null};
  const chipRow=(list,key)=>{const r=elT("div","row");list.forEach(t=>{const b=elT("button","chip",t[0]);b.type="button";b.style.setProperty("--c",t[1]);b.title=t[2];b.setAttribute("aria-pressed",prismPick[key]===t[0]?"true":"false");b.onclick=()=>{prismPick[key]=t[0];bag()};r.appendChild(b)});return r};
- box.appendChild(elT("p","hint","바꿀 속성"));box.appendChild(chipRow(AT.filter(t=>own.includes(t[0])),"from"));
+ box.appendChild(elT("p","hint","바꿀 속성"));box.appendChild(chipRow(owned,"from"));
  box.appendChild(elT("p","hint","새 속성"));box.appendChild(chipRow(free,"to"));
  const to=AT.find(t=>t[0]===prismPick.to);if(to)box.appendChild(elT("p","hint",to[0]+" 속성: "+to[2]+" · 마법 「"+((SK[to[0]]||{}).nm||"")+"」"));
  const ok=!!prismPick.from&&!!prismPick.to,b=elT("button","btn"+(ok?"":" g"),ok?"「"+prismPick.from+"」을(를) 「"+prismPick.to+"」(으)로 바꾼다":"두 속성을 모두 골라야 한다");b.type="button";b.disabled=!ok;b.onclick=prismUse;box.appendChild(b);return box}
@@ -285,7 +279,7 @@ async function vtownUse(){const to=vtownPick,from=C.v;if(vtownBusy||!to||!VL[to]
  if((C.inv.vtown||0)<1)return;if(C.fall){bag("타락한 동안에는 마을을 떠날 수 없다.");$("#bgm").style.color="var(--bad)";return}
  if(!confirm((VL[from]?VL[from].n:from)+"에서 "+VL[to].n+"(으)로 옮길까?\n\n· 소속만 바뀐다\n· 시설 기여·순위는 옛 마을에 남는다(새 마을로는 옮기지 않는다)\n· 오늘 시설 이용 기록은 그대로다\n· 되돌리려면 이동권이 하나 더 필요하다"))return;
  vtownBusy=true;try{if(typeof bag==="function")bag()}catch(e){}
- C.inv.vtown--;C.v=to;C.fc={};C.stats=C.stats||{};C.stats.townMoves=(C.stats.townMoves||0)+1;C.stats.vSeen=C.stats.vSeen&&typeof C.stats.vSeen==="object"?C.stats.vSeen:{};if(from&&VL[from])C.stats.vSeen[from]=1;C.stats.vSeen[to]=1;vtownOn=false;vtownPick=null;titleState();
+ C.inv.vtown--;C.v=to;C.fc={};C.stats=C.stats||{};C.stats.townMoves=(C.stats.townMoves||0)+1;C.stats.vSeen=C.stats.vSeen&&typeof C.stats.vSeen==="object"&&!Array.isArray(C.stats.vSeen)?C.stats.vSeen:{};if(from&&VL[from])C.stats.vSeen[from]=1;C.stats.vSeen[to]=1;vtownOn=false;vtownPick=null;titleState();
  /* 화면 캐시만 비운다. vfac/vfactop 서버 칸은 건드리지 않는다. */
  try{if(typeof facFly==="object"&&facFly)Object.keys(FAC_KEY||{}).forEach(k=>{delete facFly[from+"/"+k];delete facFly[to+"/"+k]});if(typeof facSrv==="object"&&facSrv)Object.keys(FAC_KEY||{}).forEach(k=>{delete facSrv[from+"/"+k];delete facSrv[to+"/"+k]});if(typeof facVill!=="undefined")facVill="";if(typeof vfacReady==="object"&&vfacReady){delete vfacReady[from];delete vfacReady[to]};if(typeof scoreSig!=="undefined")scoreSig=""}catch(e){}
  note("quest","마을 이동권: "+(VL[from]?VL[from].n:from)+"에서 "+VL[to].n+"(으)로 옮겼다.");save();regPlayer();try{if(typeof pubScore==="function")pubScore()}catch(e){}checkTitles();
@@ -294,9 +288,8 @@ async function vtownUse(){const to=vtownPick,from=C.v;if(vtownBusy||!to||!VL[to]
  if(typeof facTouchKey==="function")facTouchKey("workshop").catch(()=>{});
  if(typeof hub==="function")hub();else bag()}
 
-/* 공방 탭·접힘만 복원. 납품 선택 복원은 delivery.js. */
+/* 공방 탭만 복원. 납품 선택 복원은 delivery.js. */
 (()=>{try{
- const s=localStorage.getItem("mgr_craft_tab"),o=localStorage.getItem("mgr_cfopen");
+ const s=localStorage.getItem("mgr_craft_tab");
  if(s==="build")craftTab="build";
- if(o==="1")craftOpen=true;else if(o==="0")craftOpen=false;
 }catch(e){}})();

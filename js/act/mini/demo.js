@@ -139,7 +139,7 @@ var SP_MINI = window.SP_MINI || (window.SP_MINI = {});
   /* 시작 전 미리보기만. assets/mini_game_preview/{id}.png — 게임 중·결과 화면에는 안 붙인다. */
   const prev = document.createElement("img");
   prev.className = "mg-preview";
-  prev.src = "assets/mini_game_preview/" + mgId + ".png" + (typeof APP_VER !== "undefined" ? "?v=" + APP_VER : "");
+  prev.src = "/assets/mini_game_preview/" + mgId + ".png" + (typeof APP_VER !== "undefined" ? "?v=" + APP_VER : "");
   prev.alt = "";
   prev.decoding = "async";
   prev.onerror = () => { try { prev.remove() } catch (e) {} };
@@ -259,11 +259,11 @@ var SP_MINI = window.SP_MINI || (window.SP_MINI = {});
     say.textContent = ["빠른데?", "힘내보자.", "열정이 대단하잖아.", "나도 이렇게 그림을 연습했던 적이 있었지.", "파트라슈..."][st.count % 5];
     st.flash = performance.now();
     st.flashOk = true;
-    try { if (typeof sfx === "function") sfx("assets/raw/minigame_complete.mp3") } catch (e) {}
+    try { if (typeof sfx === "function") sfx("/assets/raw/minigame_complete.mp3") } catch (e) {}
     next()
   } else {
     say.textContent = r.cover < PASS_COVER ? "선을 끝까지 따라가 보자. (" + Math.round(r.cover * 100) + "%)" : "조금 더 선 가까이! (" + Math.round(r.acc * 100) + "%)"; st.flash = performance.now(); st.flashOk = false; st.drawn = [];
-    try { if (typeof sfx === "function") sfx("assets/raw/mg_fail.mp3") } catch (e) {} }
+    try { if (typeof sfx === "function") sfx("/assets/raw/mg_fail.mp3") } catch (e) {} }
   };
   cv.addEventListener("pointerup", up, pe); cv.addEventListener("pointercancel", up, pe);
 

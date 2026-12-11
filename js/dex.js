@@ -44,7 +44,7 @@ function dex(msg,again){const fresh=!again&&($("#v-titles").hidden||recTab!=="de
   if(d.k==="wp"&&typeof wpIc==="function"){const ic=wpIc(Number(String(it.id).slice(1)),"lg");if(ic)c.appendChild(ic)}
   c.append(elT("small","dex-tag",it.tag),elT("b","",has?it.nm+star:"???"),elT("small","",has?it.ds:it.hint));l.appendChild(c)});
  if(d.k==="it")drawDexMat();
- m.textContent=msg||(d.k==="bs"?"★는 처치까지 함께한 보스다.":d.k==="wp"?"★는 +5까지 강화한 무기다.":d.k==="ev"?"마을 전용 이벤트는 그 마을 출신과 함께 출정해야 만날 수 있다.":d.k==="px"?"??의 작업실 › 사역마 출정 귀환에서 만난 사건이다. 발견한 것만 제목·내용이 열린다.":"");if(fresh)readDex()}
+ m.textContent=msg||(d.k==="bs"?"★는 처치까지 함께한 보스다.":d.k==="wp"?"★는 +5까지 강화한 무기다.":d.k==="ev"?"마을 전용 이벤트는 그 마을 출신과 함께 출정해야 만날 수 있다.":d.k==="px"?"네로의 작업실 › 사역마 출정 귀환에서 만난 사건이다. 발견한 것만 제목·내용이 열린다.":"");if(fresh)readDex()}
 
 /* 사역마 도감. 알에서 깨어난 종만 이름·설명·성능을 적는다. 기간 한정은 칸 모양이 다르다. */
 function petMet(sp){if(!C||!sp)return false;if(C.petSeen&&C.petSeen[sp])return true;return Array.isArray(C.pets)&&C.pets.some(q=>q&&q.sp===sp)}

@@ -24,11 +24,12 @@ function petCloseMore(){if(petMoreOpen==null)return;petMoreOpen=null;if(typeof d
 /* 카드 우측 more.png: 이름 바꾸기·보내 주기. 자주 쓰는 쓰다듬기·간식·함께하기는 밖에 둔다. */
 function petMoreBtn(q){const set=elT("div","pet-more-set"),open=petMoreOpen===q.id;
  const b=elT("button","pet-more");b.type="button";b.setAttribute("aria-label","더보기");b.setAttribute("aria-haspopup","true");b.setAttribute("aria-expanded",open?"true":"false");
- const img=document.createElement("img");img.src="assets/resource/more.png";img.alt="";img.width=16;img.height=16;img.decoding="async";b.appendChild(img);
+ const img=document.createElement("img");img.src="/assets/resource/more.png";img.alt="";img.width=16;img.height=16;img.decoding="async";b.appendChild(img);
  const menu=elT("div","pet-more-menu card");menu.hidden=!open;menu.setAttribute("role","menu");
  const item=(lab,fn,cls)=>{const x=elT("button","chip"+(cls?" "+cls:""),lab);x.type="button";x.setAttribute("role","menuitem");
   x.onclick=e=>{e.stopPropagation();petMoreOpen=null;fn()};menu.appendChild(x)};
  item("이름 바꾸기",()=>petRename(q));
+ if(typeof petEqManageOpen==="function")item("장비 관리하기",()=>{drawPets();petEqManageOpen(q)});
  if(typeof pexAway==="function"&&pexAway(q))item("출정 중",()=>toast("출정에서 돌아온 뒤에 보내 줄 수 있다."),"bad");
  else item("보내 주기",()=>petBye(q),"bad");
  b.onclick=e=>{e.stopPropagation();petMoreOpen=open?null:q.id;drawPets()};
@@ -109,6 +110,8 @@ function drawPets(){const box=$("#bgpt");if(!box||!C)return;try{if(typeof eggFix
   mk(snackOpen?"간식 닫기":"간식 ("+fn+"/"+PET_SNACK_N+")",()=>{petSnackOpen=snackOpen?null:q.id;petMoreOpen=null;drawPets()},!!away);
   bd.appendChild(a);
   if(snackOpen&&!away)bd.appendChild(petSnackRow(q));
+  if(typeof petEqPanel==="function")bd.appendChild(petEqPanel(q));
+  else if(typeof petEqStatus==="function")bd.appendChild(petEqStatus(q));
   if(typeof petTrPanel==="function")bd.appendChild(petTrPanel(q));
   box.appendChild(c)})}
 
