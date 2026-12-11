@@ -1,18 +1,18 @@
 /* Hash SPA 라우팅 (서버·RTDB 없음) — 인수인계.
-   서버가 보는 주소는 항상 /master/ (실파일). 화면은 location.hash.
+   진입: / (로컬 Live Server·나루 공통). 화면은 location.hash.
    마을: #/town|store|inventory|contract|nero|pet|create|delivery
    실전: #/request · #/request/special · #/request/minigame1
    게시판: #/board/notice|forum
    설정: #/setting/settings|world|story|qa
    채팅·친구·기록: #/chat · #/friends · #/record
-   옛 pathname(/master/town·/chat…)·#/master/… 는 routeNormalize·boot 마이그레이션.
+   옛 /master/… · /chat · #/master/… 는 normalize·마이그레이션으로 /#/… 로.
    뒤로가기: 세부 경로가 이미 맞으면 화면 함수 재호출 안 함(routeAlready).
 
    나루:
-   · SPA pathname 폴백 불필요. 구 딥링크만 _naru/routes.js 가 /master/#/… 로 302.
-   · 자산은 /master/js|css|… (R2). index <base>·INCLUDE_BASE 와 짝. */
+   · 브라우저 자산 URL 은 /js… . R2 는 master/js… → routes.js 302.
+   · / 는 master/index.html 을 file 로 줌. index <base href="/">. */
 let routeQuiet=false;
-const ROUTE_ENTRY="/master/";
+const ROUTE_ENTRY="/";
 
 const ROUTE_VIEW={
  hub:"town",
@@ -34,7 +34,7 @@ function routePathRaw(){
  if(!h)return ""
  try{return decodeURIComponent(h)}catch(e){return h}
 }
-/* 구 pathname·#/master/… · 짧은 별칭 → hash 정규형(앞에 master/ 없음). */
+/* 구 pathname·#/master/… · 짧은 별칭 → hash 정규형. */
 function routeNormalize(p){
  p=String(p||"").replace(/^#/,"").replace(/^\/+/,"")
  if(!p)return p
@@ -52,7 +52,7 @@ function routeHash(path){
  return "#/"+(p||"town")
 }
 function routeUrl(path){
- return ROUTE_ENTRY+routeHash(path).replace(/^#/,"#")
+ return ROUTE_ENTRY+routeHash(path).replace(/^\//,"")
 }
 function routePathForView(viewId){
  if(viewId==="mini"&&typeof spCur!=="undefined"&&spCur)
@@ -63,10 +63,10 @@ function routePathForView(viewId){
   return (typeof craftTabNow==="function"?craftTabNow():"build")==="delivery"?"delivery":"create"
  return ROUTE_VIEW[viewId]||""
 }
-function routeEntryPathname(){
+function routeAtRoot(){
  let p=String(location.pathname||"/")
  if(p.length>1)p=p.replace(/\/+$/,"")
- return p==="/master"||p==="master"
+ return !p||p==="/"||p==="/index.html"||p==="index.html"
 }
 function routePush(path){
  if(location.protocol==="file:"){
@@ -78,7 +78,9 @@ function routePush(path){
   return
  }
  const url=routeUrl(path)
- if(location.pathname+location.hash===url||(routeEntryPathname()&&location.hash===routeHash(path)))return
+ const now=location.pathname.replace(/\/+$/,"")+(location.hash||"")
+ const want=url.replace(/\/+#/,"#")
+ if(now===want||(routeAtRoot()&&location.hash===routeHash(path)))return
  const prev=routeQuiet;routeQuiet=true
  try{history.pushState({mgr:1},"",url)}catch(e){}
  finally{routeQuiet=prev}
@@ -93,27 +95,26 @@ function routeReplace(path){
   return
  }
  const url=routeUrl(path)
- if(location.pathname+location.hash===url||(routeEntryPathname()&&location.hash===routeHash(path)))return
+ if(routeAtRoot()&&location.hash===routeHash(path))return
  const prev=routeQuiet;routeQuiet=true
  try{history.replaceState({mgr:1},"",url)}catch(e){}
  finally{routeQuiet=prev}
 }
-/* 옛 /master/town · /chat 등 pathname 딥링크 → /master/#/… */
+/* 옛 /master/town · /chat 등 pathname → /#/… */
 function routeMigratePathname(){
  if(location.protocol==="file:")return false
  let p=String(location.pathname||"/")
  if(p.length>1)p=p.replace(/\/+$/,"")
  p=p.replace(/^\/+/,"")
- if(!p||p==="index.html"||p==="master"||p==="master/index.html")return false
+ if(!p||p==="index.html")return false
  let path=""
  try{path=routeNormalize(decodeURIComponent(p))}catch(e){path=routeNormalize(p)}
  if(!path)return false
  const prev=routeQuiet;routeQuiet=true
- try{history.replaceState({mgr:1},"",ROUTE_ENTRY+routeHash(path).replace(/^#/,"#"))}catch(e){}
+ try{history.replaceState({mgr:1},"",routeUrl(path))}catch(e){}
  finally{routeQuiet=prev}
  return true
 }
-/* 현재 화면 → URL. push=true 이면 history 에 쌓음(뒤로가기용). */
 function routeSync(viewId,push){
  if(routeQuiet||!viewId)return
  const path=routePathForView(viewId)
@@ -126,7 +127,6 @@ function routeGo(path,push){
  if(push)routePush(path);else routeReplace(path)
  routeApply()
 }
-/* 세부 경로가 이미 현재 화면과 같으면 hub()/chat() 등을 다시 열지 않는다. */
 function routeAlready(path){
  path=routeNormalize(path)
  const v=typeof curView==="string"?curView:""
@@ -165,7 +165,6 @@ function routeSetCraftTab(k){
  if(k!=="build"&&k!=="delivery")return
  try{if(typeof craftTab!=="undefined")craftTab=k;localStorage.setItem("mgr_craft_tab",k)}catch(e){}
 }
-/* URL → 화면. 로그인 후에만. */
 function routeApply(){
  if(routeQuiet)return
  if(typeof C==="undefined"||!C)return
@@ -257,7 +256,6 @@ function routeApply(){
   }
  }finally{routeQuiet=false}
 }
-/* 로그인 직후: hash 가 있으면 그 화면, 없으면 마을. */
 function routeBoot(){
  if(typeof C==="undefined"||!C)return
  routeMigratePathname()
@@ -266,6 +264,19 @@ function routeBoot(){
  else if(typeof hub==="function")hub()
 }
 (()=>{
+ /* /master… 옛 진입 → / (+ hash). 로컬·나루 모두 / 가 본진. */
+ if(location.protocol!=="file:"){
+  let p=String(location.pathname||"/")
+  if(p.length>1)p=p.replace(/\/+$/,"")
+  if(p==="/master"||p.indexOf("/master/")===0){
+   let rest=p==="/master"?"":p.slice("/master/".length)
+   let h=location.hash||""
+   if(!h&&rest){
+    try{h=routeHash(decodeURIComponent(rest))}catch(e){h=routeHash(rest)}
+   }
+   try{location.replace("/"+(location.search||"")+h);return}catch(e){}
+  }
+ }
  window.addEventListener("popstate",()=>{if(!routeQuiet)routeApply()})
  window.addEventListener("hashchange",()=>{if(!routeQuiet)routeApply()})
 })();

@@ -22,9 +22,39 @@
    fx:"dark" 인 줄은 암전: 화면이 까맣게 가라앉고 스탠딩이 사라진다. text 를 비우면 대화창도 숨는다.
    img 와 stand 가 비어 있으면 이름만 있는 실루엣을 세운다. 그림 주소를 넣으면 그 그림을 세운다.
    화면을 바꾸면 main.js 의 show 가 vnClose 를 불러 창을 닫는다. */
-let vnRoot=null,vnState=null,vnBack=null,vnOnClose=null;
+let vnRoot=null,vnState=null,vnBack=null,vnOnClose=null,vnFitRo=null;
 /* 스탠딩 주소 → Promise. 줄마다 img 를 지웠다 다시 쓰면 깜빡이므로, 미리 받아 두고 준비된 뒤에만 갈아끼운다. */
 const vnImgPre={};
+const VN_STAND_AR=20/34; /* 원본 가로:세로 → 세로 한도에 맞춰 폭도 줄일 때 사용 */
+
+/* 무대(.vn-stage) 높이가 낮으면(폴드 커버 등) 스탠딩 max-height·폭을 같이 줄인다. polish.css --vn-stand-max-* */
+function vnFitStand(){
+ if(!vnRoot)return;
+ const stage=vnRoot.querySelector(".vn-stage"),stand=vnRoot.querySelector(".vn-stand");
+ if(!stage||!stand)return;
+ const h=stage.clientHeight|0;
+ if(h<=0)return;
+ const maxH=Math.max(96,Math.floor(h*0.94));
+ const maxW=Math.max(72,Math.floor(maxH*VN_STAND_AR));
+ stand.style.setProperty("--vn-stand-max-h",maxH+"px");
+ stand.style.setProperty("--vn-stand-max-w",maxW+"px")
+}
+function vnFitBind(stage){
+ if(vnFitRo){try{vnFitRo.disconnect()}catch(e){}vnFitRo=null}
+ if(!stage)return;
+ vnFitStand();
+ if(typeof ResizeObserver==="function"){
+  vnFitRo=new ResizeObserver(function(){vnFitStand()});
+  try{vnFitRo.observe(stage)}catch(e){}
+ }
+ window.addEventListener("resize",vnFitStand);
+ window.addEventListener("orientationchange",vnFitStand)
+}
+function vnFitUnbind(){
+ if(vnFitRo){try{vnFitRo.disconnect()}catch(e){}vnFitRo=null}
+ window.removeEventListener("resize",vnFitStand);
+ window.removeEventListener("orientationchange",vnFitStand)
+}
 
 function vnPreload(src){
   src=String(src||"").trim();
@@ -55,6 +85,7 @@ function vnCast(story,who) {
 
 /* skipCb: vnOpen 이 새 이야기를 열기 전에 이전 창만 지울 때 true. */
 function vnClose (skipCb) {
+  vnFitUnbind();
   if (vnRoot) {
     vnRoot.remove();
     vnRoot = null
@@ -220,7 +251,8 @@ function vnPaint() {
 
   const focus = choosing ? choices.querySelector("button") : next;
 
-  if (focus) focus.focus()
+  if (focus) focus.focus();
+  vnFitStand()
 }
 
 /* opt.onClose: 창을 닫은 뒤(다 읽거나 X·Esc) 한 번 호출. */
@@ -275,5 +307,7 @@ function vnOpen (story, opt) {
       root.append(x, col);
       document.body.appendChild(root);
       document.body.classList.add("vn-open");
-      vnRoot = root;vnPaint()
+      vnRoot = root;
+      vnFitBind(stage);
+      vnPaint()
 }

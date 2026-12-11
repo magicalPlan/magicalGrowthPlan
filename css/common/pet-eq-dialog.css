@@ -29,7 +29,7 @@ html[data-theme="light"] .pet-eq-dialog-cell-en{color:#fff;background:color-mix(
 .pet-eq-dialog-ic{flex:0 0 auto;width:56px;height:56px;display:grid;place-items:center;border-radius:12px;background:color-mix(in srgb,var(--ink) 7%,transparent);overflow:hidden}
 .pet-eq-dialog-ic img,.pet-eq-dialog-ic .peq-ic{width:48px;height:48px;object-fit:contain;display:block}
 .pet-eq-dialog-detail-tx{flex:1;min-width:0}
-.pet-eq-dialog-nm{display:flex;align-items:center;flex-wrap:nowrap;gap:8px;font-family:"Gowun Batang","Noto Serif KR","Noto Serif CJK KR",serif;font-size:1.05rem;font-weight:700;line-height:1.35;letter-spacing:.04em;word-break:keep-all}
+.pet-eq-dialog-nm{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;font-family:"Gowun Batang","Noto Serif KR","Noto Serif CJK KR",serif;font-size:1.05rem;font-weight:700;line-height:1.35;letter-spacing:.04em;word-break:keep-all}
 .pet-eq-dialog-en{flex:0 0 auto;color:var(--gold,#c9a96a)}
 .pet-eq-dialog-en[hidden]{display:none!important}
 .pet-eq-dialog-desc{margin:6px 0 0;color:var(--mu);font-size:.88rem;line-height:1.5;white-space:pre-wrap;word-break:keep-all}

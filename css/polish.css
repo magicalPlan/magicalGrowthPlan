@@ -46,8 +46,13 @@ html[data-theme="light"] #nav .nav-sub button[aria-pressed=true]{color:color-mix
 #nav .nav-col{display:flex;flex-direction:column;align-items:stretch;gap:2px;min-width:0}
 #nav .nav-col>button{position:relative;flex:0 0 auto;width:100%;min-width:0;padding:9px 6px;overflow:visible}
 @media (max-width:600px){#nav .nav-sub[data-for=town]>button,#nav .nav-sub[data-for=town]>.nav-col,#nav .nav-sub[data-for=chat]>button,#nav .nav-sub[data-for=chat]>.nav-col{flex:1 1 0}#nav .nav-col>button{padding:8px 2px;font-size:.72rem}}
-/* 좁은 화면: 「네로의 작업실」두 줄(네로의 / 작업실). style.css nowrap 을 푼다. */
-@media (max-width:600px){#nav .nav-growth>button[data-gr=shop]{white-space:normal;line-height:1.15;word-break:keep-all}}
+/* 「네로의 작업실」: 넓을 땐 한 줄, 좁으면 br 로 두 줄.
+   style.css 의 #nav .nav-col>button{white-space:nowrap} 보다 구체 선택자로 이긴다. */
+#nav .nav-col.nav-growth>button[data-gr=shop] br.nav-br{display:none}
+@media (max-width:600px){
+ #nav .nav-col.nav-growth>button[data-gr=shop]{white-space:normal;line-height:1.15;word-break:keep-all;overflow:visible}
+ #nav .nav-col.nav-growth>button[data-gr=shop] br.nav-br{display:inline}
+}
 
 /* 4. 제목 정리: 입력칸 이름표(lbl)와 접기 제목(fold-h) */
 h2.lbl{font-family:inherit;font-size:.85rem;font-weight:700;color:var(--mu)!important;letter-spacing:.02em;margin:14px 0 6px;border:0!important;padding:0}
@@ -897,29 +902,37 @@ html[data-theme="light"] .peq-craft-mat.no{color:#b8304a}
 .peq-craft-result-card{display:flex;align-items:center;gap:12px}
 .peq-craft-result-tx{display:flex;flex-direction:column;gap:2px;min-width:0}
 .peq-craft-result-tx small{color:var(--mu);font-weight:400}
-@media (max-width:420px){.peq-craft-row{gap:6px}.peq-ic{font-size:1.35rem}.peq-ic.lg{font-size:1.9rem}}
+@media (max-width:420px){.peq-craft-row{gap:6px;grid-template-columns:repeat(5,minmax(0,1fr))}.peq-craft-panel{padding:10px 12px}.peq-ic{font-size:1.35rem;width:36px;height:36px}.peq-ic.lg{font-size:1.9rem;width:48px;height:48px}span.peq-ic,span.peq-ic.lg{width:36px;height:36px}span.peq-ic.lg{width:48px;height:48px}}
 
-/* 사역마 장비 강화 (#gsebox · js/growth/peq-enhance.js) */
-.peq-en-panel{padding:12px 14px;border:1px solid var(--ln);border-radius:var(--r);background:var(--pn)}
-.peq-en-top{display:flex;align-items:flex-start;gap:12px;margin:0 0 12px}
+/* 사역마 장비 강화·분해 (#gsebox · #gsdbox · peq-enhance / peq-dismantle) */
+.peq-en-panel,.peq-dm-panel{padding:12px 14px;border:1px solid var(--ln);border-radius:var(--r);background:var(--pn);box-sizing:border-box;max-width:100%;overflow:hidden}
+.peq-en-top{display:flex;align-items:flex-start;gap:12px;margin:0 0 12px;min-width:0}
 .peq-en-slot{flex:0 0 auto;width:72px;height:72px;display:grid;place-items:center;margin:0;padding:0;border:1px dashed var(--ln);border-radius:12px;background:color-mix(in srgb,var(--ink) 6%,transparent);cursor:pointer;font:inherit;color:inherit}
 .peq-en-slot.on{border-style:solid;border-color:color-mix(in srgb,var(--gold,#c9a96a) 55%,var(--ln));background:color-mix(in srgb,var(--gold,#c9a96a) 10%,var(--pn))}
 .peq-en-slot .peq-ic{width:56px;height:56px;object-fit:contain}
 .peq-en-add{display:block;width:36px;height:36px;opacity:.45;filter:grayscale(1);pointer-events:none}
 html[data-theme="light"] .peq-en-add{opacity:.4}
 .peq-en-tx{flex:1;min-width:0}
-.peq-en-nm{display:flex;align-items:center;flex-wrap:nowrap;gap:8px;margin:0 0 4px;font-size:1.05rem;font-weight:700;line-height:1.35;word-break:keep-all}
+.peq-en-nm{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin:0 0 4px;font-size:1.05rem;font-weight:700;line-height:1.35;word-break:keep-all}
 .peq-en-en{flex:0 0 auto;color:var(--gold,#c9a96a)}
 .peq-en-hint{margin:4px 0 0}
-.peq-en-desc{margin:0 0 8px;font-size:.88rem;line-height:1.5;color:var(--mu);white-space:pre-wrap;word-break:keep-all}
+.peq-en-desc{margin:0 0 8px;font-size:.88rem;line-height:1.5;color:var(--mu);white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
 .peq-en-stats{margin:0 0 4px}
 .peq-en-stats-h{margin:0 0 4px;font-size:1.02rem;font-weight:700}
-.peq-en-stats-b{font-size:.88rem;line-height:1.5;color:var(--mu);white-space:pre-wrap;word-break:keep-all}
+.peq-en-stats-b{font-size:.88rem;line-height:1.5;color:var(--mu);white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
 .peq-en-need{display:flex;flex-direction:column;gap:6px;margin:0 0 10px}
 .peq-en-need-h{font-size:.84rem;font-weight:700;color:var(--mu)}
 .peq-en-short,.peq-en-rate{margin:0 0 10px}
-.peq-en-go{width:100%}
-@media (max-width:420px){.pex-run{gap:9px;padding:10px}.pex-run-ic{width:34px;height:34px;font-size:1.2rem}.pex-take{padding:9px 12px}}
+.peq-en-go{width:100%;box-sizing:border-box}
+@media (max-width:420px){
+ .pex-run{gap:9px;padding:10px}.pex-run-ic{width:34px;height:34px;font-size:1.2rem}.pex-take{padding:9px 12px}
+ .peq-en-panel,.peq-dm-panel{padding:10px 12px}
+ .peq-en-top{gap:10px}
+ .peq-en-slot{width:64px;height:64px}
+ .peq-en-slot .peq-ic{width:48px;height:48px}
+ .peq-en-nm{font-size:.98rem}
+}
+
 html[data-theme="light"] .pex-head,html[data-theme="light"] .pex-run,html[data-theme="light"] .pex-map,html[data-theme="light"] .pex-pet{background:var(--pn);border-color:var(--ln)}
 html[data-theme="light"] #gsrbox{--pex-gold:#9a7428}
 html[data-theme="light"] .pex-run.done{border-color:var(--pex-gold);background:color-mix(in srgb,var(--pex-gold) 12%,var(--pn))}
@@ -945,13 +958,15 @@ body.vn-open{overflow:hidden}
 /* 스탠딩·대화창을 한 열(.vn-col)에 두어 폭을 공유한다. 겹침·대화창 스크롤 없음. */
 .vn-col{flex:1 1 auto;display:flex;flex-direction:column;min-height:0;width:calc(100% - 24px);max-width:100%;margin:0 auto max(18px,env(safe-area-inset-bottom));box-sizing:border-box}
 .vn-stage{position:relative;flex:1 1 auto;min-height:0;display:flex;align-items:flex-end;padding:24px 0 8px;width:100%;box-sizing:border-box}
-.vn-stand{width:min(50%,500px);max-width:100%;margin-left:auto}
+/* --vn-stand-max-h/w: js/story/vn.js vnFitStand 가 무대(.vn-stage) 높이에 맞춰 넣음.
+   폴드처럼 세로가 짧으면 폭도 같이 줄어 비율(20:34)을 유지한다. */
+.vn-stand{width:min(50%,500px,var(--vn-stand-max-w,500px));max-width:100%;margin-left:auto}
 .vn-stand[data-side="left"]{margin-left:0;margin-right:auto}
 .vn-stand[hidden]{display:none}
 .vn-fig{width:100%}
-/* 스탠딩 원본 비율 20:34. 가로는 칸 폭, 세로는 비율 유지(화면이 낮으면 max-height로만 줄임). */
-.vn-fig img{display:block;width:100%;height:auto;aspect-ratio:20/34;max-height:min(72vh,850px);object-fit:contain;object-position:center bottom;filter:drop-shadow(0 12px 24px #000a)}
-.vn-sil{width:100%;aspect-ratio:20/34;height:auto;max-height:min(72vh,850px);display:flex;align-items:flex-end;justify-content:center;padding-bottom:18px;border-radius:160px 160px 28px 28px;background:
+/* 스탠딩 원본 비율 20:34. 가로는 칸 폭, 세로는 비율 유지. */
+.vn-fig img{display:block;width:100%;height:auto;aspect-ratio:20/34;max-height:min(72vh,850px,var(--vn-stand-max-h,850px));object-fit:contain;object-position:center bottom;filter:drop-shadow(0 12px 24px #000a)}
+.vn-sil{width:100%;aspect-ratio:20/34;height:auto;max-height:min(72vh,850px,var(--vn-stand-max-h,850px));display:flex;align-items:flex-end;justify-content:center;padding-bottom:18px;border-radius:160px 160px 28px 28px;background:
  radial-gradient(circle at 50% 22%,#d8c79a 0 42px,transparent 44px),
  linear-gradient(#2a2340,#2a2340) center 78% / 68% 58% no-repeat,
  linear-gradient(180deg,#3a3158,#161222)}
@@ -978,7 +993,20 @@ html[data-theme="light"] .vn-sil{background:
  linear-gradient(#efe6d4,#efe6d4) center 78% / 68% 58% no-repeat,
  linear-gradient(180deg,#f3ead8,#e7dcc4)}
 html[data-theme="light"] .vn-sil-name{color:#5c4510}
-@media (max-width:640px){.vn-text{font-size:1rem;min-height:6em}.vn-fig img,.vn-sil{max-height:min(64vh,680px)}.world-shard{letter-spacing:.06em}}
+@media (max-width:640px){.vn-text{font-size:1rem;min-height:6em}.vn-fig img,.vn-sil{max-height:min(64vh,680px,var(--vn-stand-max-h,680px))}.world-shard{letter-spacing:.06em}}
+/* 세로가 매우 짧은 화면(폴드 커버 등): JS 변수 전에 쓸 안전망. */
+@media (max-height:520px){
+ .vn-stage{padding-top:12px;padding-bottom:4px}
+ .vn-stand{width:min(42%,360px,var(--vn-stand-max-w,360px))}
+ .vn-fig img,.vn-sil{max-height:min(52vh,360px,var(--vn-stand-max-h,360px))}
+ .vn-text{min-height:3.6em;font-size:1rem}
+ .vn-box{padding:12px 14px 10px}
+}
+@media (max-height:400px){
+ .vn-stand{width:min(34%,280px,var(--vn-stand-max-w,280px))}
+ .vn-fig img,.vn-sil{max-height:min(42vh,240px,var(--vn-stand-max-h,240px))}
+ .vn-sil{padding-bottom:8px}
+}
 @media (prefers-reduced-motion:reduce){.vn-fig img{filter:none}}
 
 /* 마력 각인 도트(js/main.js 의 drawRunes). 아직 새기지 않은 각인은 흐리게 */
