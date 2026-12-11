@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "include": [
+    "/",
+    "/master",
+    "/master/*",
+    "/request",
+    "/request/*",
+    "/chat",
+    "/chat/*",
+    "/board",
+    "/board/*",
+    "/friends",
+    "/friends/*",
+    "/setting",
+    "/setting/*",
+    "/record",
+    "/record/*",
+    "/js/*",
+    "/css/*",
+    "/data/*",
+    "/models/*",
+    "/assets/*",
+    "/html/*",
+    "/fonts/*",
+    "/img/*"
+  ],
+  "exclude": [
+    "/master/js/*",
+    "/master/css/*",
+    "/master/data/*",
+    "/master/models/*",
+    "/master/assets/*",
+    "/master/html/*",
+    "/master/fonts/*",
+    "/master/img/*",
+    "/_naru/*"
+  ]
+}
