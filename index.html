@@ -3,9 +3,9 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-        <!-- 나루: 앱 URL·자산 모두 /master/… (R2 magicalgrowth/master). /js 는 404 · /master/js 는 200.
-             화면은 /master/town·/master/chat… · script/link·INCLUDE_BASE·base 도 /master.
-             지우기 전에 /master/town·/master/chat 새로고침으로 include.js·css 200 확인. -->
+        <!-- 나루: 자산은 /master/… (R2 magicalgrowth/master). 화면은 hash(#/town·#/chat).
+             script/link·INCLUDE_BASE·base 도 /master. /js 는 404 · /master/js 는 200.
+             지우기 전에 /master/#/town 새로고침으로 include.js·css 200 확인. -->
         <base href="/master/">
         <title>魔法 成長記錄</title>
         <link rel="icon" href="/master/assets/icon/favicon.ico" type="image/x-icon">
@@ -65,7 +65,7 @@
         <script src="/master/data/titles/list.js"></script>
         <script src="/master/data/pets.js?v=1.0.0.38"></script>
         <script src="/master/data/pet-traits.js?v=1.0.0.4"></script>    <!-- 사역마 특성 표. js/pet/trait.js · functions/account/pet-traits.js -->
-        <script src="/master/data/pet-eq.js?v=1.0.0.19"></script>    <!-- 사역마 장비·분해표 PEQ_DM_NCLOTH. peqEff·peqDm -->
+        <script src="/master/data/pet-eq.js?v=1.0.0.20"></script>    <!-- 사역마 장비·분해표 PEQ_DM_NCLOTH. peqEff·peqDm -->
         <script src="/master/data/pet-raid.js?v=1.0.0.8"></script>    <!-- 사역마 출정 표·대사. js/growth/raid.js · functions/account/pet-raid.js · 함께하기 스카프 pexmat은 서버 rollPexPay -->
         <script src="/master/data/traits.js?v=1.0.0.2"></script>    <!-- 계약 특성 표(id·i·nm·fx). traitIs·fx. game.js 앞 -->
         <script src="/master/data/game.js?v=1.0.0.170"></script>
@@ -75,8 +75,8 @@
         <script src="/master/data/event/common.js?v=1.0.0.3"></script>    <!-- 장기 의뢰 공통 양식. 인수인계 data/event/HANDOFF.md -->
         <script src="/master/data/event/seasons.js?v=1.0.0.3"></script>    <!-- 시즌 일정 단일 출처. pack.js · functions predeploy -->
         <script src="/master/data/event/pack.js?v=1.0.0.15"></script>    <!-- 이벤트 테마 번들·FORCE·clp 덮어쓰기. HANDOFF.md · EVENT 전역(출정 models EVENT_SHAPE 와 구분) -->
-        <script src="/master/js/common/base.js?v=1.0.0.30"></script>
-        <script src="/master/js/common/loading.js?v=1.0.0.3"></script>    <!-- 공용 로딩 오버레이. css/common/loading.css · favicon.ico -->
+        <script src="/master/js/common/base.js?v=1.0.0.31"></script>
+        <script src="/master/js/common/loading.js?v=1.0.0.4"></script>    <!-- 공용 로딩 오버레이. css/common/loading.css · favicon.ico -->
         <script src="/master/js/common/time.js?v=1.0.0.3"></script>
         <script src="/master/js/common/rand.js"></script>
         <script src="/master/js/common/formula.js?v=1.0.0.46"></script>
@@ -90,7 +90,7 @@
         <script src="/master/js/db/players.js?v=1.0.0.42"></script>
         <script src="/master/js/main.js?v=1.0.0.223"></script>
         <script src="/master/js/ui/nav.js?v=1.0.0.7"></script>    <!-- show·navSync. main 다음(거의 모든 화면이 의존) -->
-        <script src="/master/js/ui/route.js?v=1.0.0.8"></script>    <!-- 전부 /master/… pathname. nav 다음 · special 이전 · _naru 폴백 -->
+        <script src="/master/js/ui/route.js?v=1.0.0.9"></script>    <!-- hash #/town·#/chat. nav 다음 · special 이전 -->
         <script src="/master/js/profile/pic.js?v=1.0.0.1"></script>    <!-- 사진 캐시·midPic/bigPic/pubPic·Storage. main 다음 · pub/profile 이전 -->
         <script src="/master/js/roster/pub.js?v=1.0.0.2"></script>    <!-- 공개 카드·who·regPlayer. pic.js 다음 · roster.js UI와 짝 -->
         <script src="/master/js/profile/profile.js?v=1.0.0.1"></script>    <!-- 프로필 보기·편집. pic.js 다음(hiAv·commitImg) -->
@@ -99,7 +99,7 @@
         <script src="/master/js/hub/lh.js?v=1.0.0.1"></script>    <!-- 장기 토벌 lh*/hubLH. main(tripNt·accSoftSync) 다음 · village 이전 -->
         <script src="/master/js/tut/tut.js?v=1.0.0.1"></script>    <!-- 허브 튜토리얼 drawTut·#tut-re. village hub 이전 -->
         <script src="/master/js/village.js?v=1.0.0.55"></script>
-        <script src="/master/js/weapon.js?v=1.0.0.53"></script>
+        <script src="/master/js/weapon.js?v=1.0.0.54"></script>
         <script src="/master/js/bag/bag.js?v=1.0.0.4"></script>    <!-- 가방·arm/useItem. weapon.js 다음 · 받은선물·사역마장비 접기 -->
         <script src="/master/js/bag/gift.js?v=1.0.0.1"></script>    <!-- 받은 선물함 ginbox·rgUse·보내기. bag.js 다음 -->
         <script src="/master/js/corruption.js?v=1.0.0.38"></script>
@@ -108,8 +108,8 @@
         <script src="/master/js/board.js?v=1.0.0.10"></script>
         <script src="/master/js/duel.js?v=1.0.0.4"></script>    <!-- 실전 하위 대련. html/duel/arena.html · 이벤트 점수/보상 서버 -->
         <script src="/master/js/act/ord.js?v=1.0.0.29"></script>    <!-- 실전 하위 장기 의뢰. html/act/ord.html · data-event 테마 -->
-        <script src="/master/data/act/special-list.js?v=1.0.0.9"></script>    <!-- 특별 의뢰 목록. js/act/special.js -->
-        <script src="/master/js/act/special.js?v=1.0.0.11"></script>    <!-- 실전 하위 특별 의뢰. html/act/special.html · mini.html -->
+        <script src="/master/data/act/special-list.js?v=1.0.0.10"></script>    <!-- 특별 의뢰 목록. js/act/special.js -->
+        <script src="/master/js/act/special.js?v=1.0.0.12"></script>    <!-- 실전 하위 특별 의뢰. html/act/special.html · mini.html -->
         <script src="/master/js/friends/friend.js?v=1.0.0.48"></script>
         <script src="/master/js/friends/relation.js?v=1.0.0.21"></script>    <!-- 관계란. 프로필 창의 관계 맺기 -->
         <script src="/master/js/dex.js?v=1.0.0.56"></script>
@@ -117,14 +117,14 @@
         <script src="/master/js/boss.js?v=1.0.0.29"></script>
         <script src="/master/js/event-boss/boss.js?v=1.0.0.43"></script>    <!-- 장기 의뢰 이벤트 보스. data/event/ · html/act/ord.html -->
         <script src="/master/js/event-boss/clue.js?v=1.0.0.35"></script>    <!-- 장기 의뢰 단서 탐색. data/event/ -->
-        <script src="/master/js/event-boss/piece.js?v=1.0.0.53"></script>    <!-- 장기 의뢰 단서 조각. data/event/ · data/story/ -->
+        <script src="/master/js/event-boss/piece.js?v=1.0.0.54"></script>    <!-- 장기 의뢰 단서 조각. data/event/ · data/story/ -->
         <script src="/master/js/march.js?v=1.0.0.87"></script>
         <script src="/master/js/db/store.js"></script>
         <script src="/master/js/db/account.js?v=1.0.0.4"></script>
         <script src="/master/js/flags/flags.js?v=1.0.0.1"></script>    <!-- C.flags(flag·story_flag). 계정 c/flags. VN·lock 과 분리 -->
         <script src="/master/js/db/chat.js?v=1.0.0.7"></script>
         <script src="/master/js/db/village.js?v=1.0.0.50"></script>
-        <script src="/master/js/chat.js?v=1.0.0.36"></script>
+        <script src="/master/js/chat.js?v=1.0.0.37"></script>
         <script src="/master/js/friends/resonance.js?v=1.0.0.3"></script>
         <script src="/master/js/roster.js?v=1.0.0.43"></script>
         <script src="/master/js/town/portal.js?v=1.0.0.10"></script>
@@ -134,22 +134,22 @@
         <script src="/master/js/town/wave.js?v=1.0.0.41"></script>
         <script src="/master/js/shop.js?v=1.0.0.40"></script>
         <script src="/master/data/npc/shady.js?v=1.0.0.1"></script>    <!-- 수상한 상인 대사. js/shop/merchant.js -->
-        <script src="/master/js/shop/merchant.js?v=1.0.0.18"></script>    <!-- 수상한 상인(가챠). 굴림은 Functions shadyPull. html/shop/shop.html #shdbox -->
+        <script src="/master/js/shop/merchant.js?v=1.0.0.19"></script>    <!-- 수상한 상인(가챠). 굴림은 Functions shadyPull. html/shop/shop.html #shdbox -->
         <script src="/master/js/alarm/toast.js?v=1.0.0.3"></script>
         <script src="/master/js/alarm/inbox.js?v=1.0.0.31"></script>
         <script src="/master/js/create.js?v=1.0.0.39"></script>    <!-- 캐릭터 제작. html/create/create.html -->
-        <script src="/master/js/create/craft.js?v=1.0.0.63"></script>    <!-- 마을 하위 공방 제작. rollProdMats · 밤하늘천 일일 · cfName DLVM -->
-        <script src="/master/js/create/delivery.js?v=1.0.0.33"></script>    <!-- 납품 카드·가공 제작·납품 완료. craft.js 다음. -->
+        <script src="/master/js/create/craft.js?v=1.0.0.64"></script>    <!-- 마을 하위 공방 제작. rollProdMats · 밤하늘천 일일 · cfName DLVM -->
+        <script src="/master/js/create/delivery.js?v=1.0.0.34"></script>    <!-- 납품 카드·가공 제작·납품 완료. craft.js 다음. -->
         <script src="/master/js/pet/effect.js?v=1.0.0.34"></script>
         <script src="/master/js/pet/trait.js?v=1.0.0.10"></script>    <!-- 사역마 특성 요청·합산. data/pet-traits.js 다음 -->
         <script src="/master/js/pet/egg.js?v=1.0.0.43"></script>
-        <script src="/master/js/pet/care.js?v=1.0.0.54"></script>
-        <script src="/master/js/growth/growth.js?v=1.0.0.11"></script>    <!-- 마을 하위 성장 기록. html/growth/growth.html -->
+        <script src="/master/js/pet/care.js?v=1.0.0.55"></script>
+        <script src="/master/js/growth/growth.js?v=1.0.0.12"></script>    <!-- 마을 하위 성장 기록. html/growth/growth.html -->
         <script src="/master/js/growth/shop.js?v=1.0.0.10"></script>    <!-- 성장 기록 › 무인 상점. 분해 drawPeqDismantle -->
         <script src="/master/js/growth/peq-craft.js?v=1.0.0.9"></script>    <!-- 사역마 장비 제작·가방 목록·itemDialog. data/pet-eq.js -->
         <script src="/master/js/pet/peq-equip.js?v=1.0.0.7"></script>    <!-- 사역마 장비 장착·선택 dialog. peq-craft.js 다음 · care more 메뉴 -->
-        <script src="/master/js/growth/peq-enhance.js?v=1.0.0.1"></script>    <!-- 사역마 장비 강화. peq-equip peqPickOpen · data/pet-eq.js -->
-        <script src="/master/js/growth/peq-dismantle.js?v=1.0.0.1"></script>    <!-- 사역마 장비 분해. peqdm/go · functions/peq-dm.js -->
+        <script src="/master/js/growth/peq-enhance.js?v=1.0.0.2"></script>    <!-- 사역마 장비 강화. peq-equip peqPickOpen · data/pet-eq.js -->
+        <script src="/master/js/growth/peq-dismantle.js?v=1.0.0.2"></script>    <!-- 사역마 장비 분해. peqdm/go · functions/peq-dm.js -->
         <script src="/master/js/growth/raid.js?v=1.0.0.19"></script>    <!-- 사역마 출정. data/pet-raid.js · functions/pex.js -->
         <script src="/master/js/pact/skills.js?v=1.0.0.1"></script>    <!-- 계약 마법 arm·마력·drawSkills. pact.js 이전 -->
         <script src="/master/js/pact/pact.js?v=1.0.0.3"></script>    <!-- 마을 하위 계약. html/pact/pact.html -->
@@ -157,8 +157,8 @@
         <script src="/master/js/auth/login.js?v=1.0.0.5"></script>    <!-- 로그인·기동. village(hub)·create(rc) 다음 · setting(mailSave·logOut) 이전 -->
         <script src="/master/js/legal/terms.js?v=1.0.0.2"></script>    <!-- 이용약관 dialog. termsOpen · html/legal/ -->
         <script src="/master/js/setting/setting.js?v=1.0.0.119"></script>
-        <script src="/master/data/story/lock.js?v=1.0.0.74"></script>    <!-- 이야기 잠금·목록. data/story/index.json · chapters/ -->
+        <script src="/master/data/story/lock.js?v=1.0.0.75"></script>    <!-- 이야기 잠금·목록. data/story/index.json · chapters/ -->
         <script src="/master/js/story/vn.js?v=1.0.0.70"></script>    <!-- 공용 비주얼 노벨. data/story/chapters/*.json · 스탠딩 프리로드 -->
-        <script src="/master/js/world.js?v=1.0.0.72"></script>    <!-- 세계관 개요·이벤트·Q&A. html/world/ -->
+        <script src="/master/js/world.js?v=1.0.0.73"></script>    <!-- 세계관 개요·이벤트·Q&A. html/world/ -->
     </body>
 </html>

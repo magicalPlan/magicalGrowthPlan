@@ -5,7 +5,7 @@ var APP_VER="1.0.2.94";
 
 /* 나루 배포 루트 — 인수인계.
    사이트 파일은 R2 `magicalgrowth/master/…` 아래에 있다(`/master/js` 200, `/js` 404).
-   앱 URL 도 /master/… 이므로 INCLUDE_BASE 로 css·html 절대 경로를 붙인다.
+   화면은 hash(#/…) 이고 자산만 /master. INCLUDE_BASE 로 css·html 절대 경로를 붙인다.
    index.html script/link · _naru/routes.js 와 짝. */
 var INCLUDE_BASE="/master";
 function includeRoot(p){
