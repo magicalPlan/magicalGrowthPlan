@@ -1,6 +1,7 @@
 /* 사역마 출정(무인 상점) 표·대사.
    보상 굴림·확정은 서버(functions/account/pet-raid.js). 숫자·맵·스크립트를 고치면 서버도 같이.
-   화면·미리보기는 js/growth/raid.js. */
+   화면·미리보기는 js/growth/raid.js.
+   새벽빛 스카프(pexmat): 함께하기 펫 착용 시, 서버가 소모품 아이템쪽·특별(50%) 아이템 확률만 가산. */
 const PEX_MAX=3,PEX_EARLY_MS=3600000;
 /* 소모품 개수 1차. */
 const PEX_CONS_N=[[1,.65],[2,.25],[3,.1]];

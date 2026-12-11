@@ -69,7 +69,8 @@ function corePay(r, uid, seedKey, now, boost) {
     const c = c0;
     const pets = Array.isArray(c.pets) ? c.pets : [];
     const q = pets.find(p => p && p.id === c.pet) || null;
-    const matP = q && typeof acc.petEff === "function" ? acc.petEff(q, "mat")
+    /* 종·특성·장비 희귀 mat. c 넘겨야 peqEff 반영. */
+    const matP = q && typeof acc.petEff === "function" ? acc.petEff(q, "mat", c)
       : (q && typeof acc.petTraitEff === "function" ? acc.petTraitEff(q, "mat") : 0);
     if (matP > 0 && rand() < matP) {
       const ids = [];

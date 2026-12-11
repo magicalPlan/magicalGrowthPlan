@@ -1,6 +1,8 @@
 /* 마치 서버 지급 배율·부가(절망 포함). 클라 settle 산식과 맞추되, 실행은 서버 applyMarchPay 만.
    클라가 같은 식으로 gain 하면 이중 반영이므로 js/march xGrant 는 serverPay 로 산식을 끈다.
-   시설: vfac/{v}/{k}.lv 또는 sum→FAC_LV. 펫: accounts/.../c/pet+pets. 재해: 슬롯 시드+tally/dr. */
+   시설: vfac/{v}/{k}.lv 또는 sum→FAC_LV. 펫: accounts/.../c/pet+pets(+peq 장비).
+   재해: 슬롯 시드+tally/dr.
+   장비: 리본 ex→exMul, 포푸리 gd→gMul (petEff(q,k,c)→peqEff). */
 "use strict";
 
 const {traitIs, traitFx, traitById, traitPartyHas} = require("./char-traits");
@@ -99,14 +101,22 @@ function petEffSp(q, k) {
   if (k === "heal") return sp === "cat" ? (L >= 5 ? 2 : L >= 3 ? 1 : 0) : 0;
   return 0;
 }
-/* 종 + 특성. functions/account/pet-traits.js 와 맞춤. */
-function petEff(q, k) {
+/* 종 + 특성 + (c 있으면) 함께하기 펫 장비 peqEff.
+   c 는 loadMarchBoost 가 읽은 accounts/.../c (peq 포함). 없으면 장비 0. */
+function petEff(q, k, c) {
   let t = 0;
   try {
     const {petTraitEff} = require("./pet-traits");
     t = petTraitEff(q, k) || 0;
   } catch (e) { t = 0; }
-  return petEffSp(q, k) + t;
+  let eq = 0;
+  if (c && q) {
+    try {
+      const {peqEff} = require("./pet-eq");
+      eq = peqEff(c, q, k) || 0;
+    } catch (e) { eq = 0; }
+  }
+  return petEffSp(q, k) + t + eq;
 }
 function hasAttr(seat, c, name) {
   if (attrsOf(c).includes(name)) return true;
@@ -164,7 +174,8 @@ function gainDzMod(dz, seat, c, boost) {
   if (d > 0) {
     d *= 1 - .04 * rnLv(c && c.rn, "calm");
     if ((boost && boost.wfl || 0) >= 3) d *= 1 - WF_CALM;
-    d *= 1 - petEff(petCur(c), "dz");
+    /* 종·특성·장비 희귀 dz(peqEff, pp). c 넘겨야 장비 반영. */
+    d *= 1 - petEff(petCur(c), "dz", c);
   }
   if (d > 0 && hasAttr(seat, c, "물")) d = Math.max(1, Math.round(d * .75));
   else d = Math.round(d);
@@ -263,7 +274,8 @@ function marchSide(r, seat, c, boost, rand, now) {
     if (petCur(c)) petXp = PET_XP_RUN;
     /* 수집가: 재료 id 문자열. xpay 가 inv 에 1개 넣고, 클라는 안내만. */
     if (traitIs(titleWho, "collector") && roll() < (myFx.matP != null ? myFx.matP : COLLECTOR_P)) collector = pickMat(roll);
-    const manaP = petEff(petCur(c), "mana");
+    /* 종·특성·장비 희귀 mana(pp). c 넘겨야 장비 반영. */
+    const manaP = petEff(petCur(c), "mana", c);
     if (manaP && roll() < manaP) { mm++; crow = 1; }
     if (r.solo && roll() < SOLO_RW_MP) { mm++; soloM = 1; }
     /* 알·이벤트 알: 기본 PET_DROP_X, 행운 eggP, 총 장착 시 +강화×GUN_EGG(대지가호 ×wMul). 종류마다 독립. 클라 petDrop 과 맞춤.
@@ -371,7 +383,8 @@ function marchMuls(seat, c, shared) {
   if (dis === "eclipse") gMul *= .7;
   gMul *= 1 + .05 * luck;
   if (wfl >= 2) gMul *= 1 + WF_GOLD;
-  gMul *= 1 + petEff(q, "gd");
+  /* 종·특성·햇살향 포푸리(peqEff gd). 함께하기 펫만. */
+  gMul *= 1 + petEff(q, "gd", c);
 
   let exMul = 1;
   if (wand) {
@@ -383,7 +396,8 @@ function marchMuls(seat, c, shared) {
   if (orb) exMul *= 1 - ORB_EX;
   exMul *= 1 + .03 * drill;
   if (wfl >= 1) exMul *= 1 + WF_EXP;
-  exMul *= 1 + petEff(q, "ex");
+  /* 종·특성·나비날개 리본(peqEff ex). 함께하기 펫만. */
+  exMul *= 1 + petEff(q, "ex", c);
   if (dis === "storm") exMul *= .8;
   /* gain() 경험 보너스와 맞춤: 지혜·끈기·바람 + 타락 0·후유증 ×0.5. c 는 loadMarchBoost 가 이미 읽음(추가 조회 없음). */
   exMul *= 1 + .04 * wis;
@@ -464,7 +478,8 @@ function dzFloorOf(c, now) {
   return Math.max(0, Math.min(100, Number(c.dzFloor.v) || 0));
 }
 function healAmtOf(c, springLv, disKey) {
-  const h = HEAL_DZ + Math.max(0, Math.floor(Number(springLv) || 0)) + petEff(petCur(c), "heal");
+  /* 종(고양이)·특성·잔물결 케이프(peqEff heal). c 넘겨야 장비 반영. */
+  const h = HEAL_DZ + Math.max(0, Math.floor(Number(springLv) || 0)) + petEff(petCur(c), "heal", c);
   const f = disKey === "flood" ? .5 : 1;
   return f < 1 ? Math.ceil(h * f) : h;
 }

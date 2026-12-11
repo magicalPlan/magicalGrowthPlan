@@ -21,6 +21,7 @@ const PET_EQ_IMG_V = 1;
 /* bc → { nm, desc, rare, eff, lab, a, b, unit, icon, img }
    val = a + b*en. unit pct=% · pp=%p · n=가산. img 없으면 icon 이모지. */
 const PET_EQ = {
+  /* ex: 함께하기 펫 착용 시 경험치 배율. peqBaseVal→소수. 매지컬 마치·settle 은 petEff("ex")에 합산. */
   ribbon: {
     nm: "나비날개 리본",
     desc: "화려한 날개가 사역마의 움직임에 따라 팔랑인다. 사역마와 함께할 때 경험치 습득량이 오른다.",
@@ -29,10 +30,11 @@ const PET_EQ = {
     lab: "경험치 습득량 상승",
     a: 5,
     b: 1,
-    unit: "pct",
+    unit: "pp",
     icon: "🎀",
     img: "p_butterfly_wing_ribbon"
   },
+  /* gd: 함께하기 착용 시 골드 배율. peqBaseVal→소수. 마치·settle 은 petEff("gd")에 합산. */
   potpourri: {
     nm: "햇살향 포푸리",
     desc: "포곤포곤한 햇살 향이 난다. 골드를 더 쉽게 벌 수 있다.",
@@ -41,10 +43,11 @@ const PET_EQ = {
     lab: "골드 획득량 상승",
     a: 5,
     b: 1,
-    unit: "pct",
+    unit: "pp",
     icon: "🌤️",
     img: "p_sun_kissed_potpourri"
   },
+  /* pw: 함께하기 착용 시 전투력 가산(n). formula.js pw() → petEff("pw"). 마치 seat.p는 참가 순간 클라 pw(). */
   harness: {
     nm: "밤빛 하네스",
     desc: "짙고 어두운 빛의 하네스. 사역마가 전투를 잘 돕게 된다.",
@@ -57,18 +60,21 @@ const PET_EQ = {
     icon: "🌿",
     img: "p_night_harness"
   },
+  /* pexmat: 이 장비를 입은 애와 함께하기일 때, 출정 나간 다른 사역마의
+     재료 획득 확률 +a%p(+en마다 +b%p). 서버 pet-raid.js rollPexPay. */
   scarf: {
     nm: "새벽빛 스카프",
-    desc: "새벽 별이 아롱거리는 스카프. 먼 곳에 갈 때 응원할 수 있다.",
+    desc: "새벽 별이 아롱거리는 스카프. 함께하는 동안, 먼 곳에 간 다른 사역마를 응원한다.",
     rare: 1,
     eff: "pexmat",
-    lab: "사역마 출정 재료 획득량 증가",
+    lab: "함께하기 시 다른 사역마 출정 재료 확률 증가",
     a: 5,
     b: 1,
     unit: "pp",
     icon: "🧣",
     img: "p_dawn_scarf"
   },
+  /* heal: 함께하기 착용 시 자연 회복 가산(n). healAmt·서버 healAmtOf → petEff("heal"). */
   cape: {
     nm: "잔물결 케이프",
     desc: "잔물결처럼 출렁이는 케이프. 사역마를 껴안을 때 더 따듯하다고.",
@@ -94,16 +100,22 @@ const PET_EQ_SS = [
   [1, "ex", "출정 경험치", 1, 1, "pp"],
   [2, "gd", "출정 골드", 1, 1, "pp"],
   [3, "heal", "자연 회복", 1, 0.5, "n"],
-  [4, "dz", "절망도 감소", 1, 0.5, "n"],
+  /* dz: 오르는 절망 ×(1−값). 종·특성과 같이 pp→소수. (옛 unit n 은 1−1=0 버그) */
+  [4, "dz", "절망도 감소", 1, 0.5, "pp"],
   [5, "pw", "전투력", 5, 2, "n"],
-  [6, "lh", "장기 토벌 성공률", 2, 0.5, "n"],
+  /* lh: lhChance 에 가산(소수). 종·특성처럼 pp. (옛 n 이면 +2 로 확률 붕괴) */
+  [6, "lh", "장기 토벌 성공률", 2, 0.5, "pp"],
   [7, "gift", "친구 선물 효과", 10, 0.5, "pp"],
   [8, "shop", "상점 가격 할인", 2, 2, "pp"],
-  [9, "trial", "재계약 시험 판정", 1, 1, "pp"],
+  /* trial: T.cd 에 가산(올빼미·특성과 같이 n). pp 면 0.01 만 더해져 무의미. */
+  [9, "trial", "재계약 시험 판정", 1, 1, "n"],
+  /* mana: Math.random()<값 (pp→소수). up: upr()에 %p 가산(pct raw). */
   [10, "mana", "마력석 획득률", 5, 0.5, "pp"],
   [11, "up", "무기 강화 성공률", 10, 1, "pct"],
-  [12, "res", "공명 시 절망도 감소", 5, 0.5, "pp"],
+  /* res: 공명 절망 하락 가산(올빼미식 n). pp면 0.05만 더해짐. mat: 드롭 확률 pp. */
+  [12, "res", "공명 시 절망도 감소", 5, 0.5, "n"],
   [13, "mat", "공방 재료 획득률", 2, 0.5, "pp"],
+  /* boss/raid/wave: 피해 ×(1+값). pp→소수. 클라 boss.js·corruption·wave. */
   [14, "boss", "보스 레이드 피해", 3, 0.5, "pp"],
   [15, "raid", "타락 레이드 피해", 3, 0.5, "pp"],
   [16, "wave", "몬스터 웨이브 피해", 3, 0.5, "pp"]
@@ -117,7 +129,6 @@ function peqFmt(raw, unit, eff) {
   let suf = "";
   if (unit === "pp") suf = "%p";
   else if (unit === "pct") suf = "%";
-  else if (eff === "trial") suf = "%p";
   else if (eff === "up") suf = "%";
   return shown + suf;
 }
@@ -236,4 +247,27 @@ function peqWornBy(eqId, pets) {
     if (q && String(q.eq || "") === id) return q;
   }
   return null;
+}
+/* 함께하기 펫 q 의 장비 효과(기본+특수). 서버 functions/account/pet-eq.js peqEff 와 동일.
+   ch 생략 시 C(peq). ex·gd·pw·heal → petEff. */
+function peqOfPet(ch, q) {
+  if (!q || !q.eq) return null;
+  const map = (ch && ch.peq) || (typeof C !== "undefined" && C && C.peq) || {};
+  const e = map[String(q.eq)];
+  return e && typeof e === "object" ? e : null;
+}
+function peqEff(ch, q, k) {
+  const inst = peqOfPet(ch, q);
+  if (!inst) return 0;
+  const en = Number(inst.en) || 0;
+  const bc = String(inst.bc || "");
+  let n = 0;
+  const d = PET_EQ[bc];
+  if (d && d.eff === k) n += peqBaseVal(bc, en);
+  const code = Number(inst.ss);
+  if (code > 0) {
+    const t = PET_EQ_SSM[code];
+    if (t && t[1] === k) n += peqSsVal(code, en);
+  }
+  return n;
 }

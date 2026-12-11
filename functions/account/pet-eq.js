@@ -14,10 +14,15 @@ const PET_EQ_ORDER = ["ribbon", "potpourri", "harness", "scarf", "cape"];
 
 /* data/pet-eq.js PET_EQ 와 동일(아이콘 제외). */
 const PET_EQ = {
-  ribbon: {nm: "나비날개 리본", desc: "가벼운 날개 리본. 착용한 사역마와 함께할 때 경험치 습득량이 오른다.", rare: 1, eff: "ex", lab: "경험치 습득량 상승", a: 5, b: 1, unit: "pct", img: "p_butterfly_wing_ribbon"},
-  potpourri: {nm: "햇살향 포푸리", desc: "햇살을 가둔 향주머니. 골드 획득량이 오른다.", rare: 1, eff: "gd", lab: "골드 획득량 상승", a: 5, b: 1, unit: "pct", img: "p_sun_kissed_potpourri"},
+  /* ex: 함께하기 착용 → petEff("ex")·marchMuls. unit pp(소수). */
+  ribbon: {nm: "나비날개 리본", desc: "가벼운 날개 리본. 착용한 사역마와 함께할 때 경험치 습득량이 오른다.", rare: 1, eff: "ex", lab: "경험치 습득량 상승", a: 5, b: 1, unit: "pp", img: "p_butterfly_wing_ribbon"},
+  /* gd: 함께하기 착용 → petEff("gd")·marchMuls gMul. unit pp(소수). */
+  potpourri: {nm: "햇살향 포푸리", desc: "햇살을 가둔 향주머니. 골드 획득량이 오른다.", rare: 1, eff: "gd", lab: "골드 획득량 상승", a: 5, b: 1, unit: "pp", img: "p_sun_kissed_potpourri"},
+  /* pw: 함께하기 착용 → 클라 petEff("pw")·pw(). unit n(가산). */
   harness: {nm: "밤빛 하네스", desc: "밤빛을 머금은 하네스. 전투력이 오른다.", rare: 1, eff: "pw", lab: "전투력 증가", a: 10, b: 2, unit: "n", img: "p_night_harness"},
-  scarf: {nm: "새벽빛 스카프", desc: "새벽빛으로 물든 스카프. 사역마 출정 재료 획득량이 오른다.", rare: 1, eff: "pexmat", lab: "펫 출정 재료 획득량 증가", a: 5, b: 1, unit: "pp", img: "p_dawn_scarf"},
+  /* pexmat: 함께하기 펫 착용 시 다른 사역마 출정 재료 확률. pet-raid rollPexPay. */
+  scarf: {nm: "새벽빛 스카프", desc: "새벽 별이 아롱거리는 스카프. 함께하는 동안, 먼 곳에 간 다른 사역마를 응원한다.", rare: 1, eff: "pexmat", lab: "함께하기 시 다른 사역마 출정 재료 확률 증가", a: 5, b: 1, unit: "pp", img: "p_dawn_scarf"},
+  /* heal: 함께하기 착용 → petEff("heal")·healAmt/healAmtOf. unit n. */
   cape: {nm: "잔물결 케이프", desc: "잔물결처럼 출렁이는 케이프. 절망도 자연회복이 오른다.", rare: 1, eff: "heal", lab: "절망도 자연회복 증가", a: 1, b: 0.5, unit: "n", img: "p_ripple_cloak"}
 };
 
@@ -26,16 +31,21 @@ const PET_EQ_SS = [
   [1, "ex", "출정 경험치", 1, 1, "pp"],
   [2, "gd", "출정 골드", 1, 1, "pp"],
   [3, "heal", "자연 회복", 1, 0.5, "n"],
-  [4, "dz", "절망도 감소", 1, 0.5, "n"],
+  /* dz: ×(1−값). 종·특성처럼 pp→소수. */
+  [4, "dz", "절망도 감소", 1, 0.5, "pp"],
   [5, "pw", "전투력", 5, 2, "n"],
-  [6, "lh", "장기 토벌 성공률", 2, 0.5, "n"],
+  /* lh: lhChance 가산. pp→소수. gift: rgVal ×(1+gift). */
+  [6, "lh", "장기 토벌 성공률", 2, 0.5, "pp"],
   [7, "gift", "친구 선물 효과", 10, 0.5, "pp"],
   [8, "shop", "상점 가격 할인", 2, 2, "pp"],
-  [9, "trial", "재계약 시험 판정", 1, 1, "pp"],
+  /* trial: 판정 가산 n. shop: pr() ×(1−shop) pp. */
+  [9, "trial", "재계약 시험 판정", 1, 1, "n"],
   [10, "mana", "마력석 획득률", 5, 0.5, "pp"],
   [11, "up", "무기 강화 성공률", 10, 1, "pct"],
-  [12, "res", "공명 시 절망도 감소", 5, 0.5, "pp"],
+  /* res: 공명 절망 −가산 n. mat: MAT_DROP 확률 pp. */
+  [12, "res", "공명 시 절망도 감소", 5, 0.5, "n"],
   [13, "mat", "공방 재료 획득률", 2, 0.5, "pp"],
+  /* boss/raid/wave: ×(1+값) pp. 클라 피해 산식. */
   [14, "boss", "보스 레이드 피해", 3, 0.5, "pp"],
   [15, "raid", "타락 레이드 피해", 3, 0.5, "pp"],
   [16, "wave", "몬스터 웨이브 피해", 3, 0.5, "pp"]
@@ -102,7 +112,18 @@ function peqOfPet(ch, q) {
   return e && typeof e === "object" ? e : null;
 }
 /* 효과키 k 에 대한 장비 가산(기본+특수). 착용 장비 없으면 0.
-   pct 단위 기본효과는 호출측에서 % 해석(여기선 raw 숫자 그대로). */
+   pp→소수, pct·n 은 raw(pct는 호출측 % 해석). 함께하기 펫 q 기준.
+   · ex(나비날개 리본): boost.marchMuls · 클라 petEff("ex") → 1+ex 배율.
+   · gd(햇살향 포푸리): boost.marchMuls gMul · 클라 petEff("gd") → 1+gd 배율.
+   · pw(밤빛 하네스): 클라 petEff("pw")→pw() 가산. 마치·엔진은 참가 시 seat.p 사용.
+   · heal(잔물결 케이프): 클라 healAmt · 서버 healAmtOf(마치 절망 보정).
+   · dz(희귀 +5): 클라 gain · 서버 gainDzMod → ×(1−dz). unit pp.
+   · lh·gift(희귀 +5): 클라 lhChance·rgVal. unit pp.
+   · shop·trial(희귀 +5): 클라 pr()·trial.js. shop=pp, trial=n.
+   · mana·up(희귀 +5): mana=마치 marchSide·클라 드롭(pp), up=클라 upr(pct).
+   · res·mat(희귀 +5): res=클라 공명(n), mat=클라 matGain·서버 xpay(pp).
+   · boss·raid·wave(희귀 +5): 클라 피해 ×(1+값) pp.
+   · pexmat(새벽빛 스카프): pet-raid rollPexPay 확률 아이템 칸만. */
 function peqEff(ch, q, k) {
   const inst = peqOfPet(ch, q);
   if (!inst) return 0;

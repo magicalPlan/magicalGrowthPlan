@@ -21,7 +21,7 @@
             [hidden]{display:none!important}
         </style>
         <!-- APP_VER·includeCss·includeHtml. CSS 는 아래에서 APP_VER 와 함께 ?v= 가 붙는다. 배포 시 APP_VER 와 이 주소 버전을 같이 올린다. -->
-        <script src="/js/common/include.js?v=1.0.2.80"></script>
+        <script src="/js/common/include.js?v=1.0.2.91"></script>
         <script>
             /* FOUC 방지는 style.css 한 장만 기다린다. (theme·polish·시즌은 병렬 로드, 화면은 막지 않음)
                ?v=파일버전.APP_VER 로 브라우저 캐시. APP_VER 를 올리면 URL 이 바뀌어 다시 받는다. */
@@ -61,8 +61,8 @@
         <script src="/data/titles/list.js"></script>
         <script src="/data/pets.js?v=1.0.0.38"></script>
         <script src="/data/pet-traits.js?v=1.0.0.4"></script>    <!-- 사역마 특성 표. js/pet/trait.js · functions/account/pet-traits.js -->
-        <script src="/data/pet-eq.js?v=1.0.0.7"></script>    <!-- 사역마 장비 카탈로그·특수스탯·제작·강화재료. models/pet-eq.js · functions/account/pet-eq.js -->
-        <script src="/data/pet-raid.js?v=1.0.0.7"></script>    <!-- 사역마 출정 표·대사. js/growth/raid.js · functions/account/pet-raid.js -->
+        <script src="/data/pet-eq.js?v=1.0.0.18"></script>    <!-- 사역마 장비. peqEff 희귀 16키→petEff -->
+        <script src="/data/pet-raid.js?v=1.0.0.8"></script>    <!-- 사역마 출정 표·대사. js/growth/raid.js · functions/account/pet-raid.js · 함께하기 스카프 pexmat은 서버 rollPexPay -->
         <script src="/data/traits.js?v=1.0.0.2"></script>    <!-- 계약 특성 표(id·i·nm·fx). traitIs·fx. game.js 앞 -->
         <script src="/data/game.js?v=1.0.0.170"></script>
         <script src="/js/common/authcrypt.js?v=1.0.0.93"></script>    <!-- 비밀번호 무결성·통신 파생. js/main.js · js/setting/setting.js -->
@@ -136,7 +136,7 @@
         <script src="/js/create.js?v=1.0.0.39"></script>    <!-- 캐릭터 제작. html/create/create.html -->
         <script src="/js/create/craft.js?v=1.0.0.63"></script>    <!-- 마을 하위 공방 제작. rollProdMats · 밤하늘천 일일 · cfName DLVM -->
         <script src="/js/create/delivery.js?v=1.0.0.33"></script>    <!-- 납품 카드·가공 제작·납품 완료. craft.js 다음. -->
-        <script src="/js/pet/effect.js?v=1.0.0.24"></script>
+        <script src="/js/pet/effect.js?v=1.0.0.34"></script>
         <script src="/js/pet/trait.js?v=1.0.0.10"></script>    <!-- 사역마 특성 요청·합산. data/pet-traits.js 다음 -->
         <script src="/js/pet/egg.js?v=1.0.0.43"></script>
         <script src="/js/pet/care.js?v=1.0.0.54"></script>
