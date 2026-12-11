@@ -1,25 +1,20 @@
 /* Hash SPA 라우팅 (서버·RTDB 없음) — 인수인계.
-   진입: / (로컬 Live Server·나루 공통). 화면은 location.hash.
+   나루 진입: /master/ · /master/#/town (루트 stub 이 master/ 로 보냄).
+   로컬 Live Server: / · /#/town (MGR_BASE="").
    마을: #/town|store|inventory|contract|nero|pet|create|delivery
    실전: #/request · #/request/special · #/request/minigame1
    게시판: #/board/notice|forum
    설정: #/setting/settings|world|story|qa
    채팅·친구·기록: #/chat · #/friends · #/record
-   옛 /master/… · /chat · #/master/… 는 normalize·마이그레이션으로 /#/… 로.
-   뒤로가기: 세부 경로가 이미 맞으면 화면 함수 재호출 안 함(routeAlready).
-
-   나루:
-   · 브라우저 자산 URL 은 /js… . R2 는 master/js… → routes.js 302.
-   · / 는 master/index.html 을 file 로 줌. index <base href="/">. */
+   뒤로가기: 세부 경로가 이미 맞으면 화면 함수 재호출 안 함(routeAlready). */
 let routeQuiet=false;
-const ROUTE_ENTRY="/";
+const ROUTE_ENTRY=(typeof MGR_BASE==="string"&&MGR_BASE)?(MGR_BASE+"/"):"/";
 
 const ROUTE_VIEW={
  hub:"town",
  shop:"store",
  bag:"inventory",
  pact:"contract",
- /* craft·growth 는 routePathForView 에서 탭별 분기 */
  rooms:"request",room:"request",xm:"request",arena:"request",ord:"request",
  special:"request/special",
  chat:"chat",
@@ -34,7 +29,6 @@ function routePathRaw(){
  if(!h)return ""
  try{return decodeURIComponent(h)}catch(e){return h}
 }
-/* 구 pathname·#/master/… · 짧은 별칭 → hash 정규형. */
 function routeNormalize(p){
  p=String(p||"").replace(/^#/,"").replace(/^\/+/,"")
  if(!p)return p
@@ -66,6 +60,7 @@ function routePathForView(viewId){
 function routeAtRoot(){
  let p=String(location.pathname||"/")
  if(p.length>1)p=p.replace(/\/+$/,"")
+ if(typeof MGR_BASE==="string"&&MGR_BASE)return p===MGR_BASE||p==="/master"
  return !p||p==="/"||p==="/index.html"||p==="index.html"
 }
 function routePush(path){
@@ -78,9 +73,7 @@ function routePush(path){
   return
  }
  const url=routeUrl(path)
- const now=location.pathname.replace(/\/+$/,"")+(location.hash||"")
- const want=url.replace(/\/+#/,"#")
- if(now===want||(routeAtRoot()&&location.hash===routeHash(path)))return
+ if(routeAtRoot()&&location.hash===routeHash(path))return
  const prev=routeQuiet;routeQuiet=true
  try{history.pushState({mgr:1},"",url)}catch(e){}
  finally{routeQuiet=prev}
@@ -100,20 +93,31 @@ function routeReplace(path){
  try{history.replaceState({mgr:1},"",url)}catch(e){}
  finally{routeQuiet=prev}
 }
-/* 옛 /master/town · /chat 등 pathname → /#/… */
+/* /chat · /request 등 → /master/#/… (또는 로컬 /#/…) */
 function routeMigratePathname(){
  if(location.protocol==="file:")return false
  let p=String(location.pathname||"/")
  if(p.length>1)p=p.replace(/\/+$/,"")
  p=p.replace(/^\/+/,"")
  if(!p||p==="index.html")return false
+ if(p==="master"||p==="master/index.html")return false
+ if(p.indexOf("master/")===0){
+  const rest=p.slice(7)
+  if(!rest||ASSET_SKIP(rest))return false
+  const path=routeNormalize(rest)
+  if(!path)return false
+  routeReplace(path)
+  return true
+ }
+ if(/^(js|css|data|models|assets|html|fonts|img)\//.test(p))return false
  let path=""
  try{path=routeNormalize(decodeURIComponent(p))}catch(e){path=routeNormalize(p)}
  if(!path)return false
- const prev=routeQuiet;routeQuiet=true
- try{history.replaceState({mgr:1},"",routeUrl(path))}catch(e){}
- finally{routeQuiet=prev}
+ routeReplace(path)
  return true
+}
+function ASSET_SKIP(rest){
+ return /^(js|css|data|models|assets|html|fonts|img)(\/|$)/.test(String(rest||""))
 }
 function routeSync(viewId,push){
  if(routeQuiet||!viewId)return
@@ -264,17 +268,12 @@ function routeBoot(){
  else if(typeof hub==="function")hub()
 }
 (()=>{
- /* /master… 옛 진입 → / (+ hash). 로컬·나루 모두 / 가 본진. */
- if(location.protocol!=="file:"){
+ /* 나루에서 / 만 열리면 /master/ 로 (stub 과 동일). /master 는 유지. */
+ if(location.protocol!=="file:"&&/\.naru\.pub$/i.test(location.hostname||"")){
   let p=String(location.pathname||"/")
   if(p.length>1)p=p.replace(/\/+$/,"")
-  if(p==="/master"||p.indexOf("/master/")===0){
-   let rest=p==="/master"?"":p.slice("/master/".length)
-   let h=location.hash||""
-   if(!h&&rest){
-    try{h=routeHash(decodeURIComponent(rest))}catch(e){h=routeHash(rest)}
-   }
-   try{location.replace("/"+(location.search||"")+h);return}catch(e){}
+  if(!p||p==="/"||p==="/index.html"){
+   try{location.replace("/master/"+(location.search||"")+(location.hash||""));return}catch(e){}
   }
  }
  window.addEventListener("popstate",()=>{if(!routeQuiet)routeApply()})

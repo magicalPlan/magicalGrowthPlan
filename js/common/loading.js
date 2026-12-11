@@ -2,7 +2,7 @@
    loadingShow([msg]) · loadingHide() · loadingSet(msg). 중첩 show/hide 참조 카운트.
    경로는 사이트 루트(/…) — hash SPA 에서도 같게. */
 (function(){
- const SRC="/assets/icon/favicon.ico",DEF="로딩 중입니다..";
+ const SRC=(typeof includeRoot==="function"?includeRoot("/assets/icon/favicon.ico"):"/assets/icon/favicon.ico"),DEF="로딩 중입니다..";
  let n=0,root=null,txt=null;
  function ensure(){
   if(root)return root;

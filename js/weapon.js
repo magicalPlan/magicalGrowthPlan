@@ -4,7 +4,7 @@
    /assets 절대 경로 — SPA 세부 URL 에서도 깨지지 않게. */
 const WP_FILE=["sword_1","gun_1","sickle_1","shield_1","orb_1","wand_1","staff_1"],WP_IMG_V=1;
 function wpIc(i,cls){if(!(i>=0)||typeof WP_FILE==="undefined"||!WP_FILE[i])return null;
- const img=document.createElement("img");img.src="/assets/equipments/"+WP_FILE[i]+".png?v="+WP_IMG_V;img.alt="";img.width=64;img.height=64;img.decoding="async";img.className="wp-ic"+(cls?" "+cls:"");return img}
+ const img=document.createElement("img");img.src=(typeof includeRoot==="function"?includeRoot("/assets/equipments/"+WP_FILE[i]+".png"):"/assets/equipments/"+WP_FILE[i]+".png")+"?v="+WP_IMG_V;img.alt="";img.width=64;img.height=64;img.decoding="async";img.className="wp-ic"+(cls?" "+cls:"");return img}
 /* 무기 목록 아래의 강화 설명. 칸은 html/bag/bag.html 의 #bgwh.
    화면에 적히는 숫자는 여기서 만든다. 설명을 고칠 때는 이 함수를 고친다.
    · 최대 단계와 기본 성공 확률: data/game.js 의 UPR. 앞칸부터 +0→+1, +1→+2 … 이고, 칸 수가 최대 단계다.

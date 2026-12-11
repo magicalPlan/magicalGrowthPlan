@@ -63,7 +63,7 @@ function spPush(path){
  const h="#/"+(raw||"request/special")
  if(location.hash===h)return
  spRouteSkip=true
- try{history.pushState({sp:1},"", (typeof ROUTE_ENTRY==="string"?ROUTE_ENTRY:"/")+h)}catch(e){}
+ try{history.pushState({sp:1},"", (typeof ROUTE_ENTRY==="string"?ROUTE_ENTRY:(typeof MGR_BASE==="string"&&MGR_BASE?MGR_BASE+"/":"/"))+h)}catch(e){}
  spRouteSkip=false
 }
 function spReplace(path){
@@ -72,7 +72,7 @@ function spReplace(path){
  const h="#/"+(raw||"request/special")
  if(location.hash===h)return
  spRouteSkip=true
- try{history.replaceState({sp:1},"", (typeof ROUTE_ENTRY==="string"?ROUTE_ENTRY:"/")+h)}catch(e){}
+ try{history.replaceState({sp:1},"", (typeof ROUTE_ENTRY==="string"?ROUTE_ENTRY:(typeof MGR_BASE==="string"&&MGR_BASE?MGR_BASE+"/":"/"))+h)}catch(e){}
  spRouteSkip=false
 }
 /* 카테고리 접기. 납품(재료·제작)과 같음. 기본 펼침. 키 "0" 이면 접힘(mgr_sp_<catId>). */

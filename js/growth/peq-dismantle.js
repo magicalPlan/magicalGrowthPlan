@@ -32,7 +32,7 @@ function drawPeqDismantle() {
     if (ic) slot.appendChild(ic);
   } else {
     const add = document.createElement("img");
-    add.src = "/assets/resource/add.png";
+    add.src = typeof includeRoot==="function"?includeRoot("/assets/resource/add.png"):"/assets/resource/add.png";
     add.alt = "";
     add.width = 36;
     add.height = 36;

@@ -1,16 +1,22 @@
 /* 앱 버전. 설정 화면·화면 HTML 캐시·CSS ?v= 접미가 이 값을 쓴다.
    화면 HTML·CSS 를 고친 배포에서는 이 문자열과 index.html 의 include.js 주소 뒤 버전을 같이 올린다.
    CSS 는 includeCss(경로, 파일버전) — 실제 URL 은 경로?v=파일버전.APP_VER 이라 앱 버전만 올려도 캐시가 갱신된다. */
-var APP_VER="1.0.2.96";
+var APP_VER="1.0.2.98";
 
-/* 사이트 루트 기준 경로 — 인수인계.
-   브라우저·로컬 Live Server 는 /js·/css… (앞에 master 없음).
-   나루 R2 실파일만 master/ 아래 → _naru/routes.js 가 /js → /master/js 302.
-   index.html <base href="/"> 와 짝. */
+/* 자산 루트 — 인수인계.
+   나루·/master/ 진입: MGR_BASE="/master" (R2 magicalgrowth/master/…).
+   로컬 Live Server 루트(/): MGR_BASE="" → /js·/css….
+   index.html 이 MGR_BASE·<base> 를 먼저 심는다. */
+var INCLUDE_BASE=typeof MGR_BASE==="string"?MGR_BASE:"";
 function includeRoot(p){
  p=String(p||"");
- if(!p||p.charAt(0)==="/"||p.charAt(0)==="#"||/^(https?:|data:|blob:)/i.test(p))return p;
- return "/"+p.replace(/^\/+/,"")
+ if(!p||p.charAt(0)==="#"||/^(https?:|data:|blob:)/i.test(p))return p;
+ if(p.charAt(0)==="/"){
+  if(!INCLUDE_BASE)return p;
+  if(p===INCLUDE_BASE||p.indexOf(INCLUDE_BASE+"/")===0)return p;
+  return INCLUDE_BASE+p;
+ }
+ return (INCLUDE_BASE?INCLUDE_BASE+"/":"/")+p.replace(/^\/+/,"")
 }
 
 /* head 에서 스타일시트 한 줄. 파일별 버전 + APP_VER 로 캐시를 가른다. link 요소를 돌려 준다. */
