@@ -59,6 +59,7 @@ function vnFitUnbind(){
 function vnPreload(src){
   src=String(src||"").trim();
   if(!src)return Promise.resolve(null);
+  if(typeof includeRoot==="function")src=includeRoot(src);
   if(vnImgPre[src])return vnImgPre[src];
   return vnImgPre[src]=new Promise(function(ok){
     const im=new Image();
@@ -177,7 +178,8 @@ function vnStand (host,line) {
   
   const cast = vnCast(vnState.story, who), side = cast.side === "left" ? "left" : "right";
   host.dataset.side = side;
-  const src = String(line && line.stand || cast.img || "").trim();
+  let src = String(line && line.stand || cast.img || "").trim();
+  if(src&&typeof includeRoot==="function")src=includeRoot(src);
   const cur = host.querySelector(".vn-fig img");
   const curSrc = cur && (cur.getAttribute("src") || "") || "";
 
