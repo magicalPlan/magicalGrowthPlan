@@ -1,10 +1,10 @@
 /* 무기. 가방의 무기 칸과 상점의 무기 칸.
    main.js 다음에 불러야 한다. 강화 단계와 장착, 성공 확률은 js/common/formula.js 의 wlv, eq, wup, upr 을 그대로 부른다. */
 /* WP 인덱스 → /assets/equipments/*.png. 0칼 1총 2낫 3방패 4오브 5완드 6스태프.
-   사이트 루트 절대 경로 — /master·/request 등 세부 URL 에서도 깨지지 않게. */
+   /master/assets 절대 경로 — SPA 세부 URL 에서도 깨지지 않게. */
 const WP_FILE=["sword_1","gun_1","sickle_1","shield_1","orb_1","wand_1","staff_1"],WP_IMG_V=1;
 function wpIc(i,cls){if(!(i>=0)||typeof WP_FILE==="undefined"||!WP_FILE[i])return null;
- const img=document.createElement("img");img.src="/assets/equipments/"+WP_FILE[i]+".png?v="+WP_IMG_V;img.alt="";img.width=64;img.height=64;img.decoding="async";img.className="wp-ic"+(cls?" "+cls:"");return img}
+ const img=document.createElement("img");img.src="/master/assets/equipments/"+WP_FILE[i]+".png?v="+WP_IMG_V;img.alt="";img.width=64;img.height=64;img.decoding="async";img.className="wp-ic"+(cls?" "+cls:"");return img}
 /* 무기 목록 아래의 강화 설명. 칸은 html/bag/bag.html 의 #bgwh.
    화면에 적히는 숫자는 여기서 만든다. 설명을 고칠 때는 이 함수를 고친다.
    · 최대 단계와 기본 성공 확률: data/game.js 의 UPR. 앞칸부터 +0→+1, +1→+2 … 이고, 칸 수가 최대 단계다.
