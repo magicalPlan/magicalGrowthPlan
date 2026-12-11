@@ -1,12 +1,17 @@
-/* Pathname SPA 라우팅 (서버·RTDB 없음).
+/* Pathname SPA 라우팅 (서버·RTDB 없음) — 인수인계.
    마을: /master/town|store|inventory|contract|nero|pet|create|delivery
    게시판: /board/notice|forum
    설정: /setting/settings|world|story|qa
    실전: /request · /request/special · /request/minigame1
    채팅·친구·기록: /chat · /friends · /record
-   나루 폴백: _naru/routes.json + routes.js (/master·/master/* 유지 — 새로고침·북마크용)
    옛 #/… · /master · /board · /setting 단독은 세부 기본 경로로 정규화.
-   뒤로가기: 세부 경로가 이미 맞으면 화면 함수 재호출 안 함(routeAlready). */
+   뒤로가기: 세부 경로가 이미 맞으면 화면 함수 재호출 안 함(routeAlready).
+
+   서버 폴백(필수 짝 · 편법 아님):
+   · 새로고침·북마크는 _naru/routes.json include + routes.js 가 index.html 을 줌.
+   · /master 를 루트(/)로만 접으면 탭 history·딥링크가 깨짐(한때 회귀). 복구 유지.
+   · 경로 추가·삭제 시 routes.json include 와 여기 ROUTE_VIEW·routeApply·routeAlready 를 같이.
+   · 자산 404(/master/js/…): index.html <base href="/"> · includeRoot · routes.js 주석 참고. */
 let routeQuiet=false;
 
 const ROUTE_VIEW={

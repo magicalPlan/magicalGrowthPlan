@@ -16,5 +16,13 @@
     "/record",
     "/record/*"
   ],
-  "exclude": []
+  "exclude": [
+    "/js/*",
+    "/css/*",
+    "/data/*",
+    "/models/*",
+    "/assets/*",
+    "/html/*",
+    "/_naru/*"
+  ]
 }
