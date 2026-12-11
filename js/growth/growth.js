@@ -66,7 +66,7 @@ function drawRunes () {
     const tx = elT("div");
     tx.style.minWidth = "0";
     tx.append(elT("b","",nm+" "+L+" / "+RN_MAX),elT("small","",(L?"지금: "+ef(L):"아직 새기지 않았다")+(mx?" (최고 단계)":" → 다음: "+ef(L+1))));
-    const im = document.createElement("img");im.src="/master/assets/runes/"+k+(k==="luck"?".svg":".png")+"?v="+RN_IMG_V;im.alt="";
+    const im = document.createElement("img");im.src="/assets/runes/"+k+(k==="luck"?".svg":".png")+"?v="+RN_IMG_V;im.alt="";
     im.width = 32;
     im.height = 32;
     im.decoding = "async";

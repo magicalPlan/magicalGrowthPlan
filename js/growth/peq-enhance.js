@@ -23,7 +23,7 @@ function drawPeqEnhance() {
     if (ic) slot.appendChild(ic);
   } else {
     const add = document.createElement("img");
-    add.src = "/master/assets/resource/add.png";
+    add.src = "/assets/resource/add.png";
     add.alt = "";
     add.width = 36;
     add.height = 36;
