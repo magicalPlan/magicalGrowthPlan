@@ -1,17 +1,18 @@
 /* Pathname SPA 라우팅 (서버·RTDB 없음) — 인수인계.
+   모든 화면 URL 은 /master/… 아래(나루 include 를 /master·/master/* 만으로 단순화).
    마을: /master/town|store|inventory|contract|nero|pet|create|delivery
-   게시판: /board/notice|forum
-   설정: /setting/settings|world|story|qa
-   실전: /request · /request/special · /request/minigame1
-   채팅·친구·기록: /chat · /friends · /record
-   옛 #/… · /master · /board · /setting 단독은 세부 기본 경로로 정규화.
+   실전: /master/request · /master/request/special · /master/request/minigame1
+   게시판: /master/board/notice|forum
+   설정: /master/setting/settings|world|story|qa
+   채팅·친구·기록: /master/chat · /master/friends · /master/record
+   옛 /chat·/request·#/… 는 routeNormalize·_naru/routes.js 302 로 /master/… 로 옮김.
    뒤로가기: 세부 경로가 이미 맞으면 화면 함수 재호출 안 함(routeAlready).
 
    서버 폴백(필수 짝 · 편법 아님):
    · 새로고침·북마크는 _naru/routes.json include + routes.js 가 index.html 을 줌.
    · /master 를 루트(/)로만 접으면 탭 history·딥링크가 깨짐(한때 회귀). 복구 유지.
    · 경로 추가·삭제 시 routes.json include 와 여기 ROUTE_VIEW·routeApply·routeAlready 를 같이.
-   · 자산 404(/master/js/…): index.html <base href="/"> · includeRoot · routes.js 주석 참고. */
+   · 자산은 /master/js|css|… (R2). index <base>·INCLUDE_BASE·routes exclude 와 짝. */
 let routeQuiet=false;
 
 const ROUTE_VIEW={
@@ -20,13 +21,13 @@ const ROUTE_VIEW={
  bag:"master/inventory",
  pact:"master/contract",
  /* craft·growth 는 routePathForView 에서 탭별 분기 */
- rooms:"request",room:"request",xm:"request",arena:"request",ord:"request",
- special:"request/special",
- chat:"chat",
- board:"board/forum",ntc:"board/notice",
- friends:"friends",
- setting:"setting/settings",world:"setting/world",wev:"setting/story",wqa:"setting/qa",
- inbox:"record",titles:"record",roster:"record"
+ rooms:"master/request",room:"master/request",xm:"master/request",arena:"master/request",ord:"master/request",
+ special:"master/request/special",
+ chat:"master/chat",
+ board:"master/board/forum",ntc:"master/board/notice",
+ friends:"master/friends",
+ setting:"master/setting/settings",world:"master/setting/world",wev:"master/setting/story",wqa:"master/setting/qa",
+ inbox:"master/record",titles:"master/record",roster:"master/record"
 };
 
 function routePathRaw(){
@@ -37,13 +38,16 @@ function routePathRaw(){
  if(!p||p==="index.html")return ""
  return decodeURIComponent(p)
 }
+/* 구 주소(/chat·/request/…)·짧은 별칭 → /master/… 정규형. */
 function routeNormalize(p){
  p=String(p||"").replace(/^\/+/,"")
- if(p==="special")return "request/special"
- if(p==="minigame1")return "request/minigame1"
+ if(!p)return p
+ if(p==="special"||p==="request/special")return "master/request/special"
+ if(p==="minigame1"||p==="request/minigame1")return "master/request/minigame1"
  if(p==="master")return "master/town"
- if(p==="board")return "board/forum"
- if(p==="setting")return "setting/settings"
+ if(/^(request|chat|board|friends|setting|record)(\/|$)/.test(p))p="master/"+p
+ if(p==="master/board")return "master/board/forum"
+ if(p==="master/setting")return "master/setting/settings"
  return p
 }
 function routePath(){return routeNormalize(routePathRaw())}
@@ -88,6 +92,15 @@ function routeMigrateHash(){
  finally{routeQuiet=prev}
  return true
 }
+/* /chat · /request/… 등 구 pathname 을 주소창에서 /master/… 로 맞춤. */
+function routeMigratePath(){
+ if(location.protocol==="file:")return false
+ const raw=routePathRaw()
+ const path=routeNormalize(raw)
+ if(!raw||!path||raw===path)return false
+ routeReplace(path)
+ return true
+}
 /* 현재 화면 → URL. push=true 이면 history 에 쌓음(뒤로가기용). */
 function routeSync(viewId,push){
  if(routeQuiet||!viewId)return
@@ -114,18 +127,18 @@ function routeAlready(path){
  if(path==="master/nero")return v==="growth"&&(typeof growthTabNow==="function"?growthTabNow():"pet")==="shop"
  if(path==="master/create")return v==="craft"&&(typeof craftTabNow==="function"?craftTabNow():"build")==="build"
  if(path==="master/delivery")return v==="craft"&&(typeof craftTabNow==="function"?craftTabNow():"build")==="delivery"
- if(path==="request")
+ if(path==="master/request")
   return v==="rooms"||v==="room"||v==="xm"||v==="arena"||v==="ord"
- if(path==="request/special")return v==="special"
- if(path==="chat")return v==="chat"
- if(path==="board/forum")return v==="board"
- if(path==="board/notice")return v==="ntc"
- if(path==="friends")return v==="friends"
- if(path==="setting/settings")return v==="setting"
- if(path==="setting/world")return v==="world"
- if(path==="setting/story")return v==="wev"
- if(path==="setting/qa")return v==="wqa"
- if(path==="record")return v==="inbox"||v==="titles"||v==="roster"
+ if(path==="master/request/special")return v==="special"
+ if(path==="master/chat")return v==="chat"
+ if(path==="master/board/forum")return v==="board"
+ if(path==="master/board/notice")return v==="ntc"
+ if(path==="master/friends")return v==="friends"
+ if(path==="master/setting/settings")return v==="setting"
+ if(path==="master/setting/world")return v==="world"
+ if(path==="master/setting/story")return v==="wev"
+ if(path==="master/setting/qa")return v==="wqa"
+ if(path==="master/record")return v==="inbox"||v==="titles"||v==="roster"
  if(typeof spGameByPath==="function"){
   const g=spGameByPath(path)
   if(g)return v==="mini"&&typeof spCur!=="undefined"&&spCur&&spCur.id===g.id
@@ -178,51 +191,51 @@ function routeApply(){
    if(typeof craft==="function")craft();else if(typeof show==="function")show("craft")
    return
   }
-  if(path==="request"){
+  if(path==="master/request"){
    if(typeof openRooms==="function")openRooms();
    else if(typeof ord==="function")ord();
    else if(typeof show==="function")show("rooms")
    return
   }
-  if(path==="request/special"){
+  if(path==="master/request/special"){
    if(typeof special==="function")special({noPush:true})
    return
   }
-  if(path==="chat"){
+  if(path==="master/chat"){
    if(typeof ct==="string"&&!ct)ct="g"
    if(typeof chat==="function")chat()
    return
   }
-  if(path==="board/forum"||path==="board"){
+  if(path==="master/board/forum"||path==="master/board"){
    if(typeof board==="function")board(null)
    return
   }
-  if(path==="board/notice"){
+  if(path==="master/board/notice"){
    if(typeof ntcView==="function")ntcView()
    return
   }
-  if(path==="friends"){
+  if(path==="master/friends"){
    if(typeof friends==="function")friends()
    return
   }
-  if(path==="setting/settings"||path==="setting"){
+  if(path==="master/setting/settings"||path==="master/setting"){
    if(typeof show==="function")show("setting")
    if(typeof drawSetting==="function")drawSetting()
    return
   }
-  if(path==="setting/world"){
+  if(path==="master/setting/world"){
    if(typeof worldView==="function")worldView()
    return
   }
-  if(path==="setting/story"){
+  if(path==="master/setting/story"){
    if(typeof worldEvent==="function")worldEvent()
    return
   }
-  if(path==="setting/qa"){
+  if(path==="master/setting/qa"){
    if(typeof worldQa==="function")worldQa()
    return
   }
-  if(path==="record"){
+  if(path==="master/record"){
    if(typeof openRec==="function")openRec()
    return
   }
@@ -236,6 +249,7 @@ function routeApply(){
 function routeBoot(){
  if(typeof C==="undefined"||!C)return
  routeMigrateHash()
+ routeMigratePath()
  const path=routePath()
  if(path&&path!=="master/town")routeApply()
  else if(typeof hub==="function")hub()

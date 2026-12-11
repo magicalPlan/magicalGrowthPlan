@@ -14,15 +14,25 @@
     "/setting",
     "/setting/*",
     "/record",
-    "/record/*"
-  ],
-  "exclude": [
+    "/record/*",
     "/js/*",
     "/css/*",
     "/data/*",
     "/models/*",
     "/assets/*",
     "/html/*",
+    "/fonts/*",
+    "/img/*"
+  ],
+  "exclude": [
+    "/master/js/*",
+    "/master/css/*",
+    "/master/data/*",
+    "/master/models/*",
+    "/master/assets/*",
+    "/master/html/*",
+    "/master/fonts/*",
+    "/master/img/*",
     "/_naru/*"
   ]
 }

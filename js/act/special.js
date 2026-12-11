@@ -3,7 +3,7 @@
    구역 UI: 납품 재료/제작과 같은 fold-h (연속된 노력 · 평생의 유희 · 찰나의 추억).
    목록: data/act/special-list.js (SPECIAL_CATS · SPECIAL_GAMES) → #sp-list-<cat>.
    상위 메뉴: 실전(html/home/main.html) — 장기 의뢰와 대련 사이.
-   주소: /request/special(목록) · /{path}(미니, 예: /request/minigame1). 뒤로가기=history.back.
+   주소: /master/request/special(목록) · /{path}(미니, 예: /master/request/minigame1). 뒤로가기=history.back.
    전역 라우팅은 js/ui/route.js. 여기 push 는 routePush 를 우선 쓴다.
 
    ── 목록·진입 전 불필요 통신 금지 (이 파일 규칙) ─────────────────
@@ -40,21 +40,27 @@ function spGame(id){
  return spGames().find(g=>g&&g.id===id)||null
 }
 function spGameByPath(path){
- const p=String(path||"").replace(/^\/+/,"")
- return spGames().find(g=>g&&String(g.path||g.id)===p)||null
+ let p=String(path||"").replace(/^\/+/,"")
+ if(typeof routeNormalize==="function")p=routeNormalize(p)
+ return spGames().find(g=>{
+  if(!g)return false
+  const gp=typeof routeNormalize==="function"?routeNormalize(g.path||g.id):String(g.path||g.id)
+  return gp===p||String(g.path||g.id)===p
+ })||null
 }
 function spHashNow(){
  return typeof routePath==="function"?("/"+routePath()):String(location.pathname||"/")
 }
 function spPathOf(g){
- if(!g)return "/request/special"
+ if(!g)return "/master/request/special"
  const p=String(g.path||g.id||"").replace(/^\/+/,"")
- return p?("/"+p):"/request/special"
+ const norm=typeof routeNormalize==="function"?routeNormalize(p):p
+ return norm?("/"+norm):"/master/request/special"
 }
 function spPush(path){
  const raw=String(path||"").replace(/^#/,"").replace(/^\/+/,"")
- if(typeof routePush==="function"){routePush(raw||"request/special");return}
- const url=raw?("/"+raw):"/request/special"
+ if(typeof routePush==="function"){routePush(raw||"master/request/special");return}
+ const url=raw?("/"+raw):"/master/request/special"
  if(location.pathname===url)return
  spRouteSkip=true
  try{history.pushState({sp:1},"",url)}catch(e){}
@@ -62,8 +68,8 @@ function spPush(path){
 }
 function spReplace(path){
  const raw=String(path||"").replace(/^#/,"").replace(/^\/+/,"")
- if(typeof routeReplace==="function"){routeReplace(raw||"request/special");return}
- const url=raw?("/"+raw):"/request/special"
+ if(typeof routeReplace==="function"){routeReplace(raw||"master/request/special");return}
+ const url=raw?("/"+raw):"/master/request/special"
  if(location.pathname===url)return
  spRouteSkip=true
  try{history.replaceState({sp:1},"",url)}catch(e){}
@@ -126,8 +132,8 @@ function special(opts){
  show("special")
  specialDraw()
  const m=$("#sp-msg");if(m)m.textContent=""
- if(push)spPush("/request/special")
- else if(spHashNow()!=="/request/special")spReplace("/request/special")
+ if(push)spPush("/master/request/special")
+ else if(spHashNow()!=="/master/request/special")spReplace("/master/request/special")
 }
 /* 미니게임 화면. push=true 이면 /{path} 를 history 에 쌓음.
    RTDB 를 열지 않는다. 게임 본문이 필요하면 mini-root 에만 붙인다. */
@@ -140,7 +146,7 @@ function specialPlay(id,push){
  if(typeof includeHeal==="function"&&!$("#mini-root")){includeHeal();return}
  show("mini")
  if(push)spPush(spPathOf(g))
- else if(spHashNow()!==("/"+String(g.path||g.id).replace(/^\/+/,"")))spReplace(spPathOf(g))
+ else if(spHashNow()!==spPathOf(g))spReplace(spPathOf(g))
  const t=$("#mini-title"),s=$("#mini-src"),d=$("#mini-ds"),root=$("#mini-root"),msg=$("#mini-msg")
  if(t)t.textContent=g.nm||g.id
  if(s){s.textContent="";s.hidden=true}
@@ -175,7 +181,7 @@ function specialBack(){
  if(history.length>1)history.back()
  else{spCur=null;special({noPush:true})}
 }
-/* 해시 적용은 js/ui/route.js 의 routeApply 가 담당. 옛 #/special · #/minigame1 은 routeNormalize. */
+/* 해시·구 /request/… 적용은 js/ui/route.js 의 routeApply·routeNormalize 가 담당. */
 (()=>{
  const b=$("#mini-back")
  if(b&&!b._spBack){b._spBack=1;b.onclick=()=>specialBack()}

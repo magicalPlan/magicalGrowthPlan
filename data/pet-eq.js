@@ -103,7 +103,7 @@ const PET_EQ = {
 function peqImgSrc(bc) {
   const d = PET_EQ[bc];
   if (!d || !d.img) return "";
-  return "/assets/equipments/" + d.img + ".png?v=" + PET_EQ_IMG_V;
+  return "/master/assets/equipments/" + d.img + ".png?v=" + PET_EQ_IMG_V;
 }
 
 /* [코드, 효과키, 이름, en=5 취득, 상승(en-5당), 단위]
