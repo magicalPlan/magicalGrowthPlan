@@ -123,6 +123,18 @@ function oddsPetTr(){if(typeof PET_TR_RATE==="undefined"||typeof PET_TR==="undef
   tr.append(elT("td","",row[2]),elT("td","",(Number(row[3])||0)+u),elT("td","",(Number(row[4])||0)+u),elT("td","",(Number(row[5])||0)+u));
   tb.appendChild(tr)});
  t.appendChild(tb);box.appendChild(t);return box}
+/* 사역마 장비 특성(특수 스탯): +5 강화 시 균등. data/pet-eq.js PET_EQ_SS 와 맞춤. */
+function oddsPeqSs(){if(typeof PET_EQ_SS==="undefined"||!PET_EQ_SS.length)return null;
+ const box=elT("div","set-odd-box"),ssLv=typeof PET_EQ_SS_LV==="number"?PET_EQ_SS_LV:5,p=1/PET_EQ_SS.length;
+ const unitOf=t=>t[5]==="pp"?"%p":t[5]==="pct"||t[1]==="up"?"%":"";
+ box.append(elT("p","set-odd-name","사역마 장비 특성"),elT("p","hint","장비 강화 +"+ssLv+"에 처음 성공하면 특성(특수 스탯) 하나가 정해진다. 종류마다 같은 확률이며, 이후 강화마다 「강화당」만큼 오른다."));
+ const t=elT("table","set-odd-table set-odd-fx"),thead=elT("thead"),hr=elT("tr"),tb=elT("tbody");
+ hr.append(elT("th","","특성"),elT("th","","+"+ssLv+" 취득"),elT("th","","강화당"),elT("th","","확률"));
+ thead.appendChild(hr);t.appendChild(thead);
+ PET_EQ_SS.forEach(row=>{const u=unitOf(row),tr=elT("tr");
+  tr.append(elT("td","",row[2]),elT("td","",(Number(row[3])||0)+u),elT("td","",(Number(row[4])||0)+u),elT("td","",oddsTxt(p)));
+  tb.appendChild(tr)});
+ t.appendChild(tb);box.appendChild(t);return box}
 function oddsDraw(){const box=$("#set-odds");if(!box||typeof PETS==="undefined"||typeof PET_RATE==="undefined"||typeof PET_EV==="undefined")return;box.innerHTML="";
  const rate={};PET_RATE.forEach(([k,p])=>{rate[k]=p});
  const egg=elT("div","set-odd-box");egg.append(elT("p","set-odd-name","사역마의 알"),elT("p","hint","품으면 1시간 뒤에 희귀도가 정해진다. 같은 희귀도 안에서는 종마다 같다."));
@@ -134,6 +146,7 @@ function oddsDraw(){const box=$("#set-odds");if(!box||typeof PETS==="undefined"|
  ev.appendChild(oddsTable([[PET_RARE[3],leg],[PET_RARE[4],lim],[PET_RARE[2],rare],[PET_RARE[1],common]],["희귀도","확률"]));
  box.append(egg,ev);
  const tr=oddsPetTr();if(tr)box.appendChild(tr);
+ const peq=oddsPeqSs();if(peq)box.appendChild(peq);
  const sh=oddsShady();if(sh)box.appendChild(sh)}
 (function(){const d=$("#set-odds-fold");if(!d)return;const m=d.querySelector(".set-fold-mark");
  d.addEventListener("toggle",()=>{if(m)m.textContent=d.open?"접기":"펼치기"})})();
