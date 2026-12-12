@@ -93,15 +93,17 @@ function fsdb(projectId,databaseId){
     if(!r.ok){let t="";try{t=await r.text()}catch(e){}throw new Error(r.status+(t?" "+String(t).replace(/\s+/g," ").slice(0,160):""))}
     return fromDoc(await r.json());
    },
-   /* 일부 필드만. null 은 해당 필드를 null 로 둔다(지우려면 클라가 0·off 등으로 표시). */
+   /* 일부 필드만. null 은 nullValue. updateMask 는 documents.patch 쿼리 바인딩이
+      환경에 따라 거절되어(: Unknown name updateMask.fieldPaths) :commit 본문으로 보낸다. */
    patch:async d=>{
     const keys=Object.keys(d||{}).filter(k=>d[k]!==undefined);
     if(!keys.length)return;
-    const mask=keys.map(k=>"updateMask.fieldPaths="+encodeURIComponent(k)).join("&");
-    const join=qAuth()?qAuth()+"&"+mask:"?"+mask;
-    const r=await fx(docUrl(p)+join,{method:"PATCH",headers:hdr(),body:JSON.stringify({fields:toFields(d)})});
+    const fields=toFields(d);
+    const body=JSON.stringify({writes:[{update:{name:docRes(p),fields},updateMask:{fieldPaths:keys}}]});
+    const r=await fx(root+":commit"+qAuth(),{method:"POST",headers:hdr(),body});
     if(!r.ok){let t="";try{t=await r.text()}catch(e){}throw new Error(r.status+(t?" "+String(t).replace(/\s+/g," ").slice(0,160):""))}
-    return fromDoc(await r.json());
+    try{await r.json()}catch(e){}
+    return d;
    },
    delete:async()=>{
     const r=await fx(docUrl(p)+qAuth(),{method:"DELETE",headers:hdr()});
