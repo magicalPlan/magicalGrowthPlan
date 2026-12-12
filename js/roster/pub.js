@@ -1,5 +1,5 @@
 /* 공개 카드·명부 publish.
-   players/{uid} · who/{uid} · duel/roster/{uid} 쓰기.
+   players/{uid} · who/{uid}(Firestore 본선·RTDB 이중) · duel/roster/{uid} 쓰기.
    main.js·profile/pic.js 다음. 읽기 캐시 js/db/players.js · UI js/roster.js.
    호출: save/regPlayer/pubFall · create·corruption·duel 등. */
 /* 공개 사진 맞추기(pubPic): js/profile/pic.js */
@@ -30,21 +30,25 @@ function pubSync(){if(!DB||!C||!pubLast)return;const body=pubCard(),patch={};
  if(patch.dz!=null||patch.hf!=null){patch.dz=body.dz;patch.ts=Date.now()}
  const prev=pubLast,next=pubCopy(Object.assign({},pubLast,body));if(!C.fall)next.fl=0;pubLast=next;
  DB.doc("players/"+UID).patch(patch).catch(()=>{if(pubLast===next)pubLast=prev});whoPut()}
-/* 사진 없는 명부. 목록·접속·보스는 이 칸만 읽고, 프로필 사진은 players/{나}/im 만 따로 받는다.
+/* 사진 없는 명부(Firestore who). 목록·접속·보스는 이 칸만 읽고, 프로필 사진은 players/{나}/im 만 따로 받는다.
    whoPut(): 일반 저장은 WHO_MS(3초) 모아 한 번. 본문(JSON)이 직전과 같으면 patch 생략.
    whoPut(true): 타락·프로필·접속·회귀 직후만 즉시 flush.
    서버 소유(g·lv·pet·a·t)는 who 에 안 씀. n·v·ti·tn·on·대련·타락·절망·pw·ev 는 클라 PATCH.
    la(휴면)는 Firestore activity/{uid} 만(actTouch). 허브 전투력·출정 자리 p 는 여기와 무관. */
 /* who 클라 칸. on=세션 스탬프(보스 등 산정·ON_WIN. UI 표시 없음).
    dm 해제는 접속 시 players/who dm:null 경로(goOnline)가 담당. */
-function whoClientBody(){const b=pubCard(),o={n:String(b.n||"").slice(0,20),v:String(b.v||"").slice(0,24),ti:String(b.ti||"").slice(0,40),tn:String(b.tn||"").slice(0,40),pw:Math.max(0,Number(b.pw)||0),on:onlineStamp(),du:b.du||{w:0,l:0},db:Math.max(0,Number(b.db)||0),fl:b.fl?1:0,dz:Math.max(0,Number(b.dz)||0)};if(b.ev)o.ev=b.ev;return o}
+function whoClientBody(){const b=pubCard(),o={n:String(b.n||"").slice(0,20),v:String(b.v||"").slice(0,24),ti:String(b.ti||"").slice(0,40),tn:String(b.tn||"").slice(0,40),pw:Math.max(0,Number(b.pw)||0),on:onlineStamp(),du:b.du||{w:0,l:0},db:Math.max(0,Number(b.db)||0),fl:b.fl?1:0,dz:Math.max(0,Number(b.dz)||0),dm:null};if(b.ev)o.ev=b.ev;return o}
 /* 대련장 전용 슬림 명부. 이름·전적·접속/대련중만. 이벤트 점수(ev)는 서버(duelDevScore)만 쓴다. */
 function duRosterBody(){const b=pubCard();return{n:String(b.n||"").slice(0,20),du:b.du||{w:0,l:0},db:Math.max(0,Number(b.db)||0),on:onlineStamp()}}
-function whoFlush(){if(!DB||!C||!UID||!C.n)return;const b=whoClientBody();
+function whoFsReady(){if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);return FS}
+function whoFlush(){if(!C||!UID||!C.n)return;const b=whoClientBody();
  const s=JSON.stringify(b);if(s===whoLastSent)return;whoLastSent=s;
- DB.doc("who/"+UID).patch(b).catch(()=>{if(whoLastSent===s)whoLastSent=null});
+ const fs=whoFsReady();
+ if(fs)fs.doc("who/"+UID).patch(b).catch(()=>{if(whoLastSent===s)whoLastSent=null});
+ /* 전환기: RTDB 이중 쓰기(곧 제거). */
+ if(DB)DB.doc("who/"+UID).patch(b).catch(()=>{});
  /* roster 는 patch: 서버가 쓰는 ev 를 set 으로 지우지 않는다. */
- const d=duRosterBody();DB.doc("duel/roster/"+UID).patch(d).catch(()=>{})}
+ const d=duRosterBody();if(DB)DB.doc("duel/roster/"+UID).patch(d).catch(()=>{})}
 function whoPut(now){if(!DB||!C||!UID)return;if(now){if(whoT){clearTimeout(whoT);whoT=null}whoFlush();return}
  if(whoT)return;whoT=setTimeout(()=>{whoT=null;whoFlush()},WHO_MS)}
 /* 친구 창과 프로필은 계정 기록이 아니라 공개 카드 players/{나}.fl 을 본다.
