@@ -2,7 +2,7 @@
    메뉴의 등록자 탭은 roster 를 그대로 부른다. 카드를 누르면 프로필이 열린다.
    기본은 전투력 높은 순이다. 순서를 바꾸면 그 기준의 상위 20명부터 다시 받는다.
    아래로 내리면 같은 기준으로 다음 20명을 받는다. 주기적으로 다시 받지 않는다.
-   이름을 입력하면 apiRosterFind 가 사진 없는 명부에서 그 글자가 들어간 사람을 찾는다. 불러온 20명 안에서만 거르지 않는다.
+   이름을 입력하면 apiRosterFind 가 Firestore who.nl 접두어(정확 일치 포함)·최대 20명만 쿼리한다.
    정렬별 목록은 약 45초 동안 메모리에 두어, 탭을 다시 열 때 바로 보여 준다.
    휴면(dm): 활성(RS)에서 빼고 RSD 에 모아, 목록을 다 받은 뒤 최하단 '화원'으로만 그린다.
    공개 사진은 스윕에서 하드 삭제되므로 카드에도 올리지 않는다(이니셜만). */
@@ -54,8 +54,8 @@ function rsCard(p,dormant){const c=document.createElement("button");c.type="butt
   return c}
 function rsDraw(){const box=$("#rsl");if(!box)return;const q=rsQ.trim(),L=rsList(),show=L.slice(0,rsShown),ord=rsS==="lv"?"레벨":"전투력";
  const activeN=q?L.filter(p=>!rsIsDm(p)).length:RS.length;
- $("#rsh").textContent=q?(rsFindBusy?"이름을 찾는 중...":"이름에 '"+q+"'이(가) 들어간 마법사 "+L.length+"명"+(L.length>show.length?" · 아래로 내리면 다음 "+RS_PAGE+"명":"")):ord+" 높은 순 · 불러온 마법사 "+activeN+"명"+(rsDone?"":" · 아래로 내리면 다음 "+RS_PAGE+"명");
- box.innerHTML="";if(!show.length&&!(rsDone&&!q&&RSD.length)){box.appendChild(elT("p","hint",q&&rsFindBusy?"이름을 찾는 중...":q&&rsFindErr?"이름을 찾지 못했다. 잠시 뒤에 다시 입력해 보자.":q?"이름에 '"+q+"'이(가) 들어간 마법사가 없다.":rsDone?"아직 등록된 마법사가 없다.":"목록을 불러오는 중..."));return}
+ $("#rsh").textContent=q?(rsFindBusy?"이름을 찾는 중...":"'"+q+"'으로 시작하는 마법사 "+L.length+"명"+(L.length>=20?" · 최대 20명":"")):ord+" 높은 순 · 불러온 마법사 "+activeN+"명"+(rsDone?"":" · 아래로 내리면 다음 "+RS_PAGE+"명");
+ box.innerHTML="";if(!show.length&&!(rsDone&&!q&&RSD.length)){box.appendChild(elT("p","hint",q&&rsFindBusy?"이름을 찾는 중...":q&&rsFindErr?"이름을 찾지 못했다. 잠시 뒤에 다시 입력해 보자.":q?"'"+q+"'으로 시작하는 마법사가 없다.":rsDone?"아직 등록된 마법사가 없다.":"목록을 불러오는 중..."));return}
  if(q)show.forEach(p=>box.appendChild(rsCard(p,rsIsDm(p))));
  else{show.forEach(p=>box.appendChild(rsCard(p,false)));
   if(rsDone&&RSD.length){box.appendChild(elT("p","ros-dm-h","화원 · 휴면 계정"));rsDmList().forEach(p=>box.appendChild(rsCard(p,true)))}}}
