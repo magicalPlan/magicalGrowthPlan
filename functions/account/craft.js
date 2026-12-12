@@ -143,7 +143,8 @@ async function applyCraft(db, uid, reqId, body) {
   if (village === "C" && !season && r.out !== "candle" && r.out !== "ncloth") {
     for (let i = 0; i < k; i++) if (Math.random() < bonusP) extra += r.n;
   }
-  if (traitIs({t: trait}, "apprentice") && !season && r.out !== "candle") {
+  /* 밤하늘천·촛불·시즌 1회는 도제 없음. */
+  if (traitIs({t: trait}, "apprentice") && !season && r.out !== "candle" && r.out !== "ncloth") {
     const dp = traitFx({t: trait}).craftDupP || 0.05;
     for (let i = 0; i < k; i++) if (Math.random() < dp) doje += 1;
   }
