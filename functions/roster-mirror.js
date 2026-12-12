@@ -378,8 +378,10 @@ function buildPlayers(c, mode, ts) {
 }
 
 function buildWho(c, mode, playersBody) {
+  const n = String(playersBody.n || "").slice(0, 20);
   const body = {
-    n: playersBody.n,
+    n,
+    nl: n.toLowerCase(),
     g: String(c.g || "").slice(0, 2),
     a: String(playersBody.a || "").slice(0, 40),
     v: String(c.v || "").slice(0, 24),

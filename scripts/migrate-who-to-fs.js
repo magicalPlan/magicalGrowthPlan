@@ -45,9 +45,12 @@ function clean(v) {
   Object.keys(v || {}).forEach(k => {
     if (v[k] !== undefined && v[k] !== null) o[k] = v[k];
   });
-  /* on 없으면 목록 쿼리에서 빠지므로 0 심음. */
+  /* on 없으면 목록 쿼리에서 빠지므로 0 심음. nl 은 접두어 검색용. */
   if (o.on == null) o.on = 0;
-  if (o.n != null) o.n = String(o.n).slice(0, 20);
+  if (o.n != null) {
+    o.n = String(o.n).slice(0, 20);
+    o.nl = o.n.toLowerCase();
+  }
   return o;
 }
 

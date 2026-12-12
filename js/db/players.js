@@ -60,10 +60,16 @@ function plSince(since){
   return whoRtdbSince(since)
  },()=>whoRtdbSince(since))
 }
-/* 등록자 탭의 이름 검색. 글자가 이름 어딘가에 들어간 사람을 사진 없는 명부에서 고른다.
-   목록을 열 때는 부르지 않고, 이름을 입력했을 때만 부른다. */
-function apiRosterFind(q){q=String(q||"").trim().toLowerCase();if(!q||(!DB&&!whoFs()))return Promise.resolve([]);
- return plAll().then(sn=>{const L=[];(sn.docs||[]).forEach(d=>{const p=d.data()||{},n=String(p.n||"");if(!n||!n.toLowerCase().includes(q))return;L.push(Object.assign({u:d.id},p))});return L})}
+/* 등록자 탭 이름 검색: Firestore who.nl 접두어(정확 일치 포함)·WHO_FIND 상한.
+   목록을 열 때는 부르지 않고, 이름을 입력했을 때만 쿼리. 전체 who 받지 않음. */
+const WHO_FIND=20;
+function apiRosterFind(q){
+ q=String(q||"").trim().toLowerCase();if(!q)return Promise.resolve([]);
+ const fs=whoFs();if(!fs)return Promise.resolve([]);
+ const end=q+"\uf8ff";
+ return fs.collection("who").where("nl",">=",q).where("nl","<=",end).by("nl","ASC").limit(WHO_FIND).grab()
+  .then(sn=>{const L=[];(sn.docs||[]).forEach(d=>{const p=d.data()||{};if(!p.n)return;L.push(Object.assign({u:d.id},p))});return L})
+}
 let WINC=null,WINSsince=Infinity,WINT=0,WINP=null;
 /* 최근 접속 구간. 이미 더 넓은 기간을 받아 두었으면 그대로 쓴다. 끝나면 onFresh 를 한 번 부른다. */
 function plWindow(since,onFresh){since=Number(since)||0;if(WINC&&WINSsince<=since&&Date.now()-WINT<PL_TTL)return WINC;if(WINP)return WINC&&WINSsince<=since?WINC:null;

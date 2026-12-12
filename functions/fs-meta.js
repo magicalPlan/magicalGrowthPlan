@@ -58,12 +58,17 @@ async function adminsMap() {
   }
 }
 
-/* 등록자 슬림 명부 who/{uid}. RTDB who 와 병행(클라 읽기는 FS). */
+/* 등록자 슬림 명부 who/{uid}. RTDB who 와 병행(클라 읽기는 FS).
+   n 이 오면 nl(소문자)을 함께 심어 접두어 검색에 쓴다. */
 function whoClean(data) {
   const o = {};
   Object.keys(data || {}).forEach(k => {
     if (data[k] !== undefined) o[k] = data[k];
   });
+  if (o.n != null && o.nl === undefined) {
+    o.n = String(o.n).slice(0, 20);
+    o.nl = o.n.toLowerCase();
+  }
   return o;
 }
 async function whoFsMerge(uid, data) {
