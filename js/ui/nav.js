@@ -8,8 +8,8 @@ let curView="";
 let keepT=null;function keepY(){const m=document.querySelector("main"),y=window.scrollY;if(!m||y<1)return;m.style.minHeight=m.offsetHeight+"px";clearTimeout(keepT);
  requestAnimationFrame(()=>{if(Math.abs(window.scrollY-y)>2)window.scrollTo(0,y)});keepT=setTimeout(()=>{m.style.minHeight=""},700)}
 /* 화면 전환: 다른 화면으로 넘어갈 때만 맨 위로 올린다. 같은 화면을 다시 그릴 때(버튼을 눌러 결과가 바뀔 때)는 보던 위치를 그대로 둔다. */
-/* 상단 메뉴: 마을·실전·채팅·게시판·기록·설정은 누르면 하위가 나오고, 항목을 골라 창이 바뀌면 서브는 접힌다.
-   친구는 바로 그 화면으로 간다. gCh(g|h)가 마지막 단체 채널. */
+/* 상단 메뉴: 마을·실전·채팅·게시판·기록·설정은 메인 그룹 버튼을 누를 때만 서브가 열리고 닫힌다.
+   화면 이동·서브 항목 선택으로는 접지 않는다. 친구는 바로 그 화면으로 간다. gCh(g|h)가 마지막 단체 채널. */
 const plazaChNow=()=>typeof gCh==="string"&&gCh==="h"?"h":"g";
 const plazaChLab=ch=>ch==="h"?"화원":"광장";
 const growthTabNow=()=>typeof grTab==="string"&&grTab==="shop"?"shop":"pet";
@@ -44,8 +44,7 @@ function navSync(id,moved){const g=navGroup(id),actX=id==="rooms"||id==="room"||
   if(b.dataset.ch||b.dataset.gr||b.dataset.cf)return;
   b.setAttribute("aria-pressed",(b.dataset.ct?id==="chat"&&b.dataset.ct===(typeof ct==="string"?ct:""):b.dataset.v===id||(b.dataset.v==="rooms"&&actX)||(b.dataset.v==="pact"&&id==="trial"))?"true":"false")
  });
- /* 창이 바뀌면 서브는 접는다. 상단 그룹을 눌러 고를 때만 navOpenSub 으로 다시 연다. */
- if(moved)document.querySelectorAll("#nav .nav-sub").forEach(s=>{s.hidden=true});
+ /* 서브 open/close 는 navOpenSub·navCloseSub(메인 그룹 버튼)만. 화면 이동(moved)으로 접지 않는다. */
  document.querySelectorAll("#nav .nav-bar>button[data-g]").forEach(b=>{const s=document.querySelector('#nav .nav-sub[data-for="'+b.dataset.g+'"]');b.setAttribute("aria-expanded",s&&!s.hidden?"true":"false")});
  /* 채팅 › 광장/화원: 서브에 둘 다 두고, 광장 채널일 때만 현재 채널을 누름. */
  const chNow=plazaChNow();

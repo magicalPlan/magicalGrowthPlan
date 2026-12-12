@@ -672,9 +672,8 @@ $("#nav").onclick=e=>{
    const open=sub&&!sub.hidden;
    const here=navGroup(curView)===g;
 
-  /* 같은 그룹에서 서브가 열려 있으면 접기 */
+  /* 메인 그룹 버튼만 서브 여닫기. 같은 그룹·이미 열린 상태면 접기 */
   if(open&&here&&(!v||curView===v)){if(typeof navCloseSub==="function")navCloseSub();else{sub.hidden=true;b.setAttribute("aria-expanded","false");updNav()}return}
-  /* 화면 전환 후 서브만 연다(전환 시 navSync 가 서브을 접음) */
   if(g==="town"){if(!here)hub();if(typeof navOpenSub==="function")navOpenSub("town");else updNav();return}
   if(g==="act"){if(!here&&typeof openRooms==="function")openRooms();else if(!here)ord();if(typeof navOpenSub==="function")navOpenSub("act");else updNav();return}
   if(g==="setting"){if(!here){show("setting");drawSetting()}if(typeof navOpenSub==="function")navOpenSub("setting");else updNav();return}
@@ -682,30 +681,31 @@ $("#nav").onclick=e=>{
   if(g==="record"){if(curView!=="titles"&&curView!=="inbox"&&curView!=="roster")openRec();if(typeof navOpenSub==="function")navOpenSub("record");else updNav();return}
   if(g==="chat"){if(curView!=="chat"){ct="g";chat()}if(typeof navOpenSub==="function")navOpenSub("chat");else{updNav();navSync("chat",false)}return}
   return}
- if(b.dataset.ch){const ch=b.dataset.ch;if(ch!=="g"&&ch!=="h")return;const cur=typeof gCh==="string"&&gCh==="h"?"h":"g";if(curView==="chat"&&ct==="g"&&ch===cur){if(typeof navCloseSub==="function")navCloseSub();else navSync("chat",false);return}if(curView!=="chat"||ct!=="g"){ct="g";if(typeof gCh!=="undefined")gCh=ch;chat();if(typeof setGCh==="function")setGCh(ch,true)}else if(typeof setGCh==="function")setGCh(ch);else navSync("chat",false);if(typeof navCloseSub==="function")navCloseSub();return}
- if(b.dataset.gr){const k=b.dataset.gr;if(k!=="pet"&&k!=="shop")return;if(typeof grSetTab==="function"){if(curView!=="growth"){grTab=k;try{localStorage.setItem("mgr_grtab",k)}catch(e){}growth()}else grSetTab(k)}else{grTab=k;growth()}if(typeof navCloseSub==="function")navCloseSub();return}
- if(b.dataset.cf){const k=b.dataset.cf;if(k!=="build"&&k!=="delivery")return;if(typeof craftSetTab==="function"){if(curView!=="craft"){craftTab=k;try{localStorage.setItem("mgr_craft_tab",k)}catch(e){}craft()}else craftSetTab(k)}else{craftTab=k;craft()}if(typeof navCloseSub==="function")navCloseSub();return}
- if(b.dataset.ct){const t=b.dataset.ct;if(curView==="chat"&&ct===t&&!(t==="d"&&peer)){if(typeof navCloseSub==="function")navCloseSub();return}ct=t;chat();if(typeof navCloseSub==="function")navCloseSub();return}
- if(v==="hub"){hub();if(typeof navCloseSub==="function")navCloseSub()}
- if(v==="rooms"&&typeof openRooms==="function"){openRooms();if(typeof navCloseSub==="function")navCloseSub()}
- if(v==="shop"){shop();if(typeof navCloseSub==="function")navCloseSub()}
+ /* 서브 항목: 화면만 바꾸고 서브는 그대로 둔다(접기는 메인 그룹 버튼만). */
+ if(b.dataset.ch){const ch=b.dataset.ch;if(ch!=="g"&&ch!=="h")return;const cur=typeof gCh==="string"&&gCh==="h"?"h":"g";if(curView==="chat"&&ct==="g"&&ch===cur)return;if(curView!=="chat"||ct!=="g"){ct="g";if(typeof gCh!=="undefined")gCh=ch;chat();if(typeof setGCh==="function")setGCh(ch,true)}else if(typeof setGCh==="function")setGCh(ch);else navSync("chat",false);return}
+ if(b.dataset.gr){const k=b.dataset.gr;if(k!=="pet"&&k!=="shop")return;if(typeof grSetTab==="function"){if(curView!=="growth"){grTab=k;try{localStorage.setItem("mgr_grtab",k)}catch(e){}growth()}else grSetTab(k)}else{grTab=k;growth()}return}
+ if(b.dataset.cf){const k=b.dataset.cf;if(k!=="build"&&k!=="delivery")return;if(typeof craftSetTab==="function"){if(curView!=="craft"){craftTab=k;try{localStorage.setItem("mgr_craft_tab",k)}catch(e){}craft()}else craftSetTab(k)}else{craftTab=k;craft()}return}
+ if(b.dataset.ct){const t=b.dataset.ct;if(curView==="chat"&&ct===t&&!(t==="d"&&peer))return;ct=t;chat();return}
+ if(v==="hub")hub();
+ if(v==="rooms"&&typeof openRooms==="function")openRooms();
+ if(v==="shop")shop();
  if(v==="friends")friends();
- if(v==="board"){board(null);if(typeof navCloseSub==="function")navCloseSub()}
- if(v==="ntc"){ntcView();if(typeof navCloseSub==="function")navCloseSub()}
- if(v==="arena"){arena();if(typeof navCloseSub==="function")navCloseSub()}
- if(v==="ord"){ord();if(typeof navCloseSub==="function")navCloseSub()}
- if(v==="special"&&typeof special==="function"){special();if(typeof navCloseSub==="function")navCloseSub()}
- if(v==="bag"){bag();if(typeof navCloseSub==="function")navCloseSub()}
- if(v==="pact"&&typeof pact==="function"){pact();if(typeof navCloseSub==="function")navCloseSub()}
- if(v==="craft"){craft();if(typeof navCloseSub==="function")navCloseSub()}
- if(v==="growth"){growth();if(typeof navCloseSub==="function")navCloseSub()}
- if(v==="titles"){openRec();if(typeof navCloseSub==="function")navCloseSub()}
- if(v==="inbox"){inbox();if(typeof navCloseSub==="function")navCloseSub()}
- if(v==="roster"){roster();if(typeof navCloseSub==="function")navCloseSub()}
- if(v==="world"&&typeof worldView==="function"){worldView();if(typeof navCloseSub==="function")navCloseSub()}
- if(v==="wev"&&typeof worldEvent==="function"){worldEvent();if(typeof navCloseSub==="function")navCloseSub()}
- if(v==="wqa"&&typeof worldQa==="function"){worldQa();if(typeof navCloseSub==="function")navCloseSub()}
- if(v==="setting"){show("setting");drawSetting();if(typeof navCloseSub==="function")navCloseSub()}
+ if(v==="board")board(null);
+ if(v==="ntc")ntcView();
+ if(v==="arena")arena();
+ if(v==="ord")ord();
+ if(v==="special"&&typeof special==="function")special();
+ if(v==="bag")bag();
+ if(v==="pact"&&typeof pact==="function")pact();
+ if(v==="craft")craft();
+ if(v==="growth")growth();
+ if(v==="titles")openRec();
+ if(v==="inbox")inbox();
+ if(v==="roster")roster();
+ if(v==="world"&&typeof worldView==="function")worldView();
+ if(v==="wev"&&typeof worldEvent==="function")worldEvent();
+ if(v==="wqa"&&typeof worldQa==="function")worldQa();
+ if(v==="setting"){show("setting");drawSetting()}
 };
 
 /* 계약 마법: js/pact/skills.js */
