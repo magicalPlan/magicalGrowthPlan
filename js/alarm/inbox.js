@@ -106,12 +106,13 @@ function ntinApply(docs){if(!AUTH.uid||!C||!DB)return;
    ntinClear(id);return}
   const ok=note(k,t,v.u||"",id);if(ok)ntinToast(k,t,v.u||"");ntinSide(k,id,v);
   ntinClear(id)})}
-/* tip 1건을 NTC 앞에 upsert 하고 배너만 다시 그린다(loadNotice 금지·페이징 목록 유지). */
+/* tip 1건을 NTC 앞에 upsert 하고 배너만 다시 그린다(loadNotice 금지·페이징 목록 유지).
+   ntcAt 을 올리면 tip(1건)만 있는 채로 공지 탭이 loadNotice(10)를 건너뛴다. */
 function ntinNoticeBanner(d){const id=d&&d.id;if(!id)return;
  const v=typeof d.data==="function"?d.data():d;if(!v||typeof v!=="object")return;
  const n=Object.assign({id},v);
  const list=(Array.isArray(NTC)?NTC:[]).filter(o=>!(o&&o.id===id));
- list.unshift(n);NTC=list;ntcAt=Date.now();
+ list.unshift(n);NTC=list;
  try{if(typeof drawNotice==="function")drawNotice()}catch(e){}}
 /* 공유 공지 벨: FS tip(limit 1). 첫 회는 C.nts 시드만(과거 공지 note 금지).
    이후 ts>C.nts 이면 note·토스트·배너 로컬 패치. 옛 _pub 과 같은 워터마크 규칙. */

@@ -18,8 +18,9 @@ async function ntcDrop(n){const fs=fsNotice();if(!fs||!n||!n.id)throw new Error(
  await fs.doc("notice/"+n.id).delete();
  if(C){C.ntcl=(C.ntcl||[]).filter(o=>o&&o.id!==n.id);save()}
  NTC=NTC.filter(o=>o!==n&&!(o&&o.id===n.id));ntcAt=Date.now()}
-/* 공지 탭: 최근부터 NTC_KEEP씩. 더 보기는 FS startAfter. 연 순간 읽은 표시는 유지. */
-function ntcView(keep){if(!keep){show("ntc");ntcMark=C?Number(C.ntcSeen)||0:0;if(!(ntcAt&&Date.now()-ntcAt<NTC_TTL))loadNotice()}try{drawRst()}catch(e){}const l=$("#ntcl");if(!l||!C)return;l.innerHTML="";const seen=ntcMark;
+/* 공지 탭: 최근부터 NTC_KEEP씩. 더 보기는 FS startAfter. 연 순간 읽은 표시는 유지.
+   tip 배너만 있고 커서·끝이 없으면(미로드) TTL 안이어도 loadNotice. */
+function ntcView(keep){if(!keep){show("ntc");ntcMark=C?Number(C.ntcSeen)||0:0;const fresh=ntcAt&&Date.now()-ntcAt<NTC_TTL,paged=!!(ntcCursor||ntcEnd);if(!(fresh&&paged))loadNotice()}try{drawRst()}catch(e){}const l=$("#ntcl");if(!l||!C)return;l.innerHTML="";const seen=ntcMark;
  if(ADM[UID]){const w=elT("p","hint","공지 쓰기와 내리기는 화면 위쪽 공지 칸의 '📢 공지 쓰기'에서 할 수 있다.");l.appendChild(w)}
  if(!NTC.length){l.appendChild(elT("p","hint","아직 공지가 없다."));}
  NTC.forEach(n=>{const d=new Date(Number(n.ts)),c=elT("div","ntc-card ntc-item"+(n.u?" urgent":"")+(Number(n.ts)>seen?" new":""));
@@ -41,7 +42,9 @@ async function loadNotice(){if(!C||!XON())return;if(ntcBusy){ntcAgain=true;retur
  if(C.nts==null){C.nts=top?Number(top.ts)||1:1;save()}
  drawNotice()}while(ntcAgain)}finally{ntcBusy=false}}
 /* 공지 탭 더 보기: 커서 다음 NTC_KEEP. 첫 페이지는 loadNotice. */
-async function ntcMore(){if(!C||!XON()||ntcEnd||ntcMoreBusy)return;if(!ntcCursor){ntcEnd=true;return}
+async function ntcMore(){if(!C||!XON()||ntcEnd||ntcMoreBusy)return;
+ /* tip만 있고 커서가 없으면 더 보기 대신 첫 장을 받는다. */
+ if(!ntcCursor){await loadNotice();return}
  const fs=fsNotice();if(!fs){ntcEnd=true;return}
  ntcMoreBusy=true;const lim=ntcPage();
  try{let q=fs.collection("notice").by("ts").limit(lim).after(ntcCursor);

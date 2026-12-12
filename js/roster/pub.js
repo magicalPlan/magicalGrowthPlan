@@ -39,8 +39,10 @@ function pubSync(){if(!DB||!C||!pubLast)return;const body=pubCard(),patch={};
    서버 소유(g·lv·pet·a·t)는 who 에 안 씀. n·v·ti·tn·on·대련·타락·절망·pw·ev 는 클라 PATCH.
    la(휴면)는 Firestore activity/{uid} 만(actTouch). 허브 전투력·출정 자리 p 는 여기와 무관. */
 /* who 클라 칸. on=세션 스탬프(보스 등 산정·ON_WIN. UI 표시 없음).
-   dm 해제는 접속 시 players/who dm:null 경로(goOnline)가 담당. */
-function whoClientBody(){const b=pubCard(),n=String(b.n||"").slice(0,20),o={n,nl:n.toLowerCase(),v:String(b.v||"").slice(0,24),ti:String(b.ti||"").slice(0,40),tn:String(b.tn||"").slice(0,40),pw:Math.max(0,Number(b.pw)||0),on:onlineStamp(),du:b.du||{w:0,l:0},db:Math.max(0,Number(b.db)||0),fl:b.fl?1:0,dz:Math.max(0,Number(b.dz)||0),dm:null};if(b.ev)o.ev=b.ev;return o}
+   dm 해제는 접속 시 whoClearDm(onlineOnce·wakeDm)만. 평소 whoFlush 에 dm 을 넣지 않는다. */
+function whoClientBody(){const b=pubCard(),n=String(b.n||"").slice(0,20),o={n,nl:n.toLowerCase(),v:String(b.v||"").slice(0,24),ti:String(b.ti||"").slice(0,40),tn:String(b.tn||"").slice(0,40),pw:Math.max(0,Number(b.pw)||0),on:onlineStamp(),du:b.du||{w:0,l:0},db:Math.max(0,Number(b.db)||0),fl:b.fl?1:0,dz:Math.max(0,Number(b.dz)||0)};if(b.ev)o.ev=b.ev;return o}
+/* 휴면 표시 해제. FS who + RTDB who(이중·삭제 예정). */
+function whoClearDm(){if(!UID)return;const fs=whoFsReady();if(fs)fs.doc("who/"+UID).patch({dm:null}).catch(()=>{});if(DB)DB.doc("who/"+UID).patch({dm:null}).catch(()=>{})}
 /* 대련장 전용 슬림 명부. 이름·전적·접속/대련중만. 이벤트 점수(ev)는 서버(duelDevScore)만 쓴다. */
 function duRosterBody(){const b=pubCard();return{n:String(b.n||"").slice(0,20),du:b.du||{w:0,l:0},db:Math.max(0,Number(b.db)||0),on:onlineStamp()}}
 function whoFsReady(){if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);return FS}
