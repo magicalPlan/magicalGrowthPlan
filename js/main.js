@@ -735,18 +735,18 @@ function actTouch(){const la=ensureLa(),fs=fsAct();if(!fs||!UID)return Promise.r
 function dmRepubPic(){if(!C||!C.img||!UID||!DB||LOCAL||typeof XON!=="function"||!XON())return;
  try{delete C.picSig}catch(e){C.picSig=null}picCacheForget(UID);
  try{regPlayer(true)}catch(e){}}
-/* 휴면(dm)이면 풀고 activity.la 를 지금으로. accounts c/dm 은 save diff 로 null. 공개 사진 재업로드. */
-function wakeDm(){if(!C||!C.dm)return false;delete C.dm;laAt=Date.now();try{save()}catch(e){}
- if(DB&&UID&&!LOCAL&&typeof XON==="function"&&XON()){DB.doc("players/"+UID).patch({dm:null}).catch(()=>{});if(typeof playersFsPatch==="function")playersFsPatch(UID,{dm:null});if(typeof whoClearDm==="function")whoClearDm()}
+/* 휴면(dm===1)이면 풀고 activity.la 를 지금으로. accounts c/dm 은 save diff 로 0. 공개 사진 재업로드. */
+function wakeDm(){if(!C||Number(C.dm)!==1)return false;C.dm=0;laAt=Date.now();try{save()}catch(e){}
+ if(DB&&UID&&!LOCAL&&typeof XON==="function"&&XON()){DB.doc("players/"+UID).patch({dm:0}).catch(()=>{});if(typeof playersFsPatch==="function")playersFsPatch(UID,{dm:0});if(typeof whoClearDm==="function")whoClearDm()}
  try{actTouch()}catch(e){}try{whoLastSent=null;whoPut(true)}catch(e){}dmRepubPic();return true}
 /* 허브 첫 진입: on(보스 산정)·activity.la·dm 해제, 필요 시 공개 사진 복구. */
 function onlineOnce(){if(onOnce||!AUTH.uid||!C||!DB||LOCAL||!XON())return;onOnce=true;laAt=Date.now();const on=onlineStamp();
- const woke=!!C.dm;if(woke){delete C.dm;try{save()}catch(e){}}
+ const woke=Number(C.dm)===1;if(woke){C.dm=0;try{save()}catch(e){}}
  DB.doc("players/"+UID+"/on").set(on).catch(()=>{});
- /* players/who dm 은 시즌 회귀 등으로 C.dm 만 빠진 뒤에도 남을 수 있어, 접속 때 항상 지운다.
+ /* players/who dm 은 시즌 회귀 등으로 C.dm 만 빠진 뒤에도 남을 수 있어, 접속 때 항상 0 으로 둔다.
     RTDB players 이중·/on 자식 경로: 삭제 예정 → FS players 필드만. who 는 whoClearDm. */
- if(typeof playersFsPatch==="function")playersFsPatch(UID,{on,dm:null});
- DB.doc("players/"+UID).patch({dm:null}).catch(()=>{});if(typeof whoClearDm==="function")whoClearDm();try{actTouch()}catch(e){}whoPut(true);if(woke)dmRepubPic();
+ if(typeof playersFsPatch==="function")playersFsPatch(UID,{on,dm:0});
+ DB.doc("players/"+UID).patch({dm:0}).catch(()=>{});if(typeof whoClearDm==="function")whoClearDm();try{actTouch()}catch(e){}whoPut(true);if(woke)dmRepubPic();
  /* 계정에 남은 data URL 원본 → Storage URL 로 치환(용량). */
  try{if(C&&imgIsData(C.img))pubPic()}catch(e){}}
 
