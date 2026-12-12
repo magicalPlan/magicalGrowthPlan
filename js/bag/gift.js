@@ -105,21 +105,29 @@ function drawRG(){const box=$("#bgrg");if(!box||!C)return;box.innerHTML="";const
   const ic=itIc(g);if(ic)c.append(ic,tx);else c.append(tx);
   const b=elT("button","chip","열기");b.type="button";b.style.cssText="flex:0 0 auto;min-width:0;padding:10px 14px";b.disabled=!!C.fall;b.onclick=()=>rgUse(g);w.append(c,b);box.appendChild(w)});
  if(rg.length>1){const a=elT("button","btn g","모두 열기 (절망도 -"+rg.reduce((s,x)=>s+rgVal(x.g),0)+")");a.type="button";a.disabled=!!C.fall;a.onclick=()=>rgUse("all");box.appendChild(a)}}
-/* LIVE: 프로필에서 선물 보내기. ginbox 고유 id 만. 일일·슬롯 한도 UI 없음. */
-$("#pfg").onclick=()=>{const gb=$("#gbox"),u=pfU;if(!gb.hidden){gb.hidden=true;return}C.inv=C.inv||{};gb.hidden=false;gb.innerHTML="";
- gb.appendChild(elT("p","hint","보낼 선물을 고르자. 받는 쪽 보관함은 최대 "+RG_MAX+"개다."));
- const own=ITM.filter(x=>x[0][0]==="g"&&(C.inv[x[0]]||0)>0);if(!own.length){gb.appendChild(elT("p","hint","가방에 선물이 없다. 상점에서 사거나 공방에서 만들 수 있다."));return}
- let sel=null;const row=document.createElement("div");row.className="row";row.style.margin="10px 0";
- own.forEach(x=>{const b=document.createElement("button");b.type="button";b.className="chip";b.textContent=x[1]+" x"+C.inv[x[0]];{const ic=itIc(x[0],"sm");if(ic)b.prepend(ic)}b.setAttribute("aria-pressed","false");
-  b.onclick=()=>{sel=x[0];row.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed",c===b?"true":"false"))};row.appendChild(b)});
- const go=document.createElement("button");go.type="button";go.className="btn";go.textContent="보내기";
- go.onclick=async()=>{const m=$("#pfm");if(!sel){m.style.color="var(--bad)";m.textContent="보낼 선물을 골라야 한다.";return}
-  go.disabled=true;
-  try{/* LIVE: ginbox 고유 id. gift/·슬롯 덮어쓰기·일일 한도 없음. 알림은 giftNtin→ntin. */
-   await DB.doc("ginbox/"+u+"/"+ginNewId(UID)).set({g:sel,n:nmOf(),u:UID,ts:{".sv":"timestamp"}});
-   C.inv[sel]--;titleState();C.stats.gifts=(C.stats.gifts||0)+1;save();checkTitles();
-   try{if(typeof drawDQ==="function"&&$("#v-hub")&&!$("#v-hub").hidden)drawDQ()}catch(e){}
-   m.style.color="var(--mu)";m.textContent="선물을 보냈다.";gb.hidden=true}
-  catch(e){m.style.color="var(--bad)";m.textContent="지금은 보낼 수 없다. 서버 규칙에 ginbox 쓰기가 열려 있는지도 확인해야 한다."}
-  go.disabled=false};
- gb.append(row,go)};
+/* LIVE: 프로필에서 선물 보내기. ginbox 고유 id 만. 일일·슬롯 한도 UI 없음.
+   보낸 뒤 패널을 닫지 않는다 — 이어서 고르거나 같은 선물을 더 보낼 수 있게. */
+$("#pfg").onclick=()=>{const gb=$("#gbox"),u=pfU;if(!gb.hidden){gb.hidden=true;return}
+ C.inv=C.inv||{};let sel=null;
+ const paint=()=>{gb.hidden=false;gb.innerHTML="";
+  gb.appendChild(elT("p","hint","보낼 선물을 고르자. 받는 쪽 보관함은 최대 "+RG_MAX+"개다."));
+  const own=ITM.filter(x=>x[0][0]==="g"&&(C.inv[x[0]]||0)>0);
+  if(!own.length){sel=null;gb.appendChild(elT("p","hint","가방에 선물이 없다. 상점에서 사거나 공방에서 만들 수 있다."));return}
+  if(sel!=null&&!(C.inv[sel]>0))sel=null;
+  const row=document.createElement("div");row.className="row";row.style.margin="10px 0";
+  own.forEach(x=>{const b=document.createElement("button");b.type="button";b.className="chip";b.textContent=x[1]+" x"+C.inv[x[0]];{const ic=itIc(x[0],"sm");if(ic)b.prepend(ic)}
+   b.setAttribute("aria-pressed",sel===x[0]?"true":"false");
+   b.onclick=()=>{sel=x[0];row.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed",c===b?"true":"false"))};row.appendChild(b)});
+  const go=document.createElement("button");go.type="button";go.className="btn";go.textContent="보내기";
+  go.onclick=async()=>{const m=$("#pfm");if(!sel){m.style.color="var(--bad)";m.textContent="보낼 선물을 골라야 한다.";return}
+   if(!(C.inv[sel]>0)){m.style.color="var(--bad)";m.textContent="그 선물이 더 이상 없다.";paint();return}
+   go.disabled=true;const sent=sel;
+   try{/* LIVE: ginbox 고유 id. gift/·슬롯 덮어쓰기·일일 한도 없음. 알림은 giftNtin→ntin. */
+    await DB.doc("ginbox/"+u+"/"+ginNewId(UID)).set({g:sent,n:nmOf(),u:UID,ts:{".sv":"timestamp"}});
+    C.inv[sent]=(C.inv[sent]||0)-1;if(C.inv[sent]<=0)delete C.inv[sent];
+    titleState();C.stats.gifts=(C.stats.gifts||0)+1;save();checkTitles();
+    try{if(typeof drawDQ==="function"&&$("#v-hub")&&!$("#v-hub").hidden)drawDQ()}catch(e){}
+    m.style.color="var(--mu)";m.textContent="선물을 보냈다.";paint()}
+   catch(e){m.style.color="var(--bad)";m.textContent="지금은 보낼 수 없다. 서버 규칙에 ginbox 쓰기가 열려 있는지도 확인해야 한다.";go.disabled=false}};
+  gb.append(row,go)};
+ paint()};
