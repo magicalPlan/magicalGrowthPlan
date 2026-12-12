@@ -485,7 +485,7 @@
 
 
    /* 시설 이용: 1단계 이상이면 하루 1회. 일일 기록은 C.flags.flag/{키}=1 (서버 facGo·rfReset).
-      d/u 형태의 옛 C.fu 는 쓰지 않는다. 효과 본문만 여기·js/town/facility.js. 숫자만 고치면 바뀐다. */
+      시설 이용 효과는 전부 서버 지급(fac-use.js). 아래 [1] 은 LOCAL·문구용. d/u 옛 C.fu 미사용. */
    const FAC_USE={
    spring:[l=>"샘물 마시기: 절망도 -"+(4+2*l),l=>{const b=C.dz;gain(0,-(4+2*l));return "맑은 샘물을 마셨다. 절망도가 "+(b-C.dz)+" 내려갔다."}],
    forge:[l=>"무기 손질: 오늘 하루 무기 전투력 +"+3*l,l=>{const d=today(),add=3*l,base=C.wtmp&&C.wtmp.day===d?Math.max(0,Number(C.wtmp.v)||0):0;C.wtmp={day:d,v:base+add};return "대장장이가 무기를 손봐 주었다. 오늘 하루 무기 전투력 +"+add+(base?" (합 "+C.wtmp.v+")":"")+"."}],

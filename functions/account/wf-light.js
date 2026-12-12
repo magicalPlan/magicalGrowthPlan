@@ -1,14 +1,16 @@
 /* 희망의 등대 · 등대의 빛 — 서버 권위 지급.
    · 요청: wflight/go/{uid}/{reqId} = { ts }
-   · 조건: wfl>=4 · 오늘 미수령(c/wfu≠오늘) · 비타락
-   · 지급: 절망도 -WF_LIGHT.dz(gain 보정) · 마력석 +WF_LIGHT.m · wfu=오늘 · 연속일 통계
-   · 클라 PATCH 로 c/wfu 금지(facStripPatch). */
+   · 하루 1회(KST): c/wfu 트랜잭션으로 오늘 날짜를 먼저 확보(동시 요청 레이스 차단)
+   · 조건: wfl>=4 · 비타락 · wfu≠오늘
+   · 지급: 절망↓ · 마력석 · 연속일 통계 · wflightdaily/{day}/{uid}
+   · 자정: rfReset → runWfLightDailyReset 이 c/wfu 초기화
+   · 클라 PATCH 로 c/wfu 금지(규칙 + facStripPatch) */
 "use strict";
 
 const {ServerValue} = require("firebase-admin/database");
 const {accountExists} = require("./write");
 const {ymdKst} = require("../dlv-rf");
-const {gainDzMod, dzFloorOf, todayStr} = require("./boost");
+const {gainDzMod, dzFloorOf} = require("./boost");
 
 /* data/game.js WF_LIGHT 와 동일. */
 const WF_LIGHT = {dz: 15, m: 1};
@@ -29,6 +31,7 @@ async function applyWfLight(db, uid, reqId) {
   if (!(await accountExists(db, uid))) return {ok: 0, why: "acc"};
 
   const root = db.ref("accounts/" + uid);
+  /* 같은 reqId 재진입만 막음. 하루 1회는 아래 c/wfu 트랜잭션. */
   const lock = await root.child("wflightpay/" + rk).transaction(v => {
     if (v != null && v !== 0) return;
     return 1;
@@ -67,6 +70,28 @@ async function applyWfLight(db, uid, reqId) {
     return {ok: 0, why: "used"};
   }
 
+  /* KST 하루 잠금: 오늘 날짜를 원자적으로 찍는다. 동시 go 는 하나만 committed. */
+  const prevWfu = c.wfu == null ? null : String(c.wfu);
+  let claimed = false;
+  try {
+    const tx = await root.child("c/wfu").transaction(cur => {
+      if (String(cur || "") === day) return;
+      return day;
+    });
+    claimed = !!(tx && tx.committed);
+  } catch (e) {
+    await unlock();
+    return {ok: 0, why: "err"};
+  }
+  if (!claimed) {
+    await unlock();
+    return {ok: 0, why: "used"};
+  }
+
+  const revertWfu = async () => {
+    try { await root.child("c/wfu").set(prevWfu); } catch (e) { /* */ }
+  };
+
   const floor = dzFloorOf(c, now);
   let dz = Math.max(floor, Math.min(100, Number(c.dz) || 0));
   const dDz = gainDzMod(-WF_LIGHT.dz, null, c, {wfl});
@@ -84,7 +109,6 @@ async function applyWfLight(db, uid, reqId) {
   const bump = {
     ts: accTs,
     sid: "wflight",
-    "c/wfu": day,
     "c/dz": dz,
     "c/inv/mana": ServerValue.increment(WF_LIGHT.m),
     "c/stats/wfLightDay": day,
@@ -96,10 +120,15 @@ async function applyWfLight(db, uid, reqId) {
   try {
     await root.update(bump);
   } catch (e) {
+    await revertWfu();
     await unlock();
     return {ok: 0, why: "err"};
   }
+  try {
+    await db.ref("wflightdaily/" + day + "/" + uid).set(1);
+  } catch (e) { /* ignore */ }
 
+  await unlock();
   return {
     ok: 1,
     accTs,

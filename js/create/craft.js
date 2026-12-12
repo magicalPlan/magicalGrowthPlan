@@ -70,10 +70,10 @@ function ncBumpLocal(k){
  if(String(C.ncD||"")!==day){C.ncD=day;C.ncN=0}
  C.ncN=Math.max(0,Math.floor(Number(C.ncN)||0))+Math.max(0,Math.floor(Number(k)||0))
 }
-/* done 대기: 초반 100ms, 이후 300ms. SSE live 는 쓰지 않는다(짧은 일회 요청). */
+/* done 대기: 300ms 폴링(초반 가속 없음). SSE live 안 씀. Firestore 이관 전. */
 async function craftWait(path,ms){ms=ms||25000;const t0=Date.now();
  while(Date.now()-t0<ms){try{const s=await DB.doc(path).get(),v=s.exists?s.data():null;if(v&&v.done)return v}catch(e){}
-  await new Promise(r=>setTimeout(r,Date.now()-t0<1500?100:300))}
+  await new Promise(r=>setTimeout(r,300))}
  return null}
 /* done 직후 계정 sync. accTs=서버가 accounts 에 쓴 ts(done.accTs).
    accSyncAfterServer: 워터마크 대기 → sync, 실패 시에만 accSeen=0. 대기 중 저장 잠금. */

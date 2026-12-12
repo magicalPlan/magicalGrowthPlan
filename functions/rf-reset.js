@@ -3,7 +3,8 @@
      1) runGuardTallyReconcile — 마을 경쟁 guardt 재맞춤
      2) runDlvRfDailyReset — 납품 카드 갱신 횟수 c/dlv/rf=0
      3) runNclothDailyReset — 밤하늘천 일일 제작 c/ncN=0 (만든 사람만)
-     4) runFuDailyReset — 마을 시설 이용 flags.flag/{facKey} 리셋 (이용한 사람만)
+     4) runFuDailyReset — 마을 시설 이용 flags.flag/{facKey} 리셋
+     5) runWfLightDailyReset — 등대의 빛 c/wfu=null (받은 사람만, KST)
    배포: firebase deploy --only functions:rfReset
    (옛 guardTallyReconcile · dlvRfDailyReset 은 콘솔에서 삭제) */
 const {onSchedule} = require("firebase-functions/v2/scheduler");
@@ -11,6 +12,7 @@ const {runGuardTallyReconcile} = require("./guard");
 const {runDlvRfDailyReset} = require("./dlv-rf");
 const {runNclothDailyReset} = require("./ncloth-daily");
 const {runFuDailyReset} = require("./fu-daily");
+const {runWfLightDailyReset} = require("./wflight-daily");
 
 function createRfReset(getDatabase) {
   return onSchedule({
@@ -25,6 +27,7 @@ function createRfReset(getDatabase) {
     await runDlvRfDailyReset(db);
     await runNclothDailyReset(db);
     await runFuDailyReset(db);
+    await runWfLightDailyReset(db);
   });
 }
 

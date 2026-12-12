@@ -101,7 +101,7 @@ async function peqDmWait(path, ms) {
       const s = await DB.doc(path).get(), v = s.exists ? s.data() : null;
       if (v && v.done) return v;
     } catch (e) {}
-    await new Promise(r => setTimeout(r, Date.now() - t0 < 1500 ? 100 : 300));
+    await new Promise(r => setTimeout(r, 300));
   }
   return null;
 }
