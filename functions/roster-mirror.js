@@ -235,7 +235,12 @@ function patchPlayersWho(db, id, c, mode) {
   const patch = {};
   Object.keys(pl).forEach(k => { patch["players/" + id + "/" + k] = pl[k]; });
   Object.keys(wh).forEach(k => { patch["who/" + id + "/" + k] = wh[k]; });
-  return db.ref().update(patch);
+  return db.ref().update(patch).then(() => {
+    try {
+      const {whoFsMerge} = require("./fs-meta");
+      return whoFsMerge(id, wh);
+    } catch (e) { /* FS 실패해도 RTDB 는 유지 */ }
+  });
 }
 
 /* 필드 Watch: 카드 슬라이스만 읽어 players/who PATCH. */
@@ -284,6 +289,10 @@ async function applyRosterMirrorPetLevel(db, uid, together, row) {
   } catch (e) {
     return {ok: 0, why: "write"};
   }
+  try {
+    const {whoFsMerge} = require("./fs-meta");
+    await whoFsMerge(id, {pw});
+  } catch (e) { /* */ }
   return {ok: 1};
 }
 
@@ -534,6 +543,10 @@ function createRosterMirrorSync(getDatabase) {
           patch["who/" + id] = null;
           patch["duel/roster/" + id] = null;
           pendGone++;
+          try {
+            const {whoFsDelete} = require("./fs-meta");
+            await whoFsDelete(id);
+          } catch (e2) { /* */ }
           await flushIfBig();
           continue;
         }
@@ -541,6 +554,10 @@ function createRosterMirrorSync(getDatabase) {
         const wh = buildWho(c, mode, pl);
         Object.keys(pl).forEach(k => { patch["players/" + id + "/" + k] = pl[k]; });
         Object.keys(wh).forEach(k => { patch["who/" + id + "/" + k] = wh[k]; });
+        try {
+          const {whoFsMerge} = require("./fs-meta");
+          await whoFsMerge(id, wh);
+        } catch (e2) { /* */ }
         pendSync++;
         await flushIfBig();
       } catch (e) {

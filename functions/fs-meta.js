@@ -58,11 +58,34 @@ async function adminsMap() {
   }
 }
 
+/* 등록자 슬림 명부 who/{uid}. RTDB who 와 병행(클라 읽기는 FS). */
+function whoClean(data) {
+  const o = {};
+  Object.keys(data || {}).forEach(k => {
+    if (data[k] !== undefined) o[k] = data[k];
+  });
+  return o;
+}
+async function whoFsMerge(uid, data) {
+  uid = String(uid || "");
+  if (!uid) return;
+  const body = whoClean(data);
+  if (!Object.keys(body).length) return;
+  await fs().doc("who/" + uid).set(body, {merge: true});
+}
+async function whoFsDelete(uid) {
+  uid = String(uid || "");
+  if (!uid) return;
+  try { await fs().doc("who/" + uid).delete(); } catch (e) { /* */ }
+}
+
 module.exports = {
   fs,
   FS_DB,
   isAdminUid,
   adminsMap,
+  whoFsMerge,
+  whoFsDelete,
   mailDummy,
   mailKey,
   okId,

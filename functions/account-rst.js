@@ -149,6 +149,10 @@ async function rstOneAccount(db, uid, rstId) {
   Object.keys(pl).forEach(k => { patch["players/" + uid + "/" + k] = pl[k]; });
   Object.keys(wh).forEach(k => { patch["who/" + uid + "/" + k] = wh[k]; });
   await db.ref().update(patch);
+  try {
+    const {whoFsMerge} = require("./fs-meta");
+    await whoFsMerge(uid, wh);
+  } catch (e) { /* */ }
 
   return "ok";
 }

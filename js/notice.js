@@ -420,15 +420,21 @@ async function frGhostFix(uid,alive){const body={},take=async(path,prefix)=>{con
  await DB.doc("accounts/"+uid).patch(body);
  if(uid===UID&&C){Object.keys(body).forEach(k=>{const m=String(k).match(/^c\/(fr|fq|fo)\/(.+)$/);if(!m)return;C[m[1]]=C[m[1]]||{};delete C[m[1]][m[2]]});try{updNav()}catch(e){}try{save()}catch(e){}}
  return n}
-/* who·players·duel/roster 고아 + 빈 accounts 껍질 삭제. */
+/* who·players·duel/roster 고아 + 빈 accounts 껍질 삭제. FS who 도 키 수집. */
 async function frGhostRoster(alive){let whoK=[],plK=[],accK=[];
  try{whoK=Object.keys((await DB.doc("who").peek())||{})}catch(e){}
+ try{if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);
+  if(FS&&typeof whoFsGrabAll==="function"){const sn=await whoFsGrabAll();(sn.docs||[]).forEach(d=>{if(d&&d.id)whoK.push(d.id)})}}catch(e){}
  try{plK=Object.keys((await DB.doc("players").peek())||{})}catch(e){}
  try{accK=Object.keys((await DB.doc("accounts").peek())||{})}catch(e){}
  const bag={};whoK.concat(plK).concat(accK).forEach(u=>{if(/^[A-Za-z0-9]{8,128}$/.test(u)&&!alive[u])bag[u]=1});
  const ids=Object.keys(bag);let gone=0,fail=0,at=0;
  async function worker(){for(;;){const i=at++;if(i>=ids.length)return;const uid=ids[i];
-  try{await Promise.allSettled([DB.doc("who/"+uid).delete(),DB.doc("players/"+uid).delete(),DB.doc("duel/roster/"+uid).delete(),DB.doc("accounts/"+uid).delete()]);gone++}catch(e){fail++}}}
+  try{
+   const jobs=[DB.doc("who/"+uid).delete(),DB.doc("players/"+uid).delete(),DB.doc("duel/roster/"+uid).delete(),DB.doc("accounts/"+uid).delete()];
+   try{if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);if(FS)jobs.push(FS.doc("who/"+uid).delete())}catch(e2){}
+   await Promise.allSettled(jobs);gone++
+  }catch(e){fail++}}}
  if(ids.length)await Promise.all(Array.from({length:Math.min(6,ids.length)},worker));
  try{if(typeof plClear==="function")plClear()}catch(e){}
  return{gone,fail,n:ids.length}}

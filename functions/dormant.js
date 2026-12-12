@@ -26,6 +26,12 @@ function markPatch(patch, uid, now) {
   patch["wboss/picm/" + uid] = null;
   patch["accounts/" + uid + "/c/dm"] = 1;
 }
+async function markWhoFs(uid, now) {
+  try {
+    const {whoFsMerge} = require("./fs-meta");
+    await whoFsMerge(uid, {dm: 1, dmAt: now});
+  } catch (e) { /* */ }
+}
 
 async function flushPatch(db, patch) {
   const keys = Object.keys(patch);
@@ -67,6 +73,7 @@ async function sweepByLa(db, cutoff, now) {
   }
   if (Object.keys(patch).length) await flushPatch(db, patch);
   for (const uid of picUids) {
+    try { await markWhoFs(uid, now); } catch (e) { /* */ }
     try { await markActivityDormant(uid, now); } catch (e) { /* */ }
     try { await clearUserPics(uid); } catch (e) { /* */ }
   }
