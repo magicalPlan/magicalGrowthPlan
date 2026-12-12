@@ -537,7 +537,7 @@ function natHeal(){if(!C)return;const now=Date.now();if(!C.dzT||C.fall||C.healOf
   if(!$("#v-hub").hidden){const bar=$("#hc .hc-dz .bar"),fill=bar&&bar.querySelector("i");if(bar)bar.style.setProperty("--dz-floor",dzFloorToday()+"%");if(fill)fill.style.width=C.dz+"%";const dzT=$("#hc .hc-dz b");if(dzT)dzT.textContent=typeof hcNum3==="function"?hcNum3(C.dz):C.dz;const fb=$("#fbar");if(fb&&C.dz<90)fb.innerHTML="";try{if(typeof paintPw==="function")paintPw()}catch(e){}}
   if(n>1)note("quest","쉬는 동안 마음이 가라앉았다. 절망도가 "+(b0-C.dz)+" 내려갔다.")}else save()}
  const h=$("#hcnext");if(h)h.textContent=healTxt()}
-setInterval(natHeal,15000);
+setInterval(natHeal,30000);
 /* 스크립트 로드가 끝나기 전에 boot 가 불리면 hub/rc 를 잠깐 기다린다. 그동안 공용 로딩을 켠다. */
 function bootWait(name,ms){if(typeof window[name]==="function")return Promise.resolve();
  return new Promise((res,rej)=>{const t0=Date.now(),tick=()=>{if(typeof window[name]==="function")return res();if(Date.now()-t0>(ms||20000))return rej(new Error(name+" is not defined"));setTimeout(tick,50)};tick()})}
@@ -737,16 +737,16 @@ function dmRepubPic(){if(!C||!C.img||!UID||!DB||LOCAL||typeof XON!=="function"||
  try{regPlayer(true)}catch(e){}}
 /* 휴면(dm)이면 풀고 activity.la 를 지금으로. accounts c/dm 은 save diff 로 null. 공개 사진 재업로드. */
 function wakeDm(){if(!C||!C.dm)return false;delete C.dm;laAt=Date.now();try{save()}catch(e){}
- if(DB&&UID&&!LOCAL&&typeof XON==="function"&&XON()){DB.doc("players/"+UID).patch({dm:null}).catch(()=>{});if(typeof playersFsPatch==="function")playersFsPatch(UID,{dm:null})}
+ if(DB&&UID&&!LOCAL&&typeof XON==="function"&&XON()){DB.doc("players/"+UID).patch({dm:null}).catch(()=>{});if(typeof playersFsPatch==="function")playersFsPatch(UID,{dm:null});if(typeof whoClearDm==="function")whoClearDm()}
  try{actTouch()}catch(e){}try{whoLastSent=null;whoPut(true)}catch(e){}dmRepubPic();return true}
 /* 허브 첫 진입: on(보스 산정)·activity.la·dm 해제, 필요 시 공개 사진 복구. */
 function onlineOnce(){if(onOnce||!AUTH.uid||!C||!DB||LOCAL||!XON())return;onOnce=true;laAt=Date.now();const on=onlineStamp();
  const woke=!!C.dm;if(woke){delete C.dm;try{save()}catch(e){}}
  DB.doc("players/"+UID+"/on").set(on).catch(()=>{});
  /* players/who dm 은 시즌 회귀 등으로 C.dm 만 빠진 뒤에도 남을 수 있어, 접속 때 항상 지운다.
-    RTDB players 이중·/on 자식 경로: 삭제 예정 → FS players 필드만. */
+    RTDB players 이중·/on 자식 경로: 삭제 예정 → FS players 필드만. who 는 whoClearDm. */
  if(typeof playersFsPatch==="function")playersFsPatch(UID,{on,dm:null});
- DB.doc("players/"+UID).patch({dm:null}).catch(()=>{});try{actTouch()}catch(e){}whoPut(true);if(woke)dmRepubPic();
+ DB.doc("players/"+UID).patch({dm:null}).catch(()=>{});if(typeof whoClearDm==="function")whoClearDm();try{actTouch()}catch(e){}whoPut(true);if(woke)dmRepubPic();
  /* 계정에 남은 data URL 원본 → Storage URL 로 치환(용량). */
  try{if(C&&imgIsData(C.img))pubPic()}catch(e){}}
 
