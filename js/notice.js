@@ -213,6 +213,8 @@ function rstShape(src,id){const base=JSON.parse(JSON.stringify(src||{})),keep={}
  /* 사역마 보유 상한: petMax 와 stats.petMax 중 큰 쪽을 맞춘다(허가증 기록 유지). */
  {const pm=Math.max(Number(next.petMax)||0,Number(next.stats.petMax)||0);if(pm>0){next.petMax=pm;next.stats.petMax=Math.max(Number(next.stats.petMax)||0,pm)}}
  try{if(typeof flagsEnsure==="function")flagsEnsure(next);else if(!next.flags)next.flags={flag:{},story_flag:{}}}catch(e){}
+ /* 시설 일일 이용: flags.flag/{facKey} (옛 c/fu 아님). */
+ try{const bag=next.flags&&next.flags.flag;if(bag)["spring","forge","drill","tower","market","chapel","library","workshop"].forEach(k=>{delete bag[k]})}catch(e){}
  const prev=C;C=next;try{if(typeof eggFix==="function")eggFix()}catch(e){}const out=C;C=prev;return out}
 /* 등록자 미러만: Cloud Function(rosterMirrorSync). 캐릭터는 안 바꿈.
    회귀(되돌림+명부)는 accountRstCall → accountRst. */

@@ -82,8 +82,10 @@ const MAT_WHERE={
    C마을은 오래 전 여왕과의 약속대로 공방 제작(RCP) 때 CRAFT_C_BONUS 확률로 하나를 더 만든다.
    납품 가공(DLV_RCP·dlvDoCraft)에는 적용하지 않는다. 제작 골드는 RCP 정가만(상점 pr 할인·할증 없음). */
 const MAT_VIL={B:"m_herb",D:"m_ash"},CRAFT_C_BONUS=.15;
-/* 밤하늘천(ncloth) 하루 제작 상한. 계정 c/ncN·c/ncD · 인덱스 ncdaily/{ymd}/{uid}.
-   자정: rfReset → runNclothDailyReset (만든 사람만 ncN=0). */
+/* 밤하늘천(ncloth) 하루 제작 상한.
+   · 계정: c/ncN·c/ncD · 인덱스 ncdaily/{ymd}/{uid}
+   · 쓰기: 서버만(craftGo 증가 · rfReset 리셋). 클라 표시·낙관 UI.
+   · 규칙: scripts/ncloth-rules-fragment.txt (c/ncN·ncD·ncdaily .write:false) */
 const NCLOTH_DAY_MAX=3;
 
 /* 시즌(회귀)당 1회만 제작할 수 있는 결과물 id.

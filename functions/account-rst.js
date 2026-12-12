@@ -85,6 +85,10 @@ function rstShape(src, id) {
     if (!next.flags.flag || typeof next.flags.flag !== "object") next.flags.flag = {};
     if (!next.flags.story_flag || typeof next.flags.story_flag !== "object") next.flags.story_flag = {};
   }
+  /* 시설 일일 이용 플래그(flags.flag/{facKey}) 비움. */
+  ["spring", "forge", "drill", "tower", "market", "chapel", "library", "workshop"].forEach(k => {
+    delete next.flags.flag[k];
+  });
   return next;
 }
 

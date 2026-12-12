@@ -1,7 +1,6 @@
 /* 계정 캐릭터 플래그 가방 — accounts/{uid}/c/flags
    ============================================================================
    저장 위치: C.flags (RTDB accounts/.../c/flags). 공개 카드(who/players)에는 올리지 않는다.
-   Firebase 규칙: accounts/$uid 본인 쓰기면 충분. 최상위 새 노드·indexOn 불필요.
 
    구조:
      C.flags = {
@@ -9,6 +8,14 @@
        story_flag: { [키]: 값 }    // 스토리·이벤트 진행
      }
    값은 보통 1(켬) 또는 짧은 문자열/숫자. 키는 영문·숫자·_ 권장.
+
+   마을 시설 일일 이용(서버 권위):
+     flag.spring|forge|drill|tower|market|chapel|library|workshop = 1
+     · 씀: fac/go → Functions facGo (부분 경로 c/flags/flag/{k} 만)
+     · 시설 이용 효과도 facGo 서버 지급. 클라 FAC_USE·해당 칸 PATCH 안 씀(LOCAL 제외).
+     · 리셋: rfReset → runFuDailyReset (자정, 해당 키만 null)
+     · 클라: facStripPatch 로 PATCH 금지. flagSet 로 거울만. 규칙 scripts/fu-rules-fragment.txt
+     · 옛 c/fu={d,u} 폐지(다리 읽기만).
 
    의존성: 이 파일은 C / save 만 가정한다. VN·lock.js·상점·퀘스트는 여기 API만 쓰고
    C.flags 를 직접 만지지 않는다.

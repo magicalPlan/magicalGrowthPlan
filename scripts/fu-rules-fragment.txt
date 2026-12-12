@@ -1,0 +1,60 @@
+/* RTDB 규칙에 합칠 조각 · 마을 시설 일일 + 등대의 빛.
+   Admin SDK(Functions facGo·wfLightGo·rfReset)는 규칙 무시.
+
+   시설 일일: accounts/.../c/flags/flag/{facKey}=1 · fudaily · fac/go
+   등대의 빛: accounts/.../c/wfu(오늘 ymd) · wflight/go
+   클라 strip: js/town/facility.js facStripPatch
+*/
+
+/* accounts/$uid/c 아래에 서버 전용 칸. $uid 안쪽에 둘 것(accounts 형제가 아님). */
+"accounts": {
+  "$uid": {
+    "c": {
+      "fu": { ".write": false },
+      "wfu": { ".write": false },
+      "flags": {
+        "flag": {
+          "spring": { ".write": false },
+          "forge": { ".write": false },
+          "drill": { ".write": false },
+          "tower": { ".write": false },
+          "market": { ".write": false },
+          "chapel": { ".write": false },
+          "library": { ".write": false },
+          "workshop": { ".write": false }
+        }
+      }
+    }
+  }
+},
+
+"fudaily": {
+  ".read": false,
+  ".write": false
+},
+
+"fac": {
+  "go": {
+    ".read": false,
+    "$uid": {
+      ".read": "auth != null && auth.uid === $uid",
+      "$reqId": {
+        ".write": "auth != null && auth.uid === $uid && (!data.exists() || root.child('admins').child(auth.uid).exists())",
+        ".validate": "!newData.exists() || (!newData.hasChild('done') && newData.hasChildren(['k', 'ts']) && newData.child('k').isString() && newData.child('k').val().length > 0 && newData.child('k').val().length <= 16 && newData.child('ts').isNumber())"
+      }
+    }
+  }
+},
+
+"wflight": {
+  "go": {
+    ".read": false,
+    "$uid": {
+      ".read": "auth != null && auth.uid === $uid",
+      "$reqId": {
+        ".write": "auth != null && auth.uid === $uid && (!data.exists() || root.child('admins').child(auth.uid).exists())",
+        ".validate": "!newData.exists() || (!newData.hasChild('done') && newData.hasChildren(['ts']) && newData.child('ts').isNumber())"
+      }
+    }
+  }
+}

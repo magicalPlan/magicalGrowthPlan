@@ -45,7 +45,7 @@ function drawPeqDismantle() {
 
   const tx = elT("div", "peq-en-tx");
   if (!inst) {
-    tx.appendChild(elT("b", "peq-en-nm", "분해할 장비를 선택해주십시오."));
+    tx.appendChild(elT("b", "peq-en-nm", "분해할 장비를 선택해 주십시오."));
   } else {
     const d = PET_EQ[inst.bc] || {};
     const en = typeof peqEnClamp === "function" ? peqEnClamp(inst.en) : Math.max(0, Math.floor(Number(inst.en) || 0));
@@ -101,7 +101,7 @@ async function peqDmWait(path, ms) {
       const s = await DB.doc(path).get(), v = s.exists ? s.data() : null;
       if (v && v.done) return v;
     } catch (e) {}
-    await new Promise(r => setTimeout(r, Date.now() - t0 < 1500 ? 100 : 300));
+    await new Promise(r => setTimeout(r, 300));
   }
   return null;
 }

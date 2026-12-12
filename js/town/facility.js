@@ -1,4 +1,6 @@
 /* 마을 시설과 희망의 등대. main.js 다음에 불러야 한다. 기부, 단계, 이용.
+   일일 이용: flags.flag/{facKey}=1 (fac/go·rfReset). 클라 facStripPatch.
+   시설 이용 효과는 전부 서버 지급·클라 거울. LOCAL 만 FAC_USE.
    시설의 마을 경험치(sum)와 완공 단계(lv)는 vfac/{마을}/{키} 만 읽는다. 등대 합계와 재해 진압 합계는 tally 한 칸이다.
    사람별 기여도는 vfactop 과 캐릭터의 C.fc 에 있다. 그 값이 vfac 의 by 보다 크면 facCommit 이 차이만 서버 합계에 넣는다.
    마을 허브 시설 칸·시설 탭만 loadFac. 상점·공방은 facTouchKey(market|workshop) 한 칸.
@@ -8,40 +10,126 @@
    마을 단계는 자주 오르지 않으므로 FAC_TTL 동안은 메모리(FACD·WFD)를 쓰고 vfac·tally 통째 GET을 건너뛴다.
    시설 탭을 열거나 loadFac(true) 로 강제할 때, 마을이 바뀌었을 때, TTL이 지났을 때만 다시 받는다. 내 기부는 facFly·facCommit·wfGive 로 바로 반영한다.
    tally 쓰기: 합계는 apiInc PATCH(dr.pts · wf.sum/마을 · clue.n). top 배열만 하위 경로 transaction. FS 이관 시 FieldValue.increment 대응. */
-const facUsed=k=>!!(C.fu&&C.fu.d===today()&&C.fu.u&&C.fu.u[k]);
+/* 일일 이용 플래그: C.flags.flag/{facKey}=1 (서버 facGo·rfReset). 옛 C.fu={d,u} 는 읽기만(당일 다리). */
+const facFlagKey=k=>!!(typeof FAC_KEY==="object"&&FAC_KEY[k]);
+const facUsed=k=>{
+ if(!C||!k)return false;
+ if(typeof flagHas==="function"&&flagHas(k))return true;
+ return !!(C.fu&&C.fu.d===today()&&C.fu.u&&C.fu.u[k]);
+};
 const facQuake=()=>typeof disMine==="function"&&disMine()==="quake";
 let facUseBusy=false;
-/* 시설 이용: 효과(FAC_USE)가 dz·ex·gd·inv 등을 바꿀 수 있다. save() 지연 PATCH 대신
-   이용 전후 diff 를 apiAccountWrite 로 바로 올려 다른 행동 sync 에 이용 기록이 롤백되지 않게 한다. */
+/* 계정 PATCH 에서 시설 일일 플래그·옛 fu·등대 wfu 를 뺀다(서버만 씀). */
+function facStripPatch(body){if(!body)return body;Object.keys(body).forEach(k=>{
+ if(k==="c/fu"||k.indexOf("c/fu/")===0||k==="c/wfu"){delete body[k];return}
+ if(k.indexOf("c/flags/flag/")===0){const id=k.slice("c/flags/flag/".length);if(facFlagKey(id))delete body[k]}
+});return body}
+/* done 대기: 300ms 폴링(초반 가속 없음). Firestore 이관 전 RTDB 일회 요청용. */
+async function facWait(path,ms){ms=ms||25000;const t0=Date.now();
+ while(Date.now()-t0<ms){try{const s=await DB.doc(path).get(),v=s.exists?s.data():null;if(v&&v.done)return v}catch(e){}
+  await new Promise(r=>setTimeout(r,300))}
+ return null}
+const facUseWhy={
+ used:"오늘은 이미 이 시설을 이용했다.",quake:"지진 중에는 시설을 이용할 수 없다.",
+ lv:"시설 단계가 모자란다.",acc:"계정을 찾지 못했다.",
+ bad:"요청이 올바르지 않다.",dup:"이미 처리된 요청이다.",err:"시설을 이용하지 못했다.",
+ offline:"온라인에서만 시설을 이용할 수 있다."
+};
+/* 시설 이용: fac/go → 서버 flag·효과 지급. LOCAL 만 FAC_USE. */
 async function facUse(k){if(facUseBusy)return;facUseBusy=true;try{
  if(facQuake()){if(typeof disPullNow==="function")await disPullNow(true);if(typeof disPaint==="function")disPaint();if(facQuake()){toast("지진은 진압되면 바로 풀린다. 진압되지 않아도 최대 여섯 시간이 지나면 시설을 다시 쓸 수 있다.");if(!$("#v-fac").hidden)facView(true);if(!$("#v-hub").hidden)hubFac();return}}
  const lv=facLv(k);if(lv<1||facUsed(k)||!FAC_USE[k])return;
- const b={
-  gd:Number(C.gd)||0,dz:Number(C.dz)||0,dzT:C.dzT,ex:Number(C.ex)||0,lv:C.lv,xv:C.xv,edge:C.edge,
-  inv:JSON.parse(JSON.stringify(C.inv||{})),wtmp:C.wtmp?JSON.parse(JSON.stringify(C.wtmp)):null,
-  rsb:C.rsb,tcb:C.tcb,stats:JSON.parse(JSON.stringify(C.stats||{})),
-  dexIt:(C.dex&&C.dex.it)?JSON.parse(JSON.stringify(C.dex.it)):{}
- };
- if(!C.fu||C.fu.d!==today())C.fu={d:today(),u:{}};C.fu.u[k]=1;
- const t=FAC_USE[k][1](lv);titleState();C.stats=C.stats||{};C.stats.facUses=(C.stats.facUses||0)+1;
- const fields={fu:JSON.parse(JSON.stringify(C.fu))},inc={};
- fields["stats/facUses"]=C.stats.facUses;
- const dGd=(Number(C.gd)||0)-b.gd;if(dGd)inc.gd=dGd;
- if((Number(C.dz)||0)!==b.dz){fields.dz=C.dz;if(C.dzT!=null)fields.dzT=C.dzT}
- if((Number(C.ex)||0)!==b.ex||C.lv!==b.lv||C.xv!==b.xv){fields.ex=C.ex;fields.lv=C.lv;fields.xv=C.xv}
- if(C.edge!==b.edge)fields.edge=C.edge||null;
- if(JSON.stringify(C.wtmp||null)!==JSON.stringify(b.wtmp))fields.wtmp=C.wtmp||null;
- if(C.rsb!==b.rsb)fields.rsb=C.rsb||null;
- if(C.tcb!==b.tcb)fields.tcb=C.tcb||null;
- const invNow=C.inv||{},ids={};Object.keys(b.inv).forEach(id=>{ids[id]=1});Object.keys(invNow).forEach(id=>{ids[id]=1});
- Object.keys(ids).forEach(id=>{const n=Math.max(0,Number(invNow[id])||0),o=Math.max(0,Number(b.inv[id])||0);if(n!==o)fields["inv/"+id]=n});
- ["maxDespair","reachedZero","edgeHope"].forEach(sk=>{
-  const n=(C.stats||{})[sk],o=(b.stats||{})[sk];if(n!==o&&n!=null)fields["stats/"+sk]=n
- });
- const dexNow=(C.dex&&C.dex.it)||{};Object.keys(dexNow).forEach(id=>{if(dexNow[id]&&!b.dexIt[id])fields["dex/it/"+id]=dexNow[id]});
- if(typeof apiAccountWrite==="function")apiAccountWrite(fields,Object.keys(inc).length?inc:null).catch(()=>{try{save()}catch(e){}});else save();
- checkTitles();const m=$("#fm2");if(m){m.style.color="var(--mu)";m.textContent=t}toast("🏛 "+t);if(!$("#v-fac").hidden)facView(true);if(!$("#v-hub").hidden)hubFac()}
- finally{facUseBusy=false}}
+ /* LOCAL: 플래그만 로컬, 효과 동일. */
+ if(typeof LOCAL!=="undefined"&&LOCAL){
+  if(typeof flagSet==="function")flagSet(k,1);
+  const t0=FAC_USE[k][1](lv);titleState();C.stats=C.stats||{};C.stats.facUses=(C.stats.facUses||0)+1;
+  try{save()}catch(e){}
+  checkTitles();const m0=$("#fm2");if(m0){m0.style.color="var(--mu)";m0.textContent=t0}toast("🏛 "+t0);if(!$("#v-fac").hidden)facView(true);if(!$("#v-hub").hidden)hubFac();return}
+ if(!AUTH||!AUTH.uid||!DB||typeof XON==="function"&&!XON()){toast(facUseWhy.offline);return}
+ const loadMsg=k==="spring"?"맑은 샘물을 마시는 중...":k==="forge"?"대장장이가 무기를 손질하는 중...":k==="drill"?"땀 흘려 훈련하는 중...":k==="tower"?"감시탑에서 정찰하는 중...":k==="market"?"시장에서 특가 상품을 고르는 중...":k==="chapel"?"성당에서 기도하는 중...":k==="library"?"서고의 기록을 읽는 중...":k==="workshop"?"공방에서 부적을 받는 중...":"시설을 이용하는 중...";
+ try{if(typeof loadingShow==="function")loadingShow(loadMsg)}catch(e){}
+ const reqId="f"+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36);
+ const path="fac/go/"+AUTH.uid+"/"+reqId;
+ let res=null;
+ try{
+  await DB.doc(path).set({k,ts:Date.now()});
+  res=await facWait(path,25000);
+ }catch(e){res=null}
+ if(!res||!res.done){toast("서버 응답이 늦다. 잠시 뒤 다시 시도해 보자.");return}
+ if(res.why==="dup")return;
+ if(!res.ok){
+  if(res.why==="used"){if(typeof flagSet==="function")flagSet(k,1);toast(facUseWhy.used);}
+  else toast(facUseWhy[res.why]||facUseWhy.err);
+  if(!$("#v-fac").hidden)facView(true);if(!$("#v-hub").hidden)hubFac();return}
+ /* 서버가 flag/{k}·facUses 를 씀. 로컬 거울만 맞춤(저장 금지·strip). */
+ if(typeof flagSet==="function")flagSet(k,1);
+ if(C.fu)C.fu=null;
+ C.stats=C.stats||{};C.stats.facUses=(Math.max(0,Math.floor(Number(C.stats.facUses)||0))+1);
+ try{if(typeof accBase!=="undefined"&&accBase){accBase.flags=accBase.flags||{flag:{},story_flag:{}};accBase.flags.flag=accBase.flags.flag||{};accBase.flags.flag[k]=1;accBase.stats=accBase.stats||{};accBase.stats.facUses=C.stats.facUses;accBase.fu=null}}catch(e){}
+ const accTs=Math.floor(Number(res.accTs)||0);
+ const paint=(t)=>{checkTitles();const m=$("#fm2");if(m){m.style.color="var(--mu)";m.textContent=t}toast("🏛 "+t);if(!$("#v-fac").hidden)facView(true);if(!$("#v-hub").hidden)hubFac()};
+ /* 서버 지급 시설: 거울만. 해당 칸 PATCH 금지. */
+ const FAC_SRV={spring:1,forge:1,drill:1,tower:1,market:1,chapel:1,library:1,workshop:1};
+ if(res.serverFx&&FAC_SRV[k]){
+  let t="";
+  if(k==="spring"){
+   const drop=Math.max(0,Math.floor(Number(res.dzDrop)||0));
+   const prevDz=Math.max(0,Number(C.dz)||0);
+   if(res.dz!=null)C.dz=Math.max(0,Math.min(100,Number(res.dz)||0));
+   if(prevDz>0&&C.dz===0){C.stats=C.stats||{};C.stats.reachedZero=true}
+   try{if(typeof accBase!=="undefined"&&accBase){accBase.dz=C.dz;if(C.stats&&C.stats.reachedZero){accBase.stats=accBase.stats||{};accBase.stats.reachedZero=true}}}catch(e){}
+   t="맑은 샘물을 마셨다. 절망도가 "+(drop||Math.max(0,4+2*lv))+" 내려갔다.";
+  }else if(k==="forge"){
+   const add=Math.max(0,Math.floor(Number(res.wtmpAdd)||0))||(3*lv);
+   const tot=Math.max(0,Math.floor(Number(res.wtmpV)||0))||add;
+   const day=res.day?String(res.day):(typeof today==="function"?today():"");
+   C.wtmp={day,v:tot};
+   try{if(typeof accBase!=="undefined"&&accBase)accBase.wtmp=C.wtmp}catch(e){}
+   t="대장장이가 무기를 손봐 주었다. 오늘 하루 무기 전투력 +"+add+(tot>add?" (합 "+tot+")":"")+".";
+  }else if(k==="drill"){
+   const add=Math.max(0,Math.floor(Number(res.exAdd)||0))||(10+5*lv);
+   if(res.ex!=null)C.ex=Math.max(0,Number(res.ex)||0);
+   else C.ex=(Math.max(0,Number(C.ex)||0)+add);
+   if(res.charLv!=null)C.lv=Math.max(1,Math.floor(Number(res.charLv)||1));
+   else if(typeof lvOf==="function")C.lv=lvOf(C.ex);
+   if(!(Number(C.xv)>=3))C.xv=3;
+   try{if(typeof accBase!=="undefined"&&accBase){accBase.ex=C.ex;accBase.lv=C.lv;accBase.xv=C.xv}}catch(e){}
+   t="땀 흘려 훈련했다. 경험치 +"+add+".";
+  }else if(k==="tower"){
+   const add=Math.max(0,Math.floor(Number(res.gdAdd)||0))||(20+15*lv);
+   C.gd=(Math.max(0,Number(C.gd)||0)+add);
+   try{if(typeof accBase!=="undefined"&&accBase)accBase.gd=C.gd}catch(e){}
+   t="감시탑에서 정찰을 돕고 골드 "+add+"을(를) 받았다.";
+  }else if(k==="market"||k==="workshop"){
+   const id=String(res.itemId||(k==="workshop"?"charm":(lv>=3?"g2":"g1")));
+   const nm=String(res.itemNm||((typeof ITM!=="undefined"&&ITM.find(x=>x[0]===id)||[])[1])||(k==="workshop"?"결계 부적":id));
+   C.inv=C.inv||{};C.inv[id]=(Math.max(0,Number(C.inv[id])||0)+1);
+   try{if(typeof dexAdd==="function")dexAdd("it",id)}catch(e){}
+   try{if(typeof accBase!=="undefined"&&accBase){accBase.inv=accBase.inv||{};accBase.inv[id]=C.inv[id];if(C.dex&&C.dex.it&&C.dex.it[id]){accBase.dex=accBase.dex||{};accBase.dex.it=accBase.dex.it||{};accBase.dex.it[id]=C.dex.it[id]}}}catch(e){}
+   t=k==="workshop"?"공방에서 결계 부적 1개를 받았다.":"시장의 특가 상품으로 "+nm+" 1개를 얻었다.";
+  }else if(k==="chapel"){
+   C.rsb=1;
+   try{if(typeof accBase!=="undefined"&&accBase)accBase.rsb=1}catch(e){}
+   t="조용히 기도했다. 다음 공명의 효과가 커진다.";
+  }else if(k==="library"){
+   const add=2+lv;
+   if(res.tcb!=null)C.tcb=Math.max(0,Math.floor(Number(res.tcb)||0));
+   else C.tcb=Math.max(Math.max(0,Number(C.tcb)||0),add);
+   try{if(typeof accBase!=="undefined"&&accBase)accBase.tcb=C.tcb}catch(e){}
+   t="여왕의 옛 기록을 읽었다. 다음 재계약 시험 판정 +"+add+".";
+  }
+  titleState();
+  if(typeof accSyncAfterServer==="function"&&accTs>0)await accSyncAfterServer(accTs,()=>paint(t));
+  else paint(t);
+  return
+ }
+ /* 온라인인데 serverFx 없음 → 서버 미배포·오류. 클라 효과로 메우지 않는다. */
+ toast(facUseWhy.err);if(!$("#v-fac").hidden)facView(true);if(!$("#v-hub").hidden)hubFac();
+ }
+ finally{
+  facUseBusy=false;
+  try{if(typeof loadingHide==="function")loadingHide()}catch(e){}
+ }}
 const facReady=()=>C?FAC.filter(([k])=>facLv(k)>=1&&!facUsed(k)).length:0;
 /* FAC_TTL: 이 안에 다시 마을을 열면 vfac/{마을}·tally 를 다시 묻지 않는다. 숫자만 고치면 바뀐다. */
 const FAC_TTL=600000;
@@ -218,9 +306,61 @@ function wfGive(g,st){const pts=g+st*WF_STONE,m=$("#fm2");if(g&&(C.gd||0)<g)retu
  const a0=wfLv();C.wfl=a0;fields.wfl=a0;if(a0>b0)wfUp(a0);
  if(typeof apiAccountWrite==="function")apiAccountWrite(fields,Object.keys(inc).length?inc:null).catch(()=>{try{save()}catch(e){}});else save();
  checkTitles();if(m){m.style.color="var(--mu)";m.textContent="희망의 등대에 "+pts+"점을 보탰다."+(a0>b0?" 등대가 "+a0+"단계가 되었다!":"")}pubScore();tallyWfAdd(pts,C.v);facView(true);if(!$("#v-hub").hidden)hubFac()}
-function wfLight(){if(!wfReady()||C.fall)return;const d=today(),y=new Date();y.setDate(y.getDate()-1);const yest=ymd(y);C.stats=C.stats||{};
- const prev=C.stats.wfLightDay,streak=(prev===yest?(Number(C.stats.wfLightStreak)||0):0)+1;
- C.stats.wfLightDay=d;C.stats.wfLightStreak=streak;C.stats.wfLightMax=Math.max(Number(C.stats.wfLightMax)||0,streak);
- C.wfu=d;gain(0,-WF_LIGHT.dz);giveRw({m:WF_LIGHT.m});titleState();save();checkTitles();
- $("#fm2").style.color="var(--mu)";$("#fm2").textContent="등대의 따뜻한 빛을 받았다. 절망도 -"+WF_LIGHT.dz+", 마력석 +"+WF_LIGHT.m+".";facView(true)}
+const wfLightWhy={
+ used:"오늘은 이미 등대의 빛을 받았다.",fall:"타락한 동안에는 등대의 빛이 닿지 않는다.",
+ lv:"등대가 4단계에 이르면 빛을 받을 수 있다.",acc:"계정을 찾지 못했다.",
+ bad:"요청이 올바르지 않다.",dup:"이미 처리된 요청이다.",err:"서버에서 빛을 주지 못했다.",
+ offline:"온라인에서만 등대의 빛을 받을 수 있다."
+};
+let wfLightBusy=false;
+/* 등대의 빛: wflight/go → Functions 지급(절망·마력석·wfu). 로딩: loadingShow. */
+async function wfLight(){
+ if(wfLightBusy||!wfReady()||C.fall)return;
+ if(typeof LOCAL!=="undefined"&&LOCAL){
+  const d=today(),y=new Date();y.setDate(y.getDate()-1);const yest=ymd(y);C.stats=C.stats||{};
+  const prev=C.stats.wfLightDay,streak=(prev===yest?(Number(C.stats.wfLightStreak)||0):0)+1;
+  C.stats.wfLightDay=d;C.stats.wfLightStreak=streak;C.stats.wfLightMax=Math.max(Number(C.stats.wfLightMax)||0,streak);
+  C.wfu=d;gain(0,-WF_LIGHT.dz);giveRw({m:WF_LIGHT.m});titleState();save();checkTitles();
+  const m0=$("#fm2");if(m0){m0.style.color="var(--mu)";m0.textContent="등대의 따뜻한 빛을 받았다. 절망도 -"+WF_LIGHT.dz+", 마력석 +"+WF_LIGHT.m+"."}
+  facView(true);return
+ }
+ if(!AUTH||!AUTH.uid||!DB||typeof XON==="function"&&!XON()){toast(wfLightWhy.offline);return}
+ wfLightBusy=true;
+ try{if(typeof loadingShow==="function")loadingShow("등대의 불빛을 받는 중...")}catch(e){}
+ const reqId="w"+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36);
+ const path="wflight/go/"+AUTH.uid+"/"+reqId;
+ let doneMsg="",failMsg="",accTs=0;
+ try{
+  await DB.doc(path).set({ts:Date.now()});
+  const res=await facWait(path,25000);
+  if(!res||!res.done)failMsg="서버 응답이 늦다. 잠시 뒤 다시 시도해 보자.";
+  else if(res.why==="dup")failMsg=wfLightWhy.dup;
+  else if(!res.ok)failMsg=wfLightWhy[res.why]||wfLightWhy.err;
+  else{
+   accTs=Math.floor(Number(res.accTs)||0);
+   const drop=Math.max(0,Math.floor(Number(res.dzDrop)||0)),mana=Math.max(0,Math.floor(Number(res.mana)||WF_LIGHT.m));
+   /* 거울: sync 전 UI. 권위는 서버(wfu·dz·inv·stats). */
+   if(res.day)C.wfu=String(res.day);
+   if(res.dz!=null)C.dz=Math.max(0,Math.min(100,Number(res.dz)||0));
+   C.inv=C.inv||{};C.inv.mana=(Math.max(0,Math.floor(Number(C.inv.mana)||0))+mana);
+   C.stats=C.stats||{};
+   if(res.day)C.stats.wfLightDay=String(res.day);
+   if(res.streak!=null)C.stats.wfLightStreak=Math.max(0,Math.floor(Number(res.streak)||0));
+   if(C.stats.wfLightMax!=null||res.streak!=null)C.stats.wfLightMax=Math.max(Number(C.stats.wfLightMax)||0,Number(C.stats.wfLightStreak)||0);
+   try{if(typeof accBase!=="undefined"&&accBase){accBase.wfu=C.wfu;accBase.dz=C.dz;accBase.inv=accBase.inv||{};accBase.inv.mana=C.inv.mana;accBase.stats=accBase.stats||{};accBase.stats.wfLightDay=C.stats.wfLightDay;accBase.stats.wfLightStreak=C.stats.wfLightStreak;accBase.stats.wfLightMax=C.stats.wfLightMax}}catch(e){}
+   titleState();
+   doneMsg="등대의 따뜻한 빛을 받았다. 절망도 -"+(drop||WF_LIGHT.dz)+", 마력석 +"+mana+".";
+  }
+ }catch(e){failMsg=wfLightWhy.err}
+ finally{
+  wfLightBusy=false;
+  try{if(typeof loadingHide==="function")loadingHide()}catch(e){}
+  const m=$("#fm2");
+  if(doneMsg){if(m){m.style.color="var(--mu)";m.textContent=doneMsg}toast("🗼 "+doneMsg)}
+  else if(failMsg){if(m){m.style.color="var(--bad)";m.textContent=failMsg}toast(failMsg)}
+  try{facView(true)}catch(e){}
+  if(doneMsg&&typeof accSyncAfterServer==="function"){try{await accSyncAfterServer(accTs,()=>{try{checkTitles()}catch(e){};try{facView(true)}catch(e){}})}catch(e){}}
+  else if(doneMsg){try{checkTitles()}catch(e){}}
+ }
+}
 if($("#hfatog")){$("#hfatog").onclick=()=>facFold($("#hfa").hidden);(()=>{let v="1";try{v=localStorage.getItem("mgr_faopen")||"1"}catch(e){}if(v==="0")facFold(false)})()}
