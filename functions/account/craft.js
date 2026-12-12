@@ -3,7 +3,9 @@
    · 요청: craft/go/{uid}/{reqId} = { rid, k, ts }
    · 성공 update 의 ts 를 accTs 로 반환 → craftGo done.accTs → 클라 워터마크 sync.
    · 표: data/craft.js → scripts/pack-craft.js → craft-table.js
-   · c 통째 트랜잭션 금지(클라 PATCH 충돌). */
+   · c 통째 트랜잭션 금지(클라 PATCH 충돌).
+   · 밤하늘천 일일: c/ncN·c/ncD 를 여기서만 증가. 리셋은 ncloth-daily(rfReset).
+     RTDB 규칙 scripts/ncloth-rules-fragment.txt 로 클라 쓰기 차단. */
 "use strict";
 
 const {ServerValue} = require("firebase-admin/database");
@@ -17,7 +19,7 @@ const MAT_IDS = {
   m_shard: 1, m_herb: 1, m_ore: 1, m_dew: 1, m_ash: 1, m_crown: 1,
   m_forest: 1, m_coast: 1, m_valley: 1, m_abyss: 1, m_world: 1, m_aspire: 1
 };
-/* data/craft.js NCLOTH_DAY_MAX 와 동일. */
+/* data/craft.js NCLOTH_DAY_MAX 와 동일. 서버 검사·클라 UI 상한. */
 const NCLOTH_DAY_MAX = 3;
 
 function craftKey(reqId) {
@@ -116,6 +118,7 @@ async function applyCraft(db, uid, reqId, body) {
   let k = kWant;
   if (season) k = 1;
   if (r.out === "candle") k = Math.min(k, Math.max(0, 1 - haveOut));
+  /* 밤하늘천: 오늘(ncD===day) 이미 만든 횟수 ncN 기준으로 남은 칸만 허용. */
   if (r.out === "ncloth") k = Math.min(k, Math.max(0, NCLOTH_DAY_MAX - ncN));
   Object.keys(r.need || {}).forEach(id => {
     const unit = Math.max(0, Math.floor(Number(r.need[id]) || 0));
@@ -162,6 +165,7 @@ async function applyCraft(db, uid, reqId, body) {
   bump["c/inv/" + r.out] = ServerValue.increment(outN);
   if (MAT_IDS[r.out]) bump["c/stats/mats"] = ServerValue.increment(outN);
   if (season) bump["c/scf/" + r.out] = 1;
+  /* 서버 권위 카운터 기록. 클라는 accounts/.../c/ncN·ncD 를 쓰지 못한다(규칙 .write:false). */
   if (ncNext != null) {
     bump["c/ncN"] = ncNext;
     bump["c/ncD"] = day;
@@ -173,6 +177,7 @@ async function applyCraft(db, uid, reqId, body) {
     await unlock();
     return {ok: 0, why: "err"};
   }
+  /* 자정 리셋용 인덱스. ncdaily 도 클라 .write:false. */
   if (ncNext != null) {
     try { await db.ref("ncdaily/" + day + "/" + uid).set(ncNext); } catch (e) { /* ignore */ }
   }

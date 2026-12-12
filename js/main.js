@@ -146,10 +146,15 @@ function diffFlat(a,b,path,out){if(a===b)return;const ao=a&&typeof a==="object",
  Object.keys(keys).forEach(k=>{const np=path+"/"+k;if(!Object.prototype.hasOwnProperty.call(b,k))out[np]=null;else diffFlat(a[k],b[k],np,out)})}
 function accDiff(sent){const out={},b=accBase||{};diffFlat(b,sent,"c",out);
  if((Number(b.lv)||0)!==(Number(sent.lv)||0)||(Number(b.ex)||0)!==(Number(sent.ex)||0)||(Number(b.xv)||0)!==(Number(sent.xv)||0)){out["prog/lv"]=sent.lv||1;out["prog/ex"]=sent.ex||0;out["prog/xv"]=sent.xv||2}
- /* 사역마 출정(c/pex)·지급 영수증(pexpay)은 서버만 쓴다. 클라 PATCH 로 지우거나 덮지 않는다. */
+ /* 서버 권위 칸은 클라 PATCH 로 지우거나 덮지 않는다.
+    · c/pex·pexpay: pexStripPatch
+    · c/ncN·c/ncD(밤하늘천 일일): craftStripPatch (항상). 규칙은 scripts/ncloth-rules-fragment.txt
+    · c/flags/flag/{facKey}·c/fu·c/wfu(시설·등대 일일): facStripPatch. 규칙 scripts/fu-rules-fragment.txt */
  if(typeof pexStripPatch==="function")pexStripPatch(out);else Object.keys(out).forEach(k=>{if(k==="c/pex"||k.indexOf("c/pex/")===0)delete out[k]});
  if(typeof shadyStripPatch==="function")shadyStripPatch(out);
  if(typeof craftStripPatch==="function")craftStripPatch(out);
+ if(typeof facStripPatch==="function")facStripPatch(out);
+ if(typeof dlvStripPatch==="function")dlvStripPatch(out);
  return out}
 function clearPend(){if(!AUTH.uid)return;try{localStorage.removeItem("mgr_pend_"+AUTH.uid)}catch(e){}}
 function pendWrite(slim){if(!AUTH.uid||!slim||!Object.keys(slim).length)return;try{localStorage.setItem("mgr_pend_"+AUTH.uid,JSON.stringify(Object.assign({_t:Date.now()},slim)))}catch(e){}}
@@ -157,7 +162,8 @@ function pendWrite(slim){if(!AUTH.uid||!slim||!Object.keys(slim).length)return;t
 function pendStripDz(){const p=pendRead();if(!p||!p.fields)return;let ch=0;["c/dz","c/dzT"].forEach(k=>{if(Object.prototype.hasOwnProperty.call(p.fields,k)){delete p.fields[k];ch=1}});if(!ch)return;if(!Object.keys(p.fields).length){clearPend();return}try{localStorage.setItem("mgr_pend_"+AUTH.uid,JSON.stringify(Object.assign({_t:p.t||Date.now()},p.fields)))}catch(e){}}
 function pendRead(){if(!AUTH.uid)return null;try{const raw=localStorage.getItem("mgr_pend_"+AUTH.uid);if(!raw)return null;const f=JSON.parse(raw);if(!f||typeof f!=="object")return null;const t=Number(f._t)||0;const fields={};Object.keys(f).forEach(k=>{if(k==="_t")return;if(k.indexOf("c/")===0||k.indexOf("prog/")===0)fields[k]=f[k]});
   /* 예전 형식(_t 없음·경로 접두 없음)도 칸만 모은다. */if(!Object.keys(fields).length)Object.keys(f).forEach(k=>{if(k!=="_t")fields[k]=f[k]});return{t,fields}}catch(e){return null}}
-function applyPend(obj,fields){Object.keys(fields||{}).forEach(path=>{if(path.indexOf("c/")!==0)return;if(path==="c/pex"||path.indexOf("c/pex/")===0)return;const parts=path.split("/").slice(1);let o=obj;for(let i=0;i<parts.length-1;i++){const k=parts[i];if(!o[k]||typeof o[k]!=="object")o[k]={};o=o[k]}const last=parts[parts.length-1];
+/* pend 복원: 서버 권위 칸(c/pex·c/ncN·c/ncD·시설 flag·c/fu·c/wfu)은 로컬에 되살리지 않는다. */
+function applyPend(obj,fields){Object.keys(fields||{}).forEach(path=>{if(path.indexOf("c/")!==0)return;if(path==="c/pex"||path.indexOf("c/pex/")===0)return;if(path==="c/ncN"||path==="c/ncD")return;if(path==="c/fu"||path.indexOf("c/fu/")===0||path==="c/wfu")return;if(path.indexOf("c/flags/flag/")===0&&typeof FAC_KEY==="object"&&FAC_KEY[path.slice("c/flags/flag/".length)])return;const parts=path.split("/").slice(1);let o=obj;for(let i=0;i<parts.length-1;i++){const k=parts[i];if(!o[k]||typeof o[k]!=="object")o[k]={};o=o[k]}const last=parts[parts.length-1];
   /* 재접속 때 pend 의 null(옛 정산 시도)로 서버에 남은 장기 토벌·단서 진행을 지우지 않는다. 중복 보상 가능성은 남긴다.
      반대로, 서버에 이미 정산(없음)인데 낡은 pend 가 옛 출정을 되살리는 것도 막는다. */
   if(last==="lh"||last==="clue"){if(fields[path]==null&&o[last]&&typeof o[last]==="object")return;if(fields[path]&&typeof fields[path]==="object"&&!o[last])return}
@@ -204,7 +210,7 @@ async function rstAbortStaleSave(){if(!AUTH.uid||!C||!DB)return false;const due=
  return true}
 /* 서버(Functions)·운영 도구가 계정에 쓴 sid. ts 만 올라가도 accSync 는 하되, '다른 기기' 토스트는 띄우지 않는다.
    클라 MY_SID(랜덤)와 구분. 새 Functions 가 sid 를 쓰면 여기에도 넣는다. */
-const ACC_SID_SERVER={xpay:1,frsync:1,pettr:1,pex:1,shady:1,craft:1,dev:1,"fr-ghost":1,"admin-grant":1,"admin-rst":1};
+const ACC_SID_SERVER={xpay:1,frsync:1,pettr:1,pex:1,shady:1,craft:1,fac:1,wflight:1,dev:1,"fr-ghost":1,"admin-grant":1,"admin-rst":1};
 /* 서버 Functions(craft/shady/pex) 직후 sync·저장 잠금.
    예전: SyncBg 가 accSeen=0 으로 무조건 계정 전체를 다시 받음 → 다운로드·과금↑.
    지금:
@@ -403,10 +409,21 @@ function keepMerge(dst,src){if(!dst||!src||dst===src)return dst;try{
    out[k]=m});
   return out})();
  dst.scf=Object.assign({},src.scf||{},dst.scf||{});
+ /* flags: 합집합. 시설 일일 키(FAC_KEY)는 서버(rem=dst) 부재=미사용 → 로컬만 있는 키는 지운다
+    (자정 리셋·facGo 후 sync 때 옛 로컬 플래그가 되살아나지 않게). 다른 flag·story_flag 는 합친다. */
+ dst.flags=dst.flags&&typeof dst.flags==="object"?dst.flags:{flag:{},story_flag:{}};
+ {const rf=dst.flags.flag&&typeof dst.flags.flag==="object"?dst.flags.flag:{};
+  const mf=(src.flags&&src.flags.flag&&typeof src.flags.flag==="object")?src.flags.flag:{};
+  const outF=Object.assign({},mf,rf);
+  if(typeof FAC_KEY==="object")Object.keys(FAC_KEY).forEach(k=>{if(rf[k]==null)delete outF[k]});
+  dst.flags.flag=outF;
+  dst.flags.story_flag=Object.assign({},(src.flags&&src.flags.story_flag)||{},dst.flags.story_flag&&typeof dst.flags.story_flag==="object"?dst.flags.story_flag:{})}
+ if(dst.fu!=null&&typeof dst.fu==="object"){/* 서버에 옛 fu 가 남아 있으면 두되, 클라가 새로 쓰지 않음 */}
+ else if(src.fu&&src.fu.d===((typeof today==="function")?today():"")){/* rem 에 fu 없음: 로컬 다리만 유지하지 않음(서버 권위) */dst.fu=null}
  dst.petMax=Math.max(Number(dst.petMax)||0,Number(src.petMax)||0)||undefined;
  /* 일일 의뢰·칭호용 카운터는 max 합친다. 서버 옛 stats 로 resonances 등이 줄어들면
     「2번 공명하기」 등 진행도가 0으로 되돌아가는 것처럼 난다. */
- dst.stats=dst.stats||{};const stMax=["chats","townMoves","resonances","gifts","giftsUsed","purchases","huntsWon","huntsLost","bossHits","bossRead","bossKillsD","bossKillsW","bossMvp","ebHits","ebRead","ebKills","ebMvp","waveHits","waveBest","waveFull","crafts","upgrades","dqAll","trialWins","lhDone","lhAbyss","duW","duL","duD","wfLightMax","witchHits","shadyHope"];
+ dst.stats=dst.stats||{};const stMax=["chats","townMoves","resonances","gifts","giftsUsed","purchases","huntsWon","huntsLost","bossHits","bossRead","bossKillsD","bossKillsW","bossMvp","ebHits","ebRead","ebKills","ebMvp","waveHits","waveBest","waveFull","crafts","upgrades","dqAll","trialWins","lhDone","lhAbyss","duW","duL","duD","wfLightMax","witchHits","shadyHope","facUses"];
  stMax.forEach(k=>{const v=Math.max(Number(dst.stats[k])||0,Number(src.stats&&src.stats[k])||0);if(v)dst.stats[k]=v});
  dst.stats.vSeen=Object.assign({},src.stats&&src.stats.vSeen||{},dst.stats.vSeen||{});
  dst.dml=dst.dml||{};Object.keys(src.dml||{}).forEach(id=>{const t=Number(src.dml[id])||0;if(t>(Number(dst.dml[id])||0))dst.dml[id]=t});
@@ -468,6 +485,8 @@ function saveCloud(now){
    /* 수상 상자 서버 지급 중: 옛 절대값 PATCH·MY_SID 가 차감/보상을 덮고 '다른 기기' 토스트를 만든다. */
    if(typeof shadyBusy!=="undefined"&&shadyBusy){savePending=true;saveBusy=false;return}
    if(typeof craftGoBusy!=="undefined"&&craftGoBusy){savePending=true;saveBusy=false;return}
+   if(typeof facUseBusy!=="undefined"&&facUseBusy){savePending=true;saveBusy=false;return}
+   if(typeof wfLightBusy!=="undefined"&&wfLightBusy){savePending=true;saveBusy=false;return}
    if(typeof pexBusy!=="undefined"&&pexBusy){savePending=true;saveBusy=false;return}
    /* 납품 제작·납품·갱신 직렬 쓰기 중: 지연 saveCloud 가 가방·슬롯을 되돌리지 않게. */
    if(typeof dlvWriting==="function"?dlvWriting():(typeof dlvBusy!=="undefined"&&(dlvBusy||dlvCraftBusy||dlvRfBusy))){savePending=true;saveBusy=false;return}
@@ -496,10 +515,10 @@ function saveCloud(now){
     return DB.doc("accounts/"+AUTH.uid).set(savePayload(AUTH.jc&&!AUTH.nojc)).then(()=>{accSeen=lastPut;saveWarn("");done()}).catch(fail)}
    /* 직렬화 후 여기 올 때의 sent 가 대기 중 변경의 마지막 상태 → 같은 칸은 마지막 값만 PATCH. */
    let body=accDiff(sent);body=accPwBonusPatch(body,accBase);
-   try{if(typeof pexStripPatch==="function")pexStripPatch(body);if(typeof shadyStripPatch==="function")shadyStripPatch(body);if(typeof craftStripPatch==="function")craftStripPatch(body);if(typeof dlvStripPatch==="function")dlvStripPatch(body)}catch(e){}
+   try{if(typeof pexStripPatch==="function")pexStripPatch(body);if(typeof shadyStripPatch==="function")shadyStripPatch(body);if(typeof craftStripPatch==="function")craftStripPatch(body);if(typeof facStripPatch==="function")facStripPatch(body);if(typeof dlvStripPatch==="function")dlvStripPatch(body)}catch(e){}
    if(!Object.keys(body).length){done();return}
    body.ts=Date.now();body.sid=MY_SID;lastPut=body.ts;
-   try{const slim={};Object.keys(body).forEach(k=>{if(k!=="ts"&&k!=="sid")slim[k]=body[k]});if(typeof pexStripPatch==="function")pexStripPatch(slim);if(typeof shadyStripPatch==="function")shadyStripPatch(slim);if(typeof craftStripPatch==="function")craftStripPatch(slim);if(typeof dlvStripPatch==="function")dlvStripPatch(slim);pendWrite(slim)}catch(e){}
+   try{const slim={};Object.keys(body).forEach(k=>{if(k!=="ts"&&k!=="sid")slim[k]=body[k]});if(typeof pexStripPatch==="function")pexStripPatch(slim);if(typeof shadyStripPatch==="function")shadyStripPatch(slim);if(typeof craftStripPatch==="function")craftStripPatch(slim);if(typeof facStripPatch==="function")facStripPatch(slim);if(typeof dlvStripPatch==="function")dlvStripPatch(slim);pendWrite(slim)}catch(e){}
    /* PATCH 직전 한 번 더: sync~diff 사이에 회귀 set 이 들어오면 버린다. */
    try{if(await rstAbortStaleSave())return finishNoWrite()}catch(e){}
    /* sync~PATCH 사이에 납품·시설 등 낙관 반영이 끼면 옛 body 를 보내지 않고 다시 diff. */

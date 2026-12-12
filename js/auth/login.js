@@ -97,7 +97,7 @@ function lmode(mail) {
       lpw.autocomplete = signup ? "new-password" : "current-password";
       lpw.placeholder = signup ? "8자 이상, 영문·숫자" : "6자 이상"
    }
- $("#lhint").textContent=signup?"먼저 이용약관에 동의한 뒤, 아이디와 비밀번호, 비밀 코드로 계정을 만든다. 이메일은 선택이다.":lmailMode?"연동해 둔 이메일과 비밀번호로 로그인합니다. 이메일을 연동해두었을 때에만 사용 가능합니다.":"회원 가입 없이는 서비스 이용이 불가능합니다. 회원 가입을 선행해주십시오."}
+ $("#lhint").textContent=signup?"먼저 이용약관에 동의한 뒤, 아이디와 비밀번호, 비밀 코드로 계정을 만든다. 이메일은 선택이다.":lmailMode?"연동해 둔 이메일과 비밀번호로 로그인합니다. 이메일을 연동해두었을 때에만 사용 가능합니다.":"회원 가입 없이는 서비스 이용이 불가능합니다. 회원 가입을 선행해 주십시오."}
 function termsReset(){const tok=$("#lterms-ok");if(tok){tok.checked=false;tok.disabled=true}}
 function termsMarkOk(){const tok=$("#lterms-ok");if(!tok)return;tok.disabled=false;tok.checked=true;const m=$("#lm");if(m)m.textContent=""}
 function termsOpenSignup(){const b=$("#lterms-open");if(typeof termsOpen!=="function")return;termsOpen(b,{agree:true,onAgree:termsMarkOk})}

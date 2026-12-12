@@ -191,7 +191,7 @@
    const PET_ONLY={bond:1};
    /* 속성의 프리즘: 사용하면 속성 하나를 바꾸고 절망도가 PRISM_DZ 오른다. 동작은 js/create/craft.js 의 prism… */
    const PRISM_DZ=10;
-   /* 마을 이동권: 가방에서 쓰면 C.v 만 바꾼다(시설 기여·vfac 이관 없음). 이용 기록(fu)은 유지. js/create/craft.js vtown… */
+   /* 마을 이동권: 가방에서 쓰면 C.v 만 바꾼다(시설 기여·vfac 이관 없음). 시설 일일 flags.flag 는 유지. js/create/craft.js vtown… */
    // 소모품: 가방에서 '사용 준비'를 눌러 두면 다음 출정이나 시험에서 쓰인다.
    const USE={charm:"출정",map:"출정",flag:"출정",seal:"시험",candle:"시험",whet:"강화"},CHARM_MAX=3,PFCANDY_MAX=2;
    // 강화 성공 확률(%): 현재 단계 0→+1, +1→+2 ... +4→+5 순서. 숫자만 고치면 바뀐다. 실패하면 마력석만 사라지고 단계는 그대로다(보호의 숫돌을 준비하면 마력석도 지켜 준다).
@@ -484,7 +484,8 @@
    ["workshop",FAC_KEY.workshop,"마력석을 다듬는 장인들의 공방.",l=>"출정 골드 +"+5*l+"%"]];
 
 
-   /* 시설 이용: 1단계 이상 지어진 시설은 하루에 한 번씩 이용할 수 있다(매일 밤 12시 초기화). [설명, 실행]. 숫자만 고치면 바뀐다. */
+   /* 시설 이용: 1단계 이상이면 하루 1회. 일일 기록은 C.flags.flag/{키}=1 (서버 facGo·rfReset).
+      d/u 형태의 옛 C.fu 는 쓰지 않는다. 효과 본문만 여기·js/town/facility.js. 숫자만 고치면 바뀐다. */
    const FAC_USE={
    spring:[l=>"샘물 마시기: 절망도 -"+(4+2*l),l=>{const b=C.dz;gain(0,-(4+2*l));return "맑은 샘물을 마셨다. 절망도가 "+(b-C.dz)+" 내려갔다."}],
    forge:[l=>"무기 손질: 오늘 하루 무기 전투력 +"+3*l,l=>{const d=today(),add=3*l,base=C.wtmp&&C.wtmp.day===d?Math.max(0,Number(C.wtmp.v)||0):0;C.wtmp={day:d,v:base+add};return "대장장이가 무기를 손봐 주었다. 오늘 하루 무기 전투력 +"+add+(base?" (합 "+C.wtmp.v+")":"")+"."}],
@@ -502,6 +503,7 @@
       '힘을 합쳐야' 하므로, 단계가 오르려면 전체 기여가 기준을 넘는 것과 함께 네 마을 각각이 그 기준의 WF_SHARE(12%) 이상을 보태야 한다.
       (네 마을이 똑같이 나누면 25%씩이니, 한 마을이 그 절반에도 못 미치면 다른 마을이 아무리 모아도 멈춘다.)
       기여는 각자의 플레이어 기록(players/{나}.wf)에 저장하고 모두의 기록을 합쳐 계산한다(서버 규칙 추가 불필요). 숫자만 고치면 바뀐다. */
+   /* 등대의 빛(WF_LIGHT): 서버 wflight/go 지급(functions/account/wf-light.js). 클라 로딩·mirror 만. */
    const WF_LV=[20000,50000,100000,180000,300000],WF_SHARE=.12,WF_STONE=50,WF_EXP=.05,WF_GOLD=.05,WF_CALM=.05,WF_PW=10,WF_LIGHT={dz:15,m:1};
    const WF_EFF=["출정 경험치 +"+WF_EXP*100+"%","출정 골드 +"+WF_GOLD*100+"%","오르는 절망도 -"+WF_CALM*100+"%","하루 한 번 '등대의 빛': 절망도 -"+WF_LIGHT.dz+", 마력석 +"+WF_LIGHT.m,"전투력 +"+WF_PW];
 

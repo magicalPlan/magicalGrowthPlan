@@ -1,15 +1,13 @@
 /* 밤하늘천(ncloth) 일일 제작 횟수 리셋.
-   · 계정: c/ncN · c/ncD (오늘 만든 횟수·날짜 ymd KST)
-   · 인덱스: ncdaily/{ymd}/{uid} = ncN (제작 성공 시 서버가 기록)
+   · 계정: c/ncN(오늘 만든 횟수) · c/ncD(날짜 ymd KST)
+     → 서버만 씀(craftGo 증가 · 여기 리셋). 클라·클라이언트 SDK 쓰기 금지.
+   · 인덱스: ncdaily/{ymd}/{uid} = ncN (제작 성공 시 서버가 기록, 리셋 대상 목록)
    · 자정: 오늘이 아닌 날짜 칸만 읽어 해당 uid 의 ncN=0 · ncD=오늘, 인덱스 삭제.
    · 오늘 이미 만든 사람(ncdaily/오늘)은 건드리지 않는다.
    · tally/ncloth/day 로 같은 날 재실행 no-op.
    · 스케줄: functions/rf-reset.js · rfReset → runNclothDailyReset.
-   규칙 조각(콘솔에 추가):
-     "ncdaily": { ".read": false, ".write": false,
-       "$day": { "$uid": {
-         ".write": "auth != null && auth.uid === $uid && (!newData.exists() || newData.isNumber())"
-       } } } } */
+   · RTDB 규칙: scripts/ncloth-rules-fragment.txt
+     (accounts/$uid/c/ncN·ncD · ncdaily 모두 ".write": false) */
 const CHUNK = 80;
 const {ymdKst} = require("./dlv-rf");
 

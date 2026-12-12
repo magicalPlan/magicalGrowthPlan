@@ -1,0 +1,35 @@
+/* RTDB 규칙에 합칠 조각 · 밤하늘천(ncloth) 일일 제작 카운터.
+   배포: Firebase 콘솔 database.rules 에 아래를 accounts / ncdaily 자리에 붙인다.
+   Admin SDK(Cloud Functions)는 규칙을 무시하므로 craftGo·rfReset 은 그대로 쓴다.
+
+   ┌─ 서버 권위 플래그 패턴(앞으로 같은 종류의 칸을 늘릴 때) ─────────────────
+   │ 1) 저장 위치: accounts/{uid}/c/<flag>  (필요하면 날짜 짝 c/<flagD>)
+   │ 2) 쓰는 곳:   Cloud Functions 만 (요청은 xxx/go/{uid}/{reqId})
+   │ 3) 규칙:      해당 칸 ".write": false  ← 클라·운영자 클라이언트 SDK 모두 차단
+   │ 4) 클라:      *StripPatch 로 PATCH 제거 + UI 는 읽기만(로컬로 저장값 리셋 금지)
+   │ 5) 일일성:    스케줄 리셋 Function + (선택) 날짜 불일치 시 서버가 0 취급
+   └──────────────────────────────────────────────────────────────────────────
+
+   밤하늘천 설정·리셋:
+   · 증가: functions/account/craft.js (craft/go → craftGo)
+   · 자정: functions/ncloth-daily.js (rfReset → runNclothDailyReset)
+   · 클라 strip: js/create/craft.js craftStripPatch · js/db/account.js · js/main.js applyPend
+*/
+
+/* accounts/$uid 통째 .write 허용 아래에, c 의 서버 전용 칸만 덮어 막는다. */
+"accounts": {
+  "$uid": {
+    "c": {
+      /* 오늘 만든 밤하늘천 개수. 클라가 0으로 덮어 일일 제한을 풀지 못하게 한다. */
+      "ncN": { ".write": false },
+      /* 그 횟수가 속한 날짜(ymd KST). 날짜만 바꿔 카운터를 무효화하는 것도 막는다. */
+      "ncD": { ".write": false }
+    }
+  }
+},
+
+/* 보조 인덱스. 제작 성공·자정 리셋 때만 서버가 씀. 클라 쓰기 불필요. */
+"ncdaily": {
+  ".read": false,
+  ".write": false
+}

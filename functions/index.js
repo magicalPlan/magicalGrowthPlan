@@ -18,6 +18,8 @@ const {createDuelDevScore, createDuelDevClaim} = require("./duel");
 const {createPexStart, createPexClaim} = require("./pex");
 const {createShadyPull} = require("./shady");
 const {createCraftGo} = require("./craft");
+const {createFacGo} = require("./fac");
+const {createWfLightGo} = require("./wf-light");
 const {createPeqDm} = require("./peq-dm");
 const {createMgFlandersSubmit} = require("./mg-flanders");
 const {createAccountLeave} = require("./leave");
@@ -81,6 +83,12 @@ exports.shadyPull = createShadyPull(getDatabase);
 /* 공방 제작: craft/go 요청 → 서버 재고·골드·단계 판단 후 차감·지급. 클라 낙관 제작 금지(온라인). */
 exports.craftGo = createCraftGo(getDatabase);
 
+/* 마을 시설 일일 이용: fac/go → flags.flag/{k}=1. 자정 리셋은 rfReset·fu-daily. */
+exports.facGo = createFacGo(getDatabase);
+
+/* 희망의 등대 · 등대의 빛: wflight/go → 절망↓·마력석·wfu. 클라 지급 금지. */
+exports.wfLightGo = createWfLightGo(getDatabase);
+
 /* 사역마 장비 분해: peqdm/go → 서버 삭제·착용 해제·밤하늘천 굴림. */
 exports.peqDm = createPeqDm(getDatabase);
 
@@ -105,7 +113,7 @@ exports.dmNtin = createDmNtin(getDatabase);
 exports.adminsSync = createAdminsSync(getDatabase);
 
 /* 마을 경쟁: guard 쓰기 → guardt 증분. 운영자 POST guardSync.
-   일일 00:05 KST(guardt 재맞춤 + 납품 rf + 밤하늘천 ncN 리셋)는 rfReset. */
+   일일 00:05 KST(guardt 재맞춤 + 납품 rf + 밤하늘천 ncN + 시설 fu 플래그 리셋)는 rfReset. */
 exports.guardTally = createGuardTally(getDatabase);
 exports.guardSync = createGuardSync(getDatabase);
 exports.rfReset = createRfReset(getDatabase);

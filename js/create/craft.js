@@ -33,8 +33,13 @@ function drawCraftTabs () {
    });
 }
 let craftQ=1,craftBusy=false,craftGoBusy=false;
-/* 제작 대기 중 클라 PATCH 가 서버 차감·지급(골드·가방·시즌·통계)을 덮지 않게 한다. */
-function craftStripPatch(body){if(!body||!craftGoBusy)return body;Object.keys(body).forEach(k=>{
+/* 계정 PATCH 에서 서버 권위 칸·제작 진행 중 칸을 뺀다.
+   · c/ncN·c/ncD: 항상 제거. 권위는 craftGo·rfReset. 규칙도 .write:false(scripts/ncloth-rules-fragment.txt).
+     서버 권위 플래그를 늘릴 때: 여기 + apiAccountWrite + applyPend + RTDB 규칙에 같은 칸을 추가.
+   · craftGoBusy 중: 골드·가방·시즌·통계도 제거(서버 차감·지급과 레이스 방지). */
+function craftStripPatch(body){if(!body)return body;Object.keys(body).forEach(k=>{
+ if(k==="c/ncN"||k==="c/ncD")delete body[k];
+ if(!craftGoBusy)return;
  if(k==="c/gd"||k==="craftpay"||k.indexOf("craftpay/")===0
   ||k.indexOf("c/inv/")===0||k==="c/stats"||k.indexOf("c/stats/")===0
   ||k.indexOf("c/scf/")===0)delete body[k]});return body}
@@ -44,16 +49,27 @@ const craftWhy={
  ncloth:"오늘은 밤하늘천을 더 만들 수 없다. (하루 "+(typeof NCLOTH_DAY_MAX==="number"?NCLOTH_DAY_MAX:3)+"개)",
  acc:"계정을 찾지 못했다.",bad:"요청이 올바르지 않다.",dup:"이미 처리된 요청이다.",err:"서버에서 만들지 못했다."
 };
-/* 밤하늘천 일일 횟수. c/ncN·c/ncD. 서버 ncdaily 인덱스·rfReset 리셋과 맞춤. */
-function ncEnsure(){
- if(!C)return;
- const day=typeof today==="function"?today():"";
- if(C.ncD!==day){C.ncD=day;C.ncN=0}
- C.ncN=Math.max(0,Math.floor(Number(C.ncN)||0))
+/* 밤하늘천 일일 횟수(클라 거울).
+   · 권위: accounts/.../c/ncN·c/ncD (서버). 증가=craftGo, 리셋=rfReset/ncloth-daily.
+   · 표시만: ncD 가 오늘이 아니면 0으로 보이되 C.ncN 을 0으로 저장하지 않는다
+     (예전 ncEnsure 가 C 를 고치면 saveCloud 가 서버 카운터를 덮을 수 있었음). */
+function ncDay(){return typeof today==="function"?today():""}
+function ncUsed(){
+ if(!C)return 0;
+ if(String(C.ncD||"")!==ncDay())return 0;
+ return Math.max(0,Math.floor(Number(C.ncN)||0))
 }
-function ncUsed(){ncEnsure();return Math.max(0,Math.floor(Number(C&&C.ncN)||0))}
 function ncMax(){return typeof NCLOTH_DAY_MAX==="number"?NCLOTH_DAY_MAX:3}
 function ncLeft(){return Math.max(0,ncMax()-ncUsed())}
+/* 로컬 C 만 올린다. 온라인 PATCH 로는 나가지 않는다(craftStripPatch·apiAccountWrite).
+   · 온라인 낙관 UI: craftOptimistic → 실패 시 craftRestore, 성공 시 craftApplyLocal(서버 ncN).
+   · LOCAL: doCraftLocal 이 카운터·가방을 로컬스토리지에만 반영. */
+function ncBumpLocal(k){
+ if(!C)return;
+ const day=ncDay();
+ if(String(C.ncD||"")!==day){C.ncD=day;C.ncN=0}
+ C.ncN=Math.max(0,Math.floor(Number(C.ncN)||0))+Math.max(0,Math.floor(Number(k)||0))
+}
 /* done 대기: 초반 100ms, 이후 300ms. SSE live 는 쓰지 않는다(짧은 일회 요청). */
 async function craftWait(path,ms){ms=ms||25000;const t0=Date.now();
  while(Date.now()-t0<ms){try{const s=await DB.doc(path).get(),v=s.exists?s.data():null;if(v&&v.done)return v}catch(e){}
@@ -71,7 +87,6 @@ function craftBusyUI(){
  const mm=$("#cfmsg");if(mm){mm.style.color="var(--mu)";mm.textContent="만드는 중..."}}
 /* 낙관·롤백용 스냅샷. 관련 inv·gd·scf·crafts 만. */
 function craftSnap(r){if(!C||!r)return null;const inv={};Object.keys(r[3]||{}).forEach(id=>{inv[id]=cfHave(id)});inv[r[1]]=cfHave(r[1]);
- ncEnsure();
  return{inv,gd:C.gd||0,scf:!!(C.scf&&C.scf[r[1]]),crafts:(C.stats&&C.stats.crafts)||0,out:r[1],ncN:C.ncN||0,ncD:C.ncD||""}}
 function craftRestore(snap){if(!C||!snap)return;C.inv=C.inv||{};Object.keys(snap.inv||{}).forEach(id=>{C.inv[id]=snap.inv[id]});
  C.gd=snap.gd;C.scf=C.scf&&typeof C.scf==="object"?C.scf:{};if(snap.scf)C.scf[snap.out]=1;else delete C.scf[snap.out];
@@ -85,7 +100,7 @@ function craftOptimistic(r,k){if(!C||!r||k<1)return;C.inv=C.inv||{};C.stats=C.st
  if(g){C.gd=Math.max(0,(C.gd||0)-g);try{if(typeof accBase!=="undefined"&&accBase)accBase.gd=C.gd}catch(e){}}
  if(out)C.inv[r[1]]=cfHave(r[1])+out;
  if(cfSeason(r)){C.scf=C.scf&&typeof C.scf==="object"?C.scf:{};C.scf[r[1]]=1}
- if(r[1]==="ncloth"){ncEnsure();C.ncN=ncUsed()+k}
+ if(r[1]==="ncloth")ncBumpLocal(k);
  C.stats.crafts=(C.stats.crafts||0)+k}
 /* 스냅샷 복구 직후 서버 done 으로 확정. 골드는 res.gold 만큼 깎고 accBase 를 맞춤. */
 function craftApplyLocal(r,res){if(!C||!r||!res||!res.ok)return;C.inv=C.inv||{};C.stats=C.stats||{};
@@ -95,8 +110,8 @@ function craftApplyLocal(r,res){if(!C||!r||!res||!res.ok)return;C.inv=C.inv||{};
  if(g){C.gd=Math.max(0,(C.gd||0)-g);try{if(typeof accBase!=="undefined"&&accBase)accBase.gd=C.gd}catch(e){}}
  if(res.season){C.scf=C.scf&&typeof C.scf==="object"?C.scf:{};C.scf[r[1]]=1}
  if(r[1]==="ncloth"){
-  if(res.ncN!=null){C.ncN=Math.max(0,Math.floor(Number(res.ncN)||0));C.ncD=String(res.ncD||(typeof today==="function"?today():""))}
-  else{ncEnsure();C.ncN=ncUsed()+kk}
+  if(res.ncN!=null){C.ncN=Math.max(0,Math.floor(Number(res.ncN)||0));C.ncD=String(res.ncD||ncDay())}
+  else ncBumpLocal(kk);
  }
  if(kk)C.stats.crafts=(C.stats.crafts||0)+kk}
 
@@ -191,9 +206,10 @@ function doCraftLocal(r,k){
  let out=r[2]*k,extra=0,doje=0;if(C.v==="C"&&r[1]!=="candle"&&r[1]!=="ncloth")for(let i=0;i<k;i++)if(Math.random()<CRAFT_C_BONUS)extra+=r[2];if(traitIs(C,"apprentice")){const dp=traitFx(C).craftDupP||.05;for(let i=0;i<k;i++)if(Math.random()<dp)doje+=1}if(r[1]==="candle"||cfSeason(r)){extra=0;doje=0}if(r[1]==="ncloth")extra=0;out+=extra+doje;
  C.inv[r[1]]=cfHave(r[1])+out;fields["inv/"+r[1]]=C.inv[r[1]];
  if(cfSeason(r)){C.scf=C.scf&&typeof C.scf==="object"?C.scf:{};C.scf[r[1]]=1;fields["scf/"+r[1]]=1}
- if(r[1]==="ncloth"){ncEnsure();C.ncN=ncUsed()+k;fields.ncN=C.ncN;fields.ncD=C.ncD}
+ if(r[1]==="ncloth"){ncBumpLocal(k);fields.ncN=C.ncN;fields.ncD=C.ncD}
  if(ITM.some(t=>t[0]===r[1])&&dexAdd("it",r[1]))fields["dex/it/"+r[1]]=C.dex.it[r[1]];
  C.stats.crafts=(C.stats.crafts||0)+k;fields["stats/crafts"]=C.stats.crafts;
+ /* LOCAL 만 여기로 온다. 온라인 ncN 은 apiAccountWrite 가 보내지 않는다. */
  apiAccountWrite(fields).catch(()=>{try{save()}catch(e){}});titleState();checkTitles();
  craft("🔨 "+cfName(r[1])+" "+out+"개를 만들었다."+(extra?" (C마을의 솜씨로 "+extra+"개 더!)":"")+(doje?" (도제: "+doje+"개 더!)":"")+(g?" (골드 "+g+")":"")+(cfSeason(r)?" (시즌 1회)":"")+(r[1]==="ncloth"?" (오늘 "+C.ncN+"/"+ncMax()+")":""))}
 
@@ -267,7 +283,7 @@ function prismUse(){const p=prismPick||{},own=C.a||[];if(!p.from||!p.to||!own.in
 
 /* 마을 이동권: 가방에서 '사용'을 누르면 아래 상자가 열린다. A·B·C·D 중 지금과 다른 마을을 고르고 확인하면 C.v 만 바꾼다(players·who PATCH).
    시설 기여(vfac/vfactop)는 이관하지 않는다 — 옛 마을 합계·순위에 그대로 남고, 내 C.fc 는 비워 새 마을에 자동 반영되지 않게 한다.
-   이용 기록(C.fu)·등대(C.wf)는 그대로. 타락 중에는 쓸 수 없다. */
+   시설 일일 플래그(flags.flag)·등대(C.wf)는 그대로. 타락 중에는 쓸 수 없다. */
 let vtownOn=false,vtownPick=null,vtownBusy=false;
 function vtownBox(){const box=elT("div","card prism-box"),cur=C.v,opts=Object.keys(VL).filter(k=>k!==cur);
  box.appendChild(elT("p","hint","지금 마을: "+((VL[cur]||{}).n||cur||"없음")));

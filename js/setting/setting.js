@@ -80,7 +80,7 @@ async function leaveCall(){const url=typeof FB_LEAVE_URL==="string"&&FB_LEAVE_UR
 async function leaveAccount(){const m=$("#setm");if(m)m.textContent="";
  if(!AUTH.uid){if(m)m.textContent="로그인한 뒤에 탈퇴할 수 있다.";return}
  if(!confirm("정말 회원 탈퇴를 진행하시겠습니까?"))return;
- const pw=prompt("비밀번호를 입력해주십시오.");if(pw==null)return;
+ const pw=prompt("비밀번호를 입력해 주십시오.");if(pw==null)return;
  if(!String(pw).length){if(m)m.textContent="비밀번호를 적어야 한다.";return}
  const btn=$("#set-leave");if(btn)btn.disabled=true;
  const uid=AUTH.uid;
