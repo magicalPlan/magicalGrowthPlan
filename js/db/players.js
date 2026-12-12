@@ -1,6 +1,7 @@
-/* 사진 없는 명부(who) — Firestore who/{uid}.
-   RTDB who 는 이중 쓰기만(곧 폐기). players 전체에는 프로필 사진이 들어 있어 받지 않는다.
-   등록자 탭에서 이름을 입력했을 때만 명부를 받는다.
+/* 사진 없는 명부(who) — Firestore who/{uid} 본선.
+   RTDB who: 삭제 예정. 클라 캐시 교체(대략 이틀) 뒤 폴백·이중 쓰기 제거하고 FS 만 보도록 수정할 것.
+   players 전체에는 프로필 사진이 들어 있어 받지 않는다.
+   등록자 탭에서 이름을 입력했을 때만 명부를 받는다(접두어·limit, 전체 grab 아님).
    대련 검색·전적·이벤트 순위는 duel/roster(이름·전적·순위만)를 쓴다.
    보스 체력은 전투력 1위 한 명만 받는다. 명부는 5분 동안 다시 받지 않는다. */
 let PLC=null,PLT=0,PLP=null;
@@ -41,7 +42,7 @@ async function whoFsGrabSince(since){
  }
  return{docs}
 }
-/* RTDB 폴백(전환기·FS 비어 있을 때). */
+/* RTDB 폴백 — 삭제 예정. FS 정착 후 whoRtdb*·plAll/plSince 폴백 제거하고 FS 전용으로 고칠 것. */
 function whoRtdbAll(){return once(DB.collection("who"))}
 function whoRtdbSince(since){return once(DB.collection("who").by("on").from(Number(since)||0))}
 function plAll(maxAge){if(PLC&&Date.now()-PLT<(maxAge==null?PL_TTL:maxAge))return Promise.resolve(PLC);if(PLP)return PLP;

@@ -1,5 +1,6 @@
 /* 공개 카드·명부 publish.
-   players/{uid} · who/{uid}(Firestore 본선·RTDB 이중) · duel/roster/{uid} 쓰기.
+   players/{uid} · who/{uid}(Firestore 본선) · duel/roster/{uid} 쓰기.
+   RTDB who 이중 쓰기: 삭제 예정. 클라 캐시 교체(대략 이틀) 뒤 끊고 FS 만 쓰도록 수정할 것.
    main.js·profile/pic.js 다음. 읽기 캐시 js/db/players.js · UI js/roster.js.
    호출: save/regPlayer/pubFall · create·corruption·duel 등. */
 /* 공개 사진 맞추기(pubPic): js/profile/pic.js */
@@ -45,7 +46,7 @@ function whoFlush(){if(!C||!UID||!C.n)return;const b=whoClientBody();
  const s=JSON.stringify(b);if(s===whoLastSent)return;whoLastSent=s;
  const fs=whoFsReady();
  if(fs)fs.doc("who/"+UID).patch(b).catch(()=>{if(whoLastSent===s)whoLastSent=null});
- /* 전환기: RTDB 이중 쓰기(곧 제거). */
+ /* RTDB who 이중 쓰기 — 삭제 예정. FS 전용 전환 시 이 줄 제거. */
  if(DB)DB.doc("who/"+UID).patch(b).catch(()=>{});
  /* roster 는 patch: 서버가 쓰는 ev 를 set 으로 지우지 않는다. */
  const d=duRosterBody();if(DB)DB.doc("duel/roster/"+UID).patch(d).catch(()=>{})}

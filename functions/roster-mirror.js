@@ -1,4 +1,5 @@
 /* 등록자 미러(players/who) 서버 맞춤.
+   who: Firestore 본선. RTDB who 패치는 삭제 예정 — 클라 캐시 교체 뒤 FS 전용으로 정리할 것.
    1) POST /rosterMirrorSync  Authorization: Bearer <idToken> (admins/{uid} 만)
       body(JSON): { mode?: "sync"|"rst", uids?: string[] }
       · accounts/{uid}/c 를 읽어 공개 칸을 Admin SDK multi-path update.

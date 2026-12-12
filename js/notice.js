@@ -420,7 +420,8 @@ async function frGhostFix(uid,alive){const body={},take=async(path,prefix)=>{con
  await DB.doc("accounts/"+uid).patch(body);
  if(uid===UID&&C){Object.keys(body).forEach(k=>{const m=String(k).match(/^c\/(fr|fq|fo)\/(.+)$/);if(!m)return;C[m[1]]=C[m[1]]||{};delete C[m[1]][m[2]]});try{updNav()}catch(e){}try{save()}catch(e){}}
  return n}
-/* who·players·duel/roster 고아 + 빈 accounts 껍질 삭제. FS who 도 키 수집. */
+/* who·players·duel/roster 고아 + 빈 accounts 껍질 삭제. FS who 도 키 수집.
+   RTDB who 키/삭제는 삭제 예정 — FS 전용 전환 시 RTDB who peek·delete 줄 제거할 것. */
 async function frGhostRoster(alive){let whoK=[],plK=[],accK=[];
  try{whoK=Object.keys((await DB.doc("who").peek())||{})}catch(e){}
  try{if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);

@@ -58,7 +58,8 @@ async function adminsMap() {
   }
 }
 
-/* 등록자 슬림 명부 who/{uid}. RTDB who 와 병행(클라 읽기는 FS).
+/* 등록자 슬림 명부 Firestore who/{uid} (읽기 본선).
+   RTDB who 병행 쓰기는 삭제 예정 — 클라 캐시 교체 뒤 서버 RTDB who 패치만 끊고 FS 전용으로 정리할 것.
    n 이 오면 nl(소문자)을 함께 심어 접두어 검색에 쓴다. */
 function whoClean(data) {
   const o = {};

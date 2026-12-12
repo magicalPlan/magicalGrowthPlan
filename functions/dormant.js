@@ -2,6 +2,7 @@
    · la: Firestore activity/{uid}.la (클라 허브 진입 때 갱신). 쓰기 본선은 FS 한곳.
    · DM_MS(60일)보다 오래된 la → dm=1.
    · RTDB: who.dm / players.dm / accounts c/dm · 공개 사진 삭제.
+    (RTDB who.dm 은 삭제 예정 — FS who + players 만 남기도록 정리할 것.)
    · 휴면 후 activity.la 삭제(같은 명단을 매일 다시 읽지 않음).
    · 재접속 시 클라가 activity.la 갱신·dm 해제·공개 사진 재업로드.
    · accounts 전체 스캔 없음. */
