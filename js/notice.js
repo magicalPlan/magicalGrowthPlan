@@ -220,7 +220,12 @@ function rstShape(src,id){const base=JSON.parse(JSON.stringify(src||{})),keep={}
    회귀(되돌림+명부)는 accountRstCall → accountRst. */
 function rosterCacheClear(){try{if(typeof plClear==="function")plClear();else if(typeof PLC!=="undefined")PLC=null}catch(e){}
  try{if(typeof rsSnapClear==="function")rsSnapClear()}catch(e){}}
-async function rosterPeekMaxLv(){let max=0,n=0;try{const sn=await once(DB.collection("players").by("lv").limit(8));(sn.docs||[]).forEach(d=>{const lv=Math.max(0,Number((d.data()||{}).lv)||0);if(lv>max)max=lv;n++})}catch(e){try{const sn=await once(DB.collection("players").by("pw").limit(8));(sn.docs||[]).forEach(d=>{const lv=Math.max(0,Number((d.data()||{}).lv)||0);if(lv>max)max=lv;n++})}catch(e2){}}
+async function rosterPeekMaxLv(){let max=0,n=0;
+ const take=sn=>{(sn&&sn.docs||[]).forEach(d=>{const lv=Math.max(0,Number((d.data()||{}).lv)||0);if(lv>max)max=lv;n++})};
+ try{if(typeof playersFs==="function"&&playersFs()){const sn=await playersFs().collection("players").by("lv","DESC").limit(8).grab();take(sn)}
+  else{const sn=await once(DB.collection("players").by("lv").limit(8));take(sn)}}
+ catch(e){try{if(typeof playersFs==="function"&&playersFs()){const sn=await playersFs().collection("players").by("pw","DESC").limit(8).grab();take(sn)}
+  else{const sn=await once(DB.collection("players").by("pw").limit(8));take(sn)}}catch(e2){}}
  return{max,n}}
 /* 서버 응답을 그대로 담아 실패 종류(write/read/…)를 화면 문구에 쓴다. */
 function rosterMirrorErr(j,status){const e=new Error((j&&j.why)||("MIRROR_"+status));e.why=j&&j.why;e.payload=j||null;e.status=status;return e}
@@ -420,7 +425,8 @@ async function frGhostFix(uid,alive){const body={},take=async(path,prefix)=>{con
  await DB.doc("accounts/"+uid).patch(body);
  if(uid===UID&&C){Object.keys(body).forEach(k=>{const m=String(k).match(/^c\/(fr|fq|fo)\/(.+)$/);if(!m)return;C[m[1]]=C[m[1]]||{};delete C[m[1]][m[2]]});try{updNav()}catch(e){}try{save()}catch(e){}}
  return n}
-/* who·players·duel/roster 고아 + 빈 accounts 껍질 삭제. FS who 도 키 수집. */
+/* who·players·duel/roster 고아 + 빈 accounts 껍질 삭제. FS who 도 키 수집.
+   RTDB who 키/삭제는 삭제 예정 — FS 전용 전환 시 RTDB who peek·delete 줄 제거할 것. */
 async function frGhostRoster(alive){let whoK=[],plK=[],accK=[];
  try{whoK=Object.keys((await DB.doc("who").peek())||{})}catch(e){}
  try{if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);
@@ -432,7 +438,8 @@ async function frGhostRoster(alive){let whoK=[],plK=[],accK=[];
  async function worker(){for(;;){const i=at++;if(i>=ids.length)return;const uid=ids[i];
   try{
    const jobs=[DB.doc("who/"+uid).delete(),DB.doc("players/"+uid).delete(),DB.doc("duel/roster/"+uid).delete(),DB.doc("accounts/"+uid).delete()];
-   try{if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);if(FS)jobs.push(FS.doc("who/"+uid).delete())}catch(e2){}
+   try{if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);
+    if(FS){jobs.push(FS.doc("who/"+uid).delete());jobs.push(FS.doc("players/"+uid).delete())}}catch(e2){}
    await Promise.allSettled(jobs);gone++
   }catch(e){fail++}}}
  if(ids.length)await Promise.all(Array.from({length:Math.min(6,ids.length)},worker));

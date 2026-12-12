@@ -32,7 +32,7 @@
             [hidden]{display:none!important}
         </style>
         <!-- APP_VER·includeCss·includeHtml. CSS 는 아래에서 APP_VER 와 함께 ?v= 가 붙는다. 배포 시 APP_VER 와 이 주소 버전을 같이 올린다. -->
-        <script src="js/common/include.js?v=1.0.2.99"></script>
+        <script src="js/common/include.js?v=1.0.2.100"></script>
         <script>
             /* FOUC 방지는 style.css 한 장만 기다린다. (theme·polish·시즌은 병렬 로드, 화면은 막지 않음)
                ?v=파일버전.APP_VER 로 브라우저 캐시. APP_VER 를 올리면 URL 이 바뀌어 다시 받는다. */
@@ -94,13 +94,13 @@
         <script src="js/db/remote.js?v=1.0.0.26"></script>
         <script src="js/db/fs.js?v=1.0.0.8"></script>    <!-- Firestore REST. mail·elogin·meta·notice·board·activity · FB_FS_DB -->
         <script src="js/db/storage.js?v=1.0.0.3"></script>    <!-- Storage 프로필·게시판 사진 -->
-        <script src="js/db/players.js?v=1.0.0.44"></script>
-        <script src="js/main.js?v=1.0.0.225"></script>
+        <script src="js/db/players.js?v=1.0.0.45"></script>
+        <script src="js/main.js?v=1.0.0.226"></script>
         <script src="js/ui/nav.js?v=1.0.0.7"></script>    <!-- show·navSync. main 다음(거의 모든 화면이 의존) -->
         <script src="js/ui/route.js?v=1.0.0.12"></script>    <!-- hash · 나루 /master/ · 로컬 /. nav 다음 · special 이전 -->
-        <script src="js/profile/pic.js?v=1.0.0.1"></script>    <!-- 사진 캐시·midPic/bigPic/pubPic·Storage. main 다음 · pub/profile 이전 -->
-        <script src="js/roster/pub.js?v=1.0.0.4"></script>    <!-- 공개 카드·who(FS)·regPlayer. pic.js 다음 · roster.js UI와 짝 -->
-        <script src="js/profile/profile.js?v=1.0.0.1"></script>    <!-- 프로필 보기·편집. pic.js 다음(hiAv·commitImg) -->
+        <script src="js/profile/pic.js?v=1.0.0.2"></script>    <!-- 사진 캐시·midPic/bigPic/pubPic·Storage. main 다음 · pub/profile 이전 -->
+        <script src="js/roster/pub.js?v=1.0.0.5"></script>    <!-- 공개 카드·players/who(FS)·regPlayer. pic.js 다음 · roster.js UI와 짝 -->
+        <script src="js/profile/profile.js?v=1.0.0.2"></script>    <!-- 프로필 보기·편집. pic.js 다음(hiAv·commitImg) -->
         <script src="js/titles/titles.js?v=1.0.0.1"></script>    <!-- 칭호 보관함·checkTitles. main 다음 · TITLE_LIST -->
         <script src="js/trial.js?v=1.0.0.60"></script>
         <script src="js/hub/lh.js?v=1.0.0.1"></script>    <!-- 장기 토벌 lh*/hubLH. main(tripNt·accSoftSync) 다음 · village 이전 -->
@@ -111,14 +111,14 @@
         <script src="js/bag/gift.js?v=1.0.0.1"></script>    <!-- 받은 선물함 ginbox·rgUse·보내기. bag.js 다음 -->
         <script src="js/corruption.js?v=1.0.0.38"></script>
         <script src="js/room.js?v=1.0.0.53"></script>
-        <script src="js/notice.js?v=1.0.0.85"></script>
+        <script src="js/notice.js?v=1.0.0.86"></script>
         <script src="js/board.js?v=1.0.0.10"></script>
-        <script src="js/duel.js?v=1.0.0.4"></script>    <!-- 실전 하위 대련. html/duel/arena.html · 이벤트 점수/보상 서버 -->
+        <script src="js/duel.js?v=1.0.0.5"></script>    <!-- 실전 하위 대련. html/duel/arena.html · 이벤트 점수/보상 서버 -->
         <script src="js/act/ord.js?v=1.0.0.29"></script>    <!-- 실전 하위 장기 의뢰. html/act/ord.html · data-event 테마 -->
         <script src="data/act/special-list.js?v=1.0.0.10"></script>    <!-- 특별 의뢰 목록. js/act/special.js -->
         <script src="js/act/special.js?v=1.0.0.12"></script>    <!-- 실전 하위 특별 의뢰. html/act/special.html · mini.html -->
-        <script src="js/friends/friend.js?v=1.0.0.48"></script>
-        <script src="js/friends/relation.js?v=1.0.0.21"></script>    <!-- 관계란. 프로필 창의 관계 맺기 -->
+        <script src="js/friends/friend.js?v=1.0.0.49"></script>
+        <script src="js/friends/relation.js?v=1.0.0.22"></script>    <!-- 관계란. 프로필 창의 관계 맺기 -->
         <script src="js/dex.js?v=1.0.0.56"></script>
         <script src="js/common/formula-battle.js?v=1.0.0.2"></script>
         <script src="js/boss.js?v=1.0.0.29"></script>
@@ -133,10 +133,10 @@
         <script src="js/db/village.js?v=1.0.0.50"></script>
         <script src="js/chat.js?v=1.0.0.37"></script>
         <script src="js/friends/resonance.js?v=1.0.0.3"></script>
-        <script src="js/roster.js?v=1.0.0.44"></script>
+        <script src="js/roster.js?v=1.0.0.45"></script>
         <script src="js/town/portal.js?v=1.0.0.10"></script>
         <script src="js/town/guard.js?v=1.0.0.3"></script>    <!-- 마을 경쟁. guard 쓰기 · guardt 는 Functions -->
-        <script src="js/town/disaster.js?v=1.0.0.23"></script>
+        <script src="js/town/disaster.js?v=1.0.0.24"></script>
         <script src="js/town/facility.js?v=1.0.0.65"></script>
         <script src="js/town/wave.js?v=1.0.0.41"></script>
         <script src="js/shop.js?v=1.0.0.40"></script>

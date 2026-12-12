@@ -39,7 +39,7 @@ async function commitImgToStorage(dataUrl){
  const mdData=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>{try{res(sq(im,Math.min(PIC_MD,im.width,im.height),.9))}catch(e){rej(e)}};im.onerror=()=>rej(new Error("img"));im.src=hiData});
  const r=await stPubPics(UID,hiData,mdData);
  C.picSig=picSigOf(r.hi);PICC[UID]=r.hi;PICCT[UID]=r.ts;PICM[UID]=r.md;PICMT[UID]=r.ts;
- if(DB)try{await DB.doc("players/"+UID).patch({im:r.md,ts:r.ts})}catch(e){}
+ if(DB)try{const imPatch={im:r.md,ts:r.ts};await DB.doc("players/"+UID).patch(imPatch);if(typeof playersFsPatch==="function")playersFsPatch(UID,imPatch)}catch(e){}
  try{DB.doc("wboss/pic/"+UID).delete()}catch(e){}
  try{DB.doc("wboss/picm/"+UID).delete()}catch(e){}
  return r

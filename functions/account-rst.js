@@ -3,6 +3,7 @@
    body(JSON): { id: number, uids?: string[] }
    · id = 회귀 시각(클라 Date.now). uids 없으면 accounts(+players·who) 전원.
    · 각 UID: accounts/c set(rstShape) → prog/ts → players/rr → 부수 삭제 → players/who 미러.
+     (RTDB players/who 미러는 삭제 예정 — FS players·who 전용으로 정리할 것.)
    · 명부만 맞추는 rosterMirrorSync 와 다름. 회귀는 이 함수만 쓴다.
    배포: firebase deploy --only functions:accountRst */
 "use strict";
@@ -150,7 +151,8 @@ async function rstOneAccount(db, uid, rstId) {
   Object.keys(wh).forEach(k => { patch["who/" + uid + "/" + k] = wh[k]; });
   await db.ref().update(patch);
   try {
-    const {whoFsMerge} = require("./fs-meta");
+    const {whoFsMerge, playersFsMerge} = require("./fs-meta");
+    await playersFsMerge(uid, pl);
     await whoFsMerge(uid, wh);
   } catch (e) { /* */ }
 

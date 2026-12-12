@@ -58,7 +58,8 @@ async function adminsMap() {
   }
 }
 
-/* 등록자 슬림 명부 who/{uid}. RTDB who 와 병행(클라 읽기는 FS).
+/* 등록자 슬림 명부 Firestore who/{uid} (읽기 본선).
+   RTDB who 병행 쓰기는 삭제 예정 — 클라 캐시 교체 뒤 서버 RTDB who 패치만 끊고 FS 전용으로 정리할 것.
    n 이 오면 nl(소문자)을 함께 심어 접두어 검색에 쓴다. */
 function whoClean(data) {
   const o = {};
@@ -84,6 +85,34 @@ async function whoFsDelete(uid) {
   try { await fs().doc("who/" + uid).delete(); } catch (e) { /* */ }
 }
 
+/* 공개 카드 Firestore players/{uid} (본선).
+   RTDB players 병행 쓰기는 삭제 예정 — 클라 캐시 교체 뒤 RTDB players 패치·폴백 제거하고 FS 전용으로 정리할 것.
+   rst / rstu 시즌 마커는 RTDB 하위 경로에 남김(카드 문서에 넣지 않음). */
+const PLAYERS_SKIP = {rst: 1, rstu: 1};
+function playersClean(data) {
+  const o = {};
+  Object.keys(data || {}).forEach(k => {
+    if (PLAYERS_SKIP[k]) return;
+    if (data[k] !== undefined) o[k] = data[k];
+  });
+  if (o.n != null) o.n = String(o.n).slice(0, 20);
+  if (o.pw != null) o.pw = Math.max(0, Number(o.pw) || 0);
+  if (o.lv != null) o.lv = Math.max(1, Number(o.lv) || 1);
+  return o;
+}
+async function playersFsMerge(uid, data) {
+  uid = String(uid || "");
+  if (!uid) return;
+  const body = playersClean(data);
+  if (!Object.keys(body).length) return;
+  await fs().doc("players/" + uid).set(body, {merge: true});
+}
+async function playersFsDelete(uid) {
+  uid = String(uid || "");
+  if (!uid) return;
+  try { await fs().doc("players/" + uid).delete(); } catch (e) { /* */ }
+}
+
 module.exports = {
   fs,
   FS_DB,
@@ -91,6 +120,8 @@ module.exports = {
   adminsMap,
   whoFsMerge,
   whoFsDelete,
+  playersFsMerge,
+  playersFsDelete,
   mailDummy,
   mailKey,
   okId,

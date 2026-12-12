@@ -1,5 +1,6 @@
 /* RTDB who/{uid} → Firestore who/{uid} (등록자 슬림 명부).
-   클라 읽기는 FS 본선. 이 스크립트로 기존 명부를 한 번 채운다.
+   클라 읽기는 FS 본선. 이 스크립트로 기존 명부(+nl)를 한 번 채운다.
+   RTDB who 는 삭제 예정 — 클라 캐시 교체(대략 이틀) 뒤 이중 쓰기·폴백 제거하고 FS 만 보도록 수정할 것.
 
      node ./scripts/migrate-who-to-fs.js C:/path/key.json
 */

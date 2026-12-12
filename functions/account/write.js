@@ -125,6 +125,7 @@ async function applyFallIfNeeded(db, uid) {
     });
   } catch (e) { /* 계정 fall 은 이미 반영. raid 는 클라 putRaid 가 보완 */ }
   try { await db.ref("players/" + uid + "/fl").set(1); } catch (e) { /* 공개 fl 실패해도 타락은 유지 */ }
+  try { const {playersFsMerge} = require("../fs-meta"); await playersFsMerge(uid, {fl: 1}); } catch (e) { /* */ }
 
   try {
     const loss = "타락의 대가로 경험치 " + (ex0 - ex) + ", 골드 " + gl + "을(를) 잃었다."

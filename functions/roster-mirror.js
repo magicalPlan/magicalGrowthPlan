@@ -1,4 +1,5 @@
 /* 등록자 미러(players/who) 서버 맞춤.
+   players·who: Firestore 본선. RTDB players/who 패치는 삭제 예정 — 클라 캐시 교체 뒤 FS 전용으로 정리할 것.
    1) POST /rosterMirrorSync  Authorization: Bearer <idToken> (admins/{uid} 만)
       body(JSON): { mode?: "sync"|"rst", uids?: string[] }
       · accounts/{uid}/c 를 읽어 공개 칸을 Admin SDK multi-path update.
@@ -235,10 +236,11 @@ function patchPlayersWho(db, id, c, mode) {
   const patch = {};
   Object.keys(pl).forEach(k => { patch["players/" + id + "/" + k] = pl[k]; });
   Object.keys(wh).forEach(k => { patch["who/" + id + "/" + k] = wh[k]; });
-  return db.ref().update(patch).then(() => {
+  return db.ref().update(patch).then(async () => {
     try {
-      const {whoFsMerge} = require("./fs-meta");
-      return whoFsMerge(id, wh);
+      const {whoFsMerge, playersFsMerge} = require("./fs-meta");
+      await playersFsMerge(id, pl);
+      await whoFsMerge(id, wh);
     } catch (e) { /* FS 실패해도 RTDB 는 유지 */ }
   });
 }
@@ -290,7 +292,8 @@ async function applyRosterMirrorPetLevel(db, uid, together, row) {
     return {ok: 0, why: "write"};
   }
   try {
-    const {whoFsMerge} = require("./fs-meta");
+    const {whoFsMerge, playersFsMerge} = require("./fs-meta");
+    await playersFsMerge(id, {pet, pw});
     await whoFsMerge(id, {pw});
   } catch (e) { /* */ }
   return {ok: 1};
@@ -546,7 +549,8 @@ function createRosterMirrorSync(getDatabase) {
           patch["duel/roster/" + id] = null;
           pendGone++;
           try {
-            const {whoFsDelete} = require("./fs-meta");
+            const {whoFsDelete, playersFsDelete} = require("./fs-meta");
+            await playersFsDelete(id);
             await whoFsDelete(id);
           } catch (e2) { /* */ }
           await flushIfBig();
@@ -557,7 +561,8 @@ function createRosterMirrorSync(getDatabase) {
         Object.keys(pl).forEach(k => { patch["players/" + id + "/" + k] = pl[k]; });
         Object.keys(wh).forEach(k => { patch["who/" + id + "/" + k] = wh[k]; });
         try {
-          const {whoFsMerge} = require("./fs-meta");
+          const {whoFsMerge, playersFsMerge} = require("./fs-meta");
+          await playersFsMerge(id, pl);
           await whoFsMerge(id, wh);
         } catch (e2) { /* */ }
         pendSync++;
