@@ -121,6 +121,11 @@ async function wipeAccount(db, uid, opt) {
   } catch (e) { mark("activity", false); }
 
   try {
+    const {playersFsDelete} = require("./fs-meta");
+    await playersFsDelete(uid);
+    mark("playersFs", true);
+  } catch (e) { mark("playersFs", false); }
+  try {
     const {whoFsDelete} = require("./fs-meta");
     await whoFsDelete(uid);
     mark("whoFs", true);

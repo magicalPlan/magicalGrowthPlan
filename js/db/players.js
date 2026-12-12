@@ -1,13 +1,28 @@
-/* 사진 없는 명부(who) — Firestore who/{uid} 본선.
-   RTDB who: 삭제 예정. 클라 캐시 교체(대략 이틀) 뒤 폴백·이중 쓰기 제거하고 FS 만 보도록 수정할 것.
-   players 전체에는 프로필 사진이 들어 있어 받지 않는다.
-   등록자 탭에서 이름을 입력했을 때만 명부를 받는다(접두어·limit, 전체 grab 아님).
-   대련 검색·전적·이벤트 순위는 duel/roster(이름·전적·순위만)를 쓴다.
-   보스 체력은 전투력 1위 한 명만 받는다. 명부는 5분 동안 다시 받지 않는다. */
+/* 명부 who · 공개 카드 players — Firestore 본선.
+   RTDB who / RTDB players: 삭제 예정. 클라 캐시 교체(대략 이틀) 뒤 폴백·이중 쓰기 제거하고 FS 만 보도록 수정할 것.
+   who: 사진 없음 · 이름 접두어 검색. players: 프로필·친구·등록자 pw/lv 목록(페이지)·전투력 1위.
+   대련 검색·전적·이벤트 순위는 duel/roster. 시즌 rst/rstu 는 당분간 RTDB players 하위 경로. */
 let PLC=null,PLT=0,PLP=null;
 const PL_TTL=300000;
 const WHO_PAGE=250;
 function whoFs(){if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);return FS}
+function playersFs(){return whoFs()}
+/* FS players/{uid} 단건. 없으면 RTDB 폴백(삭제 예정). */
+function playersGet(uid){
+ uid=String(uid||"");if(!uid)return Promise.reject(new Error("uid"));
+ const fs=playersFs();
+ if(fs)return fs.doc("players/"+uid).get().then(s=>{
+  if(s&&s.exists&&s.data()&&s.data().n)return s;
+  if(!DB)return s;
+  return DB.doc("players/"+uid).get()
+ },()=>DB?DB.doc("players/"+uid).get():Promise.reject(new Error("FS")));
+ return DB.doc("players/"+uid).get()
+}
+/* FS players 부분 쓰기(이중 쓰기용). 실패는 무시. */
+function playersFsPatch(uid,patch){
+ const fs=playersFs();if(!fs||!uid||!patch||!Object.keys(patch).length)return Promise.resolve();
+ return fs.doc("players/"+uid).patch(patch).catch(()=>{})
+}
 /* FS who 전체(페이지). 문서에 on 이 없으면 목록에서 빠질 수 있음 → 마이그레이션·whoPut 이 on 을 심음. */
 async function whoFsGrabAll(){
  const fs=whoFs();if(!fs)throw new Error("FS");
@@ -77,7 +92,24 @@ function plWindow(since,onFresh){since=Number(since)||0;if(WINC&&WINSsince<=sinc
  const want=since;WINP=plSince(want).then(sn=>{WINP=null;WINC=sn;WINSsince=want;WINT=Date.now();try{onFresh&&onFresh()}catch(e){}return sn},()=>{WINP=null;return null});
  return null}
 let TOPC=null,TOPT=0,TOPP=null;
-/* 전투력 1위. players 는 pw 순 찾기가 되어 있어 맨 끝 한 명만 받는다. 5분 동안 다시 쓰지 않는다. */
+/* 전투력 1위. FS players pw DESC limit 1 → RTDB 폴백(삭제 예정). 5분 캐시. */
 function plTop(){if(TOPC&&Date.now()-TOPT<PL_TTL)return Promise.resolve(TOPC);if(TOPP)return TOPP;
- TOPP=once(DB.collection("players").by("pw").limit(1)).then(sn=>{const d=(sn.docs||[])[0],p=d?d.data()||{}:{};TOPC={u:d?d.id:"",pw:Math.max(0,Number(p.pw)||0),lv:Math.max(1,Number(p.lv)||1)};TOPT=Date.now();TOPP=null;return TOPC},()=>{TOPP=null;return null});return TOPP}
+ const fin=sn=>{const d=(sn&&sn.docs||[])[0],p=d?d.data()||{}:{};TOPC={u:d?d.id:"",pw:Math.max(0,Number(p.pw)||0),lv:Math.max(1,Number(p.lv)||1)};TOPT=Date.now();TOPP=null;return TOPC};
+ const fs=playersFs();
+ if(fs){
+  TOPP=fs.collection("players").by("pw","DESC").limit(1).grab().then(sn=>{
+   if(sn&&sn.docs&&sn.docs.length)return fin(sn);
+   return once(DB.collection("players").by("pw").limit(1)).then(fin,()=>{TOPP=null;return null})
+  },()=>once(DB.collection("players").by("pw").limit(1)).then(fin,()=>{TOPP=null;return null}));
+  return TOPP
+ }
+ TOPP=once(DB.collection("players").by("pw").limit(1)).then(fin,()=>{TOPP=null;return null});return TOPP}
+/* 등록자 탭 페이지: FS pw|lv DESC · after 커서. RTDB 폴백은 roster.js. */
+function playersPage(field,limit,after){
+ const fs=playersFs();if(!fs)return Promise.reject(new Error("FS"));
+ field=field==="lv"?"lv":"pw";limit=Math.max(1,Number(limit)||20);
+ let q=fs.collection("players").by(field,"DESC").limit(limit);
+ if(after&&after.id!=null)q=q.after([Math.max(0,Number(after.v)||0),after.id]);
+ return q.grab()
+}
 function plClear(){PLC=null;PLT=0;DUC=null;DUT=0;WINC=null;WINSsince=Infinity;WINT=0;TOPC=null;TOPT=0;TOPP=null}

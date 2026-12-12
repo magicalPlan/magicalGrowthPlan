@@ -589,7 +589,7 @@ async function enterGame(){UID=AUTH.uid;AUTH.jc=AUTH.jc||lget("mgr_jc_"+UID)||""
   // 서버에 캐릭터가 없는데 이 브라우저에 이 계정의 백업이 있으면 그걸로 되살리고 서버에 다시 올린다.
   if(bk&&bk.n){C=bk;saveCloud(true)}else{let old=null;try{old=JSON.parse(localStorage.getItem("mgr"))}catch(e){}if(old&&old.n&&confirm("이 브라우저에 저장된 캐릭터 '"+old.n+"'을(를) 이 계정으로 가져올까?")){C=old;saveCloud(true)}}
   // 서버 기록도 백업도 없지만 예전에 캐릭터가 있었던 계정이면(players에 흔적이 남아 있으면) 바로 새로 만들지 않고 복구 방법을 고르게 한다.
-  if(!C&&!RESTORE_FULL.some(r=>r[1]===UID)){let pp=null;try{pp=(await DB.doc("players/"+UID).get()).data()}catch(e){}if(pp&&pp.n){const r=await rescueAsk(pp);if(r==="out"){AUTH.uid=null;try{localStorage.removeItem("mgr_rt")}catch(e){}location.reload();return}if(r==="base"){C=rescueBuild(pp);saveCloud(true);setTimeout(()=>alertBox("기본 정보로 복구","이름·등급·레벨·속성·특성·마을·프로필·장착 무기·전투력을 되살렸다.\n골드·아이템·친구 목록·일부 칭호는 돌아오지 않았다.\n\n평소 쓰던 기기에 백업이 남아 있다면 운영자에게 알려 주자."),800)}}}}
+  if(!C&&!RESTORE_FULL.some(r=>r[1]===UID)){let pp=null;try{pp=(await(typeof playersGet==="function"?playersGet(UID):DB.doc("players/"+UID).get())).data()}catch(e){}if(pp&&pp.n){const r=await rescueAsk(pp);if(r==="out"){AUTH.uid=null;try{localStorage.removeItem("mgr_rt")}catch(e){}location.reload();return}if(r==="base"){C=rescueBuild(pp);saveCloud(true);setTimeout(()=>alertBox("기본 정보로 복구","이름·등급·레벨·속성·특성·마을·프로필·장착 무기·전투력을 되살렸다.\n골드·아이템·친구 목록·일부 칭호는 돌아오지 않았다.\n\n평소 쓰던 기기에 백업이 남아 있다면 운영자에게 알려 주자."),800)}}}}
  try{if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT)FS=fsdb(FB_PROJECT);const s=await FS.doc("meta/admins").get();admApply(s.exists?s.data():null)}catch(e){}
  try{await rstCheck(true)}catch(e){}
  const frx=fullRestore();
@@ -737,13 +737,15 @@ function dmRepubPic(){if(!C||!C.img||!UID||!DB||LOCAL||typeof XON!=="function"||
  try{regPlayer(true)}catch(e){}}
 /* 휴면(dm)이면 풀고 activity.la 를 지금으로. accounts c/dm 은 save diff 로 null. 공개 사진 재업로드. */
 function wakeDm(){if(!C||!C.dm)return false;delete C.dm;laAt=Date.now();try{save()}catch(e){}
- if(DB&&UID&&!LOCAL&&typeof XON==="function"&&XON())DB.doc("players/"+UID).patch({dm:null}).catch(()=>{});
+ if(DB&&UID&&!LOCAL&&typeof XON==="function"&&XON()){DB.doc("players/"+UID).patch({dm:null}).catch(()=>{});if(typeof playersFsPatch==="function")playersFsPatch(UID,{dm:null})}
  try{actTouch()}catch(e){}try{whoLastSent=null;whoPut(true)}catch(e){}dmRepubPic();return true}
 /* 허브 첫 진입: on(보스 산정)·activity.la·dm 해제, 필요 시 공개 사진 복구. */
 function onlineOnce(){if(onOnce||!AUTH.uid||!C||!DB||LOCAL||!XON())return;onOnce=true;laAt=Date.now();const on=onlineStamp();
  const woke=!!C.dm;if(woke){delete C.dm;try{save()}catch(e){}}
  DB.doc("players/"+UID+"/on").set(on).catch(()=>{});
- /* players/who dm 은 시즌 회귀 등으로 C.dm 만 빠진 뒤에도 남을 수 있어, 접속 때 항상 지운다. */
+ /* players/who dm 은 시즌 회귀 등으로 C.dm 만 빠진 뒤에도 남을 수 있어, 접속 때 항상 지운다.
+    RTDB players 이중·/on 자식 경로: 삭제 예정 → FS players 필드만. */
+ if(typeof playersFsPatch==="function")playersFsPatch(UID,{on,dm:null});
  DB.doc("players/"+UID).patch({dm:null}).catch(()=>{});try{actTouch()}catch(e){}whoPut(true);if(woke)dmRepubPic();
  /* 계정에 남은 data URL 원본 → Storage URL 로 치환(용량). */
  try{if(C&&imgIsData(C.img))pubPic()}catch(e){}}

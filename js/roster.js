@@ -8,8 +8,8 @@
    공개 사진은 스윕에서 하드 삭제되므로 카드에도 올리지 않는다(이니셜만). */
 const RS_PAGE=20,RS_TTL=45000;
 let RS=[],RSD=[],rsHits=[],rsQ="",rsS="pw",rsEdge=null,rsDone=false,rsBusy=false,rsGen=0,rsFindGen=0,rsFindBusy=false,rsFindErr=false,rsFindT=null,rsShown=RS_PAGE,rsBag={};
-function rsSnapSave(){if(rsQ.trim()||!RS.length)return;rsBag[rsS]={at:Date.now(),list:RS.slice(),dm:RSD.slice(),edge:rsEdge?{v:rsEdge.v,n:rsEdge.n}:null,done:!!rsDone,shown:rsShown}}
-function rsSnapUse(){const c=rsBag[rsS];if(!c||!c.list||!c.list.length||Date.now()-c.at>RS_TTL)return false;RS=c.list.slice();RSD=Array.isArray(c.dm)?c.dm.slice():[];rsEdge=c.edge?{v:c.edge.v,n:c.edge.n}:null;rsDone=!!c.done;rsShown=c.shown||RS_PAGE;rsBusy=false;return true}
+function rsSnapSave(){if(rsQ.trim()||!RS.length)return;rsBag[rsS]={at:Date.now(),list:RS.slice(),dm:RSD.slice(),edge:rsEdge?{v:rsEdge.v,id:rsEdge.id||null,n:rsEdge.n||0}:null,done:!!rsDone,shown:rsShown}}
+function rsSnapUse(){const c=rsBag[rsS];if(!c||!c.list||!c.list.length||Date.now()-c.at>RS_TTL)return false;RS=c.list.slice();RSD=Array.isArray(c.dm)?c.dm.slice():[];rsEdge=c.edge?{v:c.edge.v,id:c.edge.id||null,n:c.edge.n||0}:null;rsDone=!!c.done;rsShown=c.shown||RS_PAGE;rsBusy=false;return true}
 /* 회귀·명부 강제 동기화 뒤 옛 목록이 남지 않게 한다. */
 function rsSnapClear(){rsBag={};RS=[];RSD=[];rsHits=[];rsEdge=null;rsDone=false;rsBusy=false;rsGen++;rsFindGen++;rsShown=RS_PAGE}
 function rsField(){return rsS==="lv"?"lv":"pw"}
@@ -30,13 +30,24 @@ function rsFind(){clearTimeout(rsFindT);const q=rsQ.trim();
  rsFindT=setTimeout(()=>{const gen=++rsFindGen;apiRosterFind(q).then(L=>{if(gen!==rsFindGen||rsQ.trim()!==q||$("#v-roster").hidden)return;rsFindBusy=false;rsHits=L||[];rsDraw()},()=>{if(gen!==rsFindGen||rsQ.trim()!==q)return;rsFindBusy=false;rsFindErr=true;rsHits=[];rsDraw()})},280)}
 function rsBound(){const f=rsField();let v=null,n=0;RS.concat(RSD).forEach(p=>{const x=Number(p[f]);if(v==null||x<v){v=x;n=1}else if(x===v)n++});return v==null?null:{v,n}}
 function rsTakeDm(seen,v,id){if(seen[id])return false;if(!v.n)return false;seen[id]=1;RSD.push(Object.assign({u:id},v));return true}
-async function rsLoad(){if(rsBusy||rsDone||!DB)return 0;const gen=rsGen,field=rsField(),edge=rsEdge,take=edge?RS_PAGE+edge.n:RS_PAGE;rsBusy=true;
- try{let q=DB.collection("players").by(field).limit(take);if(edge)q=q.end(edge.v);const sn=await once(q);if(gen!==rsGen)return 0;const raw=sn.docs||[],seen={};RS.forEach(p=>seen[p.u]=1);RSD.forEach(p=>seen[p.u]=1);let added=0,got=0;
+async function rsLoad(){if(rsBusy||rsDone||(!DB&&!(typeof playersFs==="function"&&playersFs())))return 0;const gen=rsGen,field=rsField(),edge=rsEdge;rsBusy=true;
+ try{
+  let sn=null,take=RS_PAGE,raw=[];
+  /* Firestore 본선(pw|lv DESC · after). RTDB 는 삭제 예정 폴백. */
+  if(typeof playersPage==="function"&&typeof playersFs==="function"&&playersFs()&&!(edge&&edge.v!=null&&!edge.id)){
+   sn=await playersPage(field,RS_PAGE,edge&&edge.id?edge:null);raw=sn&&sn.docs||[];
+  }else{
+   take=edge&&edge.n?RS_PAGE+edge.n:RS_PAGE;
+   let q=DB.collection("players").by(field).limit(take);if(edge&&edge.v!=null)q=q.end(edge.v);
+   sn=await once(q);raw=sn.docs||[];
+  }
+  if(gen!==rsGen)return 0;const seen={};RS.forEach(p=>seen[p.u]=1);RSD.forEach(p=>seen[p.u]=1);let added=0,got=0;
   raw.forEach(d=>{if(seen[d.id])return;const v=d.data()||{};if(!v.n||v[field]==null)return;got++;
    if(rsIsDm(v)){rsTakeDm(seen,v,d.id);return}
    seen[d.id]=1;RS.push(Object.assign({u:d.id},v));added++});
-  /* 휴면만 있는 페이지(added=0, got>0)도 경계를 밀고 이어 받는다. */
-  if(raw.length<take||!got)rsDone=true;else rsEdge=rsBound();
+  if(raw.length){const last=raw[raw.length-1],d=last.data()||{};rsEdge={v:Number(d[field])||0,id:last.id,n:1}}
+  else if(got)rsEdge=rsBound();
+  if(raw.length<take||!got)rsDone=true;
   if(added>0||got>0||rsDone)rsSnapSave();return added}
  catch(e){if(gen===rsGen)rsDone=true;return -1}finally{rsBusy=false}}
 function rsCard(p,dormant){const c=document.createElement("button");c.type="button";c.className="ros-card"+(p.u===UID?" me":"")+(dormant?" dm":"");c.onclick=()=>openProfile(p.u);

@@ -1,6 +1,6 @@
 /* 공개 카드·명부 publish.
-   players/{uid} · who/{uid}(Firestore 본선) · duel/roster/{uid} 쓰기.
-   RTDB who 이중 쓰기: 삭제 예정. 클라 캐시 교체(대략 이틀) 뒤 끊고 FS 만 쓰도록 수정할 것.
+   players/{uid}(Firestore 본선·RTDB 이중) · who/{uid}(FS 본선·RTDB 이중) · duel/roster/{uid}.
+   RTDB players·who 이중 쓰기: 삭제 예정. 클라 캐시 교체(대략 이틀) 뒤 끊고 FS 만 쓰도록 수정할 것.
    main.js·profile/pic.js 다음. 읽기 캐시 js/db/players.js · UI js/roster.js.
    호출: save/regPlayer/pubFall · create·corruption·duel 등. */
 /* 공개 사진 맞추기(pubPic): js/profile/pic.js */
@@ -30,7 +30,9 @@ function pubSync(){if(!DB||!C||!pubLast)return;const body=pubCard(),patch={};
  if(!Object.keys(patch).length){pubLast=pubCopy(Object.assign({},pubLast,body));if(!C.fall)pubLast.fl=0;return}
  if(patch.dz!=null||patch.hf!=null){patch.dz=body.dz;patch.ts=Date.now()}
  const prev=pubLast,next=pubCopy(Object.assign({},pubLast,body));if(!C.fall)next.fl=0;pubLast=next;
- DB.doc("players/"+UID).patch(patch).catch(()=>{if(pubLast===next)pubLast=prev});whoPut()}
+ DB.doc("players/"+UID).patch(patch).catch(()=>{if(pubLast===next)pubLast=prev});
+ /* RTDB players 이중 — 삭제 예정. FS 전용 전환 시 DB.patch 줄 제거. */
+ if(typeof playersFsPatch==="function")playersFsPatch(UID,patch);whoPut()}
 /* 사진 없는 명부(Firestore who). 목록·접속·보스는 이 칸만 읽고, 프로필 사진은 players/{나}/im 만 따로 받는다.
    whoPut(): 일반 저장은 WHO_MS(3초) 모아 한 번. 본문(JSON)이 직전과 같으면 patch 생략.
    whoPut(true): 타락·프로필·접속·회귀 직후만 즉시 flush.
@@ -55,7 +57,7 @@ function whoPut(now){if(!DB||!C||!UID)return;if(now){if(whoT){clearTimeout(whoT)
 /* 친구 창과 프로필은 계정 기록이 아니라 공개 카드 players/{나}.fl 을 본다.
    공개 카드는 이번 접속에서 바뀐 칸만 고치므로, 타락 표시를 지우는 저장이 한 번 빠지면 다음 접속은 이미 지워진 것으로 기억하고 다시 쓰지 않는다.
    그래서 타락이 아닐 때는 fl 칸을 지우고, 타락 중일 때는 1로 다시 적는다. null 은 그 칸을 지운다. */
-function pubFall(){if(!DB||!C||!UID)return;const on=!!C.fall;DB.doc("players/"+UID).patch({fl:on?1:null}).catch(()=>{});if(pubLast)pubLast.fl=on?1:0;whoPut(true)}
+function pubFall(){if(!DB||!C||!UID)return;const on=!!C.fall,fl={fl:on?1:null};DB.doc("players/"+UID).patch(fl).catch(()=>{});if(typeof playersFsPatch==="function")playersFsPatch(UID,fl);if(pubLast)pubLast.fl=on?1:0;whoPut(true)}
 function regPlayer(pic){if(!DB||!C)return;if(!pic){pubSync();return}
  const sig=picSigOf(C.img);
  if(C.img&&C.picSig!==sig){picCacheForget(UID);picSeedSelf()}
@@ -64,7 +66,8 @@ function regPlayer(pic){if(!DB||!C)return;if(!pic){pubSync();return}
   const body=pubCard();body.im=im;body.ts=Date.now();
   const prev=pubLast,next=pubCopy(body);pubLast=next;
   const patch=pubSeedServer(pubStripServer(pubCopy(body)),body);
-  DB.doc("players/"+UID).patch(patch).catch(()=>{if(pubLast===next)pubLast=prev});whoPut(true);
+  DB.doc("players/"+UID).patch(patch).catch(()=>{if(pubLast===next)pubLast=prev});
+  if(typeof playersFsPatch==="function")playersFsPatch(UID,patch);whoPut(true);
   try{if(typeof AVC!=="undefined"){AVC[UID]=im;if(typeof AV_TS!=="undefined")AV_TS[UID]=body.ts||Date.now();if(typeof AV_CHK!=="undefined")AV_CHK[UID]=Date.now();if(typeof avPersist==="function")avPersist();if(typeof avApply==="function")avApply()}}catch(e2){}
   picPaintSelf()
  }catch(e){}})}

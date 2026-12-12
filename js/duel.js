@@ -6,6 +6,7 @@ let unDu=null,DUI=[],duVer={},duBusy=false;
 // 표시가 DU_BUSY(30분)보다 오래되면(창을 그냥 닫은 경우 등) 대련 중이 아닌 것으로 본다.
 const duOn=()=>!!(C&&C.du&&!C.du.fin),duBusyOf=p=>!!p&&Number(p.db)>0&&Date.now()-Number(p.db)<DU_BUSY;
 function duMark(){if(!DB||!AUTH.uid)return;const db=duOn()?(C.du.t0||Date.now()):0;DB.doc("players/"+UID+"/db").set(db).catch(()=>{});
+ if(typeof playersFsPatch==="function")playersFsPatch(UID,{db});
  if(C&&typeof duRosterBody==="function"){const d=duRosterBody();d.db=db;DB.doc("duel/roster/"+UID).patch(d).catch(()=>{})}
  else DB.doc("duel/roster/"+UID+"/db").set(db).catch(()=>{})}
 const duEl=()=>DU_SPS[(C&&C.a&&C.a[0])]?C.a[0]:"불";
