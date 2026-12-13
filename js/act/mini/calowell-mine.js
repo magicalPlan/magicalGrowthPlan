@@ -21,6 +21,20 @@
    ─────────────────────────────────────────────────────────────── */
 var SP_MINI = window.SP_MINI || (window.SP_MINI = {});
 (() => {
+ /* polish 배포 캐시와 무관하게, 이 스크립트가 로드되면 판 CSS 를 직접 붙인다. */
+ const CM_CSS_VER = "1.0.0.1";
+ function ensureCss() {
+  if (document.getElementById("cm-mine-css")) return;
+  const l = document.createElement("link");
+  l.id = "cm-mine-css";
+  l.rel = "stylesheet";
+  const base = typeof includeRoot === "function" ? includeRoot("/css/act/calmine.css") : "/css/act/calmine.css";
+  const ver = CM_CSS_VER + (typeof APP_VER === "string" && APP_VER ? "." + APP_VER : "");
+  l.href = base + "?v=" + encodeURIComponent(ver);
+  document.head.appendChild(l);
+ }
+ ensureCss();
+
  const W = () => (typeof CALOWELL_MINE_W === "number" ? CALOWELL_MINE_W : 9);
  const H = () => (typeof CALOWELL_MINE_H === "number" ? CALOWELL_MINE_H : 9);
  const ORES = () => (typeof CALOWELL_MINE_ORES === "number" ? CALOWELL_MINE_ORES : 10);
@@ -118,6 +132,7 @@ var SP_MINI = window.SP_MINI || (window.SP_MINI = {});
  }
 
  function mount(root, g) {
+  ensureCss();
   mgId = String((g && g.id) || mgId || "calowell_mine");
   mgG = g || mgG || { id: mgId };
   stop();

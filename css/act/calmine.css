@@ -1,0 +1,63 @@
+/* 특별 의뢰 › 칼로웰 채굴 아르바이트 (9×9 광석 지뢰찾기).
+   index includeCss + js/act/mini/calowell-mine.js 가 mount 때 한 번 더 붙인다(배포 캐시 대비).
+   채팅 .cm-* 와 겹치지 않게 #mini-root.cm-root 아래로 한정. */
+#mini-root.cm-root .cm-hud{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;
+ margin-bottom:6px;flex-wrap:nowrap
+}
+#mini-root.cm-root .cm-left{
+ font-variant-numeric:tabular-nums;color:var(--gold,var(--hi))
+}
+#mini-root.cm-root .cm-lives{
+ font-variant-numeric:tabular-nums;color:var(--bad,#c44);font-weight:700;
+ letter-spacing:.06em;margin-left:auto
+}
+#mini-root.cm-root .cm-phase{
+ margin:0 0 8px;text-align:center;font-size:.9rem;color:var(--mu)
+}
+#mini-root.cm-root .cm-phase[hidden]{display:none!important}
+#mini-root.cm-root .cm-grid{
+ display:grid;grid-template-columns:repeat(var(--cm-w,9),minmax(0,1fr));gap:3px;
+ width:min(100%,360px);margin:0 auto;touch-action:manipulation;
+ -webkit-user-select:none;user-select:none
+}
+#mini-root.cm-root .cm-cell{
+ aspect-ratio:1;margin:0;padding:0;border:1px solid var(--ln);border-radius:6px;
+ background:color-mix(in srgb,var(--ink) 8%,var(--pn));color:var(--ink);
+ font:inherit;font-weight:700;font-size:clamp(.75rem,3.6vw,1rem);line-height:1;cursor:pointer
+}
+#mini-root.cm-root.cm-flag-mode .cm-cell.hid{cursor:cell}
+#mini-root.cm-root .cm-cell.hid:active{filter:brightness(.96)}
+#mini-root.cm-root .cm-cell.open{
+ background:color-mix(in srgb,var(--ink) 3%,transparent);cursor:default
+}
+#mini-root.cm-root .cm-cell.flag{
+ color:var(--bad,#c44);background:color-mix(in srgb,var(--bad,#c44) 10%,var(--pn))
+}
+#mini-root.cm-root .cm-cell.ore{
+ background:color-mix(in srgb,var(--gold,var(--hi)) 22%,var(--pn));color:var(--ink)
+}
+#mini-root.cm-root .cm-cell.ore.hit{outline:2px solid var(--bad,#c44);outline-offset:-2px}
+#mini-root.cm-root .cm-cell.n1{color:#3a6ea5}
+#mini-root.cm-root .cm-cell.n2{color:#2f7d4a}
+#mini-root.cm-root .cm-cell.n3{color:#b33}
+#mini-root.cm-root .cm-cell.n4{color:#334}
+#mini-root.cm-root .cm-cell.n5{color:#8a3}
+#mini-root.cm-root .cm-cell.n6{color:#288}
+#mini-root.cm-root .cm-cell.n7{color:#222}
+#mini-root.cm-root .cm-cell.n8{color:#666}
+#mini-root.cm-root .cm-tools{
+ display:flex;gap:8px;justify-content:center;flex-wrap:wrap;
+ margin:12px auto 0;width:min(100%,360px)
+}
+#mini-root.cm-root .cm-tools .cm-tool{min-width:7.5em}
+#mini-root.cm-root .cm-tools .cm-tool.on{
+ outline:2px solid var(--gold,var(--hi));outline-offset:1px;font-weight:700
+}
+#mini-root.cm-root .cm-tip{margin:10px 0 0;text-align:center}
+#mini-root.cm-root .cm-end{margin-top:12px;text-align:center}
+#mini-root.cm-root .cm-end-msg{margin:0 0 8px}
+@media (max-width:420px){
+ #mini-root.cm-root .cm-grid{gap:2px;width:100%}
+ #mini-root.cm-root .cm-cell{border-radius:4px}
+}
