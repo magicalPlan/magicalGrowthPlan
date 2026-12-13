@@ -58,8 +58,12 @@ function raidWatchStop(){raidGen++;if(unRaid){try{unRaid()}catch(e){}unRaid=null
 function applyRaids(){if(!C)return;C.fr=C.fr||{};const rs=raidDocs.filter(r=>r&&r.u&&r.u!==UID&&(C.fr[r.u]||r.w));
  rs.forEach(r=>{const key=r.u+"_"+r.rid;if(!(C.rsn&&C.rsn[key])){C.rsn=keepIds(C.rsn,key);if(r.w){const t="🜏 절망의 마인 강림! "+r.n+"이(가) "+((VL[r.v]||{}).n||"어느 마을")+"에서 마인이 되었다. 누구든 맞설 수 있다.";note("raid",t,r.u);toast(t);ding()}else note("raid",r.n+"님이 타락했다. 맞서서 되돌려 주자.",r.u)}});
  WCH=rs.filter(r=>r.w).map(r=>({u:r.u,n:r.n,v:r.v,rid:r.rid,hp:Math.max(0,(Number(r.mx)||0)-(Number(r.sd)||0)),mx:r.mx}));if(C.fall&&C.fall.w&&!WCH.some(w=>w.u===UID))WCH.push({u:UID,n:C.n,v:C.v,rid:C.fall.rid,hp:C.fall.mx,mx:C.fall.mx});
+ /* 토벌 보상·알림은 C.wjc 로 1회만. C.wj 삭제만으로는 부족하다 —
+    accSync 가 dst.wj=maxTs(서버) 로 참가 시각을 되살리면 폴링마다 다시 탄다(보스 wbc 와 같은 수령 플래그). */
  if(raidReady&&C.wj)Object.keys(C.wj).forEach(key=>{if(rs.some(r=>r.u+"_"+r.rid===key))return;if(Date.now()-Number(C.wj[key]||0)<60000)return;
-  delete C.wj[key];giveRw(WITCH_ALL);titleState();C.stats.witchSaves=(C.stats.witchSaves||0)+1;note("raid","함께 맞섰던 절망의 마인이 쓰러졌다! 토벌 보상: "+rwTxt(WITCH_ALL));toast("🜏 마인 토벌 성공! "+rwTxt(WITCH_ALL));save();checkTitles()});
+  if(C.wjc&&C.wjc[key]){delete C.wj[key];return}
+  C.wjc=keepIds(C.wjc,key);delete C.wj[key];giveRw(WITCH_ALL);titleState();C.stats.witchSaves=(C.stats.witchSaves||0)+1;
+  note("raid","함께 맞섰던 절망의 마인이 쓰러졌다! 토벌 보상: "+rwTxt(WITCH_ALL),"","wjc_"+key);toast("🜏 마인 토벌 성공! "+rwTxt(WITCH_ALL));save();checkTitles()});
  if($("#v-hub").hidden)return;const l=$("#rdl");if(!l)return;l.innerHTML="";
  if(!rs.length){l.innerHTML="";return}
  rs.forEach(r=>{const b=document.createElement("button");b.type="button";b.className="chip raid-chip";b.style.textAlign="left";

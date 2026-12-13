@@ -455,10 +455,12 @@ function keepMerge(dst,src){if(!dst||!src||dst===src)return dst;try{
  if((src.wbc&&typeof src.wbc==="object")||(dst.wbc&&typeof dst.wbc==="object"))dst.wbc=Object.assign({},src.wbc&&typeof src.wbc==="object"?src.wbc:{},dst.wbc&&typeof dst.wbc==="object"?dst.wbc:{});
  if((src.ebp&&typeof src.ebp==="object")||(dst.ebp&&typeof dst.ebp==="object"))dst.ebp=Object.assign({},src.ebp&&typeof src.ebp==="object"?src.ebp:{},dst.ebp&&typeof dst.ebp==="object"?dst.ebp:{});
  if((src.ebc&&typeof src.ebc==="object")||(dst.ebc&&typeof dst.ebc==="object"))dst.ebc=Object.assign({},src.ebc&&typeof src.ebc==="object"?src.ebc:{},dst.ebc&&typeof dst.ebc==="object"?dst.ebc:{});
+ if((src.wjc&&typeof src.wjc==="object")||(dst.wjc&&typeof dst.wjc==="object"))dst.wjc=Object.assign({},src.wjc&&typeof src.wjc==="object"?src.wjc:{},dst.wjc&&typeof dst.wjc==="object"?dst.wjc:{});
  /* 공명·친구 소식 워터마크는 숫자 max 로만 합친다. 작은 쪽으로 덮이면 옛 알림이 되살아난다.
     타락·마인 레이드 공격 쿨(C.rc)·마인 참가(C.wj)도 같다. note→save→accSyncIfNewer 도중
     서버 옛 rc 가 로컬 now 를 덮으면 2분 HIT_CD 가 바로 풀려 연타할 수 있다.
-    같은 rid 의 스스로 맞서기(st)·자가 피해(sd)도 max. */
+    같은 rid 의 스스로 맞서기(st)·자가 피해(sd)도 max.
+    마인 토벌 수령(C.wjc)은 위 union. wj 만 지우면 maxTs 로 되살아나 알림·보상이 반복된다. */
  const maxTs=(a,b)=>{const o=Object.assign({},a&&typeof a==="object"?a:{});Object.keys(b&&typeof b==="object"?b:{}).forEach(k=>{const t=Number(b[k])||0;if(t>(Number(o[k])||0))o[k]=t});return o};
  dst.rss=maxTs(dst.rss,src.rss);dst.fs=maxTs(dst.fs,src.fs);dst.rkT=maxTs(dst.rkT,src.rkT);
  dst.rc=maxTs(dst.rc,src.rc);dst.wj=maxTs(dst.wj,src.wj);

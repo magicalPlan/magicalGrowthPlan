@@ -19,7 +19,7 @@ const RST_KEEP = [
   "fr", "fq", "fo", "fs", "flags", "cmp", "founder", "origin", "rescued", "tut", "healOff",
   "ntcl", "doom", "rst", "born", "last",
   "rs", "gs", "nts", "ntcSeen", "vcSeen", "bdSeen", "rsn", "pn", "drn", "drw",
-  "wvn1", "wvn2", "pc", "wvc", "wbc", "gwc"
+  "wvn1", "wvn2", "pc", "wvc", "wbc", "wjc", "gwc"
 ];
 const POOL = 6;
 
