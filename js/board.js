@@ -1,8 +1,8 @@
 /* 교류 게시판. main.js 다음에 불러야 한다. 글, 댓글, 답글, 사진, 고정과 작성 중인 초안.
    본선: Firestore board/{id} · board_c/{id}. 사진: Storage board/{id}/{uid}/img + board.iu.
-   목록은 select 로 본문 x 제외(pv·메타만). 글 열 때 bdRead 가 본문 get.
-   댓글: 연 글(p==id)만 BD_CMT_PAGE씩. 목록 화면에선 board_c 를 읽지 않는다.
-   RTDB chat bp_/bimg_/board/c 잔본은 purge-rtdb-board-leftovers 로 정리. */
+   목록: bt==p 만 · select 로 본문 x 제외(pv·메타만). 페이지당 쿼리 1회. 지운 글은 board 문서 delete.
+   글 열 때 bdRead 가 본문 get. 댓글: 연 글(p==id)만 BD_CMT_PAGE씩. 목록에선 board_c 를 읽지 않는다.
+   옛 off:1 잔본은 purge-board-off 로 정리. RTDB 잔본은 purge-rtdb-board-leftovers. */
 const BD_TTL=45000;
 let BD=[],bdOpen=null,bdLast=0,bdReply=null,bdBusy=false,bdAt=0;
 let bdDraft={};try{bdDraft=JSON.parse(localStorage.getItem("mgr_bd_draft")||"{}")||{}}catch(e){}
@@ -13,31 +13,30 @@ const bdCmtId=pid=>"bc_"+pid+"_"+Date.now().toString(36)+Math.random().toString(
 const bdPrev=s=>String(s||"").replace(/\s+/g," ").slice(0,80);
 const bdAgo=t=>{const m=Math.floor((Date.now()-t)/60000);return m<1?"방금":m<60?m+"분 전":m<1440?Math.floor(m/60)+"시간 전":Math.floor(m/1440)+"일 전"};
 const BD_PAGE=10,BD_CMT_PAGE=10;
-/* 목록 투영: 본문 x 제외. orderBy ts 는 select 에 포함해야 한다. */
-const BD_LIST_SEL=["bt","u","n","ts","ti","pv","cc","img","iu","pin","off","tn"];
-let bdEnd=false,bdReady=false,bdSeen={},bdCursor=null,bdQ=[],bdReadGen=0,bdLoadGen=0,bdEdit=null;
+/* 목록 투영: 본문 x 제외. orderBy ts·where bt 는 select 에 포함해야 한다. */
+const BD_LIST_SEL=["bt","u","n","ts","ti","pv","cc","img","iu","pin","tn"];
+let bdEnd=false,bdReady=false,bdSeen={},bdCursor=null,bdReadGen=0,bdLoadGen=0,bdEdit=null;
 let bdCmtCursor=null,bdCmtEnd=false,bdCmtBusy=false;
 const bdOk=m=>m&&m.bt&&m.u&&typeof m.ts==="number";
 function fsBoard(){if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);return FS}
 function bdPosts(){return BD.filter(m=>m.bt==="p"&&!m.off)}
-function bdResetPage(){bdSeen={};bdCursor=null;bdQ=[];bdEnd=false;bdReady=false;bdReadGen++;bdCmtReset()}
+function bdResetPage(){bdSeen={};bdCursor=null;bdEnd=false;bdReady=false;bdReadGen++;bdCmtReset()}
 function bdCmtReset(){bdCmtCursor=null;bdCmtEnd=false;bdCmtBusy=false}
 function bdTake(docs,quiet){const by={};BD.forEach(m=>by[m.id]=m);(docs||[]).forEach(d=>{const m=Object.assign({id:d.id},(d.data?d.data():d)||{});if(!bdOk(m))return;
   /* 목록 카드(본문 없음)가 이미 연 글·댓글 스레드를 덮어쓰지 않게 한다. */
   const prev=by[m.id];if(prev){if(m.x==null&&prev.x!=null)m.x=prev.x;if(prev._th&&!m._th)m._th=prev._th}
   bdSeen[m.id]=1;by[m.id]=m});BD=Object.values(by).sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);if(!quiet)bdNotify()}
 const bdWrap=m=>({id:m.id,data:()=>m});
-async function bdPump(){if(bdEnd||bdQ.length)return;const fs=fsBoard();if(!fs){bdEnd=true;return}
- const gen=bdLoadGen;let q=fs.collection("board").by("ts").limit(BD_PAGE).select(BD_LIST_SEL);
+/* 목록 한 페이지. where bt==p → 지운 글은 컬렉션에 두지 않으므로 추가 루프 없음. */
+async function bdPump(){if(bdEnd)return;const fs=fsBoard();if(!fs){bdEnd=true;return}
+ const gen=bdLoadGen;let q=fs.collection("board").where("bt","==","p").by("ts").limit(BD_PAGE).select(BD_LIST_SEL);
  if(bdCursor)q=q.after(bdCursor);
  const sn=await q.grab();if(gen!==bdLoadGen)return;
  const docs=sn.docs||[];if(!docs.length){bdEnd=true;return}
  const posts=[];docs.forEach(d=>{const m=Object.assign({id:d.id},d.data()||{});delete m.x;
   if(!bdOk(m)||m.bt!=="p"||m.off||bdSeen[m.id])return;bdSeen[m.id]=1;posts.push(m)});
  const last=docs[docs.length-1];bdCursor=[Number((last.data()||{}).ts)||0,last.id];
- if(docs.length<BD_PAGE)bdEnd=true;bdQ=bdQ.concat(posts)}
-async function bdFill(target){const gen=bdLoadGen;let guard=0;
- while(bdPosts().length<target&&!bdEnd&&guard++<80){if(gen!==bdLoadGen)return;if(!bdQ.length)await bdPump();if(gen!==bdLoadGen)return;const m=bdQ.shift();if(!m){if(bdEnd)break;continue}bdTake([bdWrap(m)],true)}}
+ if(docs.length<BD_PAGE)bdEnd=true;if(posts.length)bdTake(posts.map(bdWrap),true)}
 /* 글 상세: 본문 get + 이 글(p==id) 댓글만 BD_CMT_PAGE씩. */
 async function bdCmtPump(id,gen){const fs=fsBoard();if(!fs||bdCmtEnd)return[];
  let q=fs.collection("board_c").where("p","==",id).by("ts","ASC").limit(BD_CMT_PAGE);
@@ -49,7 +48,8 @@ async function bdCmtPump(id,gen){const fs=fsBoard();if(!fs||bdCmtEnd)return[];
  return raw.map(d=>Object.assign({id:d.id},d.data()||{})).filter(m=>bdOk(m)&&m.bt==="c"&&m.p===id&&!m.off)}
 async function bdRead(id){const gen=++bdReadGen,fs=fsBoard(),p=BD.find(m=>m.id===id);if(!p||!fs)return;
  bdCmtReset();BD=BD.filter(m=>!(m.bt==="c"&&m.p===id));p._th=0;
- try{if(p.x==null){const d=await fs.doc("board/"+id).get();if(gen!==bdReadGen||bdOpen!==id)return;const v=d.exists?d.data():null;if(v){if(typeof v.x==="string")p.x=v.x;else p.x=p.pv||"";if(v.off)p.off=1;if(v.pin)p.pin=v.pin;if(v.cc!=null)p.cc=v.cc;if(v.iu)p.iu=v.iu;if(v.img)p.img=v.img}else p.x=p.pv||""}
+ try{if(p.x==null){const d=await fs.doc("board/"+id).get();if(gen!==bdReadGen||bdOpen!==id)return;const v=d.exists?d.data():null;if(v){if(typeof v.x==="string")p.x=v.x;else p.x=p.pv||"";if(v.off)p.off=1;if(v.pin)p.pin=v.pin;if(v.cc!=null)p.cc=v.cc;if(v.iu)p.iu=v.iu;if(v.img)p.img=v.img}else{p.x=p.pv||"";p.off=1}}
+  if(p.off){BD=BD.filter(m=>m.id!==id);bdOpen=null;if(gen===bdReadGen&&!$("#v-board").hidden)drawBoard();return}
   if(gen===bdReadGen&&bdOpen===id&&!$("#v-board").hidden)drawBoard();
   const docs=await bdCmtPump(id,gen);if(gen!==bdReadGen||bdOpen!==id)return;
   bdTake(docs,true);bdNotify(docs);p._th=1}
@@ -63,14 +63,14 @@ async function bdCmtMore(){if(bdCmtBusy||bdCmtEnd||!bdOpen||!XON()||$("#v-board"
  finally{bdCmtBusy=false}
  if(gen===bdReadGen&&bdOpen===id&&!$("#v-board").hidden&&!bdTyping())drawBoard()}
 async function bdOpenLoad(){const gen=bdLoadGen;
- try{if(typeof loadingShow==="function")loadingShow("게시글을 불러오는 중...");await bdFill(BD_PAGE)}
+ try{if(typeof loadingShow==="function")loadingShow("게시글을 불러오는 중...");await bdPump()}
  catch(e){const m=$("#bdm");if(m&&gen===bdLoadGen){m.style.color="var(--bad)";m.textContent="글을 불러오지 못했다. 잠시 뒤에 다시 눌러 보자."}}
  finally{try{if(typeof loadingHide==="function")loadingHide()}catch(e){}if(gen===bdLoadGen){bdReady=true;bdAt=Date.now()}}
  if(gen!==bdLoadGen||$("#v-board").hidden)return;
- if(bdOpen&&!BD.some(m=>m.id===bdOpen)){try{const fs=fsBoard();const d=await fs.doc("board/"+bdOpen).get();const v=d.exists?d.data():null;if(v){const m=Object.assign({id:bdOpen},v);if(!m.pv&&m.x)m.pv=bdPrev(m.x);bdTake([bdWrap(m)],true)}}catch(e){}}
+ if(bdOpen&&!BD.some(m=>m.id===bdOpen)){try{const fs=fsBoard();const d=await fs.doc("board/"+bdOpen).get();const v=d.exists?d.data():null;if(v&&!v.off){const m=Object.assign({id:bdOpen},v);if(!m.pv&&m.x)m.pv=bdPrev(m.x);bdTake([bdWrap(m)],true)}else bdOpen=null}catch(e){}}
  drawBoard();if(bdOpen)bdRead(bdOpen)}
-async function bdMore(){if(bdBusy||bdEnd||!bdReady||!XON()||$("#v-board").hidden)return;const target=bdPosts().length+BD_PAGE;bdBusy=true;if(!bdTyping())drawBoard();
- try{await bdFill(target);bdAt=Date.now()}catch(e){const m=$("#bdm");if(m){m.style.color="var(--bad)";m.textContent="이전 글을 불러오지 못했다. 잠시 뒤에 다시 눌러 보자."}}finally{bdBusy=false}
+async function bdMore(){if(bdBusy||bdEnd||!bdReady||!XON()||$("#v-board").hidden)return;bdBusy=true;if(!bdTyping())drawBoard();
+ try{await bdPump();bdAt=Date.now()}catch(e){const m=$("#bdm");if(m){m.style.color="var(--bad)";m.textContent="이전 글을 불러오지 못했다. 잠시 뒤에 다시 눌러 보자."}}finally{bdBusy=false}
  if(!$("#v-board").hidden&&!bdTyping())drawBoard()}
 function bdPins(){const last={};BD.filter(m=>m.bt==="p"&&m.pin).forEach(m=>{last[m.id]=Number(m.pin)||0});Object.keys(last).forEach(k=>{if(!last[k])delete last[k]});return last}
 function bdDead(){const dead={};BD.forEach(m=>{if(m.off)dead[m.id]=1});return dead}
@@ -114,7 +114,7 @@ function drawBoard(){const box=$("#bdl");if(!box||!C)return;box.innerHTML="";if(
   c.appendChild(elT("p","bd-body",String(p.x||"")));
   if(p.img){const fig=elT("div","bd-img");fig.appendChild(elT("p","hint","사진을 불러오는 중…"));c.appendChild(fig);bdImgLoad(p.id).then(src=>{fig.innerHTML="";if(!src){fig.appendChild(elT("p","hint","사진을 불러오지 못했다."));return}const i=document.createElement("img");i.src=src;i.alt=(p.ti||"게시글")+" 사진";i.loading="lazy";i.onclick=()=>imgFull(src,p.ti||"");fig.appendChild(i)})}
   if(ADM[UID]){const pb=elT("button","chip",pins[p.id]?"고정 해제":"📌 맨 위에 고정");pb.type="button";pb.style.cssText="margin:8px 6px 0 0;padding:6px 12px;font-size:.82rem";pb.onclick=async()=>{const fs=fsBoard(),on=!pins[p.id];p.pin=on?Date.now():0;try{if(fs)await fs.doc("board/"+p.id).patch(on?{pin:p.pin}:{pin:0});$("#bdm").style.color="var(--mu)";$("#bdm").textContent=on?"글을 맨 위에 고정했다.":"고정을 풀었다.";drawBoard()}catch(e){$("#bdm").style.color="var(--bad)";$("#bdm").textContent="고정을 바꾸지 못했다."}};c.appendChild(pb)}
-  if(p.u===UID||ADM[UID]){const del=elT("button","chip","글 지우기");del.type="button";del.style.cssText="margin-top:8px;padding:6px 12px;font-size:.82rem";del.onclick=async()=>{if(!confirm("이 글을 지울까? 댓글도 함께 보이지 않게 된다."))return;const fs=fsBoard();try{if(fs)await fs.doc("board/"+p.id).patch({off:1});p.off=1;if(p.img&&typeof stClearBoardImg==="function")try{await stClearBoardImg(p.id,p.u)}catch(e){}$("#bdm").style.color="var(--mu)";$("#bdm").textContent="글을 지웠다.";bdOpen=null;drawBoard()}catch(e){$("#bdm").style.color="var(--bad)";$("#bdm").textContent="글을 지우지 못했다."}};c.appendChild(del)}
+  if(p.u===UID||ADM[UID]){const del=elT("button","chip","글 지우기");del.type="button";del.style.cssText="margin-top:8px;padding:6px 12px;font-size:.82rem";del.onclick=async()=>{if(!confirm("이 글을 지울까? 댓글도 함께 보이지 않게 된다."))return;const fs=fsBoard(),pid=p.id;try{if(fs)await fs.doc("board/"+pid).delete();BD=BD.filter(m=>m.id!==pid&&!(m.bt==="c"&&m.p===pid));delete bdSeen[pid];if(p.img&&typeof stClearBoardImg==="function")try{await stClearBoardImg(pid,p.u)}catch(e){}$("#bdm").style.color="var(--mu)";$("#bdm").textContent="글을 지웠다.";bdOpen=null;drawBoard()}catch(e){$("#bdm").style.color="var(--bad)";$("#bdm").textContent="글을 지우지 못했다."}};c.appendChild(del)}
   box.appendChild(c);
   if(!p._th){box.appendChild(elT("p","hint","댓글을 불러오는 중…"));return}
   const mine=cmts.filter(x=>x.p===p.id),byId={};mine.forEach(x=>byId[x.id]=x);const tops=mine.filter(x=>!x.r||!byId[x.r]).sort((a,b)=>a.ts-b.ts);box.appendChild(elT("h2","","댓글 "+mine.length));

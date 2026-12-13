@@ -1,13 +1,39 @@
 /* 단서 탐색 로직. 인수인계: data/event/HANDOFF.md
    보상·시간: common.js CLUE_FORM. 이름·설명·log/extra: pack.js clue.
-   화면 #clue. 출정 금지는 장기 토벌(lh*)과 동일. 기록 C.clue 만. */
+   화면 #clue. 출정 금지는 장기 토벌(lh*)과 동일. 기록 C.clue 만.
+   출발: 클라 saveNow. 정산: clue/take → Functions clueClaim(서버 굴림·지급). 클라 보상 가산 금지. */
 const clueOf=id=>(CLUE||[]).find(x=>x.id===id);
 const clueOn=()=>!!(C&&C.clue&&clueOf(C.clue.k));
+let clueBusy=false;
+const clueWhy={
+ wait:"아직 돌아올 시간이 아니다.",gone:"탐색 기록을 찾지 못했다.",
+ bad:"요청이 올바르지 않다.",acc:"계정을 찾지 못했다.",err:"서버에서 정산하지 못했다.",
+ dup:"이미 받은 탐색이다."
+};
+function clueReqId(){return "r"+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36)}
+async function clueWait(path,ms){ms=ms||25000;const t0=Date.now();
+ while(Date.now()-t0<ms){try{const s=await DB.doc(path).get(),v=s.exists?s.data():null;if(v&&v.done)return v}catch(e){}
+  await new Promise(r=>setTimeout(r,300))}
+ return null}
+async function clueSyncBg(after,accTs){
+ if(typeof accSyncAfterServer==="function"){await accSyncAfterServer(accTs,after);return}
+ try{if(typeof accSeen!=="undefined")accSeen=0;if(typeof accSyncIfNewer==="function")await accSyncIfNewer()}catch(e){}
+ try{if(typeof after==="function")after()}catch(e){}}
+function clueLines(res){const lines=Array.isArray(res&&res.lines)?res.lines.slice():[];
+ if(!res||!res.inv||typeof matNm!=="function")return lines;
+ const found=Array.isArray(res.found)?res.found:[];
+ const ids=Object.keys(res.inv).filter(id=>id!=="mana"&&!found.some(x=>x&&x.id===id));
+ if(!ids.length)return lines;
+ const nice="· 공방 재료: "+ids.map(id=>matNm(id)+" +"+res.inv[id]).join(", ");
+ const i=lines.findIndex(s=>String(s).indexOf("· 재료:")===0);
+ if(i>=0)lines[i]=nice;else lines.push(nice);
+ return lines}
+
 function clueDraw(){const box=$("#clue");if(!box||!C)return;if(typeof ordMarks==="function")setTimeout(ordMarks,0);if(C.clue&&!clueOf(C.clue.k))C.clue=null;box.innerHTML="";const now=Date.now();
  if(clueOn()){const h=C.clue,L=clueOf(h.k),done=now>=h.t1,w=elT("div","dq clue-on"+(done?" got":"")),cp=elT("div","dq-copy"),bar=elT("div","bar"),f=elT("i");
   f.style.width=Math.min(100,(now-h.t0)/Math.max(1,h.t1-h.t0)*100)+"%";bar.appendChild(f);
   cp.append(elT("b","","🔍 "+L.nm+(done?" · 귀환!":" · 탐색 중")),elT("small","",done?"탐색을 마치고 돌아왔다. 보상을 받자.":"남은 시간 "+cdTxt(h.t1-now)+" · 성공 확률 약 "+Math.round(lhChance(h.pw,L.pw||1)*100)+"%"),bar);
-  const b=elT("button","chip",done?"보상 받기":"돌아가기");b.type="button";b.onclick=()=>clueClaim(!done);w.append(cp,b);box.appendChild(w);
+  const b=elT("button","chip",done?"보상 받기":"돌아가기");b.type="button";b.disabled=!!clueBusy;b.onclick=()=>clueClaim(!done);w.append(cp,b);box.appendChild(w);
   if(!done)box.appendChild(elT("p","hint","떠나 있는 동안 게임을 꺼 두어도 된다. 장기 토벌과 정기 출정에는 참가할 수 없다."));return}
  if(typeof lhOn==="function"&&lhOn())box.appendChild(elT("p","hint","장기 토벌을 떠나 있는 동안에는 단서를 찾으러 떠날 수 없다."));
  else if(C.mj&&Date.now()<C.mj.T0)box.appendChild(elT("p","hint","정기 출정에 참가 신청한 동안에는 떠날 수 없다."));
@@ -17,8 +43,8 @@ function clueDraw(){const box=$("#clue");if(!box||!C)return;if(typeof ordMarks==
   const chips=elT("div","clue-chips"),chip=(t,cls)=>chips.appendChild(elT("span","clue-chip"+(cls?" "+cls:""),t));
   chip("성공 "+Math.round(c*100)+"%",c<.4?"bad":c>=.7?"good":"");chip("권장 "+(L.pw||0));chip("💰 "+lhEst(L.g,L.hr,st));chip("✨ "+lhEst(L.ex,L.hr,st));if(L.m)chip("💎 "+L.m+"+");chip("절망 +"+L.dz,"dz");
   if(typeof CLP!=="undefined"&&typeof clpOn==="function"&&clpOn()&&L.clp){const sp=elT("span","clue-chip clp");if(typeof clpImg==="function")sp.appendChild(clpImg());sp.appendChild(document.createTextNode(" "+L.clp));chips.appendChild(sp)}w.appendChild(chips);
-  const b=elT("button","btn g clue-go","출발");b.type="button";b.disabled=!!C.fall||(typeof lhOn==="function"&&lhOn())||!!(C.mj&&Date.now()<C.mj.T0);b.onclick=()=>clueStart(L.id);w.appendChild(b);grid.appendChild(w)});box.appendChild(grid)}
-function clueStart(id){const L=clueOf(id);if(!L||clueOn())return;if(C.fall){toast("타락한 동안에는 탐색을 떠날 수 없다.");return}
+  const b=elT("button","btn g clue-go","출발");b.type="button";b.disabled=!!C.fall||(typeof lhOn==="function"&&lhOn())||!!(C.mj&&Date.now()<C.mj.T0)||clueBusy;b.onclick=()=>clueStart(L.id);w.appendChild(b);grid.appendChild(w)});box.appendChild(grid)}
+function clueStart(id){const L=clueOf(id);if(!L||clueOn()||clueBusy)return;if(C.fall){toast("타락한 동안에는 탐색을 떠날 수 없다.");return}
  if(typeof lhOn==="function"&&lhOn()){toast("장기 토벌을 떠나 있는 동안에는 단서를 찾으러 떠날 수 없다.");return}
  if(C.mj&&Date.now()<C.mj.T0){toast("정기 출정에 참가 신청한 동안에는 떠날 수 없다.");return}
  const wait=typeof tripWaitTxt==="function"?tripWaitTxt(L.hr):L.hr+"시간";
@@ -26,30 +52,40 @@ function clueStart(id){const L=clueOf(id);if(!L||clueOn())return;if(C.fall){toas
  /* t1: 집중이면 표 시간의 95%(tripDurMs). 완주 보상 시간은 표 L.hr 그대로. */
  const t0=Date.now(),dur=typeof tripDurMs==="function"?tripDurMs(L.hr):L.hr*3600000;C.clue={k:id,t0,t1:t0+dur,pw:pw(),sd:Math.floor(Math.random()*1e9)};titleState();saveNow();
  note("quest",L.nm+"을(를) 떠났다. "+wait+" 뒤에 돌아온다.","","clue:go:"+C.clue.sd);toast("🔍 "+L.nm+" 출발! "+wait+" 뒤에 돌아온다.");clueNtArm();clueDraw()}
-function cluePick(g,L,done){const evs=[],log=CLUE_LOG||[],n=done?2+Math.min(4,L.hr):1;
- for(let i=0;i<n&&log.length;i++){const e=log[Math.floor(g()*log.length)];if(!evs.includes(e))evs.push(e)}
- const found=[];if(done)(CLUE_EXTRA||[]).forEach(x=>{if(L.hr>=x[4]&&g()<x[3])found.push(x)});return{evs,found}}
-/* 단서 탐색 보상. 장기 토벌 lhClaim 과 같음: natHeal → gain(완주 절망) → 저장.
-   밀린 자연 회복을 먼저 반영한 뒤 가산한다. sync 는 accSyncIfNewer 의 dDz·claimed 가 지킨다. */
-async function clueClaim(early){const h=C.clue,L=h&&clueOf(h.k);if(!L)return;const now=Date.now(),done=now>=h.t1;if(!done&&!early)return;
+/* 단서 탐색 정산(서버). early=중도 귀환. */
+async function clueClaim(early){const h=C.clue,L=h&&clueOf(h.k);if(!L||clueBusy)return;const now=Date.now(),done=now>=h.t1;if(!done&&!early)return;
  if(early&&!confirm("지금 돌아갈까? 지난 시간만큼의 절반만 받고, 마력석은 받지 못한다."))return;
+ if(!AUTH||!AUTH.uid||!DB||typeof XON==="function"&&!XON()){toast("온라인에서만 보상을 받을 수 있다.");return}
  try{if(typeof natHeal==="function")natHeal()}catch(e){}
- const sd=h.sd;if(typeof tripGot==="function"&&tripGot("clueGot",sd)){clueNtClear();C.clue=null;clueDraw();toast("이미 받은 탐색이다.");if(typeof saveNowRetry==="function")void saveNowRetry(4,1500);return}
- const g=rng(hs32("clue"+sd)),hrs=done?L.hr:Math.max(0,(now-h.t0)/3600000),ok=done&&g()<lhChance(h.pw,L.pw||1),mul=done?(ok?1:.5):CLUE_EARLY,st=L.st||1;
- const gd=Math.round(L.g*hrs*lhRollPct(st,g)*0.01*mul),ex=Math.round(L.ex*hrs*lhRollPct(st,g)*0.01*mul),dz=Math.round(L.dz*(L.hr?hrs/L.hr:0)+(done&&!ok?CLUE_FAIL_DZ:0)),mm=done&&ok?L.m+(g()<.3?1:0):0,pick=cluePick(g,L,done);
- clueNtClear();if(typeof tripNtMark==="function")tripNtMark("clue",sd);C.clue=null;C.gd=(C.gd||0)+gd;if(mm){C.inv=C.inv||{};C.inv.mana=(C.inv.mana||0)+mm}titleState();if(done)C.stats.clueDone=(C.stats.clueDone||0)+1;
- if(pick.found.length)C.stats.clueFound=(C.stats.clueFound||0)+pick.found.length;
- C.stats.maxGold=Math.max(C.stats.maxGold||0,C.gd);gain(ex,dz);guardAdd(Math.round(hrs*3));
- if(done&&ok){const pe=petDrop("lh");if(pe)pick.evs.push(pe)}
- if(done){const mt=ok?matGain([CLUE_DROP.ok],L.hr):matGain([CLUE_DROP.fail]);if(mt)pick.evs.push(mt)}
- if(typeof clpGain==="function"){const cp=clpGain("clue",{ok,done,hr:hrs,hrMax:L.hr,fix:L.clp});if(cp)pick.evs.push(cp)}
- const head=!done?"중간에 돌아왔다.":ok?"탐색 성공!":"단서는 놓쳤지만 무사히 돌아왔다.",rw="골드 +"+gd+", 경험치 +"+ex+(mm?", 마력석 +"+mm:"")+", 절망도 +"+dz;
- const lines=pick.evs.map(e=>"· "+e).concat(pick.found.map(x=>"· 추가 조사 — "+x[1]+"\n  "+x[2]));
- /* 낙관적: 결과 팝업 먼저, PATCH 는 뒤에서 재시도. 실패해도 로컬 보상은 되돌리지 않는다. */
- note("quest",L.nm+": "+head+" ("+rw+")","","clue:claim:"+sd);checkTitles();
- alertBox("🔍 "+L.nm+" · "+(done?(ok?"성공":"실패"):"귀환"),head+"\n\n"+lines.join("\n")+"\n\n"+rw);clueDraw();
- if(typeof saveNowRetry==="function"){if(!await saveNowRetry(4,1500)){toast("보상은 반영했다. 서버 저장을 계속 시도한다.");try{if(typeof accSoftSync==="function")accSoftSync()}catch(e){}}}
- else saveNow()}
+ clueBusy=true;clueDraw();
+ const reqId=clueReqId(),path="clue/take/"+AUTH.uid+"/"+reqId;
+ try{
+  await DB.doc(path).set({early:early||!done?1:0,ts:Date.now()});
+  const res=await clueWait(path,25000);
+  const accTs=res?Math.floor(Number(res.accTs)||0):0;
+  if(!res||!res.done){toast("서버 응답이 늦다. 잠시 뒤 다시 시도해 보자.");clueSyncBg(null,accTs);return}
+  if(res.why==="dup"||res.why==="gone"){
+   clueNtClear();try{C.clueGot=C.clueGot||{};if(h.sd||res.sd)C.clueGot[String(h.sd||res.sd)]=1}catch(e){}
+   C.clue=null;clueDraw();toast(clueWhy.dup);
+   clueSyncBg(()=>{try{clueDraw()}catch(e){}},accTs);return}
+  if(!res.ok){toast(clueWhy[res.why]||clueWhy.err);clueSyncBg(()=>{try{clueDraw()}catch(e){}},accTs);return}
+  /* 서버가 지급·clue 제거. 클라 가산 금지. */
+  clueNtClear();if(typeof tripNtMark==="function")tripNtMark("clue",h.sd||res.sd);
+  try{C.clueGot=C.clueGot||{};C.clueGot[String(h.sd||res.sd||"")]=1}catch(e){}
+  C.clue=null;
+  const tag=res.early?"귀환":(res.success?"성공":"실패");
+  const lines=clueLines(res);
+  alertBox("🔍 "+(res.nm||L.nm)+" · "+tag,(res.head||"")+"\n\n"+lines.join("\n")+"\n\n"+(res.rw||""));
+  try{note("quest",(res.nm||L.nm)+": "+(res.head||"")+" ("+(res.rw||"")+")","","clue:claim:"+(h.sd||res.sd||""))}catch(e){}
+  const gPts=Math.max(0,Math.floor(Number(res.guard)||0));
+  clueSyncBg(()=>{
+   try{if(gPts&&typeof guardAdd==="function")guardAdd(gPts)}catch(e){}
+   try{if(typeof titleState==="function")titleState()}catch(e){}
+   try{if(typeof checkTitles==="function")checkTitles()}catch(e){}
+   try{clueDraw()}catch(e){}
+  },accTs);
+ }catch(e){toast("정산 요청을 보내지 못했다. 연결을 확인한 뒤 다시 시도해 보자.")}
+ finally{clueBusy=false;clueDraw()}}
 /* 귀환 알림: t1 에 setTimeout 한 번(lh 와 동일). UI 는 아래 30초 폴링만. */
 let clueNtT=null,clueNtBusy=false;
 function clueNtClear(){if(clueNtT){clearTimeout(clueNtT);clueNtT=null}}

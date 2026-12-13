@@ -1,37 +1,77 @@
 /* 마을 허브 · 장기 토벌(lh).
    data LH · formula lhChance/lhEst. main.js 다음(saveNow·tripNt*·accSoftSync).
-   출발·귀환 알림은 단서 탐색(clue*)과 같이 선동기화·Defer 없이 saveNow.
-   허브 UI #hlh · village.js hub() 가 hubLH 호출. */
+   출발: 클라 saveNow. 정산: lh/take → Functions lhClaim(서버 굴림·지급). 클라 보상 가산 금지. */
 
 const lhOf=k=>LH.find(x=>x[0]===k),lhOn=()=>!!(C&&C.lh&&lhOf(C.lh.k));
 let lhBusy=false,lhNtBusy=false;
+const lhWhy={
+ wait:"아직 돌아올 시간이 아니다.",gone:"토벌 기록을 찾지 못했다.",
+ bad:"요청이 올바르지 않다.",acc:"계정을 찾지 못했다.",err:"서버에서 정산하지 못했다.",
+ dup:"이미 받은 토벌이다."
+};
+function lhReqId(){return "r"+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36)}
+async function lhWait(path,ms){ms=ms||25000;const t0=Date.now();
+ while(Date.now()-t0<ms){try{const s=await DB.doc(path).get(),v=s.exists?s.data():null;if(v&&v.done)return v}catch(e){}
+  await new Promise(r=>setTimeout(r,300))}
+ return null}
+async function lhSyncBg(after,accTs){
+ if(typeof accSyncAfterServer==="function"){await accSyncAfterServer(accTs,after);return}
+ try{if(typeof accSeen!=="undefined")accSeen=0;if(typeof accSyncIfNewer==="function")await accSyncIfNewer()}catch(e){}
+ try{if(typeof after==="function")after()}catch(e){}}
+/* lhpay·cluepay 는 서버만. 클라 PATCH 로 넣거나 지우지 않는다. c/lh·c/clue 출발은 당분간 클라. */
+function tripStripPatch(body){if(!body)return body;Object.keys(body).forEach(k=>{if(k==="lhpay"||k.indexOf("lhpay/")===0||k==="cluepay"||k.indexOf("cluepay/")===0)delete body[k]});return body}
+function lhLines(res){const lines=Array.isArray(res&&res.lines)?res.lines.slice():[];
+ if(!res||!res.inv||typeof matNm!=="function")return lines;
+ const ids=Object.keys(res.inv).filter(id=>id!=="mana");
+ if(!ids.length)return lines;
+ const nice="· 공방 재료: "+ids.map(id=>matNm(id)+" +"+res.inv[id]).join(", ");
+ const i=lines.findIndex(s=>String(s).indexOf("· 재료:")===0);
+ if(i>=0)lines[i]=nice;else lines.push(nice);
+ return lines}
+
 function lhStart(k){const L=lhOf(k);if(!L||lhOn()||lhBusy)return;if(typeof clueOn==="function"&&clueOn()){toast("단서 탐색을 떠나 있는 동안에는 장기 토벌을 떠날 수 없다.");return}if(C.fall){toast("타락한 동안에는 토벌을 떠날 수 없다.");return}if(C.mj&&Date.now()<C.mj.T0){toast("정기 출정에 참가 신청한 동안에는 떠날 수 없다.");return}
  const wait=typeof tripWaitTxt==="function"?tripWaitTxt(L[2]):L[2]+"시간";
  if(!confirm(L[1]+"("+wait+")을 떠날까? 떠나 있는 동안에는 정기 출정에 참가할 수 없다. 성공 확률 약 "+Math.round(lhChance(pw(),L[3])*100)+"%"))return;
- /* t1: 집중이면 표 시간의 95%(tripDurMs). 완주 보상 시간은 표 L[2] 그대로.
-    단서 clueStart 와 같음: 선동기화·Defer 없이 로컬 반영 뒤 saveNow. */
+ /* t1: 집중이면 표 시간의 95%(tripDurMs). 완주 보상 시간은 표 L[2] 그대로. */
  const t0=Date.now(),dur=typeof tripDurMs==="function"?tripDurMs(L[2]):L[2]*3600000;C.lh={k,t0,t1:t0+dur,pw:pw(),sd:Math.floor(Math.random()*1e9)};titleState();saveNow();
  note("quest",L[1]+"을(를) 떠났다. "+wait+" 뒤에 돌아온다.","","lh:go:"+(C.lh&&C.lh.sd||""));toast("🗺 "+L[1]+" 출발! "+wait+" 뒤에 돌아온다.");lhNtArm();hubLH()}
-/* 장기 토벌 보상.
-   · 순서: natHeal(밀린 자연 회복) → 시드 정산 → gain(경험·완주 절망) → 저장.
-   · 절망: 먼저 회복된 C.dz 위에 완주분(+L[6] 등)만 더한다. 회복분이 되살아나면 안 된다.
-   · 저장 중 accSyncIfNewer 가 와도 dDz·claimed 로 이 탭 절망을 지킨다(위 sync 주석). */
+
+/* 장기 토벌 정산(서버). early=철수. */
 async function lhClaim(early){const h=C.lh,L=h&&lhOf(h.k);if(!L||lhBusy)return;const now=Date.now(),done=now>=h.t1;if(!done&&!early)return;
  if(early&&!confirm("지금 철수할까? 지난 시간만큼의 절반만 받고, 마력석은 받지 못한다."))return;
+ if(!AUTH||!AUTH.uid||!DB||typeof XON==="function"&&!XON()){toast("온라인에서만 보상을 받을 수 있다.");return}
  try{natHeal()}catch(e){}
- const sd=h.sd;if(tripGot("lhGot",sd)){lhNtClear();C.lh=null;hubLH();toast("이미 받은 토벌이다.");void saveNowRetry(4,1500);return}
- const g=rng(hs32("lh"+sd)),hrs=done?L[2]:Math.max(0,(now-h.t0)/3600000),ok=done&&g()<lhChance(h.pw,L[3]),mul=done?(ok?1:.5):LH_EARLY,st=L[9]||1;
- const gd=Math.round(L[4]*hrs*lhRollPct(st,g)*0.01*mul),ex=Math.round(L[5]*hrs*lhRollPct(st,g)*0.01*mul),dz=Math.round(L[6]*(L[2]?hrs/L[2]:0)+(done&&!ok?LH_FAILDZ:0)),mm=done&&ok?L[7]+(g()<.3?1:0):0;
- const evs=[],n=done?2+Math.min(4,L[2]):1;for(let i=0;i<n;i++){const e=LH_EV[Math.floor(g()*LH_EV.length)];if(!evs.includes(e))evs.push(e)}
- lhNtClear();tripNtMark("lh",sd);C.lh=null;C.gd=(C.gd||0)+gd;if(mm){C.inv=C.inv||{};C.inv.mana=(C.inv.mana||0)+mm}titleState();if(done){C.stats.lhDone=(C.stats.lhDone||0)+1;if(ok&&L[0]==="abyss")C.stats.lhAbyss=1}
- C.stats.maxGold=Math.max(C.stats.maxGold||0,C.gd);gain(ex,dz);guardAdd(Math.round(hrs*3));if(done&&ok){const pe=petDrop("lh");if(pe)evs.push(pe)}if(done){const mt=ok?matGain(["lh_hr"],L[2]):matGain(["lh_fail"]);if(mt)evs.push(mt)}if(typeof clpGain==="function"){const cp=clpGain("lh",{ok,done,hr:L[2]});if(cp)evs.push(cp)}
- const head=!done?"중간에 철수했다.":ok?"토벌 성공!":"토벌은 실패했지만 무사히 돌아왔다.",rw="골드 +"+gd+", 경험치 +"+ex+(mm?", 마력석 +"+mm:"")+", 절망도 +"+dz,tag=done?(ok?"성공":"실패"):"철수";
- /* 낙관적: 결과 팝업을 먼저 보여 주고, PATCH 는 뒤에서 여러 번 시도한다. 실패해도 로컬 보상은 되돌리지 않는다. */
- note("quest",L[1]+": "+head+" ("+rw+")","","lh:claim:"+sd);checkTitles();hubLH();
- alertBox("🗺 "+L[1]+" · "+tag,head+"\n\n"+evs.map(e=>"· "+e).join("\n")+"\n\n"+rw);if(typeof readProg==="function")readProg();
  lhBusy=true;hubLH();
- try{if(!await saveNowRetry(4,1500)){toast("보상은 반영했다. 서버 저장을 계속 시도한다.");accSoftSync()}}
+ const reqId=lhReqId(),path="lh/take/"+AUTH.uid+"/"+reqId;
+ try{
+  await DB.doc(path).set({early:early||!done?1:0,ts:Date.now()});
+  const res=await lhWait(path,25000);
+  const accTs=res?Math.floor(Number(res.accTs)||0):0;
+  if(!res||!res.done){toast("서버 응답이 늦다. 잠시 뒤 다시 시도해 보자.");lhSyncBg(null,accTs);return}
+  if(res.why==="dup"||res.why==="gone"){
+   lhNtClear();try{C.lhGot=C.lhGot||{};if(h.sd||res.sd)C.lhGot[String(h.sd||res.sd)]=1}catch(e){}
+   C.lh=null;hubLH();toast(lhWhy.dup);
+   lhSyncBg(()=>{try{hubLH()}catch(e){}},accTs);return}
+  if(!res.ok){toast(lhWhy[res.why]||lhWhy.err);lhSyncBg(()=>{try{hubLH()}catch(e){}},accTs);return}
+  /* 서버가 지급·lh 제거. 클라 가산 금지. */
+  lhNtClear();if(typeof tripNtMark==="function")tripNtMark("lh",h.sd||res.sd);
+  try{C.lhGot=C.lhGot||{};C.lhGot[String(h.sd||res.sd||"")]=1}catch(e){}
+  C.lh=null;
+  const tag=res.early?"철수":(res.success?"성공":"실패");
+  const lines=lhLines(res);
+  alertBox("🗺 "+(res.nm||L[1])+" · "+tag,(res.head||"")+"\n\n"+lines.join("\n")+"\n\n"+(res.rw||""));
+  try{note("quest",(res.nm||L[1])+": "+(res.head||"")+" ("+(res.rw||"")+")","","lh:claim:"+(h.sd||res.sd||""))}catch(e){}
+  const gPts=Math.max(0,Math.floor(Number(res.guard)||0));
+  lhSyncBg(()=>{
+   try{if(gPts&&typeof guardAdd==="function")guardAdd(gPts)}catch(e){}
+   try{if(typeof titleState==="function")titleState()}catch(e){}
+   try{if(typeof checkTitles==="function")checkTitles()}catch(e){}
+   try{if(typeof readProg==="function")readProg()}catch(e){}
+   try{hubLH()}catch(e){}
+  },accTs);
+ }catch(e){toast("정산 요청을 보내지 못했다. 연결을 확인한 뒤 다시 시도해 보자.")}
  finally{lhBusy=false;hubLH()}}
+
 function hubLH(){const box=$("#hlh");if(!box||!C)return;box.innerHTML="";const now=Date.now(),sm=$("#lhsum");if(sm)sm.textContent=lhOn()?(now>=C.lh.t1?"· 귀환! 보상 받기":"· "+lhOf(C.lh.k)[1]+" "+cdTxt(C.lh.t1-now)+" 남음"):"";
  if(lhOn()){const h=C.lh,L=lhOf(h.k),done=now>=h.t1,w=elT("div","dq lh-on"+(done?" got":"")),cp=elT("div","dq-copy"),bar=elT("div","bar"),f=elT("i");
   f.style.width=Math.min(100,(now-h.t0)/(h.t1-h.t0)*100)+"%";bar.appendChild(f);
@@ -55,10 +95,8 @@ function lhNtArm(){lhNtClear();if(!C||!lhOn()||!UID)return;const h=C.lh;
  if(typeof tripNtHad==="function"&&tripNtHad("lh",h.sd)){h.nt=1;return}
  if(Date.now()>=h.t1){lhNtFire();return}
  lhNtT=setTimeout(()=>{lhNtT=null;lhNtFire()},Math.min(Math.max(0,h.t1-Date.now())+250,86400000))}
-/* 허브에 있을 때만 남은 시간 UI 갱신. 알림·저장은 하지 않는다. */
 setInterval(()=>{if(C&&lhOn()&&!$("#v-hub").hidden)hubLH()},30000);
 
-// 장기 토벌 칸 열고 닫기. 닫아도 제목 옆에 진행 상황(토벌 중·귀환)이 보인다. 이 기기에서 마지막 상태를 기억한다.
 function lhFold(open){const b=$("#lhtog"),box=$("#hlh");if(!b||!box)return;box.hidden=!open;b.textContent=open?"접기 ▲":"펼치기 ▼";b.setAttribute("aria-expanded",open?"true":"false");try{localStorage.setItem("mgr_lhopen",open?"1":"0")}catch(e){}}
 $("#lhtog").onclick=()=>lhFold($("#hlh").hidden);
 (()=>{let v="1";try{v=localStorage.getItem("mgr_lhopen")||"1"}catch(e){}if(v==="0")lhFold(false)})();

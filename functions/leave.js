@@ -154,6 +154,8 @@ async function wipeAccount(db, uid, opt) {
     ["pettr/" + uid, "pettr"],
     ["pex/go/" + uid, "pex/go"],
     ["pex/take/" + uid, "pex/take"],
+    ["lh/take/" + uid, "lh/take"],
+    ["clue/take/" + uid, "clue/take"],
     ["shady/go/" + uid, "shady/go"],
     ["craft/go/" + uid, "craft/go"],
     ["peqdm/go/" + uid, "peqdm/go"],

@@ -1,0 +1,394 @@
+/* 장기 토벌(lh)·단서 탐색(clue) 서버 정산.
+   · 요청: lh/take/{uid}/{reqId} | clue/take/{uid}/{reqId} = { early?, ts }
+   · 멱등: accounts/{uid}/lhpay/{sd} | cluepay/{sd}
+   · 클라는 보상 가산 금지. done → accTs sync.
+   출발(c/lh·c/clue set)은 당분간 클라 saveNow. */
+"use strict";
+
+const {ServerValue} = require("firebase-admin/database");
+const {accountExists, addClueTally, applyFallIfNeeded} = require("./write");
+const {lvOf} = require("./xp");
+const {
+  LHM, LH_FAILDZ, LH_EARLY, LH_EV,
+  CLUEM, CLUE_FAIL_DZ, CLUE_EARLY, CLUE_DROP, CLP_DROP,
+  CLUE_LOG, CLUE_EXTRA, PET_DROP_LH
+} = require("./trip-table");
+const {rollMats, clpAt, seedHash, rng} = require("./drops");
+const {
+  petCur, petEff, gainDzMod, gainExMod,
+  resolveMarchStartDz, GUN_EGG
+} = require("./boost");
+const {traitIs, traitFx} = require("./char-traits");
+const {eggWindow} = require("./event-seasons");
+const hs32 = seedHash;
+
+function readN(v) {
+  const n = Math.floor(Number(v));
+  return Number.isFinite(n) ? Math.max(0, n) : 0;
+}
+
+function lhPctRange(st) {
+  const s = Math.max(1, Number(st) || 1);
+  const lo = 95 - 5 * (s - 1);
+  const hi = 100 - 5 * (s - 1);
+  return [lo, hi];
+}
+function lhRollPct(st, rand) {
+  const [lo, hi] = lhPctRange(st);
+  return lo + Math.floor(rand() * (hi - lo + 1));
+}
+function lhChance(pwv, req, pe) {
+  const p = Number(pe) || 0;
+  const cap = p > 0 ? 1 : 0.95;
+  const base = Number(req) > 0 ? pwv / req * 0.85 : cap;
+  return Math.max(0.3, Math.min(cap, base + p));
+}
+
+function normalizeNt(cur) {
+  if (Array.isArray(cur)) return cur.filter(n => n && typeof n === "object");
+  if (cur && typeof cur === "object") {
+    return Object.keys(cur).sort((a, b) => Number(a) - Number(b) || String(a).localeCompare(String(b)))
+      .map(k => cur[k]).filter(n => n && typeof n === "object");
+  }
+  return [];
+}
+async function pushTripNote(root, text) {
+  const t = String(text || "").slice(0, 160);
+  if (!t) return;
+  const entry = {k: "quest", t, u: "", ts: Date.now(), r: false};
+  await root.child("c/nt").transaction(cur => [entry].concat(normalizeNt(cur)).slice(0, 60));
+}
+
+function markGot(bump, mapPath, sd) {
+  bump["c/" + mapPath + "/" + sd] = 1;
+}
+
+function gunEggOf(c) {
+  if (!c || Number(c.wp) !== 1) return 0;
+  const wi = Number(c.wp);
+  const wl = c.wl && typeof c.wl === "object" ? c.wl : {};
+  const wu = Math.max(0, Number(wl["w" + wi]) || 0);
+  return wu * GUN_EGG;
+}
+
+function rollEggs(rand, c) {
+  const luck = traitIs(c, "luck") ? (traitFx(c).eggP || 0) : 0;
+  const p = Math.min(1, PET_DROP_LH + luck + gunEggOf(c));
+  const out = {egg: 0, eggEv: 0, eggEv2: 0, lines: []};
+  if (rand() < p) { out.egg = 1; out.lines.push("🥚 사역마의 알을 주웠다!"); }
+  const now = Date.now();
+  const ev = eggWindow("eggsEv");
+  const ev2 = eggWindow("eggsEv2");
+  if (ev.to > now && now >= ev.from && rand() < p) {
+    out.eggEv = 1;
+    out.lines.push("이벤트 알을 주웠다!");
+  }
+  if (ev2.to > now && now >= ev2.from && rand() < p) {
+    out.eggEv2 = 1;
+    out.lines.push("이벤트 알을 주웠다!");
+  }
+  return out;
+}
+
+function rollLhMats(rand, village, hrs, ok, c) {
+  const tables = ok ? ["lh_hr"] : ["lh_fail"];
+  const times = ok ? Math.max(0, Math.floor(Number(hrs) || 0)) : 1;
+  const got = {};
+  for (let i = 0; i < times; i++) {
+    const one = rollMats(tables, village, rand, 0, 1);
+    Object.keys(one).forEach(id => { got[id] = (got[id] || 0) + one[id]; });
+  }
+  const q = petCur(c);
+  if (ok && times > 0 && q) {
+    const pe = petEff(q, "lhmat", c) || 0;
+    if (pe > 0) {
+      const ids = Object.keys(got);
+      /* 후보: lh_hr 표 id. got 이 비어도 표에서 뽑음. */
+      const pool = [];
+      try {
+        const {MAT_DROP} = require("./craft-table");
+        (MAT_DROP.lh_hr || []).forEach(row => {
+          const id = row && row[0];
+          if (id && String(id).indexOf("d_") !== 0 && pool.indexOf(id) < 0) pool.push(id);
+        });
+      } catch (e) { /* */ }
+      const use = pool.length ? pool : ids;
+      for (let i = 0; i < times; i++) {
+        if (use.length && rand() < pe) {
+          const id = use[Math.floor(rand() * use.length)];
+          got[id] = (got[id] || 0) + 1;
+        }
+      }
+    }
+    const mp = petEff(q, "mat", c) || 0;
+    if (mp > 0) {
+      const ids = [];
+      Object.keys(got).forEach(id => { if (ids.indexOf(id) < 0) ids.push(id); });
+      if (!ids.length) {
+        try {
+          const {MAT_DROP} = require("./craft-table");
+          tables.forEach(k => {
+            (MAT_DROP[k] || []).forEach(row => {
+              const id = row && row[0];
+              if (id && String(id).indexOf("d_") !== 0 && ids.indexOf(id) < 0) ids.push(id);
+            });
+          });
+        } catch (e) { /* */ }
+      }
+      if (ids.length && rand() < mp) {
+        const id = ids[Math.floor(rand() * ids.length)];
+        got[id] = (got[id] || 0) + 1;
+      }
+    }
+  }
+  return got;
+}
+
+function rollClpLh(rand, done, ok, hr) {
+  const season = clpAt(Date.now());
+  if (!season) return 0;
+  const D = CLP_DROP;
+  let n = 0;
+  if (done && ok) for (let i = 0; i < (hr || 0); i++) if (rand() < D.lh) n++;
+  return n;
+}
+function rollClpClue(rand, done, ok, hrs, hrMax, formClp) {
+  const season = clpAt(Date.now());
+  if (!season) return 0;
+  const c = CLP_DROP.clue;
+  const hr = Math.max(0, Number(hrs) || 0);
+  if (formClp != null) {
+    const full = Math.max(0, Number(formClp) || 0);
+    const max = Math.max(1, Number(hrMax) || 1);
+    if (done) return ok ? full : Math.round(full * (c.fail || 0.5));
+    return Math.round(full * (hr / max) * (c.early || 0.5));
+  }
+  return 0;
+}
+
+function pickFlavor(rand, log, done, hr) {
+  const evs = [];
+  const n = done ? 2 + Math.min(4, Math.floor(Number(hr) || 0)) : 1;
+  const pool = Array.isArray(log) && log.length ? log : LH_EV;
+  for (let i = 0; i < n && pool.length; i++) {
+    const e = pool[Math.floor(rand() * pool.length)];
+    if (evs.indexOf(e) < 0) evs.push(e);
+  }
+  return evs;
+}
+function pickClueExtra(rand, done, hr) {
+  const found = [];
+  if (!done) return found;
+  CLUE_EXTRA.forEach(x => {
+    if (hr >= x[4] && rand() < x[3]) found.push(x);
+  });
+  return found;
+}
+
+async function loadCharSlice(root) {
+  const keys = ["v", "t", "a", "dz", "dzT", "healOff", "fall", "scar", "rn", "wp", "wl", "pet", "pets", "peq", "n", "clp", "ex", "lv"];
+  const sn = await Promise.all(keys.map(k => root.child("c/" + k).get()));
+  const c = {};
+  keys.forEach((k, i) => { if (sn[i].exists()) c[k] = sn[i].val(); });
+  return c;
+}
+
+async function applyTripClaim(db, uid, kind, body) {
+  const isLh = kind === "lh";
+  const tripPath = isLh ? "c/lh" : "c/clue";
+  const payPath = isLh ? "lhpay" : "cluepay";
+  const gotMap = isLh ? "lhGot" : "clueGot";
+  const sid = isLh ? "lh" : "clue";
+  const seedPrefix = isLh ? "lh" : "clue";
+
+  if (!uid) return {ok: 0, why: "bad"};
+  if (!(await accountExists(db, uid))) return {ok: 0, why: "acc"};
+
+  const root = db.ref("accounts/" + uid);
+  const raw = (await root.child(tripPath).get()).val();
+  if (!raw || typeof raw !== "object") return {ok: 0, why: "gone"};
+
+  const k = String(raw.k || "");
+  const sd = String(raw.sd || "");
+  const t0 = Number(raw.t0) || 0;
+  const t1 = Number(raw.t1) || 0;
+  const pwv = Math.max(0, Number(raw.pw) || 0);
+  if (!k || !sd || !(t1 > t0)) return {ok: 0, why: "bad"};
+
+  const row = isLh ? LHM[k] : CLUEM[k];
+  if (!row) return {ok: 0, why: "bad"};
+
+  const now = Date.now();
+  const done = now >= t1;
+  const wantEarly = !!(body && (body.early === 1 || body.early === true || body.early === "1"));
+  if (!done && !wantEarly) return {ok: 0, why: "wait"};
+  const early = !done;
+
+  const paid = await root.child(payPath + "/" + sd).get();
+  if (paid.exists() && paid.val()) {
+    await root.update({[tripPath]: null, ts: now, sid}).catch(() => {});
+    return {ok: 1, why: "dup", early: early ? 1 : 0, accTs: now};
+  }
+
+  const c = await loadCharSlice(root);
+  const peLh = petEff(petCur(c), "lh", c) || 0;
+  const rand = rng(hs32(seedPrefix + sd));
+
+  const hrFull = isLh ? Number(row[2]) || 0 : Number(row.hr) || 0;
+  const req = isLh ? Number(row[3]) || 0 : Number(row.pw) || 0;
+  const knobG = isLh ? Number(row[4]) || 0 : Number(row.g) || 0;
+  const knobEx = isLh ? Number(row[5]) || 0 : Number(row.ex) || 0;
+  const knobDz = isLh ? Number(row[6]) || 0 : Number(row.dz) || 0;
+  const manaBase = isLh ? Number(row[7]) || 0 : Number(row.m) || 0;
+  const st = isLh ? (Number(row[9]) || 1) : (Number(row.st) || 1);
+  const nm = isLh ? row[1] : (row.nm || k);
+  const failDz = isLh ? LH_FAILDZ : CLUE_FAIL_DZ;
+  const earlyMul = isLh ? LH_EARLY : CLUE_EARLY;
+
+  const hrs = done ? hrFull : Math.max(0, (now - t0) / 3600000);
+  const ok = done && rand() < lhChance(pwv, req, peLh);
+  const mul = done ? (ok ? 1 : 0.5) : earlyMul;
+
+  let gd = Math.round(knobG * hrs * lhRollPct(st, rand) * 0.01 * mul);
+  let exRaw = Math.round(knobEx * hrs * lhRollPct(st, rand) * 0.01 * mul);
+  let dzRaw = Math.round(knobDz * (hrFull ? hrs / hrFull : 0) + (done && !ok ? failDz : 0));
+  const mm = done && ok ? manaBase + (rand() < 0.3 ? 1 : 0) : 0;
+
+  const seat = {t: c.t, a: c.a};
+  const ex = gainExMod(exRaw, seat, c, now);
+  const dz = gainDzMod(dzRaw, seat, c, {wfl: 0});
+
+  const village = String(c.v || "");
+  const inv = rollLhMats(rand, village, hrFull, !!(done && ok), c);
+  if (mm > 0) inv.mana = (inv.mana || 0) + mm;
+
+  const eggs = (done && ok) ? rollEggs(rand, c) : {egg: 0, eggEv: 0, eggEv2: 0, lines: []};
+  let clp = 0;
+  if (isLh) clp = rollClpLh(rand, done, ok, hrFull);
+  else clp = rollClpClue(rand, done, ok, hrs, hrFull, row.clp);
+
+  const log = isLh ? LH_EV : CLUE_LOG;
+  const evs = pickFlavor(rand, log, done, hrFull);
+  const found = isLh ? [] : pickClueExtra(rand, done, hrFull);
+  found.forEach(x => { inv[x[0]] = (inv[x[0]] || 0) + 1; });
+
+  /* 절망: 미저장 회복 반영 후 가산(절대값). */
+  const curDz = Math.max(0, Math.min(100, Number(c.dz) || 0));
+  let baseDz = curDz;
+  let dzT = null;
+  try {
+    const start = await resolveMarchStartDz(db, uid, curDz, null, now, null, c);
+    baseDz = Math.max(0, Math.min(100, Number(start.dz) || 0));
+    if (start.ticks > 0) dzT = Number(start.dzT) || null;
+  } catch (e) { baseDz = curDz; }
+  const nextDz = Math.max(0, Math.min(100, baseDz + dz));
+
+  const bump = {
+    [tripPath]: null,
+    [payPath + "/" + sd]: 1,
+    ts: now,
+    sid
+  };
+  markGot(bump, gotMap, sd);
+
+  if (gd > 0) bump["c/gd"] = ServerValue.increment(gd);
+  if (ex > 0) bump["c/ex"] = ServerValue.increment(ex);
+  bump["c/dz"] = nextDz;
+  if (dzT != null) bump["c/dzT"] = dzT;
+
+  let matN = 0;
+  Object.keys(inv).forEach(id => {
+    const n = Math.max(0, Math.floor(Number(inv[id]) || 0));
+    if (!n || String(id).indexOf("/") >= 0) return;
+    bump["c/inv/" + id] = ServerValue.increment(n);
+    if (id !== "mana") matN += n;
+  });
+  if (matN > 0) bump["c/stats/mats"] = ServerValue.increment(matN);
+  if (eggs.egg > 0) bump["c/eggs"] = ServerValue.increment(eggs.egg);
+  if (eggs.eggEv > 0) bump["c/eggsEv"] = ServerValue.increment(eggs.eggEv);
+  if (eggs.eggEv2 > 0) bump["c/eggsEv2"] = ServerValue.increment(eggs.eggEv2);
+
+  if (done) {
+    if (isLh) {
+      bump["c/stats/lhDone"] = ServerValue.increment(1);
+      if (ok && k === "abyss") bump["c/stats/lhAbyss"] = 1;
+    } else {
+      bump["c/stats/clueDone"] = ServerValue.increment(1);
+      if (found.length) bump["c/stats/clueFound"] = ServerValue.increment(found.length);
+    }
+  }
+
+  if (clp > 0) {
+    const season = clpAt(now);
+    if (season) {
+      const curId = c.clp && c.clp.id;
+      if (curId !== season.id) bump["c/clp"] = {id: season.id, n: clp, got: {}};
+      else bump["c/clp/n"] = ServerValue.increment(clp);
+    }
+  }
+
+  if (nextDz > baseDz) {
+    const stDz = Math.max(0, Number((await root.child("c/stats/maxDespair").get()).val()) || 0);
+    if (nextDz > stDz) bump["c/stats/maxDespair"] = nextDz;
+  }
+
+  await root.update(bump);
+
+  if (ex > 0) {
+    const exSnap = await root.child("c/ex").get();
+    const exNow = Math.max(0, Number(exSnap.val()) || 0);
+    const lv = lvOf(exNow);
+    await root.update({"c/lv": lv, "prog/lv": lv, "prog/ex": exNow, ts: Date.now(), sid});
+  }
+
+  try {
+    if (nextDz >= 100) await applyFallIfNeeded(db, uid);
+  } catch (e) { /* */ }
+
+  if (clp > 0) {
+    try {
+      const meN = Math.max(0, Number((await root.child("c/clp/n").get()).val()) || 0);
+      const stN = Math.max(0, Number((await root.child("c/stats/clpN").get()).val()) || 0);
+      if (meN > stN) await root.update({"c/stats/clpN": meN, ts: Date.now(), sid});
+      await addClueTally(db, uid, clp);
+    } catch (e) { /* */ }
+  }
+
+  const head = early ? (isLh ? "중간에 철수했다." : "중간에 돌아왔다.")
+    : (ok ? (isLh ? "토벌 성공!" : "탐색 성공!") : (isLh ? "토벌은 실패했지만 무사히 돌아왔다." : "단서는 놓쳤지만 무사히 돌아왔다."));
+  const rw = "골드 +" + gd + ", 경험치 +" + ex + (mm ? ", 마력석 +" + mm : "") + ", 절망도 +" + dz;
+  const lines = evs.map(e => "· " + e)
+    .concat(found.map(x => "· 추가 조사 — " + x[1] + "\n  " + x[2]))
+    .concat(eggs.lines.map(e => "· " + e));
+  if (clp > 0) lines.push("· 단서 조각 +" + clp);
+  const matIds = Object.keys(inv).filter(id => id !== "mana" && !(found.some(x => x[0] === id)));
+  if (matIds.length) lines.push("· 재료: " + matIds.map(id => id + " +" + inv[id]).join(", "));
+
+  const noteText = nm + ": " + head + " (" + rw + ")";
+  try { await pushTripNote(root, noteText); } catch (e) { /* */ }
+
+  const guardPts = Math.round(hrs * 3);
+
+  return {
+    ok: 1,
+    early: early ? 1 : 0,
+    done: done ? 1 : 0,
+    success: ok ? 1 : 0,
+    k, nm, sd,
+    g: gd, ex, dz, mm, clp,
+    inv, found: found.map(x => ({id: x[0], ti: x[1], ds: x[2]})),
+    head, rw, lines, evs,
+    guard: guardPts,
+    hrs,
+    accTs: now
+  };
+}
+
+async function applyLhClaim(db, uid, body) {
+  return applyTripClaim(db, uid, "lh", body);
+}
+async function applyClueClaim(db, uid, body) {
+  return applyTripClaim(db, uid, "clue", body);
+}
+
+module.exports = {applyLhClaim, applyClueClaim, applyTripClaim};

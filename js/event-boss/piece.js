@@ -1,6 +1,6 @@
 /* 단서 조각 로직. 인수인계: data/event/HANDOFF.md
    데이터: common.js · pack.js (CLP · eventLive). 화면 #clp (html/act/ord.html).
-   발견: room settle(x) · main lhClaim(lh) · clue clueClaim(clue) · boss ebGrant(eb) → clpGain.
+   발견: room settle(x) · 서버 trip(lh/clue) · boss ebGrant(eb) → clpGain. 클라 clueClaim 은 가산 금지.
    C.clp={id,n,got}. tally/clue/{CLP.id}. clpOn ← eventLive() (날짜 또는 EVENT_FORCE).
    합계 쓰기: n=apiInc PATCH, top=하위 transaction(서버 addClueTally 동일).
    마일스톤 evEgg → 활성 팩 egg.inv (eggsEv / eggsEv2).
