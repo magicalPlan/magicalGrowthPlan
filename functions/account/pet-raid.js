@@ -17,9 +17,10 @@ const PEX_MAX = 3;
 const PEX_EARLY_MS = 3600000;
 const PEX_CONS_N = [[1, .65], [2, .25], [3, .1]];
 
+/* data/pet-raid.js PEX 와 동일. 고치면 양쪽 + Functions 배포. */
 const PEX = [
-  ["usher", "A마을", 8, {id: "bond", n: 2}, {id: "m_shard", n: 1}, {g: 500}, {id: "m_forest", n: 4}, {g: 250}, {g: 250}],
-  ["batil", "B마을", 4, {id: "bond", n: 1}, {id: "m_shard", n: 1}, {g: 250}, {id: "m_coast", n: 2}, {id: "m_herb", n: 1}, {id: "m_dew", n: 5}],
+  ["usher", "A마을", 8, {id: "bond", n: 2}, {id: "m_shard", n: 1}, {g: 500}, {id: "m_coast", n: 2}, {g: 250}, {g: 250}],
+  ["batil", "B마을", 4, {id: "bond", n: 1}, {id: "m_shard", n: 1}, {g: 250}, {id: "m_forest", n: 1}, {id: "m_herb", n: 1}, {id: "m_dew", n: 5}],
   ["calow", "C마을", 4, {id: "bond", n: 1}, {id: "m_shard", n: 1}, {g: 250}, {id: "m_valley", n: 1}, {id: "m_ore", n: 1}, {id: "g4", n: 1}],
   ["downh", "D마을", 8, {id: "bond", n: 2}, {id: "m_shard", n: 1}, {g: 500}, {id: "m_abyss", n: 1}, {id: "m_crown", n: 1}, {id: "m_shard", n: 10}]
 ];
@@ -227,11 +228,18 @@ function normalizeNt(cur) {
   return [];
 }
 
-async function pushPexNote(root, text) {
+/* grantKey=sd → id pex:claim:{sd}. 같은 출정 재시도·중복 write 시 알림 한 번만. */
+async function pushPexNote(root, text, grantKey) {
   const t = String(text || "").slice(0, 160);
   if (!t) return;
+  const id = grantKey ? ("pex:claim:" + String(grantKey).replace(/[^a-zA-Z0-9_]/g, "").slice(0, 64)) : "";
   const entry = {k: "quest", t, u: "", ts: Date.now(), r: false};
-  await root.child("c/nt").transaction(cur => [entry].concat(normalizeNt(cur)).slice(0, 60));
+  if (id) entry.id = id;
+  await root.child("c/nt").transaction(cur => {
+    const list = normalizeNt(cur);
+    if (id && list.some(n => n && n.id === id)) return;
+    return [entry].concat(list).slice(0, 60);
+  });
 }
 
 function runId() {
@@ -343,10 +351,10 @@ async function applyPexClaim(db, uid, runIdKey, body) {
 
   await root.update(bump);
 
-  const head = early ? "중간에 돌아왔다." : "토벌을 마치고 돌아왔다.";
+  const head = early ? "중간에 돌아왔다." : "출정을 마치고 돌아왔다.";
   const rw = (pay.lines || []).join(", ") || "보상 없음";
   const noteText = row[1] + ": " + head + " (" + rw + ")";
-  try { await pushPexNote(root, noteText); } catch (e) { /* 지급은 유지 */ }
+  try { await pushPexNote(root, noteText, sd); } catch (e) { /* 지급은 유지 */ }
 
   return {
     ok: 1,
@@ -354,6 +362,7 @@ async function applyPexClaim(db, uid, runIdKey, body) {
     k,
     nm: row[1],
     petNm,
+    sd,
     g: pay.g,
     inv: pay.inv,
     lines: pay.lines,

@@ -24,11 +24,11 @@ function apiAccountWrite(fields,inc){
  Object.keys(fields).forEach(k=>{
   if(inc&&Object.prototype.hasOwnProperty.call(inc,k))return;
   /* 서버 권위 칸: 온라인 PATCH 에 실지 않는다. LOCAL 은 위 early-return 으로 로컬만.
-     새 서버 플래그 추가 시 craftStripPatch·applyPend·RTDB 규칙과 함께 여기도 제외. */
-  if(k==="ncN"||k==="ncD")return;
+     새 서버 플래그 추가 시 craftStripPatch·calmineStripPatch·applyPend·RTDB 규칙과 함께 여기도 제외. */
+  if(k==="ncN"||k==="ncD"||k==="cmN"||k==="cmD")return;
   body["c/"+k]=fields[k]});
  Object.keys(inc||{}).forEach(k=>{
-  if(k==="ncN"||k==="ncD")return;
+  if(k==="ncN"||k==="ncD"||k==="cmN"||k==="cmD")return;
   const d=Math.trunc(Number(inc[k])||0);if(d)body["c/"+k]=apiInc(d)});
  if(!Object.keys(body).length)return Promise.resolve();
  if(Object.keys(fields).some(k=>k==="lv"||k==="ex"||k==="xv")||(inc&&(inc.lv!=null||inc.ex!=null||inc.xv!=null))){

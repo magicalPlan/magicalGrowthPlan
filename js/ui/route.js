@@ -2,7 +2,7 @@
    나루 진입: /master/ · /master/#/town (루트 stub 이 master/ 로 보냄).
    로컬 Live Server: / · /#/town (MGR_BASE="").
    마을: #/town|store|inventory|contract|nero|pet|create|delivery
-   실전: #/request · #/request/special · #/request/minigame1
+   실전: #/request · #/request/special · #/request/minigame1 · #/request/minigame2
    게시판: #/board/notice|forum
    설정: #/setting/settings|world|story|qa
    채팅·친구·기록: #/chat · #/friends · #/record
@@ -36,6 +36,7 @@ function routeNormalize(p){
  if(p.indexOf("master/")===0)p=p.slice(7)
  if(p==="special")return "request/special"
  if(p==="minigame1")return "request/minigame1"
+ if(p==="minigame2")return "request/minigame2"
  if(p==="board")return "board/forum"
  if(p==="setting")return "setting/settings"
  return p

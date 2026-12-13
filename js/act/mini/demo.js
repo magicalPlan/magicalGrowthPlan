@@ -153,7 +153,7 @@ var SP_MINI = window.SP_MINI || (window.SP_MINI = {});
   if (note) intro.appendChild(el("p", "hint mg-send", String(note)));
   const btns = el("div", "mg-btns");
   const go = el("button", "btn mg-go", "그리기 시작"); go.type = "button"; go.onclick = () => start(root);
-  const rk = el("button", "btn g mg-rk-btn", "랭킹 보기"); rk.type = "button"; rk.onclick = () => showRank(root, null);
+  const rk = el("button", "btn g mg-rk-btn", "랭킹 보기"); rk.type = "button"; rk.onclick = () => toggleRank(root);
   btns.append(go, rk);
   intro.appendChild(btns);
   root.appendChild(intro);
@@ -315,7 +315,7 @@ var SP_MINI = window.SP_MINI || (window.SP_MINI = {});
   res.appendChild(msg);
   const btns = el("div", "mg-btns");
   const again = el("button", "btn mg-go", "한 번 더"); again.type = "button"; again.onclick = () => start(root);
-  const rk = el("button", "btn g mg-rk-btn", "랭킹 보기"); rk.type = "button"; rk.onclick = () => showRank(root, null);
+  const rk = el("button", "btn g mg-rk-btn", "랭킹 보기"); rk.type = "button"; rk.onclick = () => toggleRank(root);
   btns.append(again, rk); res.appendChild(btns);
   root.append(res, el("div", "mg-rank-box"));
   st = null;
@@ -439,9 +439,25 @@ var SP_MINI = window.SP_MINI || (window.SP_MINI = {});
   }, 400)
  }
 
+ /* 랭킹 버튼: 보기 ↔ 닫기. 박스가 비어 있으면 보기, 내용이 있으면 닫기. */
+ function rankBtn(root) { return root && root.querySelector(".mg-rk-btn") }
+ function rankSetBtn(root, open) {
+  const b = rankBtn(root); if (b) b.textContent = open ? "랭킹 닫기" : "랭킹 보기"
+ }
+ function hideRank(root) {
+  const box = root && root.querySelector(".mg-rank-box"); if (box) box.innerHTML = "";
+  if (root) root._mgRankGen = (root._mgRankGen || 0) + 1;
+  rankSetBtn(root, false)
+ }
+ function toggleRank(root) {
+  const box = root && root.querySelector(".mg-rank-box");
+  if (box && box.childNodes.length) hideRank(root); else showRank(root, null)
+ }
  /* 랭킹: 버튼을 누르거나 기록을 남긴 뒤에만 한 번 읽는다. */
  async function showRank(root, justAdded) {
   const box = root.querySelector(".mg-rank-box"); if (!box) return;
+  const gen = (root._mgRankGen = (root._mgRankGen || 0) + 1);
+  rankSetBtn(root, true);
   if (typeof DB === "undefined" || !DB || typeof LOCAL !== "undefined" && LOCAL) { box.innerHTML = ""; box.appendChild(el("p", "hint", "서버에 연결되어 있지 않아 랭킹을 볼 수 없다.")); return }
   box.innerHTML = ""; box.appendChild(el("p", "hint", "랭킹을 불러오는 중…"));
   try {
@@ -449,7 +465,7 @@ var SP_MINI = window.SP_MINI || (window.SP_MINI = {});
     DB.collection(MG_PATH + "/rank").by("c").limit(MG_TOP).grab(),
     DB.doc(MG_PATH + "/total_amount").get().then(s => s.exists ? Number(s.data()) || 0 : 0).catch(() => 0)
    ]);
-   if (!root.isConnected) return;
+   if (!root.isConnected || root._mgRankGen !== gen) return;
    const rows = (snap.docs || []).map(d => { const v = d.data() || {}; return { u: d.id, n: String(v.n || "?"), c: Math.max(0, Number(v.c) || 0) } }).sort((a, b) => b.c - a.c);
    box.innerHTML = "";
    const card = el("div", "mg-rank");
@@ -467,7 +483,7 @@ var SP_MINI = window.SP_MINI || (window.SP_MINI = {});
     if (!rows.some(r => r.u === UID)) card.appendChild(el("p", "hint mg-rank-me", "내 기록은 아직 " + MG_TOP + "위 안에 없다."));
    }
    box.appendChild(card)
-  } catch (e) { if (root.isConnected) { box.innerHTML = ""; box.appendChild(el("p", "hint", "랭킹을 불러오지 못했다.")) } }
+  } catch (e) { if (root.isConnected && root._mgRankGen === gen) { box.innerHTML = ""; box.appendChild(el("p", "hint", "랭킹을 불러오지 못했다.")) } }
  }
 
  SP_MINI.flanders = { mount, stop };

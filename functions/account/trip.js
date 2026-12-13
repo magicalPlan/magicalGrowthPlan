@@ -137,11 +137,21 @@ function normalizeNt(cur) {
   }
   return [];
 }
-async function pushTripNote(root, text) {
+/* grantKey=sd → id {kind}:claim:{sd}. 같은 출정 재시도 시 알림 한 번만. 클라는 note 안 씀(팝업만). */
+async function pushTripNote(root, text, kind, grantKey) {
   const t = String(text || "").slice(0, 160);
   if (!t) return;
+  const prefix = kind === "lh" ? "lh" : kind === "clue" ? "clue" : "";
+  const id = prefix && grantKey
+    ? (prefix + ":claim:" + String(grantKey).replace(/[^a-zA-Z0-9_]/g, "").slice(0, 64))
+    : "";
   const entry = {k: "quest", t, u: "", ts: Date.now(), r: false};
-  await root.child("c/nt").transaction(cur => [entry].concat(normalizeNt(cur)).slice(0, 60));
+  if (id) entry.id = id;
+  await root.child("c/nt").transaction(cur => {
+    const list = normalizeNt(cur);
+    if (id && list.some(n => n && n.id === id)) return;
+    return [entry].concat(list).slice(0, 60);
+  });
 }
 
 function markGot(bump, mapPath, sd) {
@@ -450,7 +460,7 @@ async function applyTripClaim(db, uid, kind, body) {
   if (matIds.length) lines.push("· 재료: " + matIds.map(id => id + " +" + inv[id]).join(", "));
 
   const noteText = nm + ": " + head + " (" + rw + ")";
-  try { await pushTripNote(root, noteText); } catch (e) { /* */ }
+  try { await pushTripNote(root, noteText, kind, sd); } catch (e) { /* */ }
 
   const guardPts = Math.round(hrs * 3);
 

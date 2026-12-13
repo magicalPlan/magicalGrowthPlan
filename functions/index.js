@@ -23,6 +23,7 @@ const {createFacGo} = require("./fac");
 const {createWfLightGo} = require("./wf-light");
 const {createPeqDm} = require("./peq-dm");
 const {createMgFlandersSubmit} = require("./mg-flanders");
+const {createCalmineGo} = require("./calmine");
 const {createAccountLeave} = require("./leave");
 const {
   createRosterMirrorSync,
@@ -102,6 +103,9 @@ exports.peqDm = createPeqDm(getDatabase);
 /* 플랜더스 밑그림: go 제출 → play 세션 확인 후 rank·total_amount increment. 클라는 합계 직접 불가. */
 exports.mgFlandersSubmit = createMgFlandersSubmit(getDatabase);
 
+/* 칼로웰 채굴 아르바이트: calmine/go → cmN++ · 요새 철광석. 자정 리셋은 rfReset·calmine-daily. */
+exports.calmineGo = createCalmineGo(getDatabase);
+
 /* 게시판 댓글: board/c/{id} 생성 → ntin/{받는이}/{id}. 클라는 ntin live→note. */
 exports.boardCmtNotify = createBoardCmtNotify(getDatabase);
 
@@ -120,7 +124,7 @@ exports.dmNtin = createDmNtin(getDatabase);
 exports.adminsSync = createAdminsSync(getDatabase);
 
 /* 마을 경쟁: guard 쓰기 → guardt 증분. 운영자 POST guardSync.
-   일일 00:05 KST(guardt 재맞춤 + 납품 rf + 밤하늘천 ncN + 시설 fu 플래그 리셋)는 rfReset. */
+   일일 00:05 KST(guardt 재맞춤 + 납품 rf + 밤하늘천 ncN + 시설 fu + 등대 wfu + 채굴 cmN 리셋)는 rfReset. */
 exports.guardTally = createGuardTally(getDatabase);
 exports.guardSync = createGuardSync(getDatabase);
 exports.rfReset = createRfReset(getDatabase);

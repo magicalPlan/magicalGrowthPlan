@@ -15,6 +15,7 @@ function hashTarget(parts) {
   else if (p === "setting") p = "setting/settings";
   else if (p === "special") p = "request/special";
   else if (p === "minigame1") p = "request/minigame1";
+  else if (p === "minigame2") p = "request/minigame2";
   return FILE_BASE + "/#/" + (p || "town");
 }
 
