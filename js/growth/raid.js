@@ -39,7 +39,7 @@ async function pexWait(path,ms){ms=ms||20000;const t0=Date.now();
  while(Date.now()-t0<ms){try{const s=await DB.doc(path).get(),v=s.exists?s.data():null;if(v&&v.done)return v}catch(e){}await new Promise(r=>setTimeout(r,400))}
  return null}
 function pexShowRw(res){if(!res||!res.ok)return;
- const nm=res.nm||"출정",tag=res.early?"중도 귀환":"귀환",head=res.head||(res.early?"중간에 돌아왔다.":"토벌을 마치고 돌아왔다.");
+ const nm=res.nm||"출정",tag=res.early?"중도 귀환":"귀환",head=res.head||(res.early?"중간에 돌아왔다.":"출정을 마치고 돌아왔다.");
  const sc=res.sc&&res.sc.tx?("\n\n「"+(res.sc.ti||"")+"」\n"+pexFill(res.sc.tx,res.petNm||"사역마")):"";
  const rw=res.rw||(Array.isArray(res.lines)?res.lines.join(", "):"");
  try{if(res.inv&&typeof dexAdd==="function")Object.keys(res.inv).forEach(id=>{try{if(id==="bond"||id==="g4")dexAdd("it",id);else dexAdd("mat",id)}catch(e){}})}catch(e){}
@@ -47,8 +47,8 @@ function pexShowRw(res){if(!res||!res.ok)return;
  try{const ti=res.sc&&res.sc.ti;if(ti){const id=typeof pexDexId==="function"?pexDexId(ti):String(ti).replace(/[.#$\[\]]/g,"_");C.dex=C.dex||{};C.dex.px=C.dex.px||{};const neu=!C.dex.px[id];C.dex.px[id]=1;if(neu&&typeof note==="function")note("dex","도감에 새 사역마 출정 사건이 기록되었다: "+ti)}}catch(e){}
  try{if(typeof checkTitles==="function")checkTitles()}catch(e){}
  try{if(typeof save==="function")save()}catch(e){}
- alertBox("🐾 "+nm+" · "+tag,head+sc+"\n\n"+rw);
- try{if(typeof note==="function")note("quest",nm+": "+head+(rw?" ("+rw+")":""))}catch(e){}}
+ /* 보상 알림(c/nt)은 서버 pushPexNote 만. 클라는 팝업만. */
+ alertBox("🐾 "+nm+" · "+tag,head+sc+"\n\n"+rw)}
 /* 출발. 가드·서버 why 실패는 모두 pexAlert(조용히 return 금지).
    흐름: 확인 → pex/go set → pexWait(done) → 로컬 C.pex[id]=run → pexSyncBg.
    holdBusy: 성공 시 sync 콜백까지 pexBusy 유지(연타·연달아 보내기 + 옛 rem sync UI 누락 완화).

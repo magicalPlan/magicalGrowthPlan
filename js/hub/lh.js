@@ -82,8 +82,8 @@ async function lhClaim(early){const h=C.lh,L=h&&lhOf(h.k);if(!L||lhBusy)return;c
   C.lh=null;
   const tag=res.early?"철수":(res.success?"성공":"실패");
   const lines=lhLines(res);
+  /* 보상 알림(c/nt)은 서버 pushTripNote 만. 클라는 팝업만. */
   alertBox("🗺 "+(res.nm||L[1])+" · "+tag,(res.head||"")+"\n\n"+lines.join("\n")+"\n\n"+(res.rw||""));
-  try{note("quest",(res.nm||L[1])+": "+(res.head||"")+" ("+(res.rw||"")+")","","lh:claim:"+(h.sd||res.sd||""))}catch(e){}
   const gPts=Math.max(0,Math.floor(Number(res.guard)||0));
   lhSyncBg(()=>{
    try{if(gPts&&typeof guardAdd==="function")guardAdd(gPts)}catch(e){}

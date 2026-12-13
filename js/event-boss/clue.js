@@ -92,8 +92,8 @@ async function clueClaim(early){const h=C.clue,L=h&&clueOf(h.k);if(!L||clueBusy)
   C.clue=null;
   const tag=res.early?"귀환":(res.success?"성공":"실패");
   const lines=clueLines(res);
+  /* 보상 알림(c/nt)은 서버 pushTripNote 만. 클라는 팝업만. */
   alertBox("🔍 "+(res.nm||L.nm)+" · "+tag,(res.head||"")+"\n\n"+lines.join("\n")+"\n\n"+(res.rw||""));
-  try{note("quest",(res.nm||L.nm)+": "+(res.head||"")+" ("+(res.rw||"")+")","","clue:claim:"+(h.sd||res.sd||""))}catch(e){}
   const gPts=Math.max(0,Math.floor(Number(res.guard)||0));
   clueSyncBg(()=>{
    try{if(gPts&&typeof guardAdd==="function")guardAdd(gPts)}catch(e){}
