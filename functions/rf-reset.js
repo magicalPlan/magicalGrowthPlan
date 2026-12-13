@@ -6,8 +6,9 @@
      4) runFuDailyReset — 마을 시설 이용 flags.flag/{facKey} 리셋
      5) runWfLightDailyReset — 등대의 빛 c/wfu=null (받은 사람만, KST)
      6) runCalmineDailyReset — 칼로웰 채굴 c/cmN=0 (통과한 사람만)
-   배포: firebase deploy --only functions:rfReset
-   (옛 guardTallyReconcile · dlvRfDailyReset 은 콘솔에서 삭제) */
+   배포: firebase deploy --only functions:rfReset,functions:fuForceReset
+   (옛 guardTallyReconcile · dlvRfDailyReset 은 콘솔에서 삭제.
+    전원 시설 잠김 복구는 운영자 POST fuForceReset / 공지 탭 버튼.) */
 const {onSchedule} = require("firebase-functions/v2/scheduler");
 const {runGuardTallyReconcile} = require("./guard");
 const {runDlvRfDailyReset} = require("./dlv-rf");

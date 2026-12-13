@@ -271,6 +271,25 @@ async function guardSyncRun(btn,msg){if(!ADM[UID]||!XON())return;
    alertBox("⚔ 마을 경쟁 합계 동기화",msg.textContent+"\n\n다시 눌러 보자.");btn.disabled=false;return}
   msg.style.color="var(--bad)";msg.textContent=c==="403"||c==="401"?"운영자만 마을 경쟁 합계 동기화를 쓸 수 있다.":c==="GUARD_SYNC_URL"?"서버 주소를 찾지 못했다. 함수 배포·캐시를 확인해 보자.":"동기화를 끝내지 못했다. 인터넷과 함수 배포를 확인하고 다시 시도해 보자."}
  btn.disabled=false}
+/* 시설 일일 이용 플래그 강제 해제 (운영자). fudaily 전 날짜 → flags.flag·fu 비움 · ts 갱신. */
+async function fuForceCall(){const url=typeof FB_FU_FORCE_URL==="string"&&FB_FU_FORCE_URL;if(!url)throw new Error("FU_FORCE_URL");
+ if(!AUTH.tok)throw new Error("auth");
+ const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+AUTH.tok},body:"{}"});
+ let j=null;try{j=await r.json()}catch(e){j=null}
+ if(r.status===401||r.status===403)throw rosterMirrorErr(j||{why:String(r.status)},r.status);
+ if(!r.ok||!(j&&j.ok))throw rosterMirrorErr(j||{why:String(r.status)},r.status);
+ return j}
+async function fuForceRun(btn,msg){if(!ADM[UID]||!XON())return;
+ const t=prompt("모든 플레이어의 오늘·과거 시설 일일 이용 잠금을 푼다.\n자정 리셋이 깨져 전원 이용 불가일 때 쓴다. fudaily 인덱스로 대상만 지운다(전 계정 스캔 아님).\n\n계속하려면 '해제'라고 입력해 줘.");
+ if((t||"").trim()!=="해제"){msg.style.color="var(--mu)";msg.textContent="취소했다.";return}
+ btn.disabled=true;msg.style.color="var(--mu)";msg.textContent="시설 이용 잠금을 푸는 중...";
+ try{const j=await fuForceCall();
+  try{if(typeof flagClear==="function"&&typeof FAC_KEY==="object")Object.keys(FAC_KEY).forEach(k=>{try{flagClear(k)}catch(e){}});if(C){C.fu=null;if(typeof accSeen!=="undefined")accSeen=0;if(typeof accSyncIfNewer==="function")await accSyncIfNewer()}}catch(e){}
+  msg.style.color="var(--mu)";msg.textContent="해제했다. 플래그 "+(Number(j.flags)||0)+"개 · 계정 "+(Number(j.users)||0)+"명 ("+(j.day||"")+")";
+  alertBox("🏛 시설 이용 잠금 해제",msg.textContent+"\n\n접속 중인 사람은 잠시 뒤·탭을 다시 보이면 시설을 다시 쓸 수 있다. 오늘 이미 쓴 사람도 다시 열린다.")}
+ catch(e){const c=String(e&&e.why||e&&e.message||e);
+  msg.style.color="var(--bad)";msg.textContent=c==="403"||c==="401"||c==="admin"?"운영자만 시설 이용 잠금 해제를 쓸 수 있다.":c==="FU_FORCE_URL"?"서버 주소를 찾지 못했다. 함수 배포·캐시를 확인해 보자.":"해제하지 못했다. 인터넷과 함수 배포를 확인하고 다시 시도해 보자."}
+ btn.disabled=false}
 function accountRstFailTxt(j){const f=Number(j&&j.fail)||0,e=Number(j&&j.empty)||0,parts=[];
  if(f)parts.push("실패 "+f+"명");if(e)parts.push("기록 없음 "+e+"명");return parts.join(" · ")}
 /* 회귀 본선: 서버가 계정당 accounts 되돌림 → 그 UID players/who 반영. */
@@ -386,6 +405,10 @@ function drawRst(){const box=$("#rstbox");if(!box)return;if(box.querySelector(".
    alertBox("🏛 시설 기여 복구",rm.textContent+(w.lines.length?"\n\n"+w.lines.join("\n"):"\n\n옮길 시설 기여가 없었다.")+"\n\n마을 탭에 다시 들어가면 맞춘 단계가 보인다.");}
   catch(e){rm.style.color="var(--bad)";rm.textContent="복구하지 못했다. 운영자 계정인지, 마을 단계 규칙이 서버에 올라갔는지 확인해 보자."}rb.disabled=false};
  vfac.box.append(rb,rm);box.appendChild(vfac.c);
+ const fuUnlock=rstFoldCard("🏛 시설 이용 잠금 해제 (운영자 전용)","fu","",false);
+ fuUnlock.box.append(elT("p","hint","자정 시설 리셋이 깨져 전원 '오늘 이용 완료'로 남았을 때 쓴다. fudaily 인덱스에 있는 계정의 시설 플래그만 지운다(전 계정 스캔 아님). 오늘 이미 쓴 사람도 다시 열린다."),
+  elT("p","hint","서버가 flags.flag·옛 fu 를 비우고 계정 ts 를 올린다. 접속 중이면 잠시 뒤·화면을 다시 보이면 맞춰진다."));
+ const fub=elT("button","btn","시설 이용 잠금 해제"),fum=elT("p","msg","");fub.type="button";fub.onclick=()=>fuForceRun(fub,fum);fuUnlock.box.append(fub,fum);box.appendChild(fuUnlock.c);
  const one=rstFoldCard("👤 개인 회귀 (운영자 전용)","one","rst-one",false);
  one.box.append(elT("p","hint","UID 한 명을 서버에서 되돌리고, 같은 흐름에서 그 사람 등록자·명부도 맞춘다(시즌과 동일 경로). 이름·마을·처음 속성·특성, 프로필, 칭호·도감·기록, 사역마(친밀도·보유 상한), 친구 목록은 남고, 장기 토벌·단서 탐색은 강제 취소되며 알 재고·부화는 0이 되고, 레벨·경험치·골드·평판·대련 전적과 시험으로 얻은 속성은 사라지며 등급은 E로 돌아간다."),
   elT("p","hint","접속 중이 아니어도 서버 기록은 바로 바뀐다. 그 사람의 팝업 알림은 다음 접속 때 한 번. 채팅·게시판·선물·마을·보스·공용 대련 방과 다른 사람의 기록은 그대로 둔다."));
