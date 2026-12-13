@@ -18,6 +18,7 @@ const {createDuelDevScore, createDuelDevClaim} = require("./duel");
 const {createPexStart, createPexClaim} = require("./pex");
 const {createShadyPull} = require("./shady");
 const {createCraftGo} = require("./craft");
+const {createLhStart, createClueStart, createLhClaim, createClueClaim} = require("./trip");
 const {createFacGo} = require("./fac");
 const {createWfLightGo} = require("./wf-light");
 const {createPeqDm} = require("./peq-dm");
@@ -82,6 +83,12 @@ exports.shadyPull = createShadyPull(getDatabase);
 
 /* 공방 제작: craft/go 요청 → 서버 재고·골드·단계 판단 후 차감·지급. 클라 낙관 제작 금지(온라인). */
 exports.craftGo = createCraftGo(getDatabase);
+
+/* 장기 토벌·단서 탐색: go 출발 스탬프 · take 정산. 클라 c/lh·c/clue·보상 가산 금지. */
+exports.lhStart = createLhStart(getDatabase);
+exports.clueStart = createClueStart(getDatabase);
+exports.lhClaim = createLhClaim(getDatabase);
+exports.clueClaim = createClueClaim(getDatabase);
 
 /* 마을 시설 일일 이용: fac/go → flags.flag/{k}=1. 자정 리셋은 rfReset·fu-daily. */
 exports.facGo = createFacGo(getDatabase);

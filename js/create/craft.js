@@ -2,7 +2,7 @@
    화면은 html/create/craft.html, 탭은 html/home/main.html, 전환은 js/ui/nav.js 의 show 와 navGroup.
    재료와 제작법 숫자는 data/craft.js 에 있다. 캐릭터 제작은 js/create.js 와 html/create/create.html 이다.
    온라인 제작: 확정분 낙관 반영 → craft/go → Functions craftGo. 보너스·확정은 서버(LOCAL 만 클라 지급).
-   출정(js/room.js 의 settle), 장기 토벌(js/main.js 의 lhClaim), 보스 레이드(js/boss.js)는 matGain 을 그대로 부른다. */
+   출정(js/room.js 의 settle), 보스 레이드(js/boss.js)는 matGain 을 그대로 부른다. 장기 토벌·단서는 서버(functions/account/trip.js)가 굴린다. */
 /* 마을 › 제작 하위 탭. 기본은 공방「제작」만.
    납품 탭·플래그·패널은 js/create/delivery.js 가 CRAFT_TABS 에 붙이고 craftTryShowDelivery 로 그린다. */
 let craftTab="build";

@@ -148,9 +148,11 @@ function accDiff(sent){const out={},b=accBase||{};diffFlat(b,sent,"c",out);
  if((Number(b.lv)||0)!==(Number(sent.lv)||0)||(Number(b.ex)||0)!==(Number(sent.ex)||0)||(Number(b.xv)||0)!==(Number(sent.xv)||0)){out["prog/lv"]=sent.lv||1;out["prog/ex"]=sent.ex||0;out["prog/xv"]=sent.xv||2}
  /* 서버 권위 칸은 클라 PATCH 로 지우거나 덮지 않는다.
     · c/pex·pexpay: pexStripPatch
+    · c/lh·c/clue·lhpay·cluepay: tripStripPatch (출발·정산 서버)
     · c/ncN·c/ncD(밤하늘천 일일): craftStripPatch (항상). 규칙은 scripts/ncloth-rules-fragment.txt
     · c/flags/flag/{facKey}·c/fu·c/wfu(시설·등대 일일): facStripPatch. 규칙 scripts/fu-rules-fragment.txt */
  if(typeof pexStripPatch==="function")pexStripPatch(out);else Object.keys(out).forEach(k=>{if(k==="c/pex"||k.indexOf("c/pex/")===0)delete out[k]});
+ if(typeof tripStripPatch==="function")tripStripPatch(out);
  if(typeof shadyStripPatch==="function")shadyStripPatch(out);
  if(typeof craftStripPatch==="function")craftStripPatch(out);
  if(typeof facStripPatch==="function")facStripPatch(out);
@@ -162,11 +164,8 @@ function pendWrite(slim){if(!AUTH.uid||!slim||!Object.keys(slim).length)return;t
 function pendStripDz(){const p=pendRead();if(!p||!p.fields)return;let ch=0;["c/dz","c/dzT"].forEach(k=>{if(Object.prototype.hasOwnProperty.call(p.fields,k)){delete p.fields[k];ch=1}});if(!ch)return;if(!Object.keys(p.fields).length){clearPend();return}try{localStorage.setItem("mgr_pend_"+AUTH.uid,JSON.stringify(Object.assign({_t:p.t||Date.now()},p.fields)))}catch(e){}}
 function pendRead(){if(!AUTH.uid)return null;try{const raw=localStorage.getItem("mgr_pend_"+AUTH.uid);if(!raw)return null;const f=JSON.parse(raw);if(!f||typeof f!=="object")return null;const t=Number(f._t)||0;const fields={};Object.keys(f).forEach(k=>{if(k==="_t")return;if(k.indexOf("c/")===0||k.indexOf("prog/")===0)fields[k]=f[k]});
   /* 예전 형식(_t 없음·경로 접두 없음)도 칸만 모은다. */if(!Object.keys(fields).length)Object.keys(f).forEach(k=>{if(k!=="_t")fields[k]=f[k]});return{t,fields}}catch(e){return null}}
-/* pend 복원: 서버 권위 칸(c/pex·c/ncN·c/ncD·시설 flag·c/fu·c/wfu)은 로컬에 되살리지 않는다. */
-function applyPend(obj,fields){Object.keys(fields||{}).forEach(path=>{if(path.indexOf("c/")!==0)return;if(path==="c/pex"||path.indexOf("c/pex/")===0)return;if(path==="c/ncN"||path==="c/ncD")return;if(path==="c/fu"||path.indexOf("c/fu/")===0||path==="c/wfu")return;if(path.indexOf("c/flags/flag/")===0&&typeof FAC_KEY==="object"&&FAC_KEY[path.slice("c/flags/flag/".length)])return;const parts=path.split("/").slice(1);let o=obj;for(let i=0;i<parts.length-1;i++){const k=parts[i];if(!o[k]||typeof o[k]!=="object")o[k]={};o=o[k]}const last=parts[parts.length-1];
-  /* 재접속 때 pend 의 null(옛 정산 시도)로 서버에 남은 장기 토벌·단서 진행을 지우지 않는다. 중복 보상 가능성은 남긴다.
-     반대로, 서버에 이미 정산(없음)인데 낡은 pend 가 옛 출정을 되살리는 것도 막는다. */
-  if(last==="lh"||last==="clue"){if(fields[path]==null&&o[last]&&typeof o[last]==="object")return;if(fields[path]&&typeof fields[path]==="object"&&!o[last])return}
+/* pend 복원: 서버 권위 칸(c/pex·c/lh·c/clue·c/ncN·c/ncD·시설 flag·c/fu·c/wfu)은 로컬에 되살리지 않는다. */
+function applyPend(obj,fields){Object.keys(fields||{}).forEach(path=>{if(path.indexOf("c/")!==0)return;if(path==="c/pex"||path.indexOf("c/pex/")===0)return;if(path==="c/lh"||path.indexOf("c/lh/")===0||path==="c/clue"||path.indexOf("c/clue/")===0)return;if(path==="c/ncN"||path==="c/ncD")return;if(path==="c/fu"||path.indexOf("c/fu/")===0||path==="c/wfu")return;if(path.indexOf("c/flags/flag/")===0&&typeof FAC_KEY==="object"&&FAC_KEY[path.slice("c/flags/flag/".length)])return;const parts=path.split("/").slice(1);let o=obj;for(let i=0;i<parts.length-1;i++){const k=parts[i];if(!o[k]||typeof o[k]!=="object")o[k]={};o=o[k]}const last=parts[parts.length-1];
   /* 영구 전투력 가산 C.b: 낡은 pend 가 더 작은 값으로 깎지 않게 max.
      회귀 직후(서버 rsv 가 앞선 뒤)에는 pend 를 비우므로 여기로 옛 큰 b 가 안 들어온다. */
   if(last==="b"){if(fields[path]==null)return;o.b=Math.max(Number(o.b)||0,Number(fields[path])||0);return}
@@ -210,7 +209,7 @@ async function rstAbortStaleSave(){if(!AUTH.uid||!C||!DB)return false;const due=
  return true}
 /* 서버(Functions)·운영 도구가 계정에 쓴 sid. ts 만 올라가도 accSync 는 하되, '다른 기기' 토스트는 띄우지 않는다.
    클라 MY_SID(랜덤)와 구분. 새 Functions 가 sid 를 쓰면 여기에도 넣는다. */
-const ACC_SID_SERVER={xpay:1,frsync:1,pettr:1,pex:1,shady:1,craft:1,fac:1,wflight:1,dev:1,"fr-ghost":1,"admin-grant":1,"admin-rst":1};
+const ACC_SID_SERVER={xpay:1,frsync:1,pettr:1,pex:1,shady:1,craft:1,fac:1,wflight:1,dev:1,lh:1,clue:1,"fr-ghost":1,"admin-grant":1,"admin-rst":1};
 /* 서버 Functions(craft/shady/pex) 직후 sync·저장 잠금.
    예전: SyncBg 가 accSeen=0 으로 무조건 계정 전체를 다시 받음 → 다운로드·과금↑.
    지금:
@@ -294,20 +293,23 @@ async function accSyncIfNewer(){if(!AUTH.uid||!C||!DB||accSeen==null)return fals
   if(mine.clueGot&&typeof mine.clueGot==="object")C.clueGot=Object.assign({},mine.clueGot,C.clueGot||{});
   C.lh=pickTrip(mine.lh,rem.lh,C.lhGot);C.clue=pickTrip(mine.clue,rem.clue,C.clueGot)}
  /* 이 탭이 그 시드를 이미 정산(got)했는데 서버만 옛 진행이면, 보상을 서버 옛값으로 되돌리지 않는다.
-    (진행 없음+서버만 있음은 정산이 아님 → pickTrip 이 서버 진행을 살림) */
- const claimed=!rstNewer&&(tripClaimed(mine.lh,rem.lh,mine.lhGot)||tripClaimed(mine.clue,rem.clue,mine.clueGot));
+    (진행 없음+서버만 있음은 정산이 아님 → pickTrip 이 서버 진행을 살림)
+    lh/clue sid: 서버 지급이 권위. mine 덮어쓰기 금지(클라 가산 없음).
+    TODO(삭제): 아래 claimed 분기·tripClaimed 는 구클라(로컬 가산) 이행용. 구클라 소진 후 제거. */
+ const sidNow0=String(d.sid||"");
+ const tripPay=sidNow0==="lh"||sidNow0==="clue";
+ const claimed=!rstNewer&&!tripPay&&(tripClaimed(mine.lh,rem.lh,mine.lhGot)||tripClaimed(mine.clue,rem.clue,mine.clueGot));
  if(claimed){
-  /* 정산 직후: 서버에 옛 lh/clue 가 남아 있어도 보상·절망은 이 탭(mine)이 맞다. dzT 도 같이 둔다. */
+  /* TODO(삭제): 구클라 정산 직후 보호 — 서버에 옛 lh/clue 가 남아 있어도 보상·절망은 이 탭(mine).
+     서버 지급 이관 후 새 클라는 tripPay 로 여기 안 탐. 구클라·옛 탭 소진되면 claimed 블록 전체 삭제. */
   if(mine.inv&&typeof mine.inv==="object")C.inv=JSON.parse(JSON.stringify(mine.inv));
   if(mine.stats&&typeof mine.stats==="object")C.stats=Object.assign({},mine.stats);
   if(mine.eggs!=null)C.eggs=mine.eggs;if(mine.eggsEv!=null)C.eggsEv=mine.eggsEv;if(mine.eggsEv2!=null)C.eggsEv2=mine.eggsEv2;
-  /* 부화 워터마크는 max. egg 는 mine 이 null(부화함)이면 비우고, 남아 있어도 eggDone 이면 지운다. */
   if(mine.eggDone!=null)C.eggDone=Math.max(Number(C.eggDone)||0,Number(mine.eggDone)||0)||undefined;
   if(mine.egg===null)C.egg=null;else if(mine.egg!==undefined)C.egg=mine.egg;
   try{if(typeof eggClearIfDone==="function")eggClearIfDone(C)}catch(e){}
   if(mine.clp)C.clp=mine.clp;if(mine.gd!=null)C.gd=mine.gd;if(mine.ex!=null){C.ex=mine.ex;if(mine.lv!=null)C.lv=mine.lv;if(mine.xv!=null)C.xv=mine.xv}
-  /* 절망: 마치 xpay·타락은 서버본. 그 외 claimed 만 이 탭(mine) 유지. */
-  if(rem.fall||String(d.sid||"")==="xpay")C.dz=Math.max(0,Math.min(100,Number(rem.dz)||(rem.fall?100:0)));
+  if(rem.fall||sidNow0==="xpay")C.dz=Math.max(0,Math.min(100,Number(rem.dz)||(rem.fall?100:0)));
   else{if(mine.dz!=null)C.dz=mine.dz;if(mine.dzT!=null)C.dzT=mine.dzT}}
  else if(!rstNewer&&base){
   /* 미저장 증감. 절망 dDz가 음수면 자연 회복·공명 등으로 이 탭만 내린 분. 서버 옛 dz 로 덮지 않는다.
@@ -515,10 +517,10 @@ function saveCloud(now){
     return DB.doc("accounts/"+AUTH.uid).set(savePayload(AUTH.jc&&!AUTH.nojc)).then(()=>{accSeen=lastPut;saveWarn("");done()}).catch(fail)}
    /* 직렬화 후 여기 올 때의 sent 가 대기 중 변경의 마지막 상태 → 같은 칸은 마지막 값만 PATCH. */
    let body=accDiff(sent);body=accPwBonusPatch(body,accBase);
-   try{if(typeof pexStripPatch==="function")pexStripPatch(body);if(typeof shadyStripPatch==="function")shadyStripPatch(body);if(typeof craftStripPatch==="function")craftStripPatch(body);if(typeof facStripPatch==="function")facStripPatch(body);if(typeof dlvStripPatch==="function")dlvStripPatch(body)}catch(e){}
+   try{if(typeof pexStripPatch==="function")pexStripPatch(body);if(typeof tripStripPatch==="function")tripStripPatch(body);if(typeof shadyStripPatch==="function")shadyStripPatch(body);if(typeof craftStripPatch==="function")craftStripPatch(body);if(typeof facStripPatch==="function")facStripPatch(body);if(typeof dlvStripPatch==="function")dlvStripPatch(body)}catch(e){}
    if(!Object.keys(body).length){done();return}
    body.ts=Date.now();body.sid=MY_SID;lastPut=body.ts;
-   try{const slim={};Object.keys(body).forEach(k=>{if(k!=="ts"&&k!=="sid")slim[k]=body[k]});if(typeof pexStripPatch==="function")pexStripPatch(slim);if(typeof shadyStripPatch==="function")shadyStripPatch(slim);if(typeof craftStripPatch==="function")craftStripPatch(slim);if(typeof facStripPatch==="function")facStripPatch(slim);if(typeof dlvStripPatch==="function")dlvStripPatch(slim);pendWrite(slim)}catch(e){}
+   try{const slim={};Object.keys(body).forEach(k=>{if(k!=="ts"&&k!=="sid")slim[k]=body[k]});if(typeof pexStripPatch==="function")pexStripPatch(slim);if(typeof tripStripPatch==="function")tripStripPatch(slim);if(typeof shadyStripPatch==="function")shadyStripPatch(slim);if(typeof craftStripPatch==="function")craftStripPatch(slim);if(typeof facStripPatch==="function")facStripPatch(slim);if(typeof dlvStripPatch==="function")dlvStripPatch(slim);pendWrite(slim)}catch(e){}
    /* PATCH 직전 한 번 더: sync~diff 사이에 회귀 set 이 들어오면 버린다. */
    try{if(await rstAbortStaleSave())return finishNoWrite()}catch(e){}
    /* sync~PATCH 사이에 납품·시설 등 낙관 반영이 끼면 옛 body 를 보내지 않고 다시 diff. */
@@ -529,7 +531,7 @@ function saveCloud(now){
 /* 자연 회복 켜고 끄기: 꺼 둔 동안에는 절망도가 저절로 내려가지 않는다. 다시 켜면 그때부터 10분을 새로 센다(꺼 둔 시간은 소급되지 않는다). */
 function healToggle(){if(!C)return;C.healOff=!C.healOff;C.dzT=Date.now();save();toast(C.healOff?"절망도 자연 회복을 껐다.":"절망도 자연 회복을 켰다. 10분마다 다시 내려간다.");if(!$("#v-hub").hidden)hub()}
 /* 자연 회복: HEAL_MS마다 healAmt만큼 C.dz를 내린다. 꺼 둔 동안·타락 중에는 안 한다.
-   장기 토벌·단서 보상(lhClaim/clueClaim) 직전에도 한 번 불러, 밀린 틱을 가산 전에 반영한다.
+   장기 토벌·단서 서버 정산(lhClaim/clueClaim) 직전에도 한 번 불러, 밀린 틱을 서버 절망 가산과 맞춘다.
    탭 숨김이면 saveCloud 가 미뤄져 잠시 서버보다 낮을 수 있다. 장기 토벌 등 sync 는 dDz 로 지키고,
    매지컬 마치 xpay 는 서버가 회복을 반영한 뒤 서버본을 쓴다. */
 function natHeal(){if(!C)return;const now=Date.now();if(!C.dzT||C.fall||C.healOff){C.dzT=now;return}

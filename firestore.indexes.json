@@ -1,6 +1,15 @@
 {
   "indexes": [
     {
+      "collectionGroup": "board",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "bt", "order": "ASCENDING" },
+        { "fieldPath": "ts", "order": "DESCENDING" },
+        { "fieldPath": "__name__", "order": "DESCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "board_c",
       "queryScope": "COLLECTION",
       "fields": [
