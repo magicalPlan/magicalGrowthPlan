@@ -1054,26 +1054,4 @@ html[data-theme="light"] .vn-sil-name{color:#5c4510}
 .mg-rank-no{width:1.8em;text-align:center;font-weight:700}
 .mg-rank-nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mg-rank-me{margin:8px 0 0}
-
-/* 칼로웰 채굴 아르바이트 (9×9 광석 지뢰찾기) */
-.cm-root .cm-hud{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:nowrap}
-.cm-left{font-variant-numeric:tabular-nums;color:var(--gold,var(--hi))}
-.cm-lives{font-variant-numeric:tabular-nums;color:var(--bad,#c44);font-weight:700;letter-spacing:.06em;margin-left:auto}
-.cm-phase{margin:0 0 8px;text-align:center;font-size:.9rem;color:var(--mu)}
-.cm-phase[hidden]{display:none!important}
-.cm-grid{display:grid;grid-template-columns:repeat(var(--cm-w,9),minmax(0,1fr));gap:3px;width:min(100%,360px);margin:0 auto;touch-action:manipulation;-webkit-user-select:none;user-select:none}
-.cm-cell{aspect-ratio:1;margin:0;padding:0;border:1px solid var(--ln);border-radius:6px;background:color-mix(in srgb,var(--ink) 8%,var(--pn));color:var(--ink);font:inherit;font-weight:700;font-size:clamp(.75rem,3.6vw,1rem);line-height:1;cursor:pointer}
-.cm-flag-mode .cm-cell.hid{cursor:cell}
-.cm-cell.hid:active{filter:brightness(.96)}
-.cm-cell.open{background:color-mix(in srgb,var(--ink) 3%,transparent);cursor:default}
-.cm-cell.flag{color:var(--bad,#c44);background:color-mix(in srgb,var(--bad,#c44) 10%,var(--pn))}
-.cm-cell.ore{background:color-mix(in srgb,var(--gold,var(--hi)) 22%,var(--pn));color:var(--ink)}
-.cm-cell.ore.hit{outline:2px solid var(--bad,#c44);outline-offset:-2px}
-.cm-cell.n1{color:#3a6ea5}.cm-cell.n2{color:#2f7d4a}.cm-cell.n3{color:#b33}.cm-cell.n4{color:#334}.cm-cell.n5{color:#8a3}.cm-cell.n6{color:#288}.cm-cell.n7{color:#222}.cm-cell.n8{color:#666}
-.cm-tools{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0 0;width:min(100%,360px);margin-left:auto;margin-right:auto}
-.cm-tools .cm-tool{min-width:7.5em}
-.cm-tools .cm-tool.on{outline:2px solid var(--gold,var(--hi));outline-offset:1px;font-weight:700}
-.cm-tip{margin:10px 0 0;text-align:center}
-.cm-end{margin-top:12px;text-align:center}
-.cm-end-msg{margin:0 0 8px}
-@media (max-width:420px){.cm-grid{gap:2px;width:100%}.cm-cell{border-radius:4px}}
+/* 칼로웰 채굴 판 스타일 → css/act/calmine.css (미니게임 JS 가 mount 때 로드) */
