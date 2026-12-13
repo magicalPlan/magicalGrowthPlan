@@ -1,13 +1,16 @@
-/* 장기 토벌·단서 탐색 정산 RTDB 트리거.
-   · lh/take/{uid}/{reqId} = { early?, ts } → applyLhClaim
-   · clue/take/{uid}/{reqId} = { early?, ts } → applyClueClaim
+/* 장기 토벌·단서 탐색 RTDB 트리거.
+   · lh/go|{clue}/go/{uid}/{reqId} = { k, ts } → 출발 스탬프(c/lh|c/clue)
+   · lh/take|clue/take/{uid}/{reqId} = { early?, ts } → 정산·지급
    · done.accTs = 계정 ts. 클라는 워터마크 sync.
-   배포: firebase deploy --only functions:lhClaim,functions:clueClaim
-   RTDB 규칙: lh/take·clue/take 는 auth.uid==uid 쓰기. */
+   배포: firebase deploy --only functions:lhStart,functions:lhClaim,functions:clueStart,functions:clueClaim
+   RTDB 규칙: lh/go·lh/take·clue/go·clue/take 는 auth.uid==uid 쓰기. */
 "use strict";
 
 const {onValueWritten} = require("firebase-functions/v2/database");
-const {applyLhClaim, applyClueClaim} = require("./account/trip");
+const {
+  applyLhStart, applyClueStart,
+  applyLhClaim, applyClueClaim
+} = require("./account/trip");
 
 const RTDB = {
   instance: "magical-growth-default-rtdb",
@@ -16,8 +19,22 @@ const RTDB = {
   memory: "256MiB"
 };
 
-function writeDone(db, path, res, after) {
-  const body = {
+function writeStartDone(db, path, res) {
+  return db.ref(path).set({
+    done: 1,
+    ok: res.ok ? 1 : 0,
+    why: res.why || "",
+    run: res.run || null,
+    nm: res.nm || "",
+    hr: res.hr || 0,
+    waitMs: res.waitMs || 0,
+    accTs: Number(res.accTs) || 0,
+    ts: Date.now()
+  });
+}
+
+function writeClaimDone(db, path, res) {
+  return db.ref(path).set({
     done: 1,
     ok: res.ok ? 1 : 0,
     why: res.why || "",
@@ -40,8 +57,55 @@ function writeDone(db, path, res, after) {
     guard: res.guard || 0,
     accTs: Number(res.accTs) || 0,
     ts: Date.now()
-  };
-  return db.ref(path).set(body);
+  });
+}
+
+function createLhStart(getDatabase) {
+  return onValueWritten({
+    ref: "/lh/go/{uid}/{reqId}",
+    ...RTDB
+  }, async event => {
+    if (!event.data.after.exists()) return;
+    const after = event.data.after.val() || {};
+    if (after.done) return;
+    const uid = String(event.params.uid || "");
+    const reqId = String(event.params.reqId || "");
+    if (!uid || !reqId) return;
+    const db = getDatabase();
+    let res = {ok: 0, why: "err"};
+    try {
+      res = await applyLhStart(db, uid, after);
+    } catch (e) {
+      res = {ok: 0, why: "err"};
+    }
+    try {
+      await writeStartDone(db, "lh/go/" + uid + "/" + reqId, res);
+    } catch (e2) { /* ignore */ }
+  });
+}
+
+function createClueStart(getDatabase) {
+  return onValueWritten({
+    ref: "/clue/go/{uid}/{reqId}",
+    ...RTDB
+  }, async event => {
+    if (!event.data.after.exists()) return;
+    const after = event.data.after.val() || {};
+    if (after.done) return;
+    const uid = String(event.params.uid || "");
+    const reqId = String(event.params.reqId || "");
+    if (!uid || !reqId) return;
+    const db = getDatabase();
+    let res = {ok: 0, why: "err"};
+    try {
+      res = await applyClueStart(db, uid, after);
+    } catch (e) {
+      res = {ok: 0, why: "err"};
+    }
+    try {
+      await writeStartDone(db, "clue/go/" + uid + "/" + reqId, res);
+    } catch (e2) { /* ignore */ }
+  });
 }
 
 function createLhClaim(getDatabase) {
@@ -63,7 +127,7 @@ function createLhClaim(getDatabase) {
       res = {ok: 0, why: "err"};
     }
     try {
-      await writeDone(db, "lh/take/" + uid + "/" + reqId, res, after);
+      await writeClaimDone(db, "lh/take/" + uid + "/" + reqId, res);
     } catch (e2) { /* ignore */ }
   });
 }
@@ -87,9 +151,9 @@ function createClueClaim(getDatabase) {
       res = {ok: 0, why: "err"};
     }
     try {
-      await writeDone(db, "clue/take/" + uid + "/" + reqId, res, after);
+      await writeClaimDone(db, "clue/take/" + uid + "/" + reqId, res);
     } catch (e2) { /* ignore */ }
   });
 }
 
-module.exports = {createLhClaim, createClueClaim};
+module.exports = {createLhStart, createClueStart, createLhClaim, createClueClaim};

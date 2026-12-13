@@ -88,7 +88,7 @@ function petEffLv(q) {
   return Math.min(PET_EFF_LV, petLv(q));
 }
 /* 종 효과. 클라 js/pet/effect.js petEffSp 와 동일. 특성은 petTraitEff 가 더한다. */
-function petEffSp(q, k) {
+function petEffSp(q, k, c) {
   if (!q) return 0;
   const L = petEffLv(q), sp = q.sp;
   if (k === "ex") return sp === "rabbit" ? .02 * L : sp === "hope" ? .02 * L : 0;
@@ -99,6 +99,11 @@ function petEffSp(q, k) {
   if (k === "mat") return sp === "blackcat" ? .03 * L : 0;
   /* 고양이 자연 회복. js/pet/effect.js 와 동일(3→1, 5→2). */
   if (k === "heal") return sp === "cat" ? (L >= 5 ? 2 : L >= 3 ? 1 : 0) : 0;
+  /* 전투력·장기 토벌. js/pet/effect.js 와 맞춤. */
+  if (k === "pw") return sp === "fox" || sp === "dragon" ? 3 * L : sp === "hope" ? 2 * L : 0;
+  if (k === "pwp") return sp === "olberssnake" && (Number(c && c.dz) || 0) >= 60 ? .01 * L : 0;
+  if (k === "lh") return sp === "turtle" || sp === "dragon" || sp === "reindeer" ? .02 * L : 0;
+  if (k === "lhmat") return sp === "reindeer" ? .1 * L : 0;
   return 0;
 }
 /* 종 + 특성 + (c 있으면) 함께하기 펫 장비 peqEff.
@@ -116,7 +121,7 @@ function petEff(q, k, c) {
       eq = peqEff(c, q, k) || 0;
     } catch (e) { eq = 0; }
   }
-  return petEffSp(q, k) + t + eq;
+  return petEffSp(q, k, c) + t + eq;
 }
 function hasAttr(seat, c, name) {
   if (attrsOf(c).includes(name)) return true;

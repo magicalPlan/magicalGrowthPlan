@@ -1,8 +1,8 @@
-/* 장기 토벌(lh)·단서 탐색(clue) 서버 정산.
-   · 요청: lh/take/{uid}/{reqId} | clue/take/{uid}/{reqId} = { early?, ts }
+/* 장기 토벌(lh)·단서 탐색(clue) 서버 출발·정산.
+   · 출발: lh/go|{clue}/go/{uid}/{reqId} = { k, ts } → c/lh|c/clue 스탬프
+   · 정산: lh/take|clue/take/{uid}/{reqId} = { early?, ts }
    · 멱등: accounts/{uid}/lhpay/{sd} | cluepay/{sd}
-   · 클라는 보상 가산 금지. done → accTs sync.
-   출발(c/lh·c/clue set)은 당분간 클라 saveNow. */
+   · 클라는 c/lh·c/clue·보상 가산 금지. done → accTs sync. */
 "use strict";
 
 const {ServerValue} = require("firebase-admin/database");
@@ -21,6 +21,91 @@ const {
 const {traitIs, traitFx} = require("./char-traits");
 const {eggWindow} = require("./event-seasons");
 const hs32 = seedHash;
+
+const GL = "EDCBAS";
+const WP_BASE = [8, 6, 10, 8, 6, 8, 8];
+
+function tripSeed() {
+  return String(Math.floor(Math.random() * 1e9));
+}
+function tripDurMs(hr, c) {
+  const mul = traitIs(c, "focus") ? (traitFx(c).tripMul || 0.95) : 1;
+  return Math.max(1, Math.round((Number(hr) || 0) * 3600000 * mul));
+}
+/* 출발 시 스탬프용 전투력. formula.js pw() 와 맞춤(등대 WF·캔디·무기 일일 임시 제외). */
+function tripPw(c) {
+  if (!c || typeof c !== "object") return 0;
+  const lv = Math.max(1, Number(c.lv) || 1);
+  const gi = Math.min(Math.max(0, GL.indexOf(String(c.g || "E"))), Math.max(0, GL.length - 1));
+  const b = Math.max(0, Number(c.b) || 0);
+  const dz = Math.max(0, Math.min(100, Number(c.dz) || 0));
+  let tpw = 0;
+  if (traitIs(c, "latebloom")) tpw = lv < 100 ? -15 : Math.floor(lv / 5);
+  const wp = Number(c.wp);
+  let wpn = 0;
+  if (Number.isInteger(wp) && wp >= 0 && wp < WP_BASE.length) {
+    const wl = (c.wl && Number(c.wl["w" + wp])) || 0;
+    wpn = WP_BASE[wp] + Math.max(0, wl) * (wp === 0 ? 3 : 1);
+  }
+  const attrs = Array.isArray(c.a) ? c.a : [];
+  const fire = attrs.indexOf("불") >= 0 ? 6 : 0;
+  const rnPow = c.rn ? Math.min(5, Math.max(0, Number(c.rn.pow) || 0)) : 0;
+  const q = petCur(c);
+  const petFlat = petEff(q, "pw", c) || 0;
+  const flat = tpw + 10 + gi * 8 + lv * 3 + b + wpn + fire + rnPow * 4 + petFlat;
+  const fx = traitFx(c);
+  let pct = petEff(q, "pwp", c) || 0;
+  if (traitIs(c, "genius")) pct += fx.pwPct || 0;
+  if (traitIs(c, "berserk") && dz >= (fx.pwPctDz || 60)) pct += fx.pwPct || 0;
+  if (attrs.indexOf("어둠") >= 0 && dz >= 50) pct += 0.05;
+  return Math.max(0, pct ? Math.round(flat * (1 + pct)) : flat);
+}
+async function loadStartSlice(root) {
+  const keys = ["v", "t", "a", "g", "b", "dz", "fall", "rn", "wp", "wl", "pet", "pets", "peq", "lv", "mj", "lh", "clue"];
+  const sn = await Promise.all(keys.map(k => root.child("c/" + k).get()));
+  const c = {};
+  keys.forEach((k, i) => { if (sn[i].exists()) c[k] = sn[i].val(); });
+  return c;
+}
+async function applyTripStart(db, uid, kind, body) {
+  const isLh = kind === "lh";
+  const tripPath = isLh ? "c/lh" : "c/clue";
+  const sid = isLh ? "lh" : "clue";
+  const k = String((body && body.k) || "");
+  const row = isLh ? LHM[k] : CLUEM[k];
+  if (!uid || !k || !row) return {ok: 0, why: "bad"};
+  if (!(await accountExists(db, uid))) return {ok: 0, why: "acc"};
+
+  const root = db.ref("accounts/" + uid);
+  const c = await loadStartSlice(root);
+  if (c.fall) return {ok: 0, why: "fall"};
+  const mj = c.mj && typeof c.mj === "object" ? c.mj : null;
+  if (mj && Date.now() < (Number(mj.T0) || 0)) return {ok: 0, why: "mj"};
+  if (c[isLh ? "lh" : "clue"] && typeof c[isLh ? "lh" : "clue"] === "object") return {ok: 0, why: "busy"};
+  if (c[isLh ? "clue" : "lh"] && typeof c[isLh ? "clue" : "lh"] === "object") return {ok: 0, why: "other"};
+
+  const hrFull = isLh ? Number(row[2]) || 0 : Number(row.hr) || 0;
+  if (!(hrFull > 0)) return {ok: 0, why: "bad"};
+  const now = Date.now();
+  const dur = tripDurMs(hrFull, c);
+  const sd = tripSeed();
+  const pwv = tripPw(c);
+  const run = {k, t0: now, t1: now + dur, pw: pwv, sd};
+  const nm = isLh ? row[1] : (row.nm || k);
+
+  await root.update({
+    [tripPath]: run,
+    ts: now,
+    sid
+  });
+  return {ok: 1, run, nm, hr: hrFull, waitMs: dur, accTs: now};
+}
+async function applyLhStart(db, uid, body) {
+  return applyTripStart(db, uid, "lh", body);
+}
+async function applyClueStart(db, uid, body) {
+  return applyTripStart(db, uid, "clue", body);
+}
 
 function readN(v) {
   const n = Math.floor(Number(v));
@@ -391,4 +476,7 @@ async function applyClueClaim(db, uid, body) {
   return applyTripClaim(db, uid, "clue", body);
 }
 
-module.exports = {applyLhClaim, applyClueClaim, applyTripClaim};
+module.exports = {
+  applyLhStart, applyClueStart, applyTripStart,
+  applyLhClaim, applyClueClaim, applyTripClaim
+};

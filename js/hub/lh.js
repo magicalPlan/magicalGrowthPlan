@@ -1,13 +1,14 @@
 /* 마을 허브 · 장기 토벌(lh).
-   data LH · formula lhChance/lhEst. main.js 다음(saveNow·tripNt*·accSoftSync).
-   출발: 클라 saveNow. 정산: lh/take → Functions lhClaim(서버 굴림·지급). 클라 보상 가산 금지. */
+   data LH · formula lhChance/lhEst. main.js 다음(tripNt*·accSoftSync).
+   출발·정산 모두 서버(lh/go·lh/take). 클라 c/lh·보상 가산 금지. */
 
 const lhOf=k=>LH.find(x=>x[0]===k),lhOn=()=>!!(C&&C.lh&&lhOf(C.lh.k));
 let lhBusy=false,lhNtBusy=false;
 const lhWhy={
  wait:"아직 돌아올 시간이 아니다.",gone:"토벌 기록을 찾지 못했다.",
- bad:"요청이 올바르지 않다.",acc:"계정을 찾지 못했다.",err:"서버에서 정산하지 못했다.",
- dup:"이미 받은 토벌이다."
+ bad:"요청이 올바르지 않다.",acc:"계정을 찾지 못했다.",err:"서버에서 처리하지 못했다.",
+ dup:"이미 받은 토벌이다.",busy:"이미 토벌 중이다.",other:"단서 탐색을 떠나 있는 동안에는 장기 토벌을 떠날 수 없다.",
+ fall:"타락한 동안에는 토벌을 떠날 수 없다.",mj:"정기 출정에 참가 신청한 동안에는 떠날 수 없다."
 };
 function lhReqId(){return "r"+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36)}
 async function lhWait(path,ms){ms=ms||25000;const t0=Date.now();
@@ -18,8 +19,11 @@ async function lhSyncBg(after,accTs){
  if(typeof accSyncAfterServer==="function"){await accSyncAfterServer(accTs,after);return}
  try{if(typeof accSeen!=="undefined")accSeen=0;if(typeof accSyncIfNewer==="function")await accSyncIfNewer()}catch(e){}
  try{if(typeof after==="function")after()}catch(e){}}
-/* lhpay·cluepay 는 서버만. 클라 PATCH 로 넣거나 지우지 않는다. c/lh·c/clue 출발은 당분간 클라. */
-function tripStripPatch(body){if(!body)return body;Object.keys(body).forEach(k=>{if(k==="lhpay"||k.indexOf("lhpay/")===0||k==="cluepay"||k.indexOf("cluepay/")===0)delete body[k]});return body}
+/* c/lh·c/clue·lhpay·cluepay 는 서버만. 클라 PATCH 로 넣거나 지우지 않는다. */
+function tripStripPatch(body){if(!body)return body;Object.keys(body).forEach(k=>{
+ if(k==="c/lh"||k.indexOf("c/lh/")===0||k==="c/clue"||k.indexOf("c/clue/")===0)delete body[k];
+ if(k==="lhpay"||k.indexOf("lhpay/")===0||k==="cluepay"||k.indexOf("cluepay/")===0)delete body[k]
+});return body}
 function lhLines(res){const lines=Array.isArray(res&&res.lines)?res.lines.slice():[];
  if(!res||!res.inv||typeof matNm!=="function")return lines;
  const ids=Object.keys(res.inv).filter(id=>id!=="mana");
@@ -29,12 +33,31 @@ function lhLines(res){const lines=Array.isArray(res&&res.lines)?res.lines.slice(
  if(i>=0)lines[i]=nice;else lines.push(nice);
  return lines}
 
-function lhStart(k){const L=lhOf(k);if(!L||lhOn()||lhBusy)return;if(typeof clueOn==="function"&&clueOn()){toast("단서 탐색을 떠나 있는 동안에는 장기 토벌을 떠날 수 없다.");return}if(C.fall){toast("타락한 동안에는 토벌을 떠날 수 없다.");return}if(C.mj&&Date.now()<C.mj.T0){toast("정기 출정에 참가 신청한 동안에는 떠날 수 없다.");return}
+async function lhStart(k){const L=lhOf(k);if(!L||lhOn()||lhBusy)return;
+ if(typeof clueOn==="function"&&clueOn()){toast(lhWhy.other);return}
+ if(C.fall){toast(lhWhy.fall);return}
+ if(C.mj&&Date.now()<C.mj.T0){toast(lhWhy.mj);return}
+ if(!AUTH||!AUTH.uid||!DB||typeof XON==="function"&&!XON()){toast("온라인에서만 떠날 수 있다.");return}
  const wait=typeof tripWaitTxt==="function"?tripWaitTxt(L[2]):L[2]+"시간";
  if(!confirm(L[1]+"("+wait+")을 떠날까? 떠나 있는 동안에는 정기 출정에 참가할 수 없다. 성공 확률 약 "+Math.round(lhChance(pw(),L[3])*100)+"%"))return;
- /* t1: 집중이면 표 시간의 95%(tripDurMs). 완주 보상 시간은 표 L[2] 그대로. */
- const t0=Date.now(),dur=typeof tripDurMs==="function"?tripDurMs(L[2]):L[2]*3600000;C.lh={k,t0,t1:t0+dur,pw:pw(),sd:Math.floor(Math.random()*1e9)};titleState();saveNow();
- note("quest",L[1]+"을(를) 떠났다. "+wait+" 뒤에 돌아온다.","","lh:go:"+(C.lh&&C.lh.sd||""));toast("🗺 "+L[1]+" 출발! "+wait+" 뒤에 돌아온다.");lhNtArm();hubLH()}
+ lhBusy=true;hubLH();
+ const reqId=lhReqId(),path="lh/go/"+AUTH.uid+"/"+reqId;
+ try{
+  await DB.doc(path).set({k,ts:Date.now()});
+  const res=await lhWait(path,25000);
+  const accTs=res?Math.floor(Number(res.accTs)||0):0;
+  if(!res||!res.done){toast("서버 응답이 늦다. 잠시 뒤 다시 시도해 보자.");lhSyncBg(()=>{try{hubLH()}catch(e){}},accTs);return}
+  if(!res.ok){toast(lhWhy[res.why]||lhWhy.err);lhSyncBg(()=>{try{hubLH()}catch(e){}},accTs);return}
+  /* 서버가 c/lh 씀. 클라 가산·saveNow 금지. UI 선반영 후 sync. */
+  if(res.run&&typeof res.run==="object")C.lh=res.run;
+  try{if(typeof titleState==="function")titleState()}catch(e){}
+  const waitTx=typeof tripWaitTxt==="function"?tripWaitTxt(L[2]):L[2]+"시간";
+  try{note("quest",(res.nm||L[1])+"을(를) 떠났다. "+waitTx+" 뒤에 돌아온다.","","lh:go:"+(C.lh&&C.lh.sd||""))}catch(e){}
+  toast("🗺 "+(res.nm||L[1])+" 출발! "+waitTx+" 뒤에 돌아온다.");
+  try{lhNtArm()}catch(e){}
+  lhSyncBg(()=>{try{hubLH()}catch(e){};try{if(typeof titleState==="function")titleState()}catch(e){}},accTs);
+ }catch(e){toast("출발 요청을 보내지 못했다. 연결을 확인한 뒤 다시 시도해 보자.")}
+ finally{lhBusy=false;hubLH()}}
 
 /* 장기 토벌 정산(서버). early=철수. */
 async function lhClaim(early){const h=C.lh,L=h&&lhOf(h.k);if(!L||lhBusy)return;const now=Date.now(),done=now>=h.t1;if(!done&&!early)return;
@@ -88,7 +111,7 @@ function lhNtClear(){if(lhNtT){clearTimeout(lhNtT);lhNtT=null}}
 function lhNtFire(){if(!C||!lhOn()||!UID||lhNtBusy)return;const h=C.lh,sd=h.sd,L=lhOf(h.k);if(!L)return;
  if(Date.now()<h.t1){lhNtArm();return}
  if(typeof tripNtHad==="function"&&tripNtHad("lh",sd)){h.nt=1;return}
- lhNtBusy=true;try{tripNtMark("lh",sd);h.nt=1;saveNow();
+ lhNtBusy=true;try{tripNtMark("lh",sd);h.nt=1;
   note("quest",L[1]+"에서 돌아왔다! 마을에서 보상을 받자.","","lh:ret:"+sd);toast("🗺 "+L[1]+"에서 돌아왔다! 보상을 받자.");try{ding()}catch(e){}}
  finally{lhNtBusy=false;if(!$("#v-hub").hidden)hubLH()}}
 function lhNtArm(){lhNtClear();if(!C||!lhOn()||!UID)return;const h=C.lh;
