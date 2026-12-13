@@ -43,6 +43,8 @@
    const FB_ROSTER_MIRROR_URL="https://asia-southeast1-magical-growth.cloudfunctions.net/rosterMirrorSync";
    /* 마을 경쟁 합계 맞춤 (운영자). js/notice.js guardSyncCall. guard → guardt. */
    const FB_GUARD_SYNC_URL="https://asia-southeast1-magical-growth.cloudfunctions.net/guardSync";
+   /* 시설 일일 이용 플래그 강제 해제 (운영자). js/notice.js fuForceCall. fudaily 전 날짜. */
+   const FB_FU_FORCE_URL="https://asia-southeast1-magical-growth.cloudfunctions.net/fuForceReset";
    /* 회귀: 계정당 되돌림+명부 한 흐름 (운영자). js/notice.js accountRstCall. */
    const FB_ACCOUNT_RST_URL="https://asia-southeast1-magical-growth.cloudfunctions.net/accountRst";
    /* POLL_FAST 는 서버와 연결(EventSource)을 연다. 채팅·대련처럼 바로 반영되어야 하는 곳만 쓴다.

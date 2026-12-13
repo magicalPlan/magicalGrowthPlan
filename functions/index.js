@@ -38,6 +38,7 @@ const {createGiftNtin} = require("./gift-ntin");
 const {createDmNtin} = require("./dm-ntin");
 const {createGuardTally, createGuardSync} = require("./guard");
 const {createRfReset} = require("./rf-reset");
+const {createFuForceReset} = require("./fu-daily");
 const {createAdminsSync} = require("./admins-sync");
 
 initializeApp({
@@ -124,10 +125,12 @@ exports.dmNtin = createDmNtin(getDatabase);
 exports.adminsSync = createAdminsSync(getDatabase);
 
 /* 마을 경쟁: guard 쓰기 → guardt 증분. 운영자 POST guardSync.
-   일일 00:05 KST(guardt 재맞춤 + 납품 rf + 밤하늘천 ncN + 시설 fu + 등대 wfu + 채굴 cmN 리셋)는 rfReset. */
+   일일 00:05 KST(guardt 재맞춤 + 납품 rf + 밤하늘천 ncN + 시설 fu + 등대 wfu + 채굴 cmN 리셋)는 rfReset.
+   시설 일일 플래그 강제 해제: 운영자 POST fuForceReset. */
 exports.guardTally = createGuardTally(getDatabase);
 exports.guardSync = createGuardSync(getDatabase);
 exports.rfReset = createRfReset(getDatabase);
+exports.fuForceReset = createFuForceReset(getDatabase);
 
 const XS = 300000, XN = 10, X_DROP = 2 * 60 * 1000, X_HARD = 20 * 60 * 1000;
 /* T0 직후 empty 로 찍혀도 이 시간 안에는 xm 을 다시 읽어 파티를 살린다(늦은 자리 set). data/game.js X_EMPTY_RETRY 와 같게 둔다. */
