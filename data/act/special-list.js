@@ -13,5 +13,6 @@ const SPECIAL_CATS=[
  {id:"mini",nm:"찰나의 추억",tag:""}
 ];
 const SPECIAL_GAMES=[
+ {id:"calowell_mine",path:"request/minigame2",cat:"daily",nm:"⛏ 칼로웰 채굴 아르바이트",src:(typeof includeRoot==="function"?includeRoot("/js/act/mini/calowell-mine.js"):"/js/act/mini/calowell-mine.js"),ds:"9×9 갱도에서 광석을 피해 주변 돌을 캐보자. 하루 세 번까지 요새 철광석을 받을 수 있다."},
  {id:"flanders",path:"request/minigame1",cat:"mini",nm:"🎨 플랜더스의 밑그림",src:(typeof includeRoot==="function"?includeRoot("/js/act/mini/demo.js"):"/js/act/mini/demo.js"),data:(typeof includeRoot==="function"?includeRoot("/data/act/mini/flanders.js"):"/data/act/mini/flanders.js"),ds:"1분 동안 흐릿한 밑그림 선을 최대한 많이 따라 그린다. 한 판 최고 장수로 랭킹이 매겨진다."}
 ];

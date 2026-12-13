@@ -5,6 +5,7 @@
      3) runNclothDailyReset — 밤하늘천 일일 제작 c/ncN=0 (만든 사람만)
      4) runFuDailyReset — 마을 시설 이용 flags.flag/{facKey} 리셋
      5) runWfLightDailyReset — 등대의 빛 c/wfu=null (받은 사람만, KST)
+     6) runCalmineDailyReset — 칼로웰 채굴 c/cmN=0 (통과한 사람만)
    배포: firebase deploy --only functions:rfReset
    (옛 guardTallyReconcile · dlvRfDailyReset 은 콘솔에서 삭제) */
 const {onSchedule} = require("firebase-functions/v2/scheduler");
@@ -13,6 +14,7 @@ const {runDlvRfDailyReset} = require("./dlv-rf");
 const {runNclothDailyReset} = require("./ncloth-daily");
 const {runFuDailyReset} = require("./fu-daily");
 const {runWfLightDailyReset} = require("./wflight-daily");
+const {runCalmineDailyReset} = require("./calmine-daily");
 
 function createRfReset(getDatabase) {
   return onSchedule({
@@ -28,6 +30,7 @@ function createRfReset(getDatabase) {
     await runNclothDailyReset(db);
     await runFuDailyReset(db);
     await runWfLightDailyReset(db);
+    await runCalmineDailyReset(db);
   });
 }
 

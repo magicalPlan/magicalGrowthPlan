@@ -3,7 +3,7 @@
    구역 UI: 납품 재료/제작과 같은 fold-h (연속된 노력 · 평생의 유희 · 찰나의 추억).
    목록: data/act/special-list.js (SPECIAL_CATS · SPECIAL_GAMES) → #sp-list-<cat>.
    상위 메뉴: 실전(html/home/main.html) — 장기 의뢰와 대련 사이.
-   주소: #/request/special(목록) · #/{path}(미니, 예: #/request/minigame1). 뒤로가기=history.back.
+   주소: #/request/special(목록) · #/{path}(미니, 예: #/request/minigame1). 「← 특별 의뢰」=specialBack → 목록.
    전역 라우팅은 js/ui/route.js. 여기 push 는 routePush 를 우선 쓴다.
 
    ── 목록·진입 전 불필요 통신 금지 (이 파일 규칙) ─────────────────
@@ -144,6 +144,7 @@ function specialPlay(id,push){
  if(!same)spMiniStop()
  spCur=g
  if(typeof includeHeal==="function"&&!$("#mini-root")){includeHeal();return}
+ spBindBack()
  show("mini")
  if(push)spPush(spPathOf(g))
  else if(spHashNow()!==spPathOf(g))spReplace(spPathOf(g))
@@ -175,10 +176,17 @@ function spMiniLoad(g,root){
  if(!spMiniJs[g.src])spMiniJs[g.src]=(g.data?js(g.data).catch(()=>{}):Promise.resolve()).then(()=>new Promise((ok,no)=>{const s=document.createElement("script");s.src=g.src+(typeof APP_VER!=="undefined"?"?v="+APP_VER:"");s.onload=ok;s.onerror=no;document.head.appendChild(s)}))
  spMiniJs[g.src].then(go).catch(()=>{delete spMiniJs[g.src];if(root.isConnected){root.innerHTML="";root.appendChild(elT("p","hint","미니게임 파일을 불러오지 못했다. 새로고침 후 다시 열어 주세요."))}})
 }
-/* 뒤로가기 버튼 = 브라우저 history.back (스택과 맞춤). */
+/* 「← 특별 의뢰」: 미니에서 목록으로. URL 은 replace 로 request/special 에 맞춤(스택에 미니를 남기지 않음). */
 function specialBack(){
  spMiniStop()
- if(history.length>1)history.back()
- else if(typeof special==="function")special({noPush:true})
+ if(typeof special==="function")special({noPush:true})
+ else if(history.length>1)history.back()
 }
+function spBindBack(){
+ const b=$("#mini-back")
+ if(!b||b._spBack)return
+ b._spBack=1
+ b.onclick=()=>specialBack()
+}
+spBindBack()
 /* hash 적용은 js/ui/route.js 의 routeApply·routeNormalize 가 담당. */
