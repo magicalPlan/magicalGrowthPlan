@@ -8,6 +8,26 @@ const tiName = (id, fb) => {
    const t = id && titleById(id);
    return t ? t[1] : typeof fb === "string" ? fb.slice(0, 20) : ""
 };
+/* 설명문 + 진행도.
+   · 빛을 읽는(wf_light14): 등대의 빛 최고 연속일 / 14
+   · 그림쟁이(flanders_mg100): 플랜더스 밑그림 플레이 횟수 / 100
+   · 대련장의 패왕(du_30): 대련 승리 / 30 */
+function titleDesc (t, c) {
+   if (!t) return "";
+   let s = String(t[2] || "");
+   const st = c && c.stats;
+   if (t[0] === "wf_light14") {
+      const n = Math.max(0, Math.floor(Number(st && st.wfLightMax) || 0));
+      s += " (" + Math.min(n, 14) + "/14)";
+   } else if (t[0] === "flanders_mg100") {
+      const n = Math.max(0, Math.floor(Number(st && st.mgFlanders) || 0));
+      s += " (" + Math.min(n, 100) + "/100)";
+   } else if (t[0] === "du_30") {
+      const n = Math.max(0, Math.floor(Number(st && st.duW) || 0));
+      s += " (" + Math.min(n, 30) + "/30)";
+   }
+   return s
+}
 
 function titleState () {
    if (!C) return;
@@ -72,7 +92,7 @@ function titles (msg) {
    h.textContent = "현재 장착한 칭호";
    const p = document.createElement("p");
    p.className = "hint";
-   p.textContent = cur ? "✦ "+cur[1]+" — "+cur[2]:"아직 장착한 칭호가 없다.";
+   p.textContent = cur ? "✦ "+cur[1]+" — "+titleDesc(cur,C):"아직 장착한 칭호가 없다.";
    cc.append(h, p);
    const clear = document.createElement("button");
    clear.type = "button";
@@ -100,7 +120,8 @@ function titles (msg) {
       const desc = document.createElement("small");
       const sc = t[4] === "secret";
       if (sc) w.classList.add("secret-ttl");
-      name.textContent = got ? (sc ? "✧ " : "✦ ")+t[1]+(sc?" (히든)":""):sc?"🔒 ??? (히든 칭호)":"🔒 "+t[1];desc.textContent=got||!sc?t[2]:"힌트: "+(t[5]||"");
+      name.textContent = got ? (sc ? "✧ " : "✦ ")+t[1]+(sc?" (히든)":""):sc?"🔒 ??? (히든 칭호)":"🔒 "+t[1];
+      desc.textContent=got||!sc?titleDesc(t,C):"힌트: "+(t[5]||"");
       copy.append(name, desc);
       w.appendChild(copy);
       if (got) {

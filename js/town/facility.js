@@ -307,16 +307,20 @@ async function wfLight(){
   else{
    accTs=Math.floor(Number(res.accTs)||0);
    const drop=Math.max(0,Math.floor(Number(res.dzDrop)||0)),mana=Math.max(0,Math.floor(Number(res.mana)||WF_LIGHT.m));
-   /* 거울: sync 전 UI. 권위는 서버(wfu·dz·inv·stats). */
+   /* 거울: sync 전 UI. 권위는 서버(wfu·dz·inv·stats.wfLight*). */
    if(res.day)C.wfu=String(res.day);
    if(res.dz!=null)C.dz=Math.max(0,Math.min(100,Number(res.dz)||0));
    C.inv=C.inv||{};C.inv.mana=(Math.max(0,Math.floor(Number(C.inv.mana)||0))+mana);
    C.stats=C.stats||{};
    if(res.day)C.stats.wfLightDay=String(res.day);
    if(res.streak!=null)C.stats.wfLightStreak=Math.max(0,Math.floor(Number(res.streak)||0));
-   if(C.stats.wfLightMax!=null||res.streak!=null)C.stats.wfLightMax=Math.max(Number(C.stats.wfLightMax)||0,Number(C.stats.wfLightStreak)||0);
+   /* 칭호는 stats.wfLightMax. done.streakMax(서버) 우선, 없으면 로컬 max·이번 streak. */
+   const serverMax=res.streakMax!=null?Math.max(0,Math.floor(Number(res.streakMax)||0)):null;
+   const streakNow=Math.max(0,Math.floor(Number(C.stats.wfLightStreak)||0));
+   C.stats.wfLightMax=Math.max(Number(C.stats.wfLightMax)||0,streakNow,serverMax!=null?serverMax:0);
    try{if(typeof accBase!=="undefined"&&accBase){accBase.wfu=C.wfu;accBase.dz=C.dz;accBase.inv=accBase.inv||{};accBase.inv.mana=C.inv.mana;accBase.stats=accBase.stats||{};accBase.stats.wfLightDay=C.stats.wfLightDay;accBase.stats.wfLightStreak=C.stats.wfLightStreak;accBase.stats.wfLightMax=C.stats.wfLightMax}}catch(e){}
    titleState();
+   try{if(typeof checkTitles==="function")checkTitles()}catch(e){}
    doneMsg="등대의 따뜻한 빛을 받았다. 절망도 -"+(drop||WF_LIGHT.dz)+", 마력석 +"+mana+".";
   }
  }catch(e){failMsg=wfLightWhy.err}
@@ -327,6 +331,7 @@ async function wfLight(){
   if(doneMsg){if(m){m.style.color="var(--mu)";m.textContent=doneMsg}toast("🗼 "+doneMsg)}
   else if(failMsg){if(m){m.style.color="var(--bad)";m.textContent=failMsg}toast(failMsg)}
   try{facView(true)}catch(e){}
+  /* sync 뒤 한 번 더: 서버 wfLightMax 가 거울보다 클 수 있음. */
   if(doneMsg&&typeof accSyncAfterServer==="function"){try{await accSyncAfterServer(accTs,()=>{try{checkTitles()}catch(e){};try{facView(true)}catch(e){}})}catch(e){}}
   else if(doneMsg){try{checkTitles()}catch(e){}}
  }
