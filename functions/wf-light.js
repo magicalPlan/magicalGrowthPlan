@@ -44,6 +44,8 @@ function createWfLightGo(getDatabase) {
         dzDrop: res.dzDrop != null ? res.dzDrop : 0,
         mana: res.mana || 0,
         streak: res.streak || 0,
+        /* 칭호(wf_light7·14·28)용 최고 연속일. 클라 거울·checkTitles 가 이걸 본다. */
+        streakMax: res.streakMax != null ? res.streakMax : (res.streak || 0),
         accTs: Number(res.accTs) || 0,
         ts: Date.now()
       });
