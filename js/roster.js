@@ -30,17 +30,11 @@ function rsFind(){clearTimeout(rsFindT);const q=rsQ.trim();
  rsFindT=setTimeout(()=>{const gen=++rsFindGen;apiRosterFind(q).then(L=>{if(gen!==rsFindGen||rsQ.trim()!==q||$("#v-roster").hidden)return;rsFindBusy=false;rsHits=L||[];rsDraw()},()=>{if(gen!==rsFindGen||rsQ.trim()!==q)return;rsFindBusy=false;rsFindErr=true;rsHits=[];rsDraw()})},280)}
 function rsBound(){const f=rsField();let v=null,n=0;RS.concat(RSD).forEach(p=>{const x=Number(p[f]);if(v==null||x<v){v=x;n=1}else if(x===v)n++});return v==null?null:{v,n}}
 function rsTakeDm(seen,v,id){if(seen[id])return false;if(!v.n)return false;seen[id]=1;RSD.push(Object.assign({u:id},v));return true}
-async function rsLoad(){if(rsBusy||rsDone||(!DB&&!(typeof playersFs==="function"&&playersFs())))return 0;const gen=rsGen,field=rsField(),edge=rsEdge;rsBusy=true;
+async function rsLoad(){if(rsBusy||rsDone||!(typeof playersFs==="function"&&playersFs()))return 0;const gen=rsGen,field=rsField(),edge=rsEdge;rsBusy=true;
  try{
-  let sn=null,take=RS_PAGE,raw=[];
-  /* Firestore 본선(pw|lv DESC · after). RTDB 는 삭제 예정 폴백. */
-  if(typeof playersPage==="function"&&typeof playersFs==="function"&&playersFs()&&!(edge&&edge.v!=null&&!edge.id)){
-   sn=await playersPage(field,RS_PAGE,edge&&edge.id?edge:null);raw=sn&&sn.docs||[];
-  }else{
-   take=edge&&edge.n?RS_PAGE+edge.n:RS_PAGE;
-   let q=DB.collection("players").by(field).limit(take);if(edge&&edge.v!=null)q=q.end(edge.v);
-   sn=await once(q);raw=sn.docs||[];
-  }
+  /* Firestore pw|lv DESC · after. RTDB 폴백 없음. */
+  if(edge&&edge.v!=null&&!edge.id){rsDone=true;return 0}
+  const sn=await playersPage(field,RS_PAGE,edge&&edge.id?edge:null),raw=sn&&sn.docs||[],take=RS_PAGE;
   if(gen!==rsGen)return 0;const seen={};RS.forEach(p=>seen[p.u]=1);RSD.forEach(p=>seen[p.u]=1);let added=0,got=0;
   raw.forEach(d=>{if(seen[d.id])return;const v=d.data()||{};if(!v.n||v[field]==null)return;got++;
    if(rsIsDm(v)){rsTakeDm(seen,v,d.id);return}

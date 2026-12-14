@@ -225,10 +225,8 @@ function rosterCacheClear(){try{if(typeof plClear==="function")plClear();else if
  try{if(typeof rsSnapClear==="function")rsSnapClear()}catch(e){}}
 async function rosterPeekMaxLv(){let max=0,n=0;
  const take=sn=>{(sn&&sn.docs||[]).forEach(d=>{const lv=Math.max(0,Number((d.data()||{}).lv)||0);if(lv>max)max=lv;n++})};
- try{if(typeof playersFs==="function"&&playersFs()){const sn=await playersFs().collection("players").by("lv","DESC").limit(8).grab();take(sn)}
-  else{const sn=await once(DB.collection("players").by("lv").limit(8));take(sn)}}
- catch(e){try{if(typeof playersFs==="function"&&playersFs()){const sn=await playersFs().collection("players").by("pw","DESC").limit(8).grab();take(sn)}
-  else{const sn=await once(DB.collection("players").by("pw").limit(8));take(sn)}}catch(e2){}}
+ try{const sn=await playersFs().collection("players").by("lv","DESC").limit(8).grab();take(sn)}
+ catch(e){try{const sn=await playersFs().collection("players").by("pw","DESC").limit(8).grab();take(sn)}catch(e2){}}
  return{max,n}}
 /* 서버 응답을 그대로 담아 실패 종류(write/read/…)를 화면 문구에 쓴다. */
 function rosterMirrorErr(j,status){const e=new Error((j&&j.why)||("MIRROR_"+status));e.why=j&&j.why;e.payload=j||null;e.status=status;return e}
@@ -451,19 +449,18 @@ async function frGhostFix(uid,alive){const body={},take=async(path,prefix)=>{con
  await DB.doc("accounts/"+uid).patch(body);
  if(uid===UID&&C){Object.keys(body).forEach(k=>{const m=String(k).match(/^c\/(fr|fq|fo)\/(.+)$/);if(!m)return;C[m[1]]=C[m[1]]||{};delete C[m[1]][m[2]]});try{updNav()}catch(e){}try{save()}catch(e){}}
  return n}
-/* who·players·duel/roster 고아 + 빈 accounts 껍질 삭제. FS who 도 키 수집.
-   RTDB who 키/삭제는 삭제 예정 — FS 전용 전환 시 RTDB who peek·delete 줄 제거할 것. */
-async function frGhostRoster(alive){let whoK=[],plK=[],accK=[];
- try{whoK=Object.keys((await DB.doc("who").peek())||{})}catch(e){}
+/* who·players·duel/roster 고아 + 빈 accounts 껍질 삭제. 키는 FS who + accounts.
+   RTDB who/players 는 옛 잔재만 같이 지운다(클라 미러 쓰기는 중단됨). */
+async function frGhostRoster(alive){let whoK=[],accK=[];
  try{if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);
   if(FS&&typeof whoFsGrabAll==="function"){const sn=await whoFsGrabAll();(sn.docs||[]).forEach(d=>{if(d&&d.id)whoK.push(d.id)})}}catch(e){}
- try{plK=Object.keys((await DB.doc("players").peek())||{})}catch(e){}
  try{accK=Object.keys((await DB.doc("accounts").peek())||{})}catch(e){}
- const bag={};whoK.concat(plK).concat(accK).forEach(u=>{if(/^[A-Za-z0-9]{8,128}$/.test(u)&&!alive[u])bag[u]=1});
+ const bag={};whoK.concat(accK).forEach(u=>{if(/^[A-Za-z0-9]{8,128}$/.test(u)&&!alive[u])bag[u]=1});
  const ids=Object.keys(bag);let gone=0,fail=0,at=0;
  async function worker(){for(;;){const i=at++;if(i>=ids.length)return;const uid=ids[i];
   try{
-   const jobs=[DB.doc("who/"+uid).delete(),DB.doc("players/"+uid).delete(),DB.doc("duel/roster/"+uid).delete(),DB.doc("accounts/"+uid).delete()];
+   const jobs=[DB.doc("duel/roster/"+uid).delete(),DB.doc("accounts/"+uid).delete(),
+    DB.doc("who/"+uid).delete(),DB.doc("players/"+uid).delete()];
    try{if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);
     if(FS){jobs.push(FS.doc("who/"+uid).delete());jobs.push(FS.doc("players/"+uid).delete())}}catch(e2){}
    await Promise.allSettled(jobs);gone++
@@ -492,7 +489,7 @@ async function frGhostRun(btn,msg){if(!ADM[UID]||!XON()||!DB)return;
  btn.disabled=false}
 async function rstOne(btn,inp,msg){if(!ADM[UID]||!XON())return;const uid=String(inp.value||"").trim();
  if(!/^[A-Za-z0-9]{8,128}$/.test(uid)){msg.style.color="var(--bad)";msg.textContent="UID는 영문과 숫자 8자 이상이어야 한다.";return}
- let name="";try{const s=await DB.doc("players/"+uid+"/n").get();if(s.exists&&typeof s.data()==="string")name=s.data().replace(/👑/g,"").trim().slice(0,20)}catch(e){}
+ let name="";try{const s=await playersGet(uid);const n=s&&s.exists?s.data()&&s.data().n:null;if(typeof n==="string")name=n.replace(/👑/g,"").trim().slice(0,20)}catch(e){}
  const who=name?name+" ("+uid+")":uid;
  const t=prompt(who+" 의 캐릭터를 지금 서버에서 되돌린다. 장기 토벌·단서 탐색은 진행·완료 미수령이어도 강제 취소(보상 없음). 알 재고·부화는 전부 0. 접속 중이 아니어도 적용된다. 채팅·게시판·선물·마을·보스와 다른 사람의 기록은 그대로다. 되돌릴 수 없다.\n\n계속하려면 '회귀'라고 입력해 줘.");
  if((t||"").trim()!=="회귀"){msg.style.color="var(--mu)";msg.textContent="취소했다.";return}
@@ -574,8 +571,7 @@ async function admGrantIds(){let ids=[];
 /* 전체 보상용. who.dm=1(휴면·화원)은 빼고, accounts 본문은 받지 않는다.
    시즌 회귀(rstRun)는 admGrantIds 전체(휴면 포함)를 쓴다. */
 async function admGrantActiveIds(){const ids=await admGrantIds();let dm={};
- try{const sn=typeof plAll==="function"?await plAll(0):null;(sn&&sn.docs||[]).forEach(d=>{const p=d.data()||{};if(Number(p.dm)===1)dm[d.id]=1})}catch(e){
-  try{const sn=await once(DB.collection("who"));(sn.docs||[]).forEach(d=>{const p=d.data()||{};if(Number(p.dm)===1)dm[d.id]=1})}catch(e2){}}
+ try{const sn=typeof plAll==="function"?await plAll(0):null;(sn&&sn.docs||[]).forEach(d=>{const p=d.data()||{};if(Number(p.dm)===1)dm[d.id]=1})}catch(e){}
  return ids.filter(u=>!dm[u])}
 async function admGrantSave(uid,r){if(uid===UID&&C){admGrantOnChar(C,r);try{if(typeof titleState==="function")titleState()}catch(e){}try{save();await saveCloud(true)}catch(e){throw e||new Error("save")}return "self"}
  /* 존재만 확인(이름 칸). 본문 전체는 받지 않는다. */
@@ -607,7 +603,7 @@ async function admGrantRun(btn,msg,getR){if(!ADM[UID]||!XON()||!DB)return;const 
 async function admGrantOne(btn,msg,getR,uidInp){if(!ADM[UID]||!XON()||!DB)return;const uid=String(uidInp&&uidInp.value||"").trim();
  if(!/^[A-Za-z0-9]{8,128}$/.test(uid)){msg.style.color="var(--bad)";msg.textContent="UID는 영문과 숫자 8자 이상이어야 한다.";return}
  const r=getR();if(!r){msg.style.color="var(--bad)";msg.textContent="지급할 보상을 하나 이상 정해 줘.";return}
- let name="";try{const s=await DB.doc("players/"+uid+"/n").get();if(s.exists&&typeof s.data()==="string")name=s.data().replace(/👑/g,"").trim().slice(0,20)}catch(e){}
+ let name="";try{const s=await playersGet(uid);const n=s&&s.exists?s.data()&&s.data().n:null;if(typeof n==="string")name=n.replace(/👑/g,"").trim().slice(0,20)}catch(e){}
  const who=name?name+" ("+uid+")":uid,preview=admGrantTxt(r);
  const t=prompt(who+" 에게 아래 보상을 지금 서버에 더한다. 접속 중이 아니어도 적용된다.\n\n"+preview+"\n\n계속하려면 '지급'이라고 입력해 줘.");
  if((t||"").trim()!=="지급"){msg.style.color="var(--mu)";msg.textContent="취소했다.";return}

@@ -39,7 +39,7 @@ async function commitImgToStorage(dataUrl){
  const mdData=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>{try{res(sq(im,Math.min(PIC_MD,im.width,im.height),.9))}catch(e){rej(e)}};im.onerror=()=>rej(new Error("img"));im.src=hiData});
  const r=await stPubPics(UID,hiData,mdData);
  C.picSig=picSigOf(r.hi);PICC[UID]=r.hi;PICCT[UID]=r.ts;PICM[UID]=r.md;PICMT[UID]=r.ts;
- if(DB)try{const imPatch={im:r.md,ts:r.ts};await DB.doc("players/"+UID).patch(imPatch);if(typeof playersFsPatch==="function")playersFsPatch(UID,imPatch)}catch(e){}
+ try{if(typeof playersFsPatch==="function")await playersFsPatch(UID,{im:r.md,ts:r.ts})}catch(e){}
  try{DB.doc("wboss/pic/"+UID).delete()}catch(e){}
  try{DB.doc("wboss/picm/"+UID).delete()}catch(e){}
  return r
@@ -120,7 +120,7 @@ function pubPic(){if(!C||!C.img||!XON()||!UID)return Promise.resolve(null);
   return (typeof stPicMeta==="function"?stPicMeta(UID):Promise.resolve(null)).then(meta=>{
    const hi=picOkSrc(meta&&meta.hi)||C.img,md=picOkSrc(meta&&meta.md)||C.img,ts=Number(meta&&meta.ts)||Date.now();
    C.picSig=sig;PICC[UID]=hi;PICCT[UID]=ts;PICM[UID]=md;PICMT[UID]=ts;
-   if(DB)DB.doc("players/"+UID).patch({im:md,ts}).catch(()=>{});
+   if(typeof playersFsPatch==="function")playersFsPatch(UID,{im:md,ts});
    picPaintSelf();return{hi,md,ts}
   }).catch(()=>({hi:C.img,md:C.img}))
  }
