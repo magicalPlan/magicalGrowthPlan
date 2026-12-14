@@ -90,7 +90,11 @@ async function applyFallIfNeeded(db, uid) {
   const gd = Math.max(0, gd0 - gl);
 
   let p = 0;
-  try { p = Math.max(0, Number((await db.ref("players/" + uid + "/pw").get()).val()) || 0); } catch (e) { /* 0 */ }
+  try {
+    const {fs} = require("../fs-meta");
+    const sn = await fs().doc("players/" + uid).get();
+    p = Math.max(0, Number(sn.exists ? (sn.data() || {}).pw : 0) || 0);
+  } catch (e) { /* 0 */ }
   const mx = (300 + p * 12) * (witch ? WITCH_HP : 1);
   const rid = now;
   const fall = {rid, mx, sd: 0, st: 0};
@@ -124,8 +128,7 @@ async function applyFallIfNeeded(db, uid) {
       v: Number.isFinite(v) ? v : 0, n, g, a, ts: now
     });
   } catch (e) { /* 계정 fall 은 이미 반영. raid 는 클라 putRaid 가 보완 */ }
-  try { await db.ref("players/" + uid + "/fl").set(1); } catch (e) { /* 공개 fl 실패해도 타락은 유지 */ }
-  try { const {playersFsMerge} = require("../fs-meta"); await playersFsMerge(uid, {fl: 1}); } catch (e) { /* */ }
+  try { const {playersFsMerge} = require("../fs-meta"); await playersFsMerge(uid, {fl: 1}); } catch (e) { /* 공개 fl 실패해도 타락은 유지 */ }
 
   try {
     const loss = "타락의 대가로 경험치 " + (ex0 - ex) + ", 골드 " + gl + "을(를) 잃었다."

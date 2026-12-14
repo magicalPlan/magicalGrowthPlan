@@ -50,9 +50,9 @@ initializeApp({
 /* 회원 탈퇴: POST Bearer idToken → RTDB 관련 칸 일괄 삭제 + Auth deleteUser. */
 exports.accountLeave = createAccountLeave(getDatabase);
 
-/* 등록자 미러: 운영자 POST Bearer → accounts/c 기준 players·who 강제 맞춤. */
+/* 등록자 미러: 운영자 POST Bearer → accounts/c 기준 FS players·who 강제 맞춤. */
 exports.rosterMirrorSync = createRosterMirrorSync(getDatabase);
-/* 등록자 미러 자동: g·lv·a·t·pet 개별 경로 + 동반 펫 xp + c 최초 생성. n·v·ti 는 클라. */
+/* 등록자 미러 자동: g·lv·a·t·pet 개별 경로 + 동반 펫 xp + c 최초 생성 → FS. n·v·ti 는 클라. */
 Object.assign(exports, createRosterMirrorWatches(getDatabase));
 exports.rosterMirrorPetsWatch = createRosterMirrorPetsWatch(getDatabase);
 exports.rosterMirrorCreateWatch = createRosterMirrorCreateWatch(getDatabase);

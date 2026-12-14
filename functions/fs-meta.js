@@ -58,8 +58,15 @@ async function adminsMap() {
   }
 }
 
-/* 등록자 슬림 명부 Firestore who/{uid} (읽기 본선).
-   RTDB who 병행 쓰기는 삭제 예정 — 클라 캐시 교체 뒤 서버 RTDB who 패치만 끊고 FS 전용으로 정리할 것.
+/* 컬렉션 문서 id 목록(고아 정리·동기화 대상). n 만 투영. */
+async function fsColIds(col) {
+  const out = [];
+  const sn = await fs().collection(String(col || "")).select("n").get();
+  sn.forEach(d => { if (d && d.id) out.push(d.id); });
+  return out;
+}
+
+/* 등록자 슬림 명부 Firestore who/{uid} (본선).
    n 이 오면 nl(소문자)을 함께 심어 접두어 검색에 쓴다. */
 function whoClean(data) {
   const o = {};
@@ -86,8 +93,7 @@ async function whoFsDelete(uid) {
 }
 
 /* 공개 카드 Firestore players/{uid} (본선).
-   RTDB players 병행 쓰기는 삭제 예정 — 클라 캐시 교체 뒤 RTDB players 패치·폴백 제거하고 FS 전용으로 정리할 것.
-   rst / rstu 시즌 마커는 RTDB 하위 경로에 남김(카드 문서에 넣지 않음). */
+   시즌 rst/rstu/rr 마커는 RTDB players/{uid}/… 하위 경로에만 둠(카드 문서에 넣지 않음). */
 const PLAYERS_SKIP = {rst: 1, rstu: 1};
 function playersClean(data) {
   const o = {};
@@ -116,6 +122,7 @@ async function playersFsDelete(uid) {
 module.exports = {
   fs,
   FS_DB,
+  fsColIds,
   isAdminUid,
   adminsMap,
   whoFsMerge,
