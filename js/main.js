@@ -600,7 +600,7 @@ async function enterGame(){UID=AUTH.uid;AUTH.jc=AUTH.jc||lget("mgr_jc_"+UID)||""
   // 서버에 캐릭터가 없는데 이 브라우저에 이 계정의 백업이 있으면 그걸로 되살리고 서버에 다시 올린다.
   if(bk&&bk.n){C=bk;saveCloud(true)}else{let old=null;try{old=JSON.parse(localStorage.getItem("mgr"))}catch(e){}if(old&&old.n&&confirm("이 브라우저에 저장된 캐릭터 '"+old.n+"'을(를) 이 계정으로 가져올까?")){C=old;saveCloud(true)}}
   // 서버 기록도 백업도 없지만 예전에 캐릭터가 있었던 계정이면(players에 흔적이 남아 있으면) 바로 새로 만들지 않고 복구 방법을 고르게 한다.
-  if(!C&&!RESTORE_FULL.some(r=>r[1]===UID)){let pp=null;try{pp=(await(typeof playersGet==="function"?playersGet(UID):DB.doc("players/"+UID).get())).data()}catch(e){}if(pp&&pp.n){const r=await rescueAsk(pp);if(r==="out"){AUTH.uid=null;try{localStorage.removeItem("mgr_rt")}catch(e){}location.reload();return}if(r==="base"){C=rescueBuild(pp);saveCloud(true);setTimeout(()=>alertBox("기본 정보로 복구","이름·등급·레벨·속성·특성·마을·프로필·장착 무기·전투력을 되살렸다.\n골드·아이템·친구 목록·일부 칭호는 돌아오지 않았다.\n\n평소 쓰던 기기에 백업이 남아 있다면 운영자에게 알려 주자."),800)}}}}
+  if(!C&&!RESTORE_FULL.some(r=>r[1]===UID)){let pp=null;try{pp=(await playersGet(UID)).data()}catch(e){}if(pp&&pp.n){const r=await rescueAsk(pp);if(r==="out"){AUTH.uid=null;try{localStorage.removeItem("mgr_rt")}catch(e){}location.reload();return}if(r==="base"){C=rescueBuild(pp);saveCloud(true);setTimeout(()=>alertBox("기본 정보로 복구","이름·등급·레벨·속성·특성·마을·프로필·장착 무기·전투력을 되살렸다.\n골드·아이템·친구 목록·일부 칭호는 돌아오지 않았다.\n\n평소 쓰던 기기에 백업이 남아 있다면 운영자에게 알려 주자."),800)}}}}
  try{if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT)FS=fsdb(FB_PROJECT);const s=await FS.doc("meta/admins").get();admApply(s.exists?s.data():null)}catch(e){}
  try{await rstCheck(true)}catch(e){}
  const frx=fullRestore();
@@ -632,11 +632,12 @@ $("#imgo").addEventListener("click",e=>{if(e.target.id!=="imgoi")imgClose()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")imgClose()});
 /* 장기 토벌: js/hub/lh.js · 아래 tripNt·accSoftSync 는 공용 */
 let accSoftBusy=false;
-/* 탭이 다시 보이거나, 진행·미전송이 있을 때 ts 만 먼저 보고 필요하면 맞춘 뒤 저장을 다시 올린다. */
+/* 탭이 다시 보이거나, 미전송이 있을 때 ts 만 먼저 보고 필요하면 맞춘 뒤 저장을 다시 올린다.
+   장기 토벌·단서는 서버 go/take + accSyncAfterServer 가 맡긴다. 진행 중(lhOn) 주기 sync/save 는 하지 않는다. */
 async function accSoftSync(){if(!AUTH.uid||!C||!DB||document.hidden||accSoftBusy)return;accSoftBusy=true;
  try{let changed=false;try{changed=!!(await accSyncIfNewer())}catch(e){}
   let hasPend=false;try{hasPend=!!localStorage.getItem("mgr_pend_"+AUTH.uid)}catch(e){}
-  if(hasPend||savePending||lhOn())await saveNowOk();
+  if(hasPend||savePending)await saveNowOk();
   if(changed&&!$("#v-hub").hidden)hubLH()}finally{accSoftBusy=false}}
 /* 정산 시드 기록: 같은 출정을 재접속·동기화로 두 번 받지 않는다. 최근 30개만 남긴다. */
 function tripGot(map,sd){const k=String(sd||"");if(!k)return false;const o=C[map]=C[map]&&typeof C[map]==="object"?C[map]:{};if(o[k])return true;o[k]=1;const ks=Object.keys(o);if(ks.length>30)ks.slice(0,ks.length-30).forEach(x=>delete o[x]);return false}
@@ -649,7 +650,6 @@ function tripNtSave(kind,o){const k=tripNtKey(kind);if(!k||!o)return;try{const k
 function tripNtHad(kind,sd){const s=String(sd||"");return!!(s&&tripNtLoad(kind)[s])}
 function tripNtMark(kind,sd){const s=String(sd||"");if(!s)return;const o=tripNtLoad(kind);o[s]=1;tripNtSave(kind,o)}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){accSoftSync();try{lhNtArm()}catch(e){}try{if(typeof clueNtArm==="function")clueNtArm()}catch(e){}try{if(!$("#v-hub").hidden)hubLH()}catch(e){}try{if(typeof clueDraw==="function"&&$("#v-ord")&&!$("#v-ord").hidden)clueDraw()}catch(e){}try{if(typeof avRequestTsCheck==="function"&&$("#v-chat")&&!$("#v-chat").hidden)avRequestTsCheck()}catch(e){}}});
-setInterval(()=>{if(!document.hidden&&(lhOn()||savePending))accSoftSync()},60000);
 
 /* 프로필 사진: js/profile/pic.js · 보기·편집: js/profile/profile.js
    공개 카드: js/roster/pub.js · 선물함: js/bag/gift.js */
@@ -748,16 +748,14 @@ function dmRepubPic(){if(!C||!C.img||!UID||!DB||LOCAL||typeof XON!=="function"||
  try{regPlayer(true)}catch(e){}}
 /* 휴면(dm===1)이면 풀고 activity.la 를 지금으로. accounts c/dm 은 save diff 로 0. 공개 사진 재업로드. */
 function wakeDm(){if(!C||Number(C.dm)!==1)return false;C.dm=0;laAt=Date.now();try{save()}catch(e){}
- if(DB&&UID&&!LOCAL&&typeof XON==="function"&&XON()){DB.doc("players/"+UID).patch({dm:0}).catch(()=>{});if(typeof playersFsPatch==="function")playersFsPatch(UID,{dm:0});if(typeof whoClearDm==="function")whoClearDm()}
+ if(UID&&!LOCAL&&typeof XON==="function"&&XON()){if(typeof playersFsPatch==="function")playersFsPatch(UID,{dm:0});if(typeof whoClearDm==="function")whoClearDm()}
  try{actTouch()}catch(e){}try{whoLastSent=null;whoPut(true)}catch(e){}dmRepubPic();return true}
 /* 허브 첫 진입: on(보스 산정)·activity.la·dm 해제, 필요 시 공개 사진 복구. */
-function onlineOnce(){if(onOnce||!AUTH.uid||!C||!DB||LOCAL||!XON())return;onOnce=true;laAt=Date.now();const on=onlineStamp();
+function onlineOnce(){if(onOnce||!AUTH.uid||!C||LOCAL||!XON())return;onOnce=true;laAt=Date.now();const on=onlineStamp();
  const woke=Number(C.dm)===1;if(woke){C.dm=0;try{save()}catch(e){}}
- DB.doc("players/"+UID+"/on").set(on).catch(()=>{});
- /* players/who dm 은 시즌 회귀 등으로 C.dm 만 빠진 뒤에도 남을 수 있어, 접속 때 항상 0 으로 둔다.
-    RTDB players 이중·/on 자식 경로: 삭제 예정 → FS players 필드만. who 는 whoClearDm. */
+ /* players/who dm 은 시즌 회귀 등으로 C.dm 만 빠진 뒤에도 남을 수 있어, 접속 때 항상 0 으로 둔다. FS players·who 만. */
  if(typeof playersFsPatch==="function")playersFsPatch(UID,{on,dm:0});
- DB.doc("players/"+UID).patch({dm:0}).catch(()=>{});if(typeof whoClearDm==="function")whoClearDm();try{actTouch()}catch(e){}whoPut(true);if(woke)dmRepubPic();
+ if(typeof whoClearDm==="function")whoClearDm();try{actTouch()}catch(e){}whoPut(true);if(woke)dmRepubPic();
  /* 계정에 남은 data URL 원본 → Storage URL 로 치환(용량). */
  try{if(C&&imgIsData(C.img))pubPic()}catch(e){}}
 

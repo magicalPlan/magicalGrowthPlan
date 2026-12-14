@@ -72,9 +72,11 @@ async function apiVfacRecover(onStep){if(!DB||!ADM[UID])throw new Error("admin")
   if(src.fc&&typeof src.fc==="object")Object.keys(FAC_KEY).forEach(k=>{const pt=Math.max(0,Math.min(1e6,Number(src.fc[k])||0));if(pt>(row.fc[k]||0))row.fc[k]=pt})};
  step("기여 기록을 모으는 중...");
  try{const sn=await once(DB.collection("score"));(sn.docs||[]).forEach(d=>{const p=d.data()||{};take(d.id,{n:p.n,v:p.v,fc:p.fc})})}catch(e){}
- let ids=[];try{ids=Object.keys((await DB.doc("players").peek())||{})}catch(e){throw new Error("players")}
- let at=0,failRead=0;const val=async path=>{try{const s=await DB.doc(path).get();return s.exists?s.data():null}catch(e){return undefined}};
- async function worker(){for(;;){const i=at++;if(i>=ids.length)return;const uid=ids[i];if(i%8===0)step("플레이어 기여를 확인하는 중... "+i+" / "+ids.length);const [n,v,fc]=await Promise.all([val("players/"+uid+"/n"),val("players/"+uid+"/v"),val("players/"+uid+"/fc")]);if(n===undefined&&v===undefined&&fc===undefined){failRead++;continue}take(uid,{n:typeof n==="string"?n:"",v:typeof v==="string"?v:"",fc:fc&&typeof fc==="object"?fc:null})}}
+ let ids=[];try{ids=Object.keys((await DB.doc("accounts").peek())||{}).filter(u=>/^[A-Za-z0-9]{8,128}$/.test(u))}catch(e){throw new Error("accounts")}
+ let at=0,failRead=0;
+ async function worker(){for(;;){const i=at++;if(i>=ids.length)return;const uid=ids[i];if(i%8===0)step("플레이어 기여를 확인하는 중... "+i+" / "+ids.length);
+  try{const s=await playersGet(uid),p=s&&s.exists?s.data():null;if(!p){failRead++;continue}
+   take(uid,{n:typeof p.n==="string"?p.n:"",v:typeof p.v==="string"?p.v:"",fc:p.fc&&typeof p.fc==="object"?p.fc:null})}catch(e){failRead++}}}
  await Promise.all(Array.from({length:Math.min(6,ids.length)},worker));
  if(C&&UID)take(UID,{n:typeof nmOf==="function"?nmOf():C.n,v:C.v,fc:C.fc});
  const want={},sums={},bys={},rows=[];let skipped=0,used=0;

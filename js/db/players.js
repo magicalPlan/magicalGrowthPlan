@@ -1,24 +1,18 @@
-/* 명부 who · 공개 카드 players — Firestore 본선.
-   RTDB who / RTDB players: 삭제 예정. 클라 캐시 교체(대략 이틀) 뒤 폴백·이중 쓰기 제거하고 FS 만 보도록 수정할 것.
+/* 명부 who · 공개 카드 players — Firestore 전용.
    who: 사진 없음 · 이름 접두어 검색. players: 프로필·친구·등록자 pw/lv 목록(페이지)·전투력 1위.
-   대련 검색·전적·이벤트 순위는 duel/roster. 시즌 rst/rstu 는 당분간 RTDB players 하위 경로. */
+   대련 검색·전적·이벤트 순위는 duel/roster(RTDB). 시즌 rst/rstu/rr 는 당분간 RTDB players 하위 경로. */
 let PLC=null,PLT=0,PLP=null;
 const PL_TTL=300000;
 const WHO_PAGE=250;
 function whoFs(){if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);return FS}
 function playersFs(){return whoFs()}
-/* FS players/{uid} 단건. 없으면 RTDB 폴백(삭제 예정). */
+/* FS players/{uid} 단건. */
 function playersGet(uid){
  uid=String(uid||"");if(!uid)return Promise.reject(new Error("uid"));
- const fs=playersFs();
- if(fs)return fs.doc("players/"+uid).get().then(s=>{
-  if(s&&s.exists&&s.data()&&s.data().n)return s;
-  if(!DB)return s;
-  return DB.doc("players/"+uid).get()
- },()=>DB?DB.doc("players/"+uid).get():Promise.reject(new Error("FS")));
- return DB.doc("players/"+uid).get()
+ const fs=playersFs();if(!fs)return Promise.reject(new Error("FS"));
+ return fs.doc("players/"+uid).get()
 }
-/* FS players 부분 쓰기(이중 쓰기용). 실패는 무시. */
+/* FS players 부분 쓰기. 실패는 무시. */
 function playersFsPatch(uid,patch){
  const fs=playersFs();if(!fs||!uid||!patch||!Object.keys(patch).length)return Promise.resolve();
  return fs.doc("players/"+uid).patch(patch).catch(()=>{})
@@ -57,25 +51,14 @@ async function whoFsGrabSince(since){
  }
  return{docs}
 }
-/* RTDB 폴백 — 삭제 예정. FS 정착 후 whoRtdb*·plAll/plSince 폴백 제거하고 FS 전용으로 고칠 것. */
-function whoRtdbAll(){return once(DB.collection("who"))}
-function whoRtdbSince(since){return once(DB.collection("who").by("on").from(Number(since)||0))}
 function plAll(maxAge){if(PLC&&Date.now()-PLT<(maxAge==null?PL_TTL:maxAge))return Promise.resolve(PLC);if(PLP)return PLP;
- PLP=whoFsGrabAll().then(sn=>{
-  if(sn&&sn.docs&&sn.docs.length){PLC=sn;PLT=Date.now();PLP=null;return sn}
-  return whoRtdbAll().then(r=>{PLC=r;PLT=Date.now();PLP=null;return r})
- },()=>whoRtdbAll().then(r=>{PLC=r;PLT=Date.now();PLP=null;return r},e=>{PLP=null;throw e}));
+ PLP=whoFsGrabAll().then(sn=>{PLC=sn;PLT=Date.now();PLP=null;return sn},e=>{PLP=null;throw e});
  return PLP}
 /* 대련 슬림 명부(duel/roster). who 전체 대신 n·du·ev·on·db 만. */
 let DUC=null,DUT=0,DUAP=null;
 function duAll(maxAge){if(DUC&&Date.now()-DUT<(maxAge==null?PL_TTL:maxAge))return Promise.resolve(DUC);if(DUAP)return DUAP;
  DUAP=once(DB.collection("duel/roster")).then(sn=>{DUC=sn;DUT=Date.now();DUAP=null;return sn},e=>{DUAP=null;throw e});return DUAP}
-function plSince(since){
- return whoFsGrabSince(since).then(sn=>{
-  if(sn&&sn.docs&&sn.docs.length)return sn;
-  return whoRtdbSince(since)
- },()=>whoRtdbSince(since))
-}
+function plSince(since){return whoFsGrabSince(since)}
 /* 등록자 탭 이름 검색: Firestore who.nl 접두어(정확 일치 포함)·WHO_FIND 상한.
    목록을 열 때는 부르지 않고, 이름을 입력했을 때만 쿼리. 전체 who 받지 않음. */
 const WHO_FIND=20;
@@ -92,19 +75,13 @@ function plWindow(since,onFresh){since=Number(since)||0;if(WINC&&WINSsince<=sinc
  const want=since;WINP=plSince(want).then(sn=>{WINP=null;WINC=sn;WINSsince=want;WINT=Date.now();try{onFresh&&onFresh()}catch(e){}return sn},()=>{WINP=null;return null});
  return null}
 let TOPC=null,TOPT=0,TOPP=null;
-/* 전투력 1위. FS players pw DESC limit 1 → RTDB 폴백(삭제 예정). 5분 캐시. */
+/* 전투력 1위. FS players pw DESC limit 1. 5분 캐시. */
 function plTop(){if(TOPC&&Date.now()-TOPT<PL_TTL)return Promise.resolve(TOPC);if(TOPP)return TOPP;
  const fin=sn=>{const d=(sn&&sn.docs||[])[0],p=d?d.data()||{}:{};TOPC={u:d?d.id:"",pw:Math.max(0,Number(p.pw)||0),lv:Math.max(1,Number(p.lv)||1)};TOPT=Date.now();TOPP=null;return TOPC};
- const fs=playersFs();
- if(fs){
-  TOPP=fs.collection("players").by("pw","DESC").limit(1).grab().then(sn=>{
-   if(sn&&sn.docs&&sn.docs.length)return fin(sn);
-   return once(DB.collection("players").by("pw").limit(1)).then(fin,()=>{TOPP=null;return null})
-  },()=>once(DB.collection("players").by("pw").limit(1)).then(fin,()=>{TOPP=null;return null}));
-  return TOPP
- }
- TOPP=once(DB.collection("players").by("pw").limit(1)).then(fin,()=>{TOPP=null;return null});return TOPP}
-/* 등록자 탭 페이지: FS pw|lv DESC · after 커서. RTDB 폴백은 roster.js. */
+ const fs=playersFs();if(!fs)return Promise.resolve(null);
+ TOPP=fs.collection("players").by("pw","DESC").limit(1).grab().then(fin,()=>{TOPP=null;return null});
+ return TOPP}
+/* 등록자 탭 페이지: FS pw|lv DESC · after 커서. */
 function playersPage(field,limit,after){
  const fs=playersFs();if(!fs)return Promise.reject(new Error("FS"));
  field=field==="lv"?"lv":"pw";limit=Math.max(1,Number(limit)||20);

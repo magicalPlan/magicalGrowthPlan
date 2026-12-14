@@ -153,16 +153,15 @@ function paint(el,ms,th,pinTop){th=th==null?"":String(th);ms=ms.filter(m=>m&&!m.
   head.appendChild(b);if(typeof m.t==="string"&&m.t)head.appendChild(elT("span","ttl-chip",m.t.slice(0,20)));
   const row=elT("div","cm-row"),bub=elT("span","cm-x",String(m.x==null?"":m.x)),tm=elT("small","cm-t",d?String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"):"");
   row.append(bub,tm);body.append(head,row);p.append(av,body);el.appendChild(p)});if(need)avLoadSoon();keep()}
-/* 채팅 프로필 사진: 화면에 나온 사람의 players/{uid}/im 만 받는다. 등록자 전체를 받지 않는다.
+/* 채팅 프로필 사진: 화면에 나온 사람의 Firestore players/{uid} 만 받는다. 등록자 전체를 받지 않는다.
    말풍선을 먼저 그린 뒤 idle/다음 프레임에 사진을 받는다. 받은 값은 메모리와 sessionStorage(짧은·용량 제한)에 두어
    같은 탭에서 다시 열 때 프로필 사진 GET 을 줄인다. 큰 data URL 은 세션에 넣지 않는다.
    상주 TTL/주기 폴링은 쓰지 않는다.
-   ① 채팅 입장·채널 전환·탭 복귀 때(avRequestTsCheck) 보이는 uid 만 players/{uid}/ts 를 한 번 보고,
-      AV_TS 보다 새면 그때만 im 을 받는다. 채팅을 켠 채로는 ts 를 다시 묻지 않는다.
+   ① 채팅 입장·채널 전환·탭 복귀 때(avRequestTsCheck) 보이는 uid 만 players 문서를 한 번 보고,
+      AV_TS 보다 새면 그때만 im 을 캐시에 넣는다. 채팅을 켠 채로는 다시 묻지 않는다.
    ② 프로필·친구·등록자란 등에서 이미 받은 players 카드는 avNotePlayer 로 넘긴다.
       카드에 im 이 있으면 추가 GET 없이 캐시를 맞추고, ts 만 더 새면 캐시를 버려 다음 채팅 갱신 때 im 을 받게 한다.
-   사진 올릴 때 regPlayer 가 players.ts 를 갱신한다. 절망 등 다른 칸이 ts 를 올려도 im 을 한 번 더 받을 수 있으나,
-   전원에게 무거운 im 을 주기적으로 받는 것보다 RTDB 부담이 적다. */
+   사진 올릴 때 regPlayer 가 players.ts 를 갱신한다. */
 const AVC={},AVT={},AV_TS={},AV_CHK={},AV_SS="mgr_avc",AV_SS_MAX=40,AV_SS_BYTES=180000;
 let avBusy=false,avSched=null,avTsCheck=false;
 (function avHydrate(){try{const j=JSON.parse(sessionStorage.getItem(AV_SS)||"{}");if(!j||typeof j!=="object")return;Object.keys(j).forEach(u=>{if(AVC[u]!=null)return;const v=j[u];
@@ -181,18 +180,17 @@ function avNotePlayer(uid,p){if(!uid||!p||typeof p!=="object")return;const ts=Nu
  const im=typeof p.im==="string"&&/^(data:image\/|https:)/.test(p.im)?p.im:"";
  if(im){if(AVC[uid]===im&&(!ts||ts<=(AV_TS[uid]||0)))return;AVC[uid]=im;AV_TS[uid]=ts||AV_TS[uid]||Date.now();try{avPersist();avApply()}catch(e){}return}
  if(ts&&ts>(AV_TS[uid]||0)&&AVC[uid]!=null)delete AVC[uid]}
-function avLoad(){if(!DB||avBusy)return;const now=Date.now(),check=avTsCheck,ids=[];
+function avLoad(){if(typeof playersGet!=="function"||avBusy)return;const now=Date.now(),check=avTsCheck,ids=[];
  document.querySelectorAll(".cm-av[data-u]").forEach(a=>{const u=a.dataset.u;if(!u||(AVT[u]&&AVT[u]>now)||ids.indexOf(u)>=0)return;
   if(AVC[u]==null)ids.push(u);else if(check&&!AV_CHK[u])ids.push(u)});
  if(!ids.length){if(check)avTsCheck=false;return}avBusy=true;
  Promise.all(ids.slice(0,8).map(async u=>{try{
-  let knownTs=0;
-  /* 캐시가 있으면(입장·복귀 확인 중) ts 만 본다. 안 바뀌었으면 im GET 생략. */
-  if(AVC[u]!=null){knownTs=Number((await DB.doc("players/"+u+"/ts").get()).data())||0;AV_CHK[u]=1;
-   if(knownTs&&knownTs<=(AV_TS[u]||0))return;if(!knownTs){AV_TS[u]=AV_TS[u]||0;return}}
-  const d=(await DB.doc("players/"+u+"/im").get()).data();AVC[u]=typeof d==="string"&&/^(data:image\/|https:)/.test(d)?d:"";
-  if(!knownTs)try{knownTs=Number((await DB.doc("players/"+u+"/ts").get()).data())||0}catch(e2){}
-  AV_TS[u]=knownTs||Date.now();AV_CHK[u]=1
+  const s=await playersGet(u),p=s&&s.exists?s.data():null,knownTs=Number(p&&p.ts)||0;
+  AV_CHK[u]=1;
+  /* 캐시가 있으면(입장·복귀 확인 중) ts 만 본다. 안 바뀌었으면 im 갱신 생략. */
+  if(AVC[u]!=null){if(knownTs&&knownTs<=(AV_TS[u]||0))return;if(!knownTs){AV_TS[u]=AV_TS[u]||0;return}}
+  const im=typeof(p&&p.im)==="string"&&/^(data:image\/|https:)/.test(p.im)?p.im:"";
+  AVC[u]=im;AV_TS[u]=knownTs||Date.now()
  }catch(e){AVT[u]=Date.now()+20000}})).then(()=>{avBusy=false;avPersist();avApply();avLoad()},()=>{avBusy=false;avTsCheck=false})}
 /* 광장 채널(g|h). 채팅 서브 버튼과 #cg data-ch·로그·실시간 연결을 맞춘다. */
 function setGCh(ch,force){ch=ch==="h"?"h":"g";if(!force&&gCh===ch&&ct==="g"&&chatLiveKey===ch&&unC){gCh=ch;if(typeof navSync==="function")navSync("chat",false);return}gCh=ch;

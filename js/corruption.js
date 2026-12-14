@@ -86,7 +86,7 @@ function drawRaid(hits){const wait=hits==null;const u=rdU,own=u===UID,r=rdR;if(!
  const face=document.createElement("img");face.className="av fallen-img";face.alt="타락한 모습";
  if(own&&typeof C.img==="string"&&C.img){face.src=C.img;c.appendChild(face)}
  else if(!own){c.appendChild(face);if(rdFace)face.src=rdFace;else{const apply=src=>{if(typeof src==="string"&&src&&rdU===u){rdFace=src;if(face.isConnected)face.src=src}};
-  const fromPl=()=>{if(!DB)return;DB.doc("players/"+u+"/im").get().then(s=>{const d=s.exists?s.data():null;apply(typeof d==="string"?d:"")}).catch(()=>{})};
+  const fromPl=()=>{if(typeof playersGet!=="function")return;playersGet(u).then(s=>{const d=s&&s.exists?s.data():null;apply(d&&typeof d.im==="string"?d.im:"")}).catch(()=>{})};
   if(typeof midPic==="function")midPic(u).then(m=>{if(m)apply(m);else fromPl()});else fromPl()}}
  const h=document.createElement("h2"),sub=document.createElement("p"),bar=document.createElement("div"),fill=document.createElement("i"),hpt=document.createElement("p");
  h.textContent=(r.w?"🜏 절망의 마인 ":"타락한 ")+cn(u,r.n);c.classList.toggle("witch-card",!!r.w);sub.className="profile-sub";sub.textContent=(r.g||"-")+"등급 · "+(r.a||"");bar.className="bar raid-hp";fill.style.width=(rdHp/r.mx*100)+"%";bar.appendChild(fill);

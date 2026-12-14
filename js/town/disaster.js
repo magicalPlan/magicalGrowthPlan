@@ -17,9 +17,7 @@ async function disAct(){const now=Date.now(),x=disInfo(disSlot(now)),m=$("#hm");
  const add=(C.a||[]).includes(x.el)?2:1;if(!C.dr||C.dr.id!==x.id)C.dr={id:x.id,pts:0};C.dr.pts+=add;C.dr.at=Date.now();
  giveRw(DIS_HIT);titleState();C.stats.disActs=(C.stats.disActs||0)+1;guardAdd(5);save();checkTitles();
  try{
-   // 일시적인 이중 쓰기
-   await DB.doc("players/"+UID+"/dr").set(C.dr);
-   if(typeof playersFsPatch==="function")playersFsPatch(UID,{dr:C.dr})
+   if(typeof playersFsPatch==="function")await playersFsPatch(UID,{dr:C.dr})
    }catch(e){}
  DRP[x.id]=Math.max(DRP[x.id]||0,0)+add;toast(x.ic+" "+VL[x.v].n+" "+x.nm+" 대응! 진압 +"+add+(add>1?" ("+x.el+" 속성 보너스)":"")+" · 골드 +"+DIS_HIT.g);if(typeof tallyDr==="function")tallyDr(x.id,add);if(typeof pubScore==="function")pubScore();disPaint()}
 // 진압되면 기여한 사람에게 보상을 주고 알린다(한 번만).
