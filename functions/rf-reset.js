@@ -1,4 +1,4 @@
-/* 자정 일일 작업 묶음 (매일 00:05 Asia/Seoul).
+/* 자정 일일 작업 묶음 (매일 00:00 Asia/Seoul).
    rfReset 한 스케줄 안에서:
      1) runGuardTallyReconcile — 마을 경쟁 guardt 재맞춤
      2) runDlvRfDailyReset — 납품 카드 갱신 횟수 c/dlv/rf=0
@@ -6,7 +6,8 @@
      4) runFuDailyReset — 마을 시설 이용 flags.flag/{facKey} 리셋
      5) runWfLightDailyReset — 등대의 빛 c/wfu=null (받은 사람만, KST)
      6) runCalmineDailyReset — 칼로웰 채굴 c/cmN=0 (통과한 사람만)
-   배포: firebase deploy --only functions:rfReset,functions:fuForceReset
+     7) runBossHpDailySeed — 오늘 오전·오후·이번 주 보스 wboss/_hp.hp0 시드
+   배포: firebase deploy --only functions:rfReset,functions:fuForceReset,functions:bossHitHp
    (옛 guardTallyReconcile · dlvRfDailyReset 은 콘솔에서 삭제.
     전원 시설 잠김 복구는 운영자 POST fuForceReset / 공지 탭 버튼.) */
 const {onSchedule} = require("firebase-functions/v2/scheduler");
@@ -16,10 +17,11 @@ const {runNclothDailyReset} = require("./ncloth-daily");
 const {runFuDailyReset} = require("./fu-daily");
 const {runWfLightDailyReset} = require("./wflight-daily");
 const {runCalmineDailyReset} = require("./calmine-daily");
+const {runBossHpDailySeed} = require("./boss/hp");
 
 function createRfReset(getDatabase) {
   return onSchedule({
-    schedule: "every day 00:05",
+    schedule: "every day 00:00",
     timeZone: "Asia/Seoul",
     region: "asia-southeast1",
     timeoutSeconds: 300,
@@ -32,6 +34,7 @@ function createRfReset(getDatabase) {
     await runFuDailyReset(db);
     await runWfLightDailyReset(db);
     await runCalmineDailyReset(db);
+    await runBossHpDailySeed(db);
   });
 }
 

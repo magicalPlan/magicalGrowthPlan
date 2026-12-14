@@ -2,7 +2,7 @@
    · 권위: guard/{주}/{마을}/{uid} = {u,n,pt}. 클라만 쓴다.
    · 뷰: guardt/{주}/{마을} = {tot,n}. Admin SDK 만 쓴다(클라는 읽기만).
    · onWrite: pt 증감분만 guardt 에 반영.
-   · 매일 00:05 Asia/Seoul: 이번·지난 주를 guard 합으로 맞춘다.
+   · 매일 00:00 Asia/Seoul: 이번·지난 주를 guard 합으로 맞춘다.
    · 운영자 POST /guardSync: 수동 재집계 (공지 탭 버튼).
    배포: firebase deploy --only functions:guardTally,functions:guardSync,functions:rfReset
    (일일 guardt 재맞춤은 rfReset → runGuardTallyReconcile)

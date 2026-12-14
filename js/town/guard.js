@@ -1,7 +1,7 @@
 /* 마을 경쟁. main.js 다음에 불러야 한다. 주간 점수, 순위, 우승 보상.
    출정·보스·포탈·시설은 guardAdd 를, 마을 화면은 hubGuard 를 그대로 부른다.
    권위: guard/{주}/{마을}/{uid}. 합계 뷰 guardt 는 Functions(guardTally)만 쓰고 클라는 읽기만.
-   허브는 guardt 4칸만 읽고, 상세·보상은 guard/ 를 모은다. 매일 00:05 KST 재집계. */
+   허브는 guardt 4칸만 읽고, 상세·보상은 guard/ 를 모은다. 매일 00:00 KST 재집계. */
 let hgC=null,hgBusy=false,hgFail=false;
 function guardApplyMine(){if(!hgC||!C||!C.gp||C.gp.wk!==wkKey())return;const v=hgC[C.v];if(!v)return;
  const pt=Math.max(0,Math.min(1000,Number(C.gp.pt)||0)),agg=Math.max(0,Math.min(1000,Number(C.gp.agg)||0));

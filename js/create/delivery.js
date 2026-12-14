@@ -144,7 +144,7 @@ function dlvVilLab(v){
 }
 /* 오늘 카드 갱신 횟수·다음 비용. 날짜가 바뀌면(자정) rf 를 0으로 본다.
    하루 합산 DLV_RF_MAX(3)회. 클릭 시 골드 차감 + 해당 슬롯 의뢰 교체 + rf++ (50→100→150).
-   서버: rfReset → runDlvRfDailyReset (매일 00:05 KST, dlvrf 인덱스에 있는 갱신자만 rf=0). */
+   서버: rfReset → runDlvRfDailyReset (매일 00:00 KST, dlvrf 인덱스에 있는 갱신자만 rf=0). */
 function dlvRfEnsure(){
  if(!C)return;
  C.dlv=C.dlv&&typeof C.dlv==="object"?C.dlv:{};

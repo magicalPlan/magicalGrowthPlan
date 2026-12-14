@@ -1,6 +1,7 @@
 /* 장기 토벌·단서 탐색 RTDB 트리거.
    · lh/go|{clue}/go/{uid}/{reqId} = { k, ts } → 출발 스탬프(c/lh|c/clue)
    · lh/take|clue/take/{uid}/{reqId} = { early?, ts } → 정산·지급
+   · 출발·정산 원자성·멱등은 account/trip.js (칸 transaction · *pay/{sd}).
    · done.accTs = 계정 ts. 클라는 워터마크 sync.
    배포: firebase deploy --only functions:lhStart,functions:lhClaim,functions:clueStart,functions:clueClaim
    RTDB 규칙: lh/go·lh/take·clue/go·clue/take 는 auth.uid==uid 쓰기. */

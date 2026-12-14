@@ -1,8 +1,13 @@
 /* 보스·이벤트 보스 체력(hp0)과 누적 피해(_hp)를 서버가 맞춘다.
-   클라가 wboss/{보스}/{uid} 에 공격 기록을 쓰면 bossHitHp 가 이 모듈로 _hp 를 만들거나 sum 을 더한다.
-   공식은 data/game.js · data/event-boss/boss.js · js/boss.js bossHpEst 와 같게 둔다.
-   배포: firebase deploy --only functions:bossHitHp,database */
+   · 시드: 자정 rfReset → runBossHpDailySeed 만.
+     오늘 KST 오전·오후(d-…a / d-…p) + 이번 주 주간(w-…) 의 _hp.hp0 을
+     FS players 전투력 1위로 미리 굳힌다(이미 hp0 있으면 유지).
+   · 공격: 클라가 wboss/{보스}/{uid} 를 쓰면 bossHitHp 가 sum 만 더한다.
+     _hp.hp0 이 없으면 합산하지 않는다(첫 타 재시드 없음).
+   공식은 data/game.js · js/boss.js bossHpEst 와 같게 둔다.
+   배포: firebase deploy --only functions:bossHitHp,functions:rfReset */
 const {onValueWritten} = require("firebase-functions/v2/database");
+const {ymdKst} = require("../dlv-rf");
 
 const WITCH_HP = 3;
 const D_HP_X = 2;
@@ -70,7 +75,9 @@ async function readTopCombat(db, uid) {
       pw = Math.max(0, Number(v.pw) || 0);
       lv = Math.max(1, Number(v.lv) || 1);
     });
-  } catch (e) {}
+  } catch (e) {
+    console.warn("boss readTopCombat top", e && e.message || e);
+  }
   if (uid) {
     try {
       const {fs} = require("../fs-meta");
@@ -84,9 +91,88 @@ async function readTopCombat(db, uid) {
           lv = ml;
         }
       }
-    } catch (e) {}
+    } catch (e) {
+      console.warn("boss readTopCombat mine", e && e.message || e);
+    }
   }
   return {pw, lv};
+}
+
+/* KST 달력 요일(0=일…6=토). ymdKst 와 같이 UTC+9 보정. */
+function kstWeekday(ms) {
+  return new Date(Number(ms) + 9 * 3600000).getUTCDay();
+}
+
+/* 이번 주 월요일(KST) ymd. 클라 bossOf("w") 의 ymd 와 맞춘다. */
+function weekBossIdKst(ms) {
+  const day = ymdKst(ms);
+  const [y, m, d] = day.split("-").map(Number);
+  const wd = kstWeekday(ms);
+  const sinceMon = (wd + 6) % 7;
+  const mon = new Date(Date.UTC(y, m - 1, d) - sinceMon * 864e5);
+  const my = mon.getUTCFullYear();
+  const mm = String(mon.getUTCMonth() + 1).padStart(2, "0");
+  const md = String(mon.getUTCDate()).padStart(2, "0");
+  return "w-" + my + "-" + mm + "-" + md;
+}
+
+function dayBossIdsKst(ms) {
+  const day = ymdKst(ms);
+  return ["d-" + day + "a", "d-" + day + "p"];
+}
+
+/* _hp 가 없거나 hp0<=0 일 때만 FS 1위로 시드. 진행 중(sum>0) 덮어쓰지 않음. */
+async function seedBossHpIfEmpty(db, bossId) {
+  bossId = String(bossId || "");
+  if (!bossId || !bossKind(bossId) || SKIP_K[bossId]) {
+    return {id: bossId, seeded: 0, why: "bad"};
+  }
+  const ref = db.ref("wboss/" + bossId + "/_hp");
+  let cur = null;
+  try {
+    const sn = await ref.get();
+    cur = sn.exists() ? sn.val() : null;
+  } catch (e) {
+    return {id: bossId, seeded: 0, why: "read"};
+  }
+  const have = Number(cur && cur.hp0) || 0;
+  if (have > 0) return {id: bossId, seeded: 0, hp0: have, why: "exists"};
+
+  const top = await readTopCombat(db, null);
+  const hp0 = calcSeedHp(bossId, top.lv, top.pw);
+  if (!(hp0 > 0)) {
+    return {id: bossId, seeded: 0, pw: top.pw, lv: top.lv, why: "nopw"};
+  }
+
+  const tx = await ref.transaction(p => {
+    const prev = p && typeof p === "object" ? p : null;
+    if (prev && Number(prev.hp0) > 0) return;
+    return {hp0, sum: 0, n: 0, x: 0};
+  });
+  const val = tx && tx.snapshot ? tx.snapshot.val() : null;
+  const out = Number(val && val.hp0) || 0;
+  return {
+    id: bossId,
+    seeded: tx && tx.committed ? 1 : 0,
+    hp0: out || hp0,
+    pw: top.pw,
+    lv: top.lv
+  };
+}
+
+/* 자정(KST) rfReset: 오늘 오전·오후 + 이번 주 주간 _hp 시드. */
+async function runBossHpDailySeed(db) {
+  const now = Date.now();
+  const ids = dayBossIdsKst(now).concat([weekBossIdKst(now)]);
+  const rows = [];
+  for (const id of ids) {
+    try {
+      rows.push(await seedBossHpIfEmpty(db, id));
+    } catch (e) {
+      rows.push({id, seeded: 0, why: String(e && e.message || e).slice(0, 120)});
+    }
+  }
+  return {day: ymdKst(now), rows};
 }
 
 async function applyBossHit(db, bossId, uid, add, first) {
@@ -100,15 +186,12 @@ async function applyBossHit(db, bossId, uid, add, first) {
   } catch (e) {
     return null;
   }
-  let hp0 = Number(cur && cur.hp0) || 0;
-  if (!(hp0 > 0)) {
-    const top = await readTopCombat(db, uid);
-    hp0 = calcSeedHp(bossId, top.lv, top.pw);
-  }
+  /* 자정 시드만. hp0 없으면 합산·재시드 하지 않음. */
+  const hp0 = Number(cur && cur.hp0) || 0;
   if (!(hp0 > 0)) return null;
   const tx = await ref.transaction(p => {
     const prev = p && typeof p === "object" ? p : null;
-    const hp = Number(prev && prev.hp0) || hp0;
+    const hp = Number(prev && prev.hp0) || 0;
     if (!(hp > 0)) return;
     const sum0 = Number(prev && prev.sum) || 0;
     if (prev && (prev.x === 1 || sum0 >= hp)) return;
@@ -150,6 +233,10 @@ module.exports = {
   applyBossHit,
   calcSeedHp,
   bossKind,
+  seedBossHpIfEmpty,
+  runBossHpDailySeed,
+  dayBossIdsKst,
+  weekBossIdKst,
   EBOSS_HP_X,
   BOSS_SCALE_FROM
 };
