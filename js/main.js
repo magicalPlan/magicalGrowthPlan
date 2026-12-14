@@ -181,12 +181,13 @@ function accPwBonusPatch(body,base){if(!body||!Object.prototype.hasOwnProperty.c
  const bb=Math.max(0,Number(base&&base.b)||0),nb=body["c/b"]==null?NaN:Number(body["c/b"]);
  if(!(nb>bb))delete body["c/b"];return body}
 /* 장기 토벌·단서(다기기 합침).
+   · got[sd] 가 있으면 그 시드 진행은 로컬·원격 모두 버린다(정산 완료·유령 진행 금지).
    · 한쪽만 진행이면 그쪽을 지킨다(로컬 없음≠정산. 예전엔 null 을 반환해 서버 진행을 지웠다).
-   · 이 탭이 이미 그 시드를 정산(got[sd])했으면 null(보상 유지·서버 옛 진행 무시).
    · 둘 다 진행이면 더 늦은 t0. pend 로 지우는 문제는 applyPend 에서 막는다. */
 function pickTrip(local,remote,got){
- const L=local&&typeof local==="object"?local:null,R=remote&&typeof remote==="object"?remote:null;
- if(R){const sd=String(R.sd||"");if(sd&&got&&got[sd])return null}
+ const L0=local&&typeof local==="object"?local:null,R0=remote&&typeof remote==="object"?remote:null;
+ const claimed=t=>{const sd=String(t&&t.sd||"");return!!(sd&&got&&got[sd])};
+ const L=L0&&!claimed(L0)?L0:null,R=R0&&!claimed(R0)?R0:null;
  if(!L)return R;if(!R)return L;
  return(Number(L.t0)||0)>=(Number(R.t0)||0)?L:R}
 function tripClaimed(local,remote,got){return!(local&&typeof local==="object")&&!!(remote&&typeof remote==="object")&&!!(got&&got[String(remote.sd||"")])}
@@ -255,9 +256,10 @@ async function accSyncAfterServer(accTs,after){
 }
 /* 서버 ts 가 내가 본 것보다 크면 서버 캐릭터를 기준으로 삼고, 사역마·진행을 합친다.
    경험·골드·절망(dz): 서버본 절대값 + (이 탭 C − accBase) 미저장 증감. 옛 절대값으로 덮지 않는다.
-   절망 예(장기 토벌 등): 로컬만 50→0 회복(미저장), 서버는 아직 50인데 ts 만 오른 경우.
+   절망 예(일반 sync): 로컬만 50→0 회복(미저장), 서버는 아직 50인데 ts 만 오른 경우.
      dDz=0−50 → 서버본에 −50 을 더해 회복분을 지킨다.
-   매지컬 마치 xpay: 서버가 회복을 이미 반영하므로 dDz 를 다시 적용하지 않는다.
+   매지컬 마치 xpay · 장기/단서 lh|clue: 서버가 resolveMarchStartDz 로 회복을 이미 반영하므로
+     dDz 를 다시 적용하지 않는다(이중 차감 금지). pend 옛 c/dz 도 지운다.
    타락(rem.fall): 서버 절망(100) 유지. dDz 로 71 등으로 내려 보이지 않게 한다.
    이미 정산한 장기/단서(claimed)는 보상 직후 수치(dz·dzT·gd·ex…)를 통째로 이 탭 값을 쓴다(타락 시 제외).
    토스트: 다른 탭의 MY_SID 일 때만. 서버 sid·이 탭 MY_SID·sid 없음은 생략
@@ -316,17 +318,17 @@ async function accSyncIfNewer(){if(!AUTH.uid||!C||!DB||accSeen==null)return fals
   else{if(mine.dz!=null)C.dz=mine.dz;if(mine.dzT!=null)C.dzT=mine.dzT}}
  else if(!rstNewer&&base){
   /* 미저장 증감. 절망 dDz가 음수면 자연 회복·공명 등으로 이 탭만 내린 분. 서버 옛 dz 로 덮지 않는다.
-     (탭 숨김이면 saveCloud 가 PATCH 를 미룬다. 장기 토벌 등은 dDz 로 지킨다.)
-     매지컬 마치 xpay: 서버 applyMarchPay 가 미저장 회복을 이미 반영하므로 dDz 를 다시 빼지 않는다.
+     (탭 숨김이면 saveCloud 가 PATCH 를 미룬다. 일반 sync 는 dDz 로 지킨다.)
+     xpay·lh·clue: 서버가 미저장 회복을 이미 반영하므로 dDz 를 다시 빼지 않는다.
      타락(rem.fall): 서버 절망 100이 권위. dDz 로 71처럼 보이게 두지 않는다. */
   const dEx=(Number(mine.ex)||0)-(Number(base.ex)||0),dGd=(Number(mine.gd)||0)-(Number(base.gd)||0),dDz=(Number(mine.dz)||0)-(Number(base.dz)||0);
   const sidNow=String(d.sid||"");
   if(dEx){C.ex=Math.max(0,(Number(C.ex)||0)+dEx);C.lv=typeof lvOf==="function"?lvOf(C.ex):(mine.lv||C.lv);if(mine.xv!=null)C.xv=mine.xv}
   if(dGd)C.gd=Math.max(0,(Number(C.gd)||0)+dGd);
   if(rem.fall){C.dz=Math.max(0,Math.min(100,Number(rem.dz)||100))}
-  else if(dDz&&sidNow!=="xpay"){const floor=typeof dzFloorToday==="function"?dzFloorToday():0;C.dz=Math.max(floor,Math.min(100,(Number(C.dz)||0)+dDz));if(mine.dzT!=null)C.dzT=Math.max(Number(C.dzT)||0,Number(mine.dzT)||0)}}
- /* xpay·타락: pend 옛 c/dz 가 서버 절망을 덮지 않게(claimed 분기 포함). */
- if(String(d.sid||"")==="xpay"||rem.fall){try{pendStripDz()}catch(e){}}
+  else if(dDz&&sidNow!=="xpay"&&!tripPay){const floor=typeof dzFloorToday==="function"?dzFloorToday():0;C.dz=Math.max(floor,Math.min(100,(Number(C.dz)||0)+dDz));if(mine.dzT!=null)C.dzT=Math.max(Number(C.dzT)||0,Number(mine.dzT)||0)}}
+ /* xpay·lh·clue·타락: pend 옛 c/dz 가 서버 절망을 덮지 않게(claimed 분기 포함). */
+ if(String(d.sid||"")==="xpay"||tripPay||rem.fall){try{pendStripDz()}catch(e){}}
  /* 받은 선물함은 ginbox 서버 권위. 계정 rg/gs 는 옛 기기 합치기용으로만 정리한다. */
  try{giftBoxMerge(C,mine)}catch(e){}
  try{if(typeof eggFix==="function")eggFix()}catch(e){}
@@ -428,7 +430,7 @@ function keepMerge(dst,src){if(!dst||!src||dst===src)return dst;try{
  dst.petMax=Math.max(Number(dst.petMax)||0,Number(src.petMax)||0)||undefined;
  /* 일일 의뢰·칭호용 카운터는 max 합친다. 서버 옛 stats 로 resonances 등이 줄어들면
     「2번 공명하기」 등 진행도가 0으로 되돌아가는 것처럼 난다. */
- dst.stats=dst.stats||{};const stMax=["chats","townMoves","resonances","gifts","giftsUsed","purchases","huntsWon","huntsLost","bossHits","bossRead","bossKillsD","bossKillsW","bossMvp","ebHits","ebRead","ebKills","ebMvp","waveHits","waveBest","waveFull","crafts","upgrades","dqAll","trialWins","lhDone","lhAbyss","duW","duL","duD","wfLightMax","witchHits","shadyHope","facUses"];
+ dst.stats=dst.stats||{};const stMax=["chats","townMoves","resonances","gifts","giftsUsed","purchases","huntsWon","huntsLost","bossHits","bossRead","bossKillsD","bossKillsW","bossMvp","ebHits","ebRead","ebKills","ebMvp","waveHits","waveBest","waveFull","crafts","upgrades","dqAll","trialWins","lhDone","lhAbyss","clueDone","clueFound","duW","duL","duD","wfLightMax","witchHits","shadyHope","facUses"];
  stMax.forEach(k=>{const v=Math.max(Number(dst.stats[k])||0,Number(src.stats&&src.stats[k])||0);if(v)dst.stats[k]=v});
  dst.stats.vSeen=Object.assign({},src.stats&&src.stats.vSeen||{},dst.stats.vSeen||{});
  dst.dml=dst.dml||{};Object.keys(src.dml||{}).forEach(id=>{const t=Number(src.dml[id])||0;if(t>(Number(dst.dml[id])||0))dst.dml[id]=t});
@@ -542,8 +544,8 @@ function saveCloud(now){
 function healToggle(){if(!C)return;C.healOff=!C.healOff;C.dzT=Date.now();save();toast(C.healOff?"절망도 자연 회복을 껐다.":"절망도 자연 회복을 켰다. 10분마다 다시 내려간다.");if(!$("#v-hub").hidden)hub()}
 /* 자연 회복: HEAL_MS마다 healAmt만큼 C.dz를 내린다. 꺼 둔 동안·타락 중에는 안 한다.
    장기 토벌·단서 서버 정산(lhClaim/clueClaim) 직전에도 한 번 불러, 밀린 틱을 서버 절망 가산과 맞춘다.
-   탭 숨김이면 saveCloud 가 미뤄져 잠시 서버보다 낮을 수 있다. 장기 토벌 등 sync 는 dDz 로 지키고,
-   매지컬 마치 xpay 는 서버가 회복을 반영한 뒤 서버본을 쓴다. */
+   탭 숨김이면 saveCloud 가 미뤄져 잠시 서버보다 낮을 수 있다. 일반 sync 는 dDz 로 지키고,
+   xpay·lh·clue 정산 sync 는 서버가 회복을 반영한 뒤 서버본을 쓴다(dDz 재적용 금지). */
 function natHeal(){if(!C)return;const now=Date.now();if(!C.dzT||C.fall||C.healOff){C.dzT=now;return}
  const n=Math.floor((now-C.dzT)/HEAL_MS);if(n>0){C.dzT+=n*HEAL_MS;const b0=C.dz||0;if(b0>0){C.dz=Math.max(dzFloorToday(),b0-healAmt()*n);titleState();if(C.dz===0)C.stats.reachedZero=true;save();checkTitles();
   if(!$("#v-hub").hidden){const bar=$("#hc .hc-dz .bar"),fill=bar&&bar.querySelector("i");if(bar)bar.style.setProperty("--dz-floor",dzFloorToday()+"%");if(fill)fill.style.width=C.dz+"%";const dzT=$("#hc .hc-dz b");if(dzT)dzT.textContent=typeof hcNum3==="function"?hcNum3(C.dz):C.dz;const fb=$("#fbar");if(fb&&C.dz<90)fb.innerHTML="";try{if(typeof paintPw==="function")paintPw()}catch(e){}}

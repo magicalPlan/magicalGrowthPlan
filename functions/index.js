@@ -125,7 +125,7 @@ exports.dmNtin = createDmNtin(getDatabase);
 exports.adminsSync = createAdminsSync(getDatabase);
 
 /* 마을 경쟁: guard 쓰기 → guardt 증분. 운영자 POST guardSync.
-   일일 00:05 KST(guardt 재맞춤 + 납품 rf + 밤하늘천 ncN + 시설 fu + 등대 wfu + 채굴 cmN 리셋)는 rfReset.
+   일일 00:00 KST(guardt·납품·밤하늘천·시설·등대·채굴 리셋 + 보스 hp0 시드)는 rfReset.
    시설 일일 플래그 강제 해제: 운영자 POST fuForceReset. */
 exports.guardTally = createGuardTally(getDatabase);
 exports.guardSync = createGuardSync(getDatabase);

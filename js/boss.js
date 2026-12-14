@@ -18,8 +18,9 @@ const dHpNow=()=>Math.round(witchHpOf(bossTopShown().pw)*D_HP_X);
 const bFirst=list=>list.slice().sort((a,b)=>(Number(a.t0||a.ts)||0)-(Number(b.t0||b.ts)||0))[0];
 /* 새 보스 HP 공식. 오전·오후 = (레벨 + 전투력 × (전투력 - 레벨)) ÷ ((전투력 ÷ 레벨) ÷ 1.7).
    주간 = (레벨 + 전투력 × (전투력 - 레벨)) × (전투력 ÷ 레벨). 정수 HP로 반올림한다.
-   화면의 '약' 추정만 클라가 같은 식으로 그린다. 실제 hp0·sum 은 Functions(bossHitHp)가
-   players 전투력 1위(또는 더 센 공격자)로 계산해 wboss/{id}/_hp 에 굳힌다. */
+   화면의 '약' 추정만 클라가 같은 식으로 그린다.
+   실제 hp0: 자정 rfReset→runBossHpDailySeed 가 FS players 1위로 wboss/{id}/_hp 에 굳힘.
+   공격 시 bossHitHp 는 sum 만 더함(_hp 없으면 합산·재시드 없음). */
 const bScaled=(k,id)=>!!id&&String(id)>=BOSS_SCALE_FROM[k];
 function bossHpEst (k) {
    const {lv, pw} = bossTopShown();

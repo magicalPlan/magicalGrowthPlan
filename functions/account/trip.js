@@ -1,7 +1,9 @@
 /* 장기 토벌(lh)·단서 탐색(clue) 서버 출발·정산.
    · 출발: lh/go|{clue}/go/{uid}/{reqId} = { k, ts } → c/lh|c/clue 스탬프
+     자기 칸 transaction + 상대 칸 재확인(lh↔clue 동시 출발 레이스 방지).
    · 정산: lh/take|clue/take/{uid}/{reqId} = { early?, ts }
-   · 멱등: accounts/{uid}/lhpay/{sd} | cluepay/{sd}
+   · 멱등: accounts/{uid}/lhpay|{cluepay}/{sd} transaction(craft/fac 와 동일).
+     지급 update 실패 시 unlock 해 재시도 가능. 성공 후 영수증 유지.
    · 클라는 c/lh·c/clue·보상 가산 금지. done → accTs sync. */
 "use strict";
 
@@ -70,6 +72,7 @@ async function loadStartSlice(root) {
 async function applyTripStart(db, uid, kind, body) {
   const isLh = kind === "lh";
   const tripPath = isLh ? "c/lh" : "c/clue";
+  const otherPath = isLh ? "c/clue" : "c/lh";
   const sid = isLh ? "lh" : "clue";
   const k = String((body && body.k) || "");
   const row = isLh ? LHM[k] : CLUEM[k];
@@ -93,11 +96,31 @@ async function applyTripStart(db, uid, kind, body) {
   const run = {k, t0: now, t1: now + dur, pw: pwv, sd};
   const nm = isLh ? row[1] : (row.nm || k);
 
-  await root.update({
-    [tripPath]: run,
-    ts: now,
-    sid
+  /* 자기 칸 transaction 으로 busy 원자 확보. 상대 칸(lh↔clue)은 확보 후 재확인,
+     겹치면 방금 쓴 시드만 되돌린다(다기기 동시 출발 → 둘 다 남는 레이스 방지). */
+  const slot = await root.child(tripPath).transaction(cur => {
+    if (cur && typeof cur === "object") return;
+    return run;
   });
+  if (!slot.committed) return {ok: 0, why: "busy"};
+
+  try {
+    const other = (await root.child(otherPath).get()).val();
+    if (other && typeof other === "object") {
+      await root.child(tripPath).transaction(cur => {
+        if (cur && typeof cur === "object" && String(cur.sd || "") === sd) return null;
+        return;
+      }).catch(() => {});
+      return {ok: 0, why: "other"};
+    }
+    await root.update({ts: now, sid});
+  } catch (e) {
+    await root.child(tripPath).transaction(cur => {
+      if (cur && typeof cur === "object" && String(cur.sd || "") === sd) return null;
+      return;
+    }).catch(() => {});
+    return {ok: 0, why: "err"};
+  }
   return {ok: 1, run, nm, hr: hrFull, waitMs: dur, accTs: now};
 }
 async function applyLhStart(db, uid, body) {
@@ -319,164 +342,189 @@ async function applyTripClaim(db, uid, kind, body) {
   if (!done && !wantEarly) return {ok: 0, why: "wait"};
   const early = !done;
 
-  const paid = await root.child(payPath + "/" + sd).get();
-  if (paid.exists() && paid.val()) {
+  /* craft/fac 와 동일: *pay/{sd} transaction 이 첫 정산만 통과. 동시 take 이중 지급 방지. */
+  const lock = await root.child(payPath + "/" + sd).transaction(v => {
+    if (v != null && v !== 0) return;
+    return 1;
+  });
+  if (!lock.committed) {
     await root.update({[tripPath]: null, ts: now, sid}).catch(() => {});
     return {ok: 1, why: "dup", early: early ? 1 : 0, accTs: now};
   }
-
-  const c = await loadCharSlice(root);
-  const peLh = petEff(petCur(c), "lh", c) || 0;
-  const rand = rng(hs32(seedPrefix + sd));
-
-  const hrFull = isLh ? Number(row[2]) || 0 : Number(row.hr) || 0;
-  const req = isLh ? Number(row[3]) || 0 : Number(row.pw) || 0;
-  const knobG = isLh ? Number(row[4]) || 0 : Number(row.g) || 0;
-  const knobEx = isLh ? Number(row[5]) || 0 : Number(row.ex) || 0;
-  const knobDz = isLh ? Number(row[6]) || 0 : Number(row.dz) || 0;
-  const manaBase = isLh ? Number(row[7]) || 0 : Number(row.m) || 0;
-  const st = isLh ? (Number(row[9]) || 1) : (Number(row.st) || 1);
-  const nm = isLh ? row[1] : (row.nm || k);
-  const failDz = isLh ? LH_FAILDZ : CLUE_FAIL_DZ;
-  const earlyMul = isLh ? LH_EARLY : CLUE_EARLY;
-
-  const hrs = done ? hrFull : Math.max(0, (now - t0) / 3600000);
-  const ok = done && rand() < lhChance(pwv, req, peLh);
-  const mul = done ? (ok ? 1 : 0.5) : earlyMul;
-
-  let gd = Math.round(knobG * hrs * lhRollPct(st, rand) * 0.01 * mul);
-  let exRaw = Math.round(knobEx * hrs * lhRollPct(st, rand) * 0.01 * mul);
-  let dzRaw = Math.round(knobDz * (hrFull ? hrs / hrFull : 0) + (done && !ok ? failDz : 0));
-  const mm = done && ok ? manaBase + (rand() < 0.3 ? 1 : 0) : 0;
-
-  const seat = {t: c.t, a: c.a};
-  const ex = gainExMod(exRaw, seat, c, now);
-  const dz = gainDzMod(dzRaw, seat, c, {wfl: 0});
-
-  const village = String(c.v || "");
-  const inv = rollLhMats(rand, village, hrFull, !!(done && ok), c);
-  if (mm > 0) inv.mana = (inv.mana || 0) + mm;
-
-  const eggs = (done && ok) ? rollEggs(rand, c) : {egg: 0, eggEv: 0, eggEv2: 0, lines: []};
-  let clp = 0;
-  if (isLh) clp = rollClpLh(rand, done, ok, hrFull);
-  else clp = rollClpClue(rand, done, ok, hrs, hrFull, row.clp);
-
-  const log = isLh ? LH_EV : CLUE_LOG;
-  const evs = pickFlavor(rand, log, done, hrFull);
-  const found = isLh ? [] : pickClueExtra(rand, done, hrFull);
-  found.forEach(x => { inv[x[0]] = (inv[x[0]] || 0) + 1; });
-
-  /* 절망: 미저장 회복 반영 후 가산(절대값). */
-  const curDz = Math.max(0, Math.min(100, Number(c.dz) || 0));
-  let baseDz = curDz;
-  let dzT = null;
-  try {
-    const start = await resolveMarchStartDz(db, uid, curDz, null, now, null, c);
-    baseDz = Math.max(0, Math.min(100, Number(start.dz) || 0));
-    if (start.ticks > 0) dzT = Number(start.dzT) || null;
-  } catch (e) { baseDz = curDz; }
-  const nextDz = Math.max(0, Math.min(100, baseDz + dz));
-
-  const bump = {
-    [tripPath]: null,
-    [payPath + "/" + sd]: 1,
-    ts: now,
-    sid
+  const unlock = async () => {
+    try { await root.child(payPath + "/" + sd).set(null); } catch (e) { /* */ }
   };
-  markGot(bump, gotMap, sd);
 
-  if (gd > 0) bump["c/gd"] = ServerValue.increment(gd);
-  if (ex > 0) bump["c/ex"] = ServerValue.increment(ex);
-  bump["c/dz"] = nextDz;
-  if (dzT != null) bump["c/dzT"] = dzT;
-
-  let matN = 0;
-  Object.keys(inv).forEach(id => {
-    const n = Math.max(0, Math.floor(Number(inv[id]) || 0));
-    if (!n || String(id).indexOf("/") >= 0) return;
-    bump["c/inv/" + id] = ServerValue.increment(n);
-    if (id !== "mana") matN += n;
-  });
-  if (matN > 0) bump["c/stats/mats"] = ServerValue.increment(matN);
-  if (eggs.egg > 0) bump["c/eggs"] = ServerValue.increment(eggs.egg);
-  if (eggs.eggEv > 0) bump["c/eggsEv"] = ServerValue.increment(eggs.eggEv);
-  if (eggs.eggEv2 > 0) bump["c/eggsEv2"] = ServerValue.increment(eggs.eggEv2);
-
-  if (done) {
-    if (isLh) {
-      bump["c/stats/lhDone"] = ServerValue.increment(1);
-      if (ok && k === "abyss") bump["c/stats/lhAbyss"] = 1;
-    } else {
-      bump["c/stats/clueDone"] = ServerValue.increment(1);
-      if (found.length) bump["c/stats/clueFound"] = ServerValue.increment(found.length);
-    }
-  }
-
-  if (clp > 0) {
-    const season = clpAt(now);
-    if (season) {
-      const curId = c.clp && c.clp.id;
-      if (curId !== season.id) bump["c/clp"] = {id: season.id, n: clp, got: {}};
-      else bump["c/clp/n"] = ServerValue.increment(clp);
-    }
-  }
-
-  if (nextDz > baseDz) {
-    const stDz = Math.max(0, Number((await root.child("c/stats/maxDespair").get()).val()) || 0);
-    if (nextDz > stDz) bump["c/stats/maxDespair"] = nextDz;
-  }
-
-  await root.update(bump);
-
-  if (ex > 0) {
-    const exSnap = await root.child("c/ex").get();
-    const exNow = Math.max(0, Number(exSnap.val()) || 0);
-    const lv = lvOf(exNow);
-    await root.update({"c/lv": lv, "prog/lv": lv, "prog/ex": exNow, ts: Date.now(), sid});
-  }
-
+  /* 락 직후 진행 칸이 사라졌거나 시드가 바뀌면 지급하지 않는다(다른 요청이 이미 처리). */
   try {
-    if (nextDz >= 100) await applyFallIfNeeded(db, uid);
-  } catch (e) { /* */ }
+    const still = (await root.child(tripPath).get()).val();
+    if (!still || typeof still !== "object" || String(still.sd || "") !== sd) {
+      return {ok: 1, why: "dup", early: early ? 1 : 0, accTs: now};
+    }
+  } catch (e) {
+    await unlock();
+    return {ok: 0, why: "err"};
+  }
 
-  if (clp > 0) {
+  let granted = false;
+  try {
+    const c = await loadCharSlice(root);
+    const peLh = petEff(petCur(c), "lh", c) || 0;
+    const rand = rng(hs32(seedPrefix + sd));
+
+    const hrFull = isLh ? Number(row[2]) || 0 : Number(row.hr) || 0;
+    const req = isLh ? Number(row[3]) || 0 : Number(row.pw) || 0;
+    const knobG = isLh ? Number(row[4]) || 0 : Number(row.g) || 0;
+    const knobEx = isLh ? Number(row[5]) || 0 : Number(row.ex) || 0;
+    const knobDz = isLh ? Number(row[6]) || 0 : Number(row.dz) || 0;
+    const manaBase = isLh ? Number(row[7]) || 0 : Number(row.m) || 0;
+    const st = isLh ? (Number(row[9]) || 1) : (Number(row.st) || 1);
+    const nm = isLh ? row[1] : (row.nm || k);
+    const failDz = isLh ? LH_FAILDZ : CLUE_FAIL_DZ;
+    const earlyMul = isLh ? LH_EARLY : CLUE_EARLY;
+
+    const hrs = done ? hrFull : Math.max(0, (now - t0) / 3600000);
+    const ok = done && rand() < lhChance(pwv, req, peLh);
+    const mul = done ? (ok ? 1 : 0.5) : earlyMul;
+
+    const gd = Math.round(knobG * hrs * lhRollPct(st, rand) * 0.01 * mul);
+    const exRaw = Math.round(knobEx * hrs * lhRollPct(st, rand) * 0.01 * mul);
+    const dzRaw = Math.round(knobDz * (hrFull ? hrs / hrFull : 0) + (done && !ok ? failDz : 0));
+    const mm = done && ok ? manaBase + (rand() < 0.3 ? 1 : 0) : 0;
+
+    const seat = {t: c.t, a: c.a};
+    const ex = gainExMod(exRaw, seat, c, now);
+    const dz = gainDzMod(dzRaw, seat, c, {wfl: 0});
+
+    const village = String(c.v || "");
+    const inv = rollLhMats(rand, village, hrFull, !!(done && ok), c);
+    if (mm > 0) inv.mana = (inv.mana || 0) + mm;
+
+    const eggs = (done && ok) ? rollEggs(rand, c) : {egg: 0, eggEv: 0, eggEv2: 0, lines: []};
+    let clp = 0;
+    if (isLh) clp = rollClpLh(rand, done, ok, hrFull);
+    else clp = rollClpClue(rand, done, ok, hrs, hrFull, row.clp);
+
+    const log = isLh ? LH_EV : CLUE_LOG;
+    const evs = pickFlavor(rand, log, done, hrFull);
+    const found = isLh ? [] : pickClueExtra(rand, done, hrFull);
+    found.forEach(x => { inv[x[0]] = (inv[x[0]] || 0) + 1; });
+
+    /* 절망: 미저장 회복 반영 후 가산(절대값). */
+    const curDz = Math.max(0, Math.min(100, Number(c.dz) || 0));
+    let baseDz = curDz;
+    let dzT = null;
     try {
-      const meN = Math.max(0, Number((await root.child("c/clp/n").get()).val()) || 0);
-      const stN = Math.max(0, Number((await root.child("c/stats/clpN").get()).val()) || 0);
-      if (meN > stN) await root.update({"c/stats/clpN": meN, ts: Date.now(), sid});
-      await addClueTally(db, uid, clp);
+      const start = await resolveMarchStartDz(db, uid, curDz, null, now, null, c);
+      baseDz = Math.max(0, Math.min(100, Number(start.dz) || 0));
+      if (start.ticks > 0) dzT = Number(start.dzT) || null;
+    } catch (e) { baseDz = curDz; }
+    const nextDz = Math.max(0, Math.min(100, baseDz + dz));
+
+    const bump = {
+      [tripPath]: null,
+      [payPath + "/" + sd]: 1,
+      ts: now,
+      sid
+    };
+    markGot(bump, gotMap, sd);
+
+    if (gd > 0) bump["c/gd"] = ServerValue.increment(gd);
+    if (ex > 0) bump["c/ex"] = ServerValue.increment(ex);
+    bump["c/dz"] = nextDz;
+    if (dzT != null) bump["c/dzT"] = dzT;
+
+    let matN = 0;
+    Object.keys(inv).forEach(id => {
+      const n = Math.max(0, Math.floor(Number(inv[id]) || 0));
+      if (!n || String(id).indexOf("/") >= 0) return;
+      bump["c/inv/" + id] = ServerValue.increment(n);
+      if (id !== "mana") matN += n;
+    });
+    if (matN > 0) bump["c/stats/mats"] = ServerValue.increment(matN);
+    if (eggs.egg > 0) bump["c/eggs"] = ServerValue.increment(eggs.egg);
+    if (eggs.eggEv > 0) bump["c/eggsEv"] = ServerValue.increment(eggs.eggEv);
+    if (eggs.eggEv2 > 0) bump["c/eggsEv2"] = ServerValue.increment(eggs.eggEv2);
+
+    if (done) {
+      if (isLh) {
+        bump["c/stats/lhDone"] = ServerValue.increment(1);
+        if (ok && k === "abyss") bump["c/stats/lhAbyss"] = 1;
+      } else {
+        bump["c/stats/clueDone"] = ServerValue.increment(1);
+        if (found.length) bump["c/stats/clueFound"] = ServerValue.increment(found.length);
+      }
+    }
+
+    if (clp > 0) {
+      const season = clpAt(now);
+      if (season) {
+        const curId = c.clp && c.clp.id;
+        if (curId !== season.id) bump["c/clp"] = {id: season.id, n: clp, got: {}};
+        else bump["c/clp/n"] = ServerValue.increment(clp);
+      }
+    }
+
+    if (nextDz > baseDz) {
+      const stDz = Math.max(0, Number((await root.child("c/stats/maxDespair").get()).val()) || 0);
+      if (nextDz > stDz) bump["c/stats/maxDespair"] = nextDz;
+    }
+
+    await root.update(bump);
+    granted = true;
+
+    if (ex > 0) {
+      const exSnap = await root.child("c/ex").get();
+      const exNow = Math.max(0, Number(exSnap.val()) || 0);
+      const lv = lvOf(exNow);
+      await root.update({"c/lv": lv, "prog/lv": lv, "prog/ex": exNow, ts: Date.now(), sid});
+    }
+
+    try {
+      if (nextDz >= 100) await applyFallIfNeeded(db, uid);
     } catch (e) { /* */ }
+
+    if (clp > 0) {
+      try {
+        const meN = Math.max(0, Number((await root.child("c/clp/n").get()).val()) || 0);
+        const stN = Math.max(0, Number((await root.child("c/stats/clpN").get()).val()) || 0);
+        if (meN > stN) await root.update({"c/stats/clpN": meN, ts: Date.now(), sid});
+        await addClueTally(db, uid, clp);
+      } catch (e) { /* */ }
+    }
+
+    const head = early ? (isLh ? "중간에 철수했다." : "중간에 돌아왔다.")
+      : (ok ? (isLh ? "토벌 성공!" : "탐색 성공!") : (isLh ? "토벌은 실패했지만 무사히 돌아왔다." : "단서는 놓쳤지만 무사히 돌아왔다."));
+    const rw = "골드 +" + gd + ", 경험치 +" + ex + (mm ? ", 마력석 +" + mm : "") + ", 절망도 +" + dz;
+    const lines = evs.map(e => "· " + e)
+      .concat(found.map(x => "· 추가 조사 — " + x[1] + "\n  " + x[2]))
+      .concat(eggs.lines.map(e => "· " + e));
+    if (clp > 0) lines.push("· 단서 조각 +" + clp);
+    const matIds = Object.keys(inv).filter(id => id !== "mana" && !(found.some(x => x[0] === id)));
+    if (matIds.length) lines.push("· 재료: " + matIds.map(id => id + " +" + inv[id]).join(", "));
+
+    const noteText = nm + ": " + head + " (" + rw + ")";
+    try { await pushTripNote(root, noteText, kind, sd); } catch (e) { /* */ }
+
+    const guardPts = Math.round(hrs * 3);
+
+    return {
+      ok: 1,
+      early: early ? 1 : 0,
+      done: done ? 1 : 0,
+      success: ok ? 1 : 0,
+      k, nm, sd,
+      g: gd, ex, dz, mm, clp,
+      inv, found: found.map(x => ({id: x[0], ti: x[1], ds: x[2]})),
+      head, rw, lines, evs,
+      guard: guardPts,
+      hrs,
+      accTs: now
+    };
+  } catch (e) {
+    if (!granted) await unlock();
+    return {ok: 0, why: "err"};
   }
-
-  const head = early ? (isLh ? "중간에 철수했다." : "중간에 돌아왔다.")
-    : (ok ? (isLh ? "토벌 성공!" : "탐색 성공!") : (isLh ? "토벌은 실패했지만 무사히 돌아왔다." : "단서는 놓쳤지만 무사히 돌아왔다."));
-  const rw = "골드 +" + gd + ", 경험치 +" + ex + (mm ? ", 마력석 +" + mm : "") + ", 절망도 +" + dz;
-  const lines = evs.map(e => "· " + e)
-    .concat(found.map(x => "· 추가 조사 — " + x[1] + "\n  " + x[2]))
-    .concat(eggs.lines.map(e => "· " + e));
-  if (clp > 0) lines.push("· 단서 조각 +" + clp);
-  const matIds = Object.keys(inv).filter(id => id !== "mana" && !(found.some(x => x[0] === id)));
-  if (matIds.length) lines.push("· 재료: " + matIds.map(id => id + " +" + inv[id]).join(", "));
-
-  const noteText = nm + ": " + head + " (" + rw + ")";
-  try { await pushTripNote(root, noteText, kind, sd); } catch (e) { /* */ }
-
-  const guardPts = Math.round(hrs * 3);
-
-  return {
-    ok: 1,
-    early: early ? 1 : 0,
-    done: done ? 1 : 0,
-    success: ok ? 1 : 0,
-    k, nm, sd,
-    g: gd, ex, dz, mm, clp,
-    inv, found: found.map(x => ({id: x[0], ti: x[1], ds: x[2]})),
-    head, rw, lines, evs,
-    guard: guardPts,
-    hrs,
-    accTs: now
-  };
 }
 
 async function applyLhClaim(db, uid, body) {
