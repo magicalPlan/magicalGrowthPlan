@@ -121,7 +121,7 @@ exports.dmNtin = createDmNtin(getDatabase);
 
 /* 공지 벨: 클라가 FS tip 1문서 + C.nts(5분 폴링). 옛 noticeDocNtin→ntin/_pub 폐기. */
 
-/* Firestore meta/admins → RTDB admins 미러 + Auth admin 클레임. */
+/* Firestore meta/admins → Auth admin 클레임(+ 옛 RTDB admins 잔재 비움). */
 exports.adminsSync = createAdminsSync(getDatabase);
 
 /* 마을 경쟁: guard 쓰기 → guardt 증분. 운영자 POST guardSync.

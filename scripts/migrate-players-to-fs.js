@@ -1,7 +1,6 @@
 /* RTDB players/{uid} → Firestore players/{uid} (공개 프로필 카드).
    클라 읽기는 FS 본선. 이 스크립트로 기존 카드를 한 번 채운다.
-   rst / rstu 시즌 마커는 카드에 넣지 않음(RTDB 하위 경로 유지).
-   RTDB players 는 삭제 예정 — 클라 캐시 교체(대략 이틀) 뒤 이중 쓰기·폴백 제거하고 FS 만 보도록 수정할 것.
+   rst / rstu / rr 회귀 마커는 카드에 넣지 않음 → scripts/migrate-rst-markers-to-fs.js.
 
      node ./scripts/migrate-players-to-fs.js C:/path/key.json
 */
@@ -17,7 +16,7 @@ const {getFirestore} = req("firebase-admin/firestore");
 const DB_URL = "https://magical-growth-default-rtdb.asia-southeast1.firebasedatabase.app";
 const PROJECT = "magical-growth";
 const FS_DB = "magical-growthplan";
-const SKIP = {rst: 1, rstu: 1};
+const SKIP = {rst: 1, rstu: 1, rr: 1};
 
 function resolveKeyPath() {
   const arg = process.argv[2] ? String(process.argv[2]).trim().replace(/^["']|["']$/g, "") : "";

@@ -1,5 +1,5 @@
 /* Firestore meta·mail·elogin 공통.
-   · meta/admins 원본, RTDB admins 는 미러.
+   · meta/admins 원본. Auth custom claim admin. RTDB admins 미러 없음.
    · mail/{id}={e}, elogin/{key}={id} */
 "use strict";
 
@@ -22,29 +22,20 @@ function adminTruthy(v) {
 }
 
 /**
- * 운영자 여부. Firestore meta/admins 우선, 실패·누락 시 RTDB admins 미러.
+ * 운영자 여부. Firestore meta/admins 만 본다.
  * @param {string} uid
- * @param {import("firebase-admin/database").Database} [rtdb]
+ * @param {import("firebase-admin/database").Database} [_rtdb] 하위 호환(무시)
  */
-async function isAdminUid(uid, rtdb) {
+async function isAdminUid(uid, _rtdb) {
   if (!uid) return false;
   try {
     const sn = await fs().doc("meta/admins").get();
-    if (sn.exists) {
-      const d = sn.data() || {};
-      if (Object.prototype.hasOwnProperty.call(d, uid)) return adminTruthy(d[uid]);
-    }
+    if (!sn.exists) return false;
+    const d = sn.data() || {};
+    if (!Object.prototype.hasOwnProperty.call(d, uid)) return false;
+    return adminTruthy(d[uid]);
   } catch (e) {
     console.warn("isAdminUid Firestore", uid, e && e.message || e);
-  }
-  try {
-    const {getDatabase} = require("firebase-admin/database");
-    const db = rtdb || getDatabase();
-    const sn = await db.ref("admins/" + uid).get();
-    if (!sn.exists()) return false;
-    return adminTruthy(sn.val()) || sn.val() != null;
-  } catch (e) {
-    console.warn("isAdminUid RTDB", uid, e && e.message || e);
     return false;
   }
 }
@@ -93,8 +84,8 @@ async function whoFsDelete(uid) {
 }
 
 /* 공개 카드 Firestore players/{uid} (본선).
-   시즌 rst/rstu/rr 마커는 RTDB players/{uid}/… 하위 경로에만 둠(카드 문서에 넣지 않음). */
-const PLAYERS_SKIP = {rst: 1, rstu: 1};
+   회귀 마커(meta/rst · rstu · rr)는 카드와 별도 — 카드 merge 시 skip. */
+const PLAYERS_SKIP = {rst: 1, rstu: 1, rr: 1};
 function playersClean(data) {
   const o = {};
   Object.keys(data || {}).forEach(k => {
@@ -119,6 +110,14 @@ async function playersFsDelete(uid) {
   try { await fs().doc("players/" + uid).delete(); } catch (e) { /* */ }
 }
 
+/* 회귀 적용 워터마크 rr/{uid}={id}. 옛 탭 stale PATCH 방지. Admin SDK 전용 쓰기. */
+async function rrFsSet(uid, rstId) {
+  uid = String(uid || "");
+  const id = Math.floor(Number(rstId) || 0);
+  if (!uid || !(id > 0)) return;
+  await fs().doc("rr/" + uid).set({id}, {merge: true});
+}
+
 module.exports = {
   fs,
   FS_DB,
@@ -129,6 +128,7 @@ module.exports = {
   whoFsDelete,
   playersFsMerge,
   playersFsDelete,
+  rrFsSet,
   mailDummy,
   mailKey,
   okId,

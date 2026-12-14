@@ -1,6 +1,7 @@
 /* 명부 who · 공개 카드 players — Firestore 전용.
    who: 사진 없음 · 이름 접두어 검색. players: 프로필·친구·등록자 pw/lv 목록(페이지)·전투력 1위.
-   대련 검색·전적·이벤트 순위는 duel/roster(RTDB). 시즌 rst/rstu/rr 는 당분간 RTDB players 하위 경로. */
+   대련 검색·전적·이벤트 순위는 duel/roster(RTDB).
+   회귀 마커는 카드와 별도: meta/rst · rstu/{uid} · rr/{uid} (js/notice.js · accountRst). */
 let PLC=null,PLT=0,PLP=null;
 const PL_TTL=300000;
 const WHO_PAGE=250;

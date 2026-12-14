@@ -1,6 +1,7 @@
 /* Firestore REST. remote.js(RTDB) 와 같이 Firebase JS SDK 없이 쓴다.
-   mail·elogin·meta·notice·pics·board·board_c·activity.
+   mail·elogin·meta·notice·pics·board·board_c·activity·players·who·회귀 마커.
    notice: 목록(loadNotice·ntcMore NTC_KEEP=10) + 벨 tip 1문서(inbox·5분). meta/doom 은 loadDoom(부트).
+   회귀: meta/rst · rstu/{uid} · rr/{uid} (선포·적용 확인, players 카드와 별도).
    옛 RTDB ntin/_pub 없음.
    문서 값은 객체만 된다. mail 은 {e}, elogin 은 {id}.
    DB: FB_FS_DB(기본 magical-growthplan). (default) 쓰지 않는다. */
