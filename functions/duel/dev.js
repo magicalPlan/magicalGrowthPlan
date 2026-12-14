@@ -124,7 +124,6 @@ async function applyDevScore(db, uid, mid, body) {
     t: Number(sc.t) || now
   };
   await db.ref("duel/roster/" + uid).update({ev}).catch(() => {});
-  await db.ref("players/" + uid).update({ev}).catch(() => {});
   try { const {playersFsMerge} = require("../fs-meta"); await playersFsMerge(uid, {ev}); } catch (e) { /* */ }
 
   return {ok: 1, pt: added, total: ev.pt};

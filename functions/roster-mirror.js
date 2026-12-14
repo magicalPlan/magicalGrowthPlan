@@ -1,24 +1,14 @@
-/* 등록자 미러(players/who) 서버 맞춤.
-   players·who: Firestore 본선. RTDB players/who 패치는 삭제 예정 — 클라 캐시 교체 뒤 FS 전용으로 정리할 것.
+/* 등록자 미러(players/who) 서버 맞춤 — Firestore 전용.
    1) POST /rosterMirrorSync  Authorization: Bearer <idToken> (admins/{uid} 만)
       body(JSON): { mode?: "sync"|"rst", uids?: string[] }
-      · accounts/{uid}/c 를 읽어 공개 칸을 Admin SDK multi-path update.
-      · 계정/이름 없고 players·who 만 있으면 고아 삭제(duel/roster 포함).
-      · on/la/dm/im 은 유지.
-   2) RTDB watch (호출 자체를 줄임)
-      · 예전: c/{field} 와일드카드 → gd·dz·inv 등도 Function 호출만 발생(early return도 과금).
-      · 지금: lv,g,a,t,pet 만 개별 경로(이름·칭호·마을·골드·절망·가방·rn·b·wp·wl 은 호출 없음).
-        필드 Watch 는 c 전체가 아니라 카드 슬라이스+동반 펫 1행만 읽음.
-        무기·각인·영구 b 전투력은 클라 pubSync/whoPut 이 pw 로 보정.
-      · rosterMirrorPetsWatch: c/pets/{idx}/xp 만. 동반(c/pet) 펫 레벨 문턱일 때만
-        mirrorPw 칸만 읽어 players.pet·players.pw·who.pw PATCH (c 전체 get 없음).
-        pettr·다른 펫 간식은 조기 return(또는 xp 경로가 아니라 호출 없음).
-      · rosterMirrorCreateWatch: onValueCreated(c) — 최초 생성만.
-      · n·v·ti 는 클라 pubSync/whoPut. 서버 미러는 g·lv·a·t·pet(+동반 xp) 중심.
-   부하:
-      · 레벨·등급·속성·특성·함께하기 → 필드 Watch 1회 + 카드 슬라이스(c 전체 아님) + players/who.
-      · 동반 펫 레벨업 → PetsWatch: pet+행 + mirrorPw 슬라이스만. 비동반·xp만은 return.
-      · 골드·절망·가방·이름·마을·칭호만 → 미러 Function 호출 없음.
+      · accounts/{uid}/c 를 읽어 FS players·who merge.
+      · 계정/이름 없으면 FS players·who 삭제 + RTDB duel/roster 삭제.
+      · on/la/dm/im 은 클라·휴면 경로가 유지(미러는 g·lv·a·t·pet·pw 등).
+   2) RTDB watch (accounts/c 만 감시 · players/who 는 FS 쓰기)
+      · lv,g,a,t,pet 개별 경로. 카드 슬라이스+동반 펫 1행만 읽음.
+      · rosterMirrorPetsWatch: 동반 펫 레벨 문턱 → FS pet·pw.
+      · rosterMirrorCreateWatch: c 최초 생성.
+      · n·v·ti 는 클라 pubSync/whoPut.
    배포: firebase deploy --only functions:rosterMirrorSync,functions:rosterMirrorWatch,functions:rosterMirrorWatchG,functions:rosterMirrorWatchA,functions:rosterMirrorWatchT,functions:rosterMirrorWatchPet,functions:rosterMirrorPetsWatch,functions:rosterMirrorCreateWatch */
 "use strict";
 
@@ -229,23 +219,16 @@ async function readMirrorCardSlice(db, uid) {
   return c;
 }
 
-function patchPlayersWho(db, id, c, mode) {
+async function patchPlayersWho(_db, id, c, mode) {
   const ts = Date.now();
   const pl = buildPlayers(c, mode || "sync", ts);
   const wh = buildWho(c, mode || "sync", pl);
-  const patch = {};
-  Object.keys(pl).forEach(k => { patch["players/" + id + "/" + k] = pl[k]; });
-  Object.keys(wh).forEach(k => { patch["who/" + id + "/" + k] = wh[k]; });
-  return db.ref().update(patch).then(async () => {
-    try {
-      const {whoFsMerge, playersFsMerge} = require("./fs-meta");
-      await playersFsMerge(id, pl);
-      await whoFsMerge(id, wh);
-    } catch (e) { /* FS 실패해도 RTDB 는 유지 */ }
-  });
+  const {whoFsMerge, playersFsMerge} = require("./fs-meta");
+  await playersFsMerge(id, pl);
+  await whoFsMerge(id, wh);
 }
 
-/* 필드 Watch: 카드 슬라이스만 읽어 players/who PATCH. */
+/* 필드 Watch: 카드 슬라이스만 읽어 FS players/who merge. */
 async function applyRosterMirrorCard(db, uid) {
   const id = okUid(uid);
   if (!id) return {ok: 0, why: "uid"};
@@ -281,21 +264,13 @@ async function applyRosterMirrorPetLevel(db, uid, together, row) {
   });
   const pet = petMirror(c);
   const pw = mirrorPw(c);
-  const patch = {
-    ["players/" + id + "/pet"]: pet,
-    ["players/" + id + "/pw"]: pw,
-    ["who/" + id + "/pw"]: pw
-  };
-  try {
-    await db.ref().update(patch);
-  } catch (e) {
-    return {ok: 0, why: "write"};
-  }
   try {
     const {whoFsMerge, playersFsMerge} = require("./fs-meta");
     await playersFsMerge(id, {pet, pw});
     await whoFsMerge(id, {pw});
-  } catch (e) { /* */ }
+  } catch (e) {
+    return {ok: 0, why: "write"};
+  }
   return {ok: 1};
 }
 
@@ -436,11 +411,14 @@ async function collectUids(db, hint) {
   const dbUrl = (db && db.app && db.app.options && db.app.options.databaseURL) ||
     "https://magical-growth-default-rtdb.asia-southeast1.firebasedatabase.app";
   const token = await accessToken();
-  for (const path of ["accounts", "players", "who"]) {
-    try {
-      (await shallowKeys(dbUrl, path, token)).forEach(u => { bag[u] = 1; });
-    } catch (e) { /* 한 경로 실패해도 나머지 진행 */ }
-  }
+  try {
+    (await shallowKeys(dbUrl, "accounts", token)).forEach(u => { bag[u] = 1; });
+  } catch (e) { /* */ }
+  try {
+    const {fsColIds} = require("./fs-meta");
+    (await fsColIds("players")).forEach(u => { if (okUid(u)) bag[u] = 1; });
+    (await fsColIds("who")).forEach(u => { if (okUid(u)) bag[u] = 1; });
+  } catch (e) { /* */ }
   return Object.keys(bag);
 }
 
@@ -507,25 +485,23 @@ function createRosterMirrorSync(getDatabase) {
 
     const ts = Date.now();
     let synced = 0, gone = 0, readFail = 0, writeFail = 0;
+    /* RTDB 는 duel/roster 고아 삭제만. players/who 는 FS. */
     const patch = {};
-    /* flush 전에 쌓인 인원. 쓰기 성공 후에만 synced/gone 에 반영한다. */
-    let pendSync = 0, pendGone = 0;
+    let pendGone = 0;
     const flushNow = async () => {
       if (!Object.keys(patch).length) return;
       const snap = Object.assign({}, patch);
       Object.keys(patch).forEach(k => { delete patch[k]; });
-      const ps = pendSync, pg = pendGone;
-      pendSync = 0;
+      const pg = pendGone;
       pendGone = 0;
       try {
         await flushPatch(db, snap);
-        synced += ps;
         gone += pg;
       } catch (e) {
-        writeFail += ps + pg;
+        writeFail += pg;
         const err = new Error(String(e && e.message || e));
         err.code = "write";
-        err.pending = ps + pg;
+        err.pending = pg;
         throw err;
       }
     };
@@ -544,29 +520,25 @@ function createRosterMirrorSync(getDatabase) {
       }
       try {
         if (!c || typeof c !== "object" || !c.n) {
-          patch["players/" + id] = null;
-          patch["who/" + id] = null;
-          patch["duel/roster/" + id] = null;
-          pendGone++;
           try {
             const {whoFsDelete, playersFsDelete} = require("./fs-meta");
             await playersFsDelete(id);
             await whoFsDelete(id);
-          } catch (e2) { /* */ }
+          } catch (e2) {
+            writeFail++;
+            continue;
+          }
+          patch["duel/roster/" + id] = null;
+          pendGone++;
           await flushIfBig();
           continue;
         }
         const pl = buildPlayers(c, mode, ts);
         const wh = buildWho(c, mode, pl);
-        Object.keys(pl).forEach(k => { patch["players/" + id + "/" + k] = pl[k]; });
-        Object.keys(wh).forEach(k => { patch["who/" + id + "/" + k] = wh[k]; });
-        try {
-          const {whoFsMerge, playersFsMerge} = require("./fs-meta");
-          await playersFsMerge(id, pl);
-          await whoFsMerge(id, wh);
-        } catch (e2) { /* */ }
-        pendSync++;
-        await flushIfBig();
+        const {whoFsMerge, playersFsMerge} = require("./fs-meta");
+        await playersFsMerge(id, pl);
+        await whoFsMerge(id, wh);
+        synced++;
       } catch (e) {
         if (e && e.code === "write") {
           res.status(500).json({

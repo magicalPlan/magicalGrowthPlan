@@ -1,8 +1,7 @@
 /* 휴면 계정 스윕 (하루 1회).
    · la: Firestore activity/{uid}.la (클라 허브 진입 때 갱신). 쓰기 본선은 FS 한곳.
    · DM_MS(60일)보다 오래된 la → dm=1.
-   · RTDB: who.dm / players.dm / accounts c/dm · 공개 사진 삭제.
-    (RTDB who/players.dm 은 삭제 예정 — FS who + FS players 만 남기도록 정리할 것.)
+   · FS who/players dm·im 해제 + RTDB accounts c/dm · 옛 wboss 사진 칸 삭제.
    · 휴면 후 activity.la 삭제(같은 명단을 매일 다시 읽지 않음).
    · 재접속 시 클라가 activity.la 갱신·dm 해제·공개 사진 재업로드.
    · accounts 전체 스캔 없음. */
@@ -18,11 +17,7 @@ const BATCH = 200;
 const CHUNK = 80;
 
 function markPatch(patch, uid, now) {
-  patch["who/" + uid + "/dm"] = 1;
-  patch["who/" + uid + "/dmAt"] = now;
-  patch["players/" + uid + "/dm"] = 1;
-  /* 공개본만 하드 삭제. 계정 c/img(Storage URL)는 재접속 복구용으로 둔다. */
-  patch["players/" + uid + "/im"] = null;
+  /* 공개본(im)은 FS playersFsMerge. 계정 c/img(Storage URL)는 재접속 복구용으로 둔다. */
   patch["wboss/pic/" + uid] = null;
   patch["wboss/picm/" + uid] = null;
   patch["accounts/" + uid + "/c/dm"] = 1;

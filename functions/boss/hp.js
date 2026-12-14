@@ -63,18 +63,20 @@ function calcSeedHp(bossId, lv, pw) {
 async function readTopCombat(db, uid) {
   let pw = 0, lv = 1;
   try {
-    const sn = await db.ref("players").orderByChild("pw").limitToLast(1).get();
-    sn.forEach(c => {
-      const v = c.val() || {};
+    const {fs} = require("../fs-meta");
+    const sn = await fs().collection("players").orderBy("pw", "desc").limit(1).get();
+    sn.forEach(d => {
+      const v = d.data() || {};
       pw = Math.max(0, Number(v.pw) || 0);
       lv = Math.max(1, Number(v.lv) || 1);
     });
   } catch (e) {}
   if (uid) {
     try {
-      const mine = await db.ref("players/" + uid).get();
-      if (mine.exists()) {
-        const v = mine.val() || {};
+      const {fs} = require("../fs-meta");
+      const mine = await fs().doc("players/" + uid).get();
+      if (mine.exists) {
+        const v = mine.data() || {};
         const mp = Math.max(0, Number(v.pw) || 0);
         const ml = Math.max(1, Number(v.lv) || 1);
         if (mp > pw) {
