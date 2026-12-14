@@ -27,10 +27,10 @@
    /* 앱 버전(APP_VER)은 js/common/include.js 에 있다. 화면 HTML 캐시와 설정 화면이 그 값을 쓴다. */
    // 온라인 서버: Firebase Realtime Database 주소.
    const FB_URL="https://magical-growth-default-rtdb.asia-southeast1.firebasedatabase.app";
-   /* Firestore 프로젝트 id · DB id. mail·elogin·meta/admins·meta/doom·notice. js/db/fs.js
+   /* Firestore 프로젝트 id · DB id. mail·elogin·meta/admins·meta/doom·notice·회귀 마커. js/db/fs.js
       magical-growthplan = asia-northeast3(서울). (default) 는 nam5 라 쓰지 않는다.
       공지 벨: FS notice tip 1문서 + C.nts(inbox·NTC_POLL_MS=5분). RTDB ntin/_pub·noticeDocNtin 폐기.
-      개인 알람 벨은 RTDB ntin/{uid} live 유지(알림함 note 창구는 하나). */
+      회귀: meta/rst · rstu/{uid} · rr/{uid}. 개인 알람 벨은 RTDB ntin/{uid} live 유지. */
    const FB_PROJECT="magical-growth";
    const FB_FS_DB="magical-growthplan";
    /* Storage 버킷 = 프로젝트 id 기준. Firestore DB id(magical-growthplan) 와 다름.

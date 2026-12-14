@@ -69,7 +69,7 @@ async function checkComp(){if(!C||!AUTH.tok||!AUTH.key||compBusy||Date.now()-com
 async function idt(path,body){const r=await fetch("https://identitytoolkit.googleapis.com/v1/accounts:"+path+"?key="+encodeURIComponent(AUTH.key),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||"ERR");return j}
 async function refresh(){const r=await fetch("https://securetoken.googleapis.com/v1/token?key="+encodeURIComponent(AUTH.key),{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"grant_type=refresh_token&refresh_token="+encodeURIComponent(AUTH.rt)});const j=await r.json();if(!r.ok)throw new Error("REFRESH");AUTH.tok=j.id_token;AUTH.rt=j.refresh_token;keep("mgr_rt",AUTH.rt);return j}
 let ADM={},sct=null;
-// 운영자는 서버의 admins 칸에 있는 계정이다. 이름이나 코드에 적힌 계정으로는 판단하지 않는다.
+// 운영자는 Firestore meta/admins 에 있는 계정이다. 이름이나 코드에 적힌 계정으로는 판단하지 않는다.
 // 로그인 때 한 번만 읽는다. 목록은 거의 안 바뀌고, 바뀌면 새로고침으로 충분해서 live 연결은 두지 않는다.
 function admApply(data){const before=Object.keys(ADM).sort().join(),next={};
  if(data&&typeof data==="object")Object.keys(data).forEach(u=>{if(u&&data[u]!=null)next[u]=true});
@@ -190,11 +190,12 @@ function pickTrip(local,remote,got){
  if(!L)return R;if(!R)return L;
  return(Number(L.t0)||0)>=(Number(R.t0)||0)?L:R}
 function tripClaimed(local,remote,got){return!(local&&typeof local==="object")&&!!(remote&&typeof remote==="object")&&!!(got&&got[String(remote.sd||"")])}
-/* 서버 회귀 번호(c.rsv · players/rr)가 이 탭보다 크면, 회귀 전 캐릭터로 PATCH/set 하지 말고 서버본을 받는다.
+/* 서버 회귀 번호(c.rsv · FS rr/{uid})가 이 탭보다 크면, 회귀 전 캐릭터로 PATCH/set 하지 말고 서버본을 받는다.
    ts 레이스로 accSync 를 놓친 옛 탭이 레벨·골드·가방만 되돌리는 것을 막는다. */
 async function rstDueRemote(){if(!AUTH.uid||!DB)return 0;let due=0;
  try{const sn=await DB.doc("accounts/"+AUTH.uid+"/c/rsv").get();if(sn.exists)due=Math.max(due,Number(sn.data())||0)}catch(e){}
- try{const sn=await DB.doc("players/"+AUTH.uid+"/rr").get();if(sn.exists)due=Math.max(due,Number(sn.data())||0)}catch(e){}
+ try{if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);
+  if(FS){const sn=await FS.doc("rr/"+AUTH.uid).get();if(sn.exists)due=Math.max(due,Number((sn.data()||{}).id)||0)}}catch(e){}
  return due}
 async function rstAbortStaleSave(){if(!AUTH.uid||!C||!DB)return false;const due=await rstDueRemote();if(!(due>(Number(C.rsv)||0)))return false;
  try{clearPend()}catch(e){}

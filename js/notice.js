@@ -167,8 +167,9 @@ function drawDoom () {
   
 /* ── 시즌 초기화·개인 회귀 ──
    본선은 Cloud Function accountRst: 계정당 accounts 되돌림 → 그 UID players/who 반영을 한 흐름으로.
-   클라는 공용 wipe·회귀 마커(rst/rstu)만 쓰고, 계정·명부 쓰기는 서버에 맡긴다.
-   시즌은 players/{운영자}/rst 에 {id}. 캐릭터 C.rsv 가 그 id 이상이면 같은 회귀는 다시 안 돈다.
+   클라는 공용 wipe·회귀 선포 마커만 쓰고, 계정·명부·rr 는 서버에 맡긴다.
+   시즌: FS meta/rst={id,ts,by}. 개인: FS rstu/{대상}={id,ts,by}. 적용 확인: FS rr/{uid}={id}(서버).
+   캐릭터 C.rsv 가 그 id 이상이면 같은 회귀는 다시 안 돈다.
    접속(boot) 때는 이미 서버에 반영된 기록을 읽고, C.rstn < due 이면 알림만(다시 회귀시키지 않음).
    남기는 것: 이름·마을·처음 속성·특성, 프로필, 칭호·도감·통계(대련 전적 제외), 사역마(친밀도·보유 상한),
    친구 관계(fr 등), flags, 보상·알림 표시.
@@ -190,13 +191,13 @@ const RST_KEEP=["n","v","a","t","img","pf","rel","picSig","titles","ti","dex","s
 const rstOld=p=>!!RST&&!!p&&typeof p==="object"&&(Number(p.rv)||0)<RST.id;
 const rstNoteTxt=one=>one?"🌑 운영자가 이 캐릭터만 회귀시켰다. 이름·사역마·친구·프로필·기록은 남고, 장기 토벌·단서 탐색은 강제 취소되며 알 재고·부화는 비워지고, 레벨·경험치·골드·평판·대련 전적과 시험으로 얻은 속성은 사라지며 등급은 E로 돌아간다.":"🌑 새 시즌이 시작되었다. 이름·사역마·친구·프로필·기록은 남고, 장기 토벌·단서 탐색은 강제 취소되며 알 재고·부화는 비워지고, 레벨·경험치·골드·평판·대련 전적과 시험으로 얻은 속성은 사라지며 등급은 E로 돌아간다.";
 const rstAlertMsg=one=>(one?"운영자가 이 캐릭터만 회귀시켰다.":"운영자가 시즌을 초기화했다.")+"\n\n남은 것: 이름·마을·처음 속성·특성, 프로필, 칭호·도감·기록, 사역마(친밀도·보유 상한), 친구 목록\n처음으로 돌아간 것: 레벨·경험치·골드·평판, 등급(E)·시험으로 얻은 속성·아이템·무기·각인·절망도·대련 전적 등\n강제 취소: 장기 토벌·단서 탐색(진행 중·완료 미수령 포함, 보상 없음), 알 재고·부화 중 알(전부 0)\n\n"+(one?"다른 사람의 기록은 그대로다.":"새로운 이야기를 시작하자.");
-async function rstLoad(){if(!XON())return RST;let best=null,ok=false;const us=new Set(Object.keys(ADM));
- for(const u of us){try{const d=(await DB.doc("players/"+u+"/rst").get()).data();ok=true;if(d&&Number(d.id)>0&&(!best||Number(d.id)>Number(best.id)))best={id:Number(d.id),by:u}}catch(e){}}
- if(ok)RST=best;return RST}
-async function rstOneLoad(){if(!XON()||!UID)return null;let best=null;
- for(const u of Object.keys(ADM)){try{const d=(await DB.doc("players/"+u+"/rstu/"+UID).get()).data();const id=d&&Number(d.id)||0;if(id>0&&(!best||id>best.id))best={id,by:u}}catch(e){}}
- return best}
-async function rstRr(){if(!XON()||!UID)return 0;try{const s=await DB.doc("players/"+UID+"/rr").get();return s.exists?Number(s.data())||0:0}catch(e){return 0}}
+async function rstLoad(){if(!XON())return RST;const fs=fsNotice();if(!fs)return RST;
+ try{const s=await fs.doc("meta/rst").get();const d=s.exists?s.data():null;if(d&&Number(d.id)>0)RST={id:Number(d.id),by:d.by||""};else RST=null}catch(e){}
+ return RST}
+async function rstOneLoad(){if(!XON()||!UID)return null;const fs=fsNotice();if(!fs)return null;
+ try{const s=await fs.doc("rstu/"+UID).get();const d=s.exists?s.data():null;const id=d&&Number(d.id)||0;return id>0?{id,by:d.by||""}:null}catch(e){return null}}
+async function rstRr(){if(!XON()||!UID)return 0;const fs=fsNotice();if(!fs)return 0;
+ try{const s=await fs.doc("rr/"+UID).get();return s.exists?Number((s.data()||{}).id)||0:0}catch(e){return 0}}
 async function rstFresh(){if(!C||!UID||!DB)return;const id=await rstRr();if(!id||id<=(Number(lget("mgr_rr_"+UID))||0))return;try{localStorage.removeItem("mgr_pend_"+UID)}catch(e){}try{keep("mgr_rr_"+UID,String(id))}catch(e){}}
 /* 회귀: 캐릭터를 만들 때 고른 첫 속성만 남긴다. 재계약 시험으로 뒤에 붙은 속성은 지운다. */
 function rstAttrs(list){const a=(Array.isArray(list)?list:[]).filter(x=>typeof AT!=="undefined"&&AT.some(t=>t[0]===x));return a.length?[a[0]]:["불"]}
@@ -360,7 +361,8 @@ async function rstRun(btn,msg){if(!ADM[UID]||!XON())return;
  const t=prompt("모든 플레이어의 캐릭터와 채팅·게시판·친구 신청 우편함·마을 경쟁·보스·대련 방/전적·미니게임 랭킹이 지금 서버에서 초기화된다. 장기 토벌·단서 탐색은 진행·완료 미수령이어도 강제 취소(보상 없음). 알 재고·부화는 전부 0. 계정 친구 목록·사역마 상한은 남는다. 되돌릴 수 없다.\n\n계속하려면 '초기화'라고 입력해 줘.");
  if((t||"").trim()!=="초기화"){msg.textContent="취소했다.";return}
  btn.disabled=true;msg.style.color="var(--mu)";msg.textContent="초기화하는 중이다. 창을 닫지 말자...";
- try{const R={id:Date.now(),ts:Date.now()};C.rst=R;save();await DB.doc("players/"+UID+"/rst").set(R);RST={id:R.id,by:UID};
+ try{const R={id:Date.now(),ts:Date.now(),by:UID};C.rst={id:R.id,ts:R.ts};save();
+  const fs=fsNotice();if(!fs)throw new Error("FS");await fs.doc("meta/rst").set(R);RST={id:R.id,by:UID};
   msg.textContent="공용 기록을 지우는 중...";const w=await rstWipe();try{if(typeof plClear==="function")plClear();else PLC=null}catch(e){}
   msg.textContent="서버에서 캐릭터·명부를 계정당 되돌리는 중...";
   let rost={synced:0,total:0,empty:0,fail:0},rstErr="",rstPartial=null;
@@ -503,7 +505,7 @@ async function rstOne(btn,inp,msg){if(!ADM[UID]||!XON())return;const uid=String(
     if(part&&Number(part.empty)>0&&!(Number(part.synced)>0))throw new Error("empty");
     throw e||new Error(why)}}
   if(!(rost&&Number(rost.synced)>0)){if(rost&&Number(rost.empty)>0)throw new Error("empty");throw new Error("fail")}
-  await DB.doc("players/"+UID+"/rstu/"+uid).set(R);
+  {const fs=fsNotice();if(!fs)throw new Error("FS");await fs.doc("rstu/"+uid).set({id:R.id,ts:R.ts,by:UID})}
   rosterCacheClear();
   if(uid===UID){const self=await rstTakeCloud(R.id);if(!self){C=rstShape(C,R.id);try{clearPend()}catch(e){}try{if(typeof accMark==="function")accMark()}catch(e){}try{keep("mgr_rr_"+UID,String(R.id))}catch(e){}try{regPlayer()}catch(e){}rstClearTripUI()}
    C.rstn=R.id;note("notice",rstNoteTxt(true));save();try{if(typeof pubScore==="function")pubScore()}catch(e){}try{hub()}catch(e){}try{if(typeof hubFac==="function")hubFac()}catch(e){}msg.textContent="이 계정을 지금 회귀했다.";inp.value=""}

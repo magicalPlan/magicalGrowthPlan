@@ -1,5 +1,6 @@
-/* Firestore meta/admins → RTDB admins 미러 + Auth admin 클레임.
-   원본은 Firestore(콘솔·Admin SDK). RTDB 규칙은 미러를 본다.
+/* Firestore meta/admins → Auth admin 클레임.
+   원본은 Firestore(콘솔·Admin SDK). RTDB admins 미러는 쓰지 않는다.
+   RTDB 규칙은 auth.token.admin == true 를 쓰면 된다(구 root.child('admins') 대체).
    배포: firebase deploy --only functions:adminsSync */
 "use strict";
 
@@ -19,7 +20,8 @@ function asAdminMap(data) {
 }
 
 /**
- * @param {() => import("firebase-admin/database").Database} getDatabase
+ * @param {() => import("firebase-admin/database").Database} [getDatabase]
+ *   하위 호환용. RTDB 미러는 더 이상 쓰지 않음.
  */
 function createAdminsSync(getDatabase) {
   return onDocumentWritten({
@@ -31,10 +33,13 @@ function createAdminsSync(getDatabase) {
   }, async event => {
     const before = asAdminMap(event.data.before.exists ? event.data.before.data() : null);
     const after = asAdminMap(event.data.after.exists ? event.data.after.data() : null);
-    const db = getDatabase();
-    try {
-      await db.ref("admins").set(Object.keys(after).length ? after : null);
-    } catch (e) { /* mirror fail: claims 는 계속 */ }
+
+    /* 옛 RTDB admins 미러 잔재 제거(한 번이라도 meta/admins 가 바뀌면 비움). */
+    if (typeof getDatabase === "function") {
+      try {
+        await getDatabase().ref("admins").set(null);
+      } catch (e) { /* */ }
+    }
 
     const auth = getAuth();
     const uids = new Set([...Object.keys(before), ...Object.keys(after)]);

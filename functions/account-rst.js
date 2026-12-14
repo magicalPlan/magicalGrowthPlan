@@ -2,7 +2,8 @@
    POST /accountRst  Authorization: Bearer <idToken> (admins/{uid} 만)
    body(JSON): { id: number, uids?: string[] }
    · id = 회귀 시각(클라 Date.now). uids 없으면 accounts(+players·who) 전원.
-   · 각 UID: accounts/c set(rstShape) → prog/ts → players/rr(RTDB 마커) → 부수 삭제 → FS players/who 미러.
+   · 각 UID: accounts/c set(rstShape) → prog/ts → FS rr/{uid} → 부수 삭제 → FS players/who 미러.
+   · 시즌·개인 선포 마커(meta/rst · rstu)는 클라가 쓰고, 적용 확인(rr)만 서버가 쓴다.
    · 명부만 맞추는 rosterMirrorSync 와 다름. 회귀는 이 함수만 쓴다.
    배포: firebase deploy --only functions:accountRst */
 "use strict";
@@ -116,7 +117,10 @@ async function rstOneAccount(db, uid, rstId) {
     ts,
     sid: "admin-rst"
   });
-  await db.ref("players/" + uid + "/rr").set(rstId);
+  try {
+    const {rrFsSet} = require("./fs-meta");
+    await rrFsSet(uid, rstId);
+  } catch (e) { /* FS rr 실패해도 계정 회귀는 유지 */ }
 
   await Promise.all([
     delQuiet(db, "raid/" + uid),
