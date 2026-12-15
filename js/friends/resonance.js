@@ -1,5 +1,6 @@
 /* 공명. friend.js 다음에 불러야 한다. sendF 가 이미 있어야 한다. 친구에게 청하기, 수락·거절, 절망도 감소.
    친구 화면은 applyRes 를, 친구 소식은 rqRetry 와 resHeard 를, 프로필은 resBtn 을 그대로 부른다.
+   받은 공명 칸은 접기(기본 접힘). 펼칠 때만 applyRes 가 res/ 를 읽는다. 접혀 있으면 ntin 벨만.
    알림(note·토스트)은 ntin live(resNtin·fmsgFriend rok/rno). applyRes 는 rqIn 목록만, resHeard 는 절망만.
    만료 없음. 같은 상대에게는 대기 중 요청 1건만(res/{to}/{from} · C.rq/C.rqIn).
    옛/같은 처리 방지: 보낸이별 워터마크 C.rss(요청)·C.rqAns(답한 ts)·C.fs(fmsg)·C.rkT(수락 적용) + ntin id. */
@@ -39,7 +40,16 @@ function rssBump(f,ts){C.rss=C.rss||{};const t=Number(ts)||0;if(t>(Number(C.rss[
 /* 이미 수락·거절한 요청 ts. delete 지연·실패해도 applyRes 가 같은 칸을 되살리지 않게 한다. */
 function rqAnsAt(f){return Math.max(0,Number(C&&C.rqAns&&C.rqAns[f])||0)}
 function rqAnsBump(f,ts){C.rqAns=C.rqAns||{};const t=Number(ts)||0;if(t>(Number(C.rqAns[f])||0))C.rqAns[f]=t}
-async function applyRes(){if(!AUTH.uid||!C||!DB)return;try{const s=await once(DB.collection("res/"+UID));let mx=Number(C.rs)||0,ch=false;C.rqIn=C.rqIn||{};C.rss=C.rss||{};C.rqAns=C.rqAns||{};
+/* 받은 공명 접기. 기본 접힘. 펼칠 때만 res/ GET(applyRes). mgr_fr_rq=1 이면 펼침.
+   rqFold(open): 토글·알림 진입용(펼치면 fetch). rqFoldUI: 화면 다시 그릴 때 UI만. */
+const rqOpen=()=>{try{return localStorage.getItem("mgr_fr_rq")==="1"}catch(e){return false}};
+const rqIsOpen=()=>{const box=$("#rqbox");return !!(box&&!box.hidden)};
+function rqSum(){const el=$("#rqsum");if(!el)return;const n=Object.keys((C&&C.rqIn)||{}).length;el.textContent=rqIsOpen()?(n?"("+n+")":""):""}
+function rqFoldUI(open){const b=$("#rqtog"),box=$("#rqbox");if(!b||!box)return;box.hidden=!open;b.textContent=open?"접기 ▲":"펼치기 ▼";b.setAttribute("aria-expanded",open?"true":"false");try{localStorage.setItem("mgr_fr_rq",open?"1":"0")}catch(e){}
+ if(!open){const l=$("#rql");if(l)l.innerHTML="";rqSum()}}
+function rqFold(open){rqFoldUI(open);if(open){try{applyRes()}catch(e){}}}
+function rqFoldWire(){const t=$("#rqtog");if(!t||t._rqFold)return;t._rqFold=1;t.onclick=()=>rqFold(!!$("#rqbox")&&!!$("#rqbox").hidden)}
+async function applyRes(){if(!AUTH.uid||!C||!DB)return;if(!rqIsOpen())return;try{const s=await once(DB.collection("res/"+UID));if(!rqIsOpen())return;let mx=Number(C.rs)||0,ch=false;C.rqIn=C.rqIn||{};C.rss=C.rss||{};C.rqAns=C.rqAns||{};
  /* res/{나}/{보낸이} 가 대기 원본. 보낸이당 1칸 → 목록도 1건. 수락·거절 시 칸 삭제. */
  const next={};(s.docs||[]).forEach(d=>{const v=d.data(),ts=Number(v&&v.ts)||0;if(!v||!ts)return;
   /* 이미 답한 ts 이하면 목록에 넣지 않음(삭제 전 레이스·규칙 거부 대비). */
@@ -50,7 +60,7 @@ async function applyRes(){if(!AUTH.uid||!C||!DB)return;try{const s=await once(DB
  Object.keys(next).forEach(f=>{const q=next[f],p=C.rqIn[f];if(!p||p.n!==q.n||p.a!==q.a||p.ts!==q.ts){C.rqIn[f]=q;ch=true}});
  if(mx>(Number(C.rs)||0)){C.rs=mx;ch=true}
  if(!ch){if(!$("#v-friends").hidden)rqDraw();return}save();updNav();if(!$("#v-friends").hidden)rqDraw()}catch(e){}}
-async function rqAnswer(f,ok){const q=(C.rqIn||{})[f];if(!q)return;const ts=Number(q.ts)||Date.now();
+async function rqAnswer(f,ok){if(!rqIsOpen())return;const q=(C.rqIn||{})[f];if(!q)return;const ts=Number(q.ts)||Date.now();
  /* 같은 요청 재수락 방지(목록이 잠깐 되살아도 절망만 또 깎이지 않음). */
  if(ts<=rqAnsAt(f)){delete C.rqIn[f];rqDraw();return}
  rqAnsBump(f,ts);delete C.rqIn[f];rqDraw();
@@ -60,8 +70,9 @@ async function rqAnswer(f,ok){const q=(C.rqIn||{})[f];if(!q)return;const ts=Numb
  const eid="res:ans:"+(ok?"ok":"no")+":"+f+":"+ts;
  if(ok){const b0=C.dz,dn=5+q.a+petEff("res");gain(0,-dn);note("res",q.n+"님의 공명을 받아들였다."+(C.fall?" (타락 중이라 절망도는 그대로다)":" 절망도가 "+(b0-C.dz)+" 내려갔다."),f,eid);$("#fm").style.color="var(--mu)";$("#fm").textContent=q.n+"님의 공명을 받아들였다. 마음이 맞닿는다."+(C.fall?"":" 절망도 -"+(b0-C.dz))}
  else{note("res",q.n+"님의 공명을 거절했다.",f,eid);$("#fm").style.color="var(--mu)";$("#fm").textContent=q.n+"님의 공명을 거절했다."}save();updNav();rqDraw()}
-function rqDraw(){const l=$("#rql");if(!l||!C)return;l.innerHTML="";const qs=Object.entries(C.rqIn||{}).sort((a,b)=>b[1].ts-a[1].ts);
- if(!qs.length){l.innerHTML="<p class='hint'>받은 공명이 없다.</p>";return}
+function rqDraw(){const l=$("#rql");if(!l||!C)return;if(!rqIsOpen()){l.innerHTML="";rqSum();return}
+ l.innerHTML="";const qs=Object.entries(C.rqIn||{}).sort((a,b)=>b[1].ts-a[1].ts);rqSum();
+ if(!qs.length){l.innerHTML="<p class='hint'></p>";return}
  qs.forEach(([f,q])=>{const w=elT("div","dq"),cp=elT("div","dq-copy");cp.append(elT("b","","♡ "+cn(f,q.n)),elT("small","",agoTxt(q.ts)+" · 받아들이면 절망도 -"+(5+q.a+petEff("res"))));
   const y=elT("button","chip","수락");y.type="button";y.onclick=()=>rqAnswer(f,true);const n=elT("button","chip","거절");n.type="button";n.onclick=()=>rqAnswer(f,false);w.append(cp,y,n);l.appendChild(w)})}
 /* 청한 쪽에 도착한 수락·거절. 친구 소식(syncFr)이 그대로 부른다.

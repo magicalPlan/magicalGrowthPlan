@@ -36,29 +36,41 @@ async function syncFr(){if(!AUTH.uid||!C||!DB)return;try{rqRetry();const s=await
 /* 친구 목록: C.fr 등 계정에 있는 이름만. players 는 프로필을 열 때 openProfile 이 받는다. */
 const FR_PAGE=20;
 let frShown=FR_PAGE,frBusy=false;
+/* 친구 목록 접기. 기본 펼침. mgr_fr_ff=0 이면 접힘.
+   접혀 있으면 #ffl 을 비우고 행을 만들지 않는다(펼칠 때만 paint).
+   데이터는 계정 C.fr — res/ 같은 별도 GET 없음. syncFr(fmsg) 는 신청·공명 소식용이라 접기와 무관. */
+const ffOpen=()=>{try{return localStorage.getItem("mgr_fr_ff")!=="0"}catch(e){return true}};
+const ffIsOpen=()=>{const box=$("#ffbox");return !!(box&&!box.hidden)};
+function ffSum(){const el=$("#ffsum");if(!el||!C)return;const n=Object.keys(C.fr||{}).length;el.textContent=n?"("+n+")":""}
+function ffFold(open){const b=$("#fftog"),box=$("#ffbox");if(!b||!box)return;box.hidden=!open;b.textContent=open?"접기 ▲":"펼치기 ▼";b.setAttribute("aria-expanded",open?"true":"false");try{localStorage.setItem("mgr_fr_ff",open?"1":"0")}catch(e){}
+ if(open)paintFriends();else{const l=$("#ffl");if(l)l.innerHTML="";const more=$("#fr-more");if(more)more.hidden=true;ffSum()}}
+function ffFoldWire(){const t=$("#fftog");if(!t||t._ffFold)return;t._ffFold=1;t.onclick=()=>ffFold(!!$("#ffbox")&&!!$("#ffbox").hidden)}
 function frList(){C.fr=C.fr||{};return Object.keys(C.fr).sort((a,b)=>String(C.fr[a]||"").localeCompare(String(C.fr[b]||""),"ko")||(a<b?-1:1))}
 function frIds(){const q=$("#fsq").value.trim().toLowerCase();return frList().filter(u=>!q||String(C.fr[u]||"").toLowerCase().includes(q))}
-function frMore(){if(!C)return;const all=frIds();if(frShown>=all.length)return;frShown=Math.min(all.length,frShown+FR_PAGE);paintFriends()}
+function frMore(){if(!C||!ffIsOpen())return;const all=frIds();if(frShown>=all.length)return;frShown=Math.min(all.length,frShown+FR_PAGE);paintFriends()}
 function foNm(u){const v=C.fo&&C.fo[u];return v&&typeof v==="object"?String(v.n||""):""}
 function paintFriends(msg){const fm=$("#fm");if(typeof msg==="string"){fm.style.color="var(--mu)";fm.textContent=msg}
- rqDraw();const q=$("#fql"),l=$("#ffl"),o=$("#fol");C.fr=C.fr||{};C.fq=C.fq||{};C.fo=C.fo||{};
+ try{rqFoldWire();rqFoldUI(rqOpen())}catch(e){}
+ try{ffFoldWire();const b=$("#fftog"),box=$("#ffbox");if(b&&box){const open=ffOpen();box.hidden=!open;b.textContent=open?"접기 ▲":"펼치기 ▼";b.setAttribute("aria-expanded",open?"true":"false")}}catch(e){}
+ rqDraw();const q=$("#fql"),l=$("#ffl"),o=$("#fol");C.fr=C.fr||{};C.fq=C.fq||{};C.fo=C.fo||{};ffSum();
  const row=(uid,fb,btns)=>{const w=document.createElement("div");w.style.cssText="display:flex;gap:8px;align-items:stretch";const nm=String(fb||"").trim(),nb=document.createElement("button");nb.type="button";nb.className="chip";nb.style.cssText="flex:1;min-width:0;text-align:left";
   nb.textContent=cn(uid,nm)||"이름 없음";nb.onclick=()=>openProfile(uid);w.appendChild(nb);w.className="fr-row";w.dataset.nm=nm.toLowerCase();
   btns.forEach(([t,fn])=>{const b=document.createElement("button");b.type="button";b.className="chip";b.style.cssText="flex:0 0 auto;min-width:0;padding:10px 14px";b.textContent=t;b.onclick=fn;w.appendChild(b)});return w};
  const act=(a,u,nm)=>async()=>{try{await frDo(a,u,nm);paintFriends("")}catch(e){paintFriends("지금은 할 수 없다. 잠시 뒤에 다시 시도해야 한다.");$("#fm").style.color="var(--bad)"}};
  const fill=(el,items,empty)=>{el.innerHTML="";if(!items.length){el.innerHTML="<p class='hint'>"+empty+"</p>";return}items.forEach(x=>el.appendChild(x))};
  fill(q,Object.keys(C.fq).map(u=>row(u,C.fq[u],[["수락",act("ok",u,C.fq[u])],["거절",()=>{delete C.fq[u];save();updNav();paintFriends("")}]])),"받은 신청이 없다.");
- const ids=frIds(),show=ids.slice(0,frShown),searching=$("#fsq").value.trim();
- fill(l,show.map(u=>row(u,C.fr[u],[["1:1 대화",()=>goDM(u,C.fr[u])]])),searching?"검색 결과가 없다.":"아직 친구가 없다. 다른 사람의 프로필에서 친구 추가를 눌러보자.");
  let more=$("#fr-more");
- if(ids.length>show.length){if(!more){more=document.createElement("button");more.id="fr-more";more.type="button";more.className="btn g";more.onclick=()=>frMore();l.insertAdjacentElement("afterend",more)}more.hidden=false;more.textContent="친구 "+Math.min(FR_PAGE,ids.length-show.length)+"명 더 보기"}
- else if(more)more.hidden=true;
+ if(!ffIsOpen()){if(l)l.innerHTML="";if(more)more.hidden=true}
+ else{const ids=frIds(),show=ids.slice(0,frShown),searching=$("#fsq").value.trim();
+  fill(l,show.map(u=>row(u,C.fr[u],[["1:1 대화",()=>goDM(u,C.fr[u])]])),searching?"검색 결과가 없다.":"아직 친구가 없다. 다른 사람의 프로필에서 친구 추가를 눌러보자.");
+  if(ids.length>show.length){if(!more){more=document.createElement("button");more.id="fr-more";more.type="button";more.className="btn g";more.onclick=()=>frMore();l.insertAdjacentElement("afterend",more)}more.hidden=false;more.textContent="친구 "+Math.min(FR_PAGE,ids.length-show.length)+"명 더 보기"}
+  else if(more)more.hidden=true}
  fill(o,Object.keys(C.fo).map(u=>row(u,foNm(u),[["취소하기",act("cx",u,foNm(u))]])),"보낸 신청이 없다.");fFilter()}
 async function friends(msg){const fresh=$("#v-friends").hidden;show("friends");updNav();
  if(!AUTH.uid){$("#fql").innerHTML=$("#ffl").innerHTML=$("#fol").innerHTML="";const more=$("#fr-more");if(more)more.hidden=true;rqDraw();const fm=$("#fm");fm.style.color="var(--mu)";fm.textContent="로그인해야 친구를 만들 수 있다.";return}
  if(fresh)frShown=FR_PAGE;
  paintFriends(msg||"");if(!C||!DB||frBusy)return;frBusy=true;
- try{await syncFr();if(typeof applyRes==="function")await applyRes();if($("#v-friends").hidden)return;paintFriends()}
+ try{await syncFr();if(typeof applyRes==="function"&&typeof rqIsOpen==="function"&&rqIsOpen())await applyRes();if($("#v-friends").hidden)return;paintFriends()}
  catch(e){if(!$("#v-friends").hidden){const fm=$("#fm");fm.style.color="var(--bad)";fm.textContent="친구 목록을 불러오지 못했다. 잠시 뒤에 다시 열어 보자."}}
  finally{frBusy=false}}
 /* 검색은 이미 받아 둔 친구 이름과 신청만 거른다. 전체 플레이어 목록은 읽지 않는다. */
