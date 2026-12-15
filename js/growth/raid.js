@@ -44,7 +44,7 @@ function pexShowRw(res){if(!res||!res.ok)return;
  const rw=res.rw||(Array.isArray(res.lines)?res.lines.join(", "):"");
  try{if(res.inv&&typeof dexAdd==="function")Object.keys(res.inv).forEach(id=>{try{if(id==="bond"||id==="g4")dexAdd("it",id);else dexAdd("mat",id)}catch(e){}})}catch(e){}
  /* 도감 px 는 서버 pexClaim 이 c/dex/px/{pexDexId(ti)}=1. 클라는 저장하지 않고, 화면·알림만 맞춘다(곧 sync). */
- try{const ti=res.sc&&res.sc.ti;if(ti){const id=typeof pexDexId==="function"?pexDexId(ti):String(ti).replace(/[.#$\[\]]/g,"_");C.dex=C.dex||{};C.dex.px=C.dex.px||{};const neu=!C.dex.px[id];C.dex.px[id]=1;if(neu&&typeof note==="function")note("dex","도감에 새 사역마 출정 사건이 기록되었다: "+ti)}}catch(e){}
+ try{const ti=res.sc&&res.sc.ti;if(ti){const id=typeof pexDexId==="function"?pexDexId(ti):String(ti).replace(/[.#$\[\]/]/g,"_").slice(0,80);C.dex=C.dex||{};C.dex.px=C.dex.px||{};const neu=!C.dex.px[id];C.dex.px[id]=1;if(neu&&typeof note==="function")note("dex","도감에 새 사역마 출정 사건이 기록되었다: "+ti)}}catch(e){}
  try{if(typeof checkTitles==="function")checkTitles()}catch(e){}
  try{if(typeof save==="function")save()}catch(e){}
  /* 보상 알림(c/nt)은 서버 pushPexNote 만. 클라는 팝업만. */

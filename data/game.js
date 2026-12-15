@@ -321,7 +321,7 @@
    빛:{id:"light",nm:"구원의 빛",d:"다음 타락/절망 레이드 공격의 피해가 1.5배가 된다.",w:"타락·절망 레이드"},
    어둠:{id:"dark",nm:"그림자 계약",d:"다음 출정에서 파티 전투력이 10 오른다. 대신 내 절망도가 6 더 오른다.",w:"출정"}};
    /* 사역마 출정(무인 상점) 귀환 대사 도감. data/pet-raid.js PEX_EV·PEX_EV_EARLY·PEX_EV_MAP.
-      id=pexDexId(제목)(RTDB 안전 키). nm=원제목. 기록은 서버 pexClaim 이 c/dex/px/{id}=1. */
+      id=pexDexId(제목). 제목의 . # $ [ ] / 는 키에서 _ . nm=원제목. 기록은 서버 pexClaim 이 c/dex/px/{id}=1. */
    const pexDexItems = () =>{
       const L = [];
       const seen = {};
