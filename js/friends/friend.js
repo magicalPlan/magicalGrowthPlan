@@ -40,7 +40,8 @@ let frShown=FR_PAGE,frBusy=false;
    접혀 있으면 #ffl 을 비우고 행을 만들지 않는다(펼칠 때만 paint).
    데이터는 계정 C.fr — res/ 같은 별도 GET 없음. syncFr(fmsg) 는 신청·공명 소식용이라 접기와 무관. */
 const ffOpen=()=>{try{return localStorage.getItem("mgr_fr_ff")!=="0"}catch(e){return true}};
-const ffIsOpen=()=>{const box=$("#ffbox");return !!(box&&!box.hidden)};
+/* #ffbox 없으면(옛 HTML) 펼친 것으로 본다 — 목록이 영원히 안 그려지는 일 방지. */
+const ffIsOpen=()=>{const box=$("#ffbox");return !box||!box.hidden};
 function ffSum(){const el=$("#ffsum");if(!el||!C)return;const n=Object.keys(C.fr||{}).length;el.textContent=n?"("+n+")":""}
 function ffFold(open){const b=$("#fftog"),box=$("#ffbox");if(!b||!box)return;box.hidden=!open;b.textContent=open?"접기 ▲":"펼치기 ▼";b.setAttribute("aria-expanded",open?"true":"false");try{localStorage.setItem("mgr_fr_ff",open?"1":"0")}catch(e){}
  if(open)paintFriends();else{const l=$("#ffl");if(l)l.innerHTML="";const more=$("#fr-more");if(more)more.hidden=true;ffSum()}}
