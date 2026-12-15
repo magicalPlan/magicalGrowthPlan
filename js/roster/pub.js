@@ -7,9 +7,12 @@
    서버 미러(g·lv·pet·a·t + 동반 펫 xp): 등급·레벨·함께하기·속성·특성.
    클라가 씀: n·v·ti·tn·절망·타락·사진·전투력(정밀)·접속 등.
    players.pw / who.pw 는 표시용 캐시. pw 동일 시 그 칸 생략, who 는 WHO_MS 디바운스. */
-/* accounts/c 이관 준비: true 면 players/who·duel/roster 클라 쓰기 중지.
+/* accounts/c 이관 준비: true 면 who·duel/roster·일반 players 쓰기 중지.
+   예외: players 의 pf·pth·im(+ts) 만 연다(프로필 설정·이미지).
    서버 ROSTER_MIRROR_PAUSE 와 같이 켠다. 이관 끝나면 false. whoClearDm 은 그대로. */
 const ROSTER_PUB_PAUSE=true;
+/* 일시 중지 중에도 players 에 허용하는 칸. */
+const ROSTER_PAUSE_ALLOW={pf:1,pth:1,im:1,ts:1};
 let pubLast=null,whoT=null,whoLastSent=null;
 const WHO_MS=3000;
 /* 서버 미러 소유. pubSync·regPlayer 에서 이 칸은 PATCH 하지 않는다(n·v·ti·tn 은 클라). */
@@ -17,6 +20,8 @@ const ROSTER_SERVER={g:1,lv:1,pet:1,a:1,t:1};
 /* 세션당 1회: 서버 create 가 놓친 서버 소유 칸을 클라가 심는다. */
 let rosterSeeded=false;
 const pubCopy=o=>JSON.parse(JSON.stringify(o));
+function rosterPauseFilter(patch){if(!patch)return patch;const out={};
+ Object.keys(patch).forEach(k=>{if(ROSTER_PAUSE_ALLOW[k])out[k]=patch[k]});return out}
 function pubCard(){if(!C)return{};let power=0,q=null;try{power=typeof pw==="function"?pw():0}catch(e){power=0}try{q=typeof petCur==="function"?petCur():null}catch(e){q=null}
  const weapon=Number.isInteger(C.wp)&&C.wp>=0&&typeof WP!=="undefined"&&WP[C.wp]?WP[C.wp][0]+(wlv(C.wp)?" +"+wlv(C.wp):""):"없음";
  /* 성별(s)은 더 이상 쓰지 않는다. s:null 로 공개 카드의 옛 성별 칸을 지운다. */
@@ -25,11 +30,20 @@ function pubRemember(){if(!C)return;pubLast=pubCopy(pubCard())}
 function pubStripServer(patch){if(!patch)return patch;Object.keys(ROSTER_SERVER).forEach(k=>{delete patch[k]});return patch}
 function pubSeedServer(patch,body){if(rosterSeeded||!patch||!body)return patch;rosterSeeded=true;Object.keys(ROSTER_SERVER).forEach(k=>{if(Object.prototype.hasOwnProperty.call(body,k))patch[k]=body[k]});return patch}
 function pubReady(){return !!(UID&&C&&typeof playersFs==="function"&&playersFs())}
-function pubSync(){if(ROSTER_PUB_PAUSE||!pubReady()||!pubLast)return;const body=pubCard(),patch={};
+function pubSync(){if(!pubReady()||!pubLast)return;const body=pubCard(),patch={};
  Object.keys(body).forEach(k=>{const a=JSON.stringify(body[k]);if(a!==JSON.stringify(pubLast[k]))patch[k]=JSON.parse(a)});
  if(Object.prototype.hasOwnProperty.call(patch,"pw")&&Number(patch.pw)===Number(pubLast.pw))delete patch.pw;
  if(!C.fall&&Object.prototype.hasOwnProperty.call(patch,"fl"))patch.fl=null;
  pubStripServer(patch);pubSeedServer(patch,body);
+ if(ROSTER_PUB_PAUSE){
+  const slim=rosterPauseFilter(patch);
+  if(!Object.keys(slim).length)return;
+  const prev=pubLast,next=pubCopy(pubLast);
+  if(Object.prototype.hasOwnProperty.call(slim,"pf"))next.pf=pubCopy(body.pf);
+  if(Object.prototype.hasOwnProperty.call(slim,"pth"))next.pth=body.pth;
+  pubLast=next;
+  playersFsPatch(UID,slim).catch(()=>{if(pubLast===next)pubLast=prev});
+  return}
  if(!Object.keys(patch).length){pubLast=pubCopy(Object.assign({},pubLast,body));if(!C.fall)pubLast.fl=0;return}
  if(patch.dz!=null||patch.hf!=null){patch.dz=body.dz;patch.ts=Date.now()}
  const prev=pubLast,next=pubCopy(Object.assign({},pubLast,body));if(!C.fall)next.fl=0;pubLast=next;
@@ -59,13 +73,24 @@ function whoPut(now){if(!C||!UID)return;if(now){if(whoT){clearTimeout(whoT);whoT
    공개 카드는 이번 접속에서 바뀐 칸만 고치므로, 타락 표시를 지우는 저장이 한 번 빠지면 다음 접속은 이미 지워진 것으로 기억하고 다시 쓰지 않는다.
    그래서 타락이 아닐 때는 fl 칸을 지우고, 타락 중일 때는 1로 다시 적는다. null 은 그 칸을 지운다. */
 function pubFall(){if(ROSTER_PUB_PAUSE||!pubReady())return;const on=!!C.fall,fl={fl:on?1:null};playersFsPatch(UID,fl);if(pubLast)pubLast.fl=on?1:0;whoPut(true)}
-function regPlayer(pic){if(ROSTER_PUB_PAUSE||!C||!UID)return;if(!pic){pubSync();return}
+function regPlayer(pic){if(!C||!UID)return;if(!pic){pubSync();return}
  const sig=picSigOf(C.img);
  if(C.img&&C.picSig!==sig){picCacheForget(UID);picSeedSelf()}
  Promise.resolve(pubPic()).then(r=>{try{
   if(!pubReady())return;
   const im=picOkSrc((r&&r.md)||PICM[UID]||(imgIsUrl(C.img)?C.img:""))||"";
   const body=pubCard();body.im=im||null;body.ts=Date.now();
+  if(ROSTER_PUB_PAUSE){
+   const slim=rosterPauseFilter({pf:body.pf,pth:body.pth,im:body.im,ts:body.ts});
+   if(!Object.keys(slim).length)return;
+   const prev=pubLast,next=pubLast?pubCopy(pubLast):pubCopy(body);
+   if(Object.prototype.hasOwnProperty.call(slim,"pf"))next.pf=pubCopy(body.pf);
+   if(Object.prototype.hasOwnProperty.call(slim,"pth"))next.pth=body.pth;
+   if(Object.prototype.hasOwnProperty.call(slim,"im"))next.im=body.im;
+   pubLast=next;
+   playersFsPatch(UID,slim).catch(()=>{if(pubLast===next)pubLast=prev});
+   try{if(typeof AVC!=="undefined"){AVC[UID]=im;if(typeof AV_TS!=="undefined")AV_TS[UID]=body.ts||Date.now();if(typeof AV_CHK!=="undefined")AV_CHK[UID]=Date.now();if(typeof avPersist==="function")avPersist();if(typeof avApply==="function")avApply()}}catch(e2){}
+   picPaintSelf();return}
   const prev=pubLast,next=pubCopy(body);pubLast=next;
   const patch=pubSeedServer(pubStripServer(pubCopy(body)),body);
   playersFsPatch(UID,patch).catch(()=>{if(pubLast===next)pubLast=prev});whoPut(true);
