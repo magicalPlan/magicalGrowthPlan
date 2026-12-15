@@ -2,7 +2,7 @@
    친구 화면은 applyRes 를, 친구 소식은 rqRetry 와 resHeard 를, 프로필은 resBtn 을 그대로 부른다.
    알림(note·토스트)은 ntin live(resNtin·fmsgFriend rok/rno). applyRes 는 rqIn 목록만, resHeard 는 절망만.
    만료 없음. 같은 상대에게는 대기 중 요청 1건만(res/{to}/{from} · C.rq/C.rqIn).
-   옛/같은 처리 방지: 보낸이별 워터마크 C.rss(요청)·C.fs(fmsg)·C.rkT(수락 적용) + ntin id. */
+   옛/같은 처리 방지: 보낸이별 워터마크 C.rss(요청)·C.rqAns(답한 ts)·C.fs(fmsg)·C.rkT(수락 적용) + ntin id. */
 $("#pfr").onclick=async()=>{const m=$("#pfm"),u=pfU;if(!u||u===UID)return;if(!(C.fr&&C.fr[u])){m.style.color="var(--bad)";m.textContent="친구에게만 공명할 수 있다. 먼저 친구 추가를 해 보자.";return}
  if(C.rq&&C.rq[u]){m.style.color="var(--bad)";m.textContent="이미 공명을 청했다. 상대의 수락·거절을 기다리자.";return}
  const last=(C.rl&&C.rl[u])||0,left=RES_CD-(Date.now()-last);
@@ -36,20 +36,28 @@ setInterval(()=>{if(pfU&&!$("#pfo").hidden&&pfU!==UID)resBtn(pfU)},1000);
 /* 보낸이별 마지막 본 요청 ts. 전역 C.rs 만 쓰면 다기기 sync 로 숫자가 뒤로 갈 때 옛 요청 알림이 되살아난다. */
 function rssSeen(f){return Math.max(Number(C&&C.rss&&C.rss[f])||0,Number(C&&C.rs)||0)}
 function rssBump(f,ts){C.rss=C.rss||{};const t=Number(ts)||0;if(t>(Number(C.rss[f])||0))C.rss[f]=t}
-async function applyRes(){if(!AUTH.uid||!C||!DB)return;try{const s=await once(DB.collection("res/"+UID));let mx=Number(C.rs)||0,ch=false;C.rqIn=C.rqIn||{};C.rss=C.rss||{};
+/* 이미 수락·거절한 요청 ts. delete 지연·실패해도 applyRes 가 같은 칸을 되살리지 않게 한다. */
+function rqAnsAt(f){return Math.max(0,Number(C&&C.rqAns&&C.rqAns[f])||0)}
+function rqAnsBump(f,ts){C.rqAns=C.rqAns||{};const t=Number(ts)||0;if(t>(Number(C.rqAns[f])||0))C.rqAns[f]=t}
+async function applyRes(){if(!AUTH.uid||!C||!DB)return;try{const s=await once(DB.collection("res/"+UID));let mx=Number(C.rs)||0,ch=false;C.rqIn=C.rqIn||{};C.rss=C.rss||{};C.rqAns=C.rqAns||{};
  /* res/{나}/{보낸이} 가 대기 원본. 보낸이당 1칸 → 목록도 1건. 수락·거절 시 칸 삭제. */
  const next={};(s.docs||[]).forEach(d=>{const v=d.data(),ts=Number(v&&v.ts)||0;if(!v||!ts)return;
+  /* 이미 답한 ts 이하면 목록에 넣지 않음(삭제 전 레이스·규칙 거부 대비). */
+  if(ts<=rqAnsAt(d.id))return;
   next[d.id]={n:String(v.n||"누군가"),a:Math.min(8,Math.max(0,Number(v.a)||0)),ts};
   if(ts>rssSeen(d.id)){rssBump(d.id,ts);mx=Math.max(mx,ts)}});
  Object.keys(C.rqIn).forEach(f=>{if(!next[f]){delete C.rqIn[f];ch=true}});
  Object.keys(next).forEach(f=>{const q=next[f],p=C.rqIn[f];if(!p||p.n!==q.n||p.a!==q.a||p.ts!==q.ts){C.rqIn[f]=q;ch=true}});
  if(mx>(Number(C.rs)||0)){C.rs=mx;ch=true}
  if(!ch){if(!$("#v-friends").hidden)rqDraw();return}save();updNav();if(!$("#v-friends").hidden)rqDraw()}catch(e){}}
-function rqAnswer(f,ok){const q=(C.rqIn||{})[f];if(!q)return;delete C.rqIn[f];
- /* 대기 칸 제거 → 같은 상대 공명 재청 가능. 실패해도 목록에서는 뺀다. */
- try{if(DB&&AUTH&&AUTH.uid)DB.doc("res/"+AUTH.uid+"/"+f).delete().catch(()=>{})}catch(e){}
+async function rqAnswer(f,ok){const q=(C.rqIn||{})[f];if(!q)return;const ts=Number(q.ts)||Date.now();
+ /* 같은 요청 재수락 방지(목록이 잠깐 되살아도 절망만 또 깎이지 않음). */
+ if(ts<=rqAnsAt(f)){delete C.rqIn[f];rqDraw();return}
+ rqAnsBump(f,ts);delete C.rqIn[f];rqDraw();
+ /* 받는 이가 대기 칸 삭제 → 같은 상대 공명 재청 가능. 규칙은 $to 삭제 허용. */
+ if(DB&&AUTH&&AUTH.uid){for(let i=0;i<3;i++){try{await DB.doc("res/"+AUTH.uid+"/"+f).delete();break}catch(e){const m=String(e&&e.message||e);if(m==="404")break;if(i<2)await new Promise(r=>setTimeout(r,200*(i+1)))}}}
  rqSend(f,ok?"rok":"rno");
- const eid="res:ans:"+(ok?"ok":"no")+":"+f+":"+(Number(q.ts)||Date.now());
+ const eid="res:ans:"+(ok?"ok":"no")+":"+f+":"+ts;
  if(ok){const b0=C.dz,dn=5+q.a+petEff("res");gain(0,-dn);note("res",q.n+"님의 공명을 받아들였다."+(C.fall?" (타락 중이라 절망도는 그대로다)":" 절망도가 "+(b0-C.dz)+" 내려갔다."),f,eid);$("#fm").style.color="var(--mu)";$("#fm").textContent=q.n+"님의 공명을 받아들였다. 마음이 맞닿는다."+(C.fall?"":" 절망도 -"+(b0-C.dz))}
  else{note("res",q.n+"님의 공명을 거절했다.",f,eid);$("#fm").style.color="var(--mu)";$("#fm").textContent=q.n+"님의 공명을 거절했다."}save();updNav();rqDraw()}
 function rqDraw(){const l=$("#rql");if(!l||!C)return;l.innerHTML="";const qs=Object.entries(C.rqIn||{}).sort((a,b)=>b[1].ts-a[1].ts);
