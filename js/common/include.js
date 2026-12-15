@@ -1,11 +1,13 @@
 /* 앱 버전. 설정 화면·화면 HTML 캐시·CSS ?v= 접미가 이 값을 쓴다.
    화면 HTML·CSS 를 고친 배포에서는 이 문자열과 index.html 의 include.js 주소 뒤 버전을 같이 올린다.
-   CSS 는 includeCss(경로, 파일버전) — 실제 URL 은 경로?v=파일버전.APP_VER 이라 앱 버전만 올려도 캐시가 갱신된다. */
-var APP_VER="1.0.2.134";
+   CSS 는 includeCss(경로, 파일버전) — 실제 URL 은 경로?v=파일버전.APP_VER.
+   나루: /css|/js 요청 → _naru/routes 가 R2 Location 에 ?v= 를 붙여 302(정석).
+   exclude 된 /master/css 플랫폼 302는 쿼리를 버리므로 나루에서는 MGR_BASE="" 를 쓴다. */
+var APP_VER="1.0.2.139";
 
 /* 자산 루트 — 인수인계.
-   나루·/master/ 진입: MGR_BASE="/master" (R2 magicalgrowth/master/…).
-   로컬 Live Server 루트(/): MGR_BASE="" → /js·/css….
+   나루(*.naru.pub): MGR_BASE="" → /js·/css… (routes → R2?v=).
+   로컬 /master/ 진입: MGR_BASE="/master". 로컬 루트: "".
    index.html 이 MGR_BASE·<base> 를 먼저 심는다. */
 var INCLUDE_BASE=typeof MGR_BASE==="string"?MGR_BASE:"";
 function includeRoot(p){

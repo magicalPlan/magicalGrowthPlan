@@ -89,12 +89,15 @@ textarea::placeholder{color:#6f6785}
 .profile-modal{padding:20px}
 .profile-hero{display:flex;align-items:center;gap:14px;margin-bottom:14px}
 .profile-hero .av{width:92px;height:92px;flex:0 0 92px}
-/* 프로필 편집: 사진 | (이미지 고르기 / 테마 변경) 세로 2칸 · 내용 너비·두 버튼 동일 폭 */
-.pf-img-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0}
-.pf-img-row>.av{flex:0 0 auto}
-.pf-img-th{display:inline-grid;grid-template-columns:max-content;grid-auto-rows:1fr;gap:8px;width:max-content;justify-items:stretch;align-self:center}
-.pf-img-th-btn{width:auto!important;min-width:100%;margin:0!important;padding:10px 14px!important;box-sizing:border-box;text-align:center;white-space:nowrap;display:inline-flex!important;align-items:center;justify-content:center}
-label.pf-img-th-btn{cursor:pointer}
+/* 프로필 편집: 사진 | (우측 끝·상단 정렬) more 메뉴. 사역마 .pet-more 와 동일 패턴. */
+.pf-img-row{display:flex;flex-wrap:nowrap;align-items:flex-start;justify-content:space-between;gap:10px;margin:0;width:100%}
+.pf-img-av{flex:0 0 auto;width:72px;height:72px}
+.pf-img-av>.av{display:block;width:72px;height:72px;margin:0}
+.pf-more-set{position:relative;flex:0 0 auto;margin-left:auto;z-index:3}
+.pf-more-menu{right:0;left:auto;top:calc(100% + 4px);min-width:148px}
+.pf-more-menu .chip{width:100%;justify-content:flex-start;text-align:left;padding:8px 10px;font-size:.8rem;position:relative}
+.pf-more-menu label.chip{cursor:pointer;margin:0}
+.pf-more-menu label.chip input[type=file]{position:absolute;opacity:0;width:1px;height:1px;overflow:hidden}
 /* 테마 변경 다이얼로그 선택 칸 */
 .pf-th-opts{display:flex;flex-direction:column;gap:8px;margin:12px 0 16px}
 .pf-th-opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid var(--ln);background:color-mix(in srgb,var(--c,var(--hi)) 8%,var(--pn));color:inherit;cursor:pointer;font:inherit}
@@ -227,7 +230,9 @@ label.pf-img-th-btn{cursor:pointer}
  .profile-modal.pf-th-ruin .profile-stat strong,.profile-modal.pf-th-ruin .profile-stat small,
  .profile-modal.pf-th-ruin .profile-section h3,.profile-modal.pf-th-ruin .profile-section p{animation:none!important;text-shadow:1px 0 #e0405a44,-1px 0 #3a8ec844}
 }
-/* PF_THEME_FORCE=ruin: 등록자 파편 오버레이(터치 통과) · 사진 흑백 · 시간 정지 + 글자 글리치 */
+/* PF_THEME_FORCE=ruin: 등록자 파편 오버레이(터치 통과) · 사진 흑백 · 시간 정지 + 글자 글리치
+   bg_destroy: css/ 기준 상대경로. 나루에서 style.css 가 R2 …/master/css/ 로 열리면 …/master/assets/theme/… 로 해석.
+   배포 시 assets/theme/background/bg_destroy.png 도 master/ 에 같이 올릴 것. */
 html.pf-force-ruin #v-roster{position:relative;isolation:isolate}
 html.pf-force-ruin #v-roster::after{content:"";position:absolute;inset:0;z-index:8;pointer-events:none;
  background:url("../assets/theme/background/bg_destroy.png") center/cover no-repeat;opacity:.95}

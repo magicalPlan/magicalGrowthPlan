@@ -78,13 +78,32 @@ html[data-theme="light"] .hc-rep .bar i {
 **라이트만 손볼 때**
 
 1. `css/theme-light.css` 수정
-2. `index.html`의 `theme-light.css?v=` 올리기
+2. `index.html`의 `theme-light.css` 파일버전 올리기
+3. `js/common/include.js`의 `APP_VER`와 `index.html`의 `include.js?v=`를 **같이** 올리기
 
 **다크·공통 레이아웃**
 
 1. `css/style.css` 및/또는 `css/polish.css`
-2. 해당 `?v=` 올리기
+2. 해당 파일버전 올리기
 3. 라이트에서 깨지면 `theme-light.css`에 대응 규칙 추가
+4. `APP_VER` + `include.js?v=` 같이 올리기 (아래 나루 캐시 참고)
+
+**프로필 «멸망 직전» (`pf-th-ruin` / `pf-force-ruin`)**
+
+1. 규칙은 `css/style.css`(다크) · `css/theme-light.css`(라이트)
+2. 강제 오버레이 이미지: `assets/theme/background/bg_destroy.png` — **master/에 CSS와 함께 배포**
+3. 나루 루트 stub(`scripts/naru-site-root/index.html`) CSS 버전·`MGR_ASSET`도 저장소 `index.html`과 맞출 것
+
+### 나루 배포 · CSS가 “안 올라간 것처럼” 보일 때
+
+`exclude`된 `/master/css/…?v=…`를 플랫폼이 R2로 보낼 때 Location에서 **`?v=`가 사라진다.**
+
+**정석 대응 (이 저장소):**
+1. 나루에서는 `MGR_BASE=""` → 자산 URL은 `/css/…?v=…` (exclude 밖).
+2. `_naru/routes.js`가 `Location: https://r2.naru.pub/{site}/master/css/…?v=…`로 **쿼리를 유지한 302** (`cache: 0`).
+3. 루트에 `_naru/routes.js`·`routes.json`을 배포할 것 (`scripts/naru-site-root/` 또는 `pack-naru-root.ps1`).
+
+플랫폼이 `/master/**` exclude 302에도 쿼리를 붙이면 `/master/css` 직링크도 안전해진다.
 
 **테마 전환 로직**
 

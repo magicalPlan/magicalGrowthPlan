@@ -25,7 +25,7 @@ function pfThemeCommit(){if(!C||pfThemeForced())return;const th=pfThemeId(pfThEd
  if(!same){try{save()}catch(e){}try{if(typeof regPlayer==="function")regPlayer()}catch(e){}}
  pfThemeDlg(false);const m=$("#pfe");if(m){m.style.color="var(--mu)";m.textContent=th==="ruin"?"테마를 멸망 직전으로 바꿨다.":"테마를 기본 색으로 바꿨다."}}
 function pfThemeDlg(open){const o=$("#pftho");if(!o)return;if(open){if(pfThemeForced()){const m=$("#pfe");if(m){m.style.color="var(--mu)";m.textContent="지금은 전원 «멸망 직전»으로 고정되어 있다."}return}pfThemeDraw(C&&C.pth!=null?C.pth:pfThEdit);const sw=o.querySelector("[data-pth=base] .pf-th-swatch");if(sw)sw.style.setProperty("--c",pfThemeAttrColor(C&&C.a));o.hidden=false;const f=o.querySelector("[data-pth][aria-selected=true]")||$("#pf-th-ok");if(f)f.focus({preventScroll:true})}else o.hidden=true}
-{$("#pf-th-btn")&&($("#pf-th-btn").onclick=()=>pfThemeDlg(true));
+{$("#pf-th-btn")&&($("#pf-th-btn").onclick=()=>{try{pfMoreSet(false)}catch(e){}pfThemeDlg(true)});
  $("#pf-th-x")&&($("#pf-th-x").onclick=()=>pfThemeDlg(false));
  $("#pf-th-ok")&&($("#pf-th-ok").onclick=()=>pfThemeCommit());
  const g=$("#pf-th-opts");if(g&&!g._pfTh){g._pfTh=1;g.addEventListener("click",e=>{const b=e.target.closest("[data-pth]");if(!b||!g.contains(b))return;pfThemeDraw(b.getAttribute("data-pth"))})}
@@ -98,19 +98,43 @@ $("#pfo").onclick=e=>{if(e.target!==$("#pfo"))return;if(Date.now()-pfOpenAt<PF_G
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#pfo").hidden)$("#pfc").click()});
 
 function pfRows(pf){const dl=document.createElement("dl");dl.className="kv";PF.forEach(([k,n])=>{const v=pf&&typeof pf[k]==="string"?pf[k].trim():"";if(!v)return;const dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=n;dd.textContent=v.slice(0,300);dd.style.whiteSpace="pre-wrap";dd.style.overflowWrap="anywhere";dl.append(dt,dd)});return dl.children.length?dl:null}
-let pend=null;
-function pfOpen(){pend=null;$("#pfe").textContent="";$("#en").value=C.n;PF.forEach(([k])=>$("#pf-"+k).value=(C.pf&&C.pf[k])||"");try{pfThemeDraw(C.pth);pfThemeDlg(false)}catch(e){}const v=$("#ev");if(C.img){v.src=C.img;v.hidden=false}else v.hidden=true;$("#pfedit").hidden=false;$("#en").focus({preventScroll:true})}
-$("#b-edit").onclick=()=>{if($("#pfedit").hidden)pfOpen();else{$("#pfedit").hidden=true;try{pfThemeDlg(false)}catch(e){}pend=null}};
-$("#pf-cancel").onclick=()=>{$("#pfedit").hidden=true;try{pfThemeDlg(false)}catch(e){}pend=null};
-$("#im2").onchange=e=>{const f=e.target.files[0];e.target.value="";pick(f,d=>{pend=d;const v=$("#ev");v.src=d;v.hidden=false})};
+let pend=null,pendClr=false,pfMoreOpen=false;
+function pfMoreSet(open){
+ pfMoreOpen=!!open;
+ const b=$("#pf-more"),m=$("#pf-more-menu");
+ if(b)b.setAttribute("aria-expanded",pfMoreOpen?"true":"false");
+ if(m)m.hidden=!pfMoreOpen
+}
+/* 미리보기·more 메뉴 항목. pend=새 사진, pendClr=지우기 예약. */
+function pfImgUi(){
+ const has=!!pend||(!!(C&&C.img)&&!pendClr);
+ const v=$("#ev"),empty=$("#ev-empty"),clr=$("#pf-img-clr"),pick=$("#pf-img-pick");
+ if(v){if(pend){v.src=pend;v.hidden=false}else if(C&&C.img&&!pendClr){v.src=C.img;v.hidden=false}else{v.removeAttribute("src");v.hidden=true}}
+ if(empty){empty.textContent=String(C&&C.n||"?").slice(0,1)||"?";empty.hidden=has}
+ if(clr)clr.hidden=!has;
+ if(pick){const t=[].find.call(pick.childNodes,n=>n.nodeType===3&&String(n.textContent||"").trim());if(t)t.textContent=has?"이미지 변경":"이미지 고르기"}
+ const inp=$("#im2");if(inp)inp.setAttribute("aria-label",has?"프로필 이미지 변경":"프로필 이미지 고르기")
+}
+function pfOpen(){pend=null;pendClr=false;pfMoreSet(false);$("#pfe").textContent="";$("#en").value=C.n;PF.forEach(([k])=>$("#pf-"+k).value=(C.pf&&C.pf[k])||"");try{pfThemeDraw(C.pth);pfThemeDlg(false)}catch(e){}pfImgUi();$("#pfedit").hidden=false;$("#en").focus({preventScroll:true})}
+$("#b-edit").onclick=()=>{if($("#pfedit").hidden)pfOpen();else{$("#pfedit").hidden=true;try{pfThemeDlg(false)}catch(e){}pend=null;pendClr=false;pfMoreSet(false)}};
+$("#pf-cancel").onclick=()=>{$("#pfedit").hidden=true;try{pfThemeDlg(false)}catch(e){}pend=null;pendClr=false;pfMoreSet(false)};
+{const mi=$("#pf-more img");if(mi)mi.src=typeof includeRoot==="function"?includeRoot("/assets/resource/more.png"):"assets/resource/more.png"}
+$("#pf-more")&&($("#pf-more").onclick=e=>{e.stopPropagation();pfMoreSet(!pfMoreOpen)});
+document.addEventListener("click",e=>{if(!pfMoreOpen)return;const s=document.querySelector(".pf-more-set");if(s&&s.contains(e.target))return;pfMoreSet(false)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&pfMoreOpen)pfMoreSet(false)});
+$("#im2").onchange=e=>{const f=e.target.files[0];e.target.value="";pick(f,d=>{pend=d;pendClr=false;pfMoreSet(false);pfImgUi()})};
+$("#pf-img-clr")&&($("#pf-img-clr").onclick=()=>{pend=null;pendClr=true;pfMoreSet(false);pfImgUi();const m=$("#pfe");if(m){m.style.color="var(--mu)";m.textContent="저장하면 프로필 이미지가 지워진다."}});
 $("#en").onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)$("#pf-save").click()};
-// 이미지, 이름, 테마, 설정을 한 번에 저장한다.
+// 이미지(올리기·지우기), 이름, 테마, 설정을 한 번에 저장한다.
 $("#pf-save").onclick=async()=>{const n=$("#en").value.trim();if(!n){$("#pfe").textContent="이름을 입력해야 한다.";return}
- const go=$("#pf-save");if(go)go.disabled=true;C.n=n;const imgCh=!!pend;if(!pfThemeForced())C.pth=pfThemePick();C.pf={};PF.forEach(([k])=>C.pf[k]=$("#pf-"+k).value.trim().slice(0,300));
+ const go=$("#pf-save");if(go)go.disabled=true;C.n=n;const imgUp=!!pend,imgDel=!!pendClr&&!pend;const imgCh=imgUp||imgDel;if(!pfThemeForced())C.pth=pfThemePick();C.pf={};PF.forEach(([k])=>C.pf[k]=$("#pf-"+k).value.trim().slice(0,300));
  try{if(pend){try{if(typeof loadingShow==="function")loadingShow("사진을 올리는 중...")}catch(e){}
-   const r=await commitImgToStorage(pend);C.img=r.hi;pend=null}else pend=null;
-  save();regPlayer(!!imgCh);$("#pfedit").hidden=true;hub();if(imgCh){try{picSeedSelf()}catch(e){}}
-  const h=$("#hm");h.style.color="var(--mu)";h.textContent="프로필을 저장했다."}
- catch(e){const c=String(e&&e.message||e).replace(/\s+/g," ").slice(0,80);$("#pfe").textContent=(/^401\b/.test(c)?"로그인이 만료됐다. 다시 로그인한 뒤 저장해 보자.":/^403\b/.test(c)?"사진 저장이 거절됐다. 잠시 뒤 다시 시도해 보자.":"사진을 올리지 못했다. 인터넷 연결을 확인하고 다시 저장해 보자.")+(c?" (오류 "+c+")":"");pend=pend||null}
+   const r=await commitImgToStorage(pend);C.img=r.hi;pend=null;pendClr=false}
+  else if(pendClr){try{if(typeof loadingShow==="function")loadingShow("사진을 지우는 중...")}catch(e){}
+   await clearPicsSelf();pendClr=false}
+  else pend=null;
+  save();regPlayer(!!imgCh);pfMoreSet(false);$("#pfedit").hidden=true;hub();if(imgUp){try{picSeedSelf()}catch(e){}}
+  const h=$("#hm");h.style.color="var(--mu)";h.textContent=imgDel?"프로필 이미지를 지웠다.":"프로필을 저장했다."}
+ catch(e){const c=String(e&&e.message||e).replace(/\s+/g," ").slice(0,80);const del=pendClr&&!pend;$("#pfe").style.color="var(--bad)";$("#pfe").textContent=(/^401\b/.test(c)?"로그인이 만료됐다. 다시 로그인한 뒤 저장해 보자.":/^403\b/.test(c)?(del?"사진 삭제가 거절됐다. 잠시 뒤 다시 시도해 보자.":"사진 저장이 거절됐다. 잠시 뒤 다시 시도해 보자."):(del?"사진을 지우지 못했다. 인터넷 연결을 확인하고 다시 저장해 보자.":"사진을 올리지 못했다. 인터넷 연결을 확인하고 다시 저장해 보자."))+(c?" (오류 "+c+")":"")}
  finally{try{if(typeof loadingHide==="function")loadingHide()}catch(e){}if(go)go.disabled=false}};
 

@@ -62,7 +62,7 @@ function regPlayer(pic){if(!C||!UID)return;if(!pic){pubSync();return}
  Promise.resolve(pubPic()).then(r=>{try{
   if(!pubReady())return;
   const im=picOkSrc((r&&r.md)||PICM[UID]||(imgIsUrl(C.img)?C.img:""))||"";
-  const body=pubCard();body.im=im;body.ts=Date.now();
+  const body=pubCard();body.im=im||null;body.ts=Date.now();
   const prev=pubLast,next=pubCopy(body);pubLast=next;
   const patch=pubSeedServer(pubStripServer(pubCopy(body)),body);
   playersFsPatch(UID,patch).catch(()=>{if(pubLast===next)pubLast=prev});whoPut(true);
