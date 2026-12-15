@@ -2,7 +2,7 @@
    · 요청: wflight/go/{uid}/{reqId} = { ts }
    · 하루 1회(KST): c/wfu 트랜잭션으로 오늘 날짜를 먼저 확보(동시 요청 레이스 차단)
    · 조건: wfl>=4 · 비타락 · wfu≠오늘
-   · 지급: 절망↓ · 마력석 · 연속일 통계 · wflightdaily/{day}/{uid}
+   · 지급: 절망↓ · 마력석 · 연속일 통계 · flagIndex/wflight/{day}/{uid}
    · 자정: rfReset → runWfLightDailyReset 이 c/wfu 초기화
    · 클라 PATCH 로 c/wfu 금지(규칙 + facStripPatch) */
 "use strict";
@@ -125,7 +125,7 @@ async function applyWfLight(db, uid, reqId) {
     return {ok: 0, why: "err"};
   }
   try {
-    await db.ref("wflightdaily/" + day + "/" + uid).set(1);
+    await db.ref("flagIndex/wflight/" + day + "/" + uid).set(1);
   } catch (e) { /* ignore */ }
 
   await unlock();

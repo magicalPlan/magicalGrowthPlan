@@ -1,6 +1,6 @@
 /* 마을 시설 이용 RTDB 트리거.
    · fac/go/{uid}/{reqId} = { k, ts }
-   · 서버: flag/{k} 선점 · facUses · fudaily
+   · 서버: flag/{k} 선점 · facUses · flagIndex/fu
    · 전 시설 효과 서버 지급(done.serverFx)
    · done.accTs = 계정 ts. 클라는 워터마크 sync.
    · 배포: firebase deploy --only functions:facGo,functions:rfReset

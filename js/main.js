@@ -345,6 +345,8 @@ async function accSyncIfNewer(){if(!AUTH.uid||!C||!DB||accSeen==null)return fals
  try{if(typeof drawDQ==="function"&&$("#v-hub")&&!$("#v-hub").hidden)drawDQ()}catch(e){}
  try{if(typeof clueDraw==="function"&&$("#v-ord")&&!$("#v-ord").hidden)clueDraw()}catch(e){}
  try{if(typeof drawPex==="function"&&$("#v-growth")&&!$("#v-growth").hidden&&grTab==="shop")drawPex()}catch(e){}
+ /* 받은 공명: 계정 rqIn 합치기 없음 → res/ 대기로 다시 맞춤(이미 처리·삭제된 칸은 안 살아남). */
+ try{if(typeof applyRes==="function")applyRes()}catch(e){}
  /* 마치 등은 서버가 fall 을 씀. sync 로 처음 받으면 안내·raid/fl 만(대가 재적용 금지). */
  try{if(!mine.fall&&C.fall){
   if(C.fall.w)alertBox("🜏 절망의 마인","일주일 사이 되풀이된 절망이 "+C.n+"을(를) 삼켰다. 절망의 마인이 되었다. 모든 마법소녀가 맞설 수 있다.");
@@ -463,12 +465,37 @@ function keepMerge(dst,src){if(!dst||!src||dst===src)return dst;try{
     타락·마인 레이드 공격 쿨(C.rc)·마인 참가(C.wj)도 같다. note→save→accSyncIfNewer 도중
     서버 옛 rc 가 로컬 now 를 덮으면 2분 HIT_CD 가 바로 풀려 연타할 수 있다.
     같은 rid 의 스스로 맞서기(st)·자가 피해(sd)도 max.
-    마인 토벌 수령(C.wjc)은 위 union. wj 만 지우면 maxTs 로 되살아나 알림·보상이 반복된다. */
+    마인 토벌 수령(C.wjc)은 위 union. wj 만 지우면 maxTs 로 되살아나 알림·보상이 반복된다.
+    nt: note 직후 sync 가 서버 옛본으로 덮지 않게 합친다(다운로드 추가 없음).
+    rqIn/rq 는 합치지 않는다 — 계정 옛 rqIn 을 되살리면 이미 수락·거절한 공명이 다시 뜬다.
+    받은 공명 목록은 applyRes 가 res/ DB 대기로만 맞춘다. */
  const maxTs=(a,b)=>{const o=Object.assign({},a&&typeof a==="object"?a:{});Object.keys(b&&typeof b==="object"?b:{}).forEach(k=>{const t=Number(b[k])||0;if(t>(Number(o[k])||0))o[k]=t});return o};
  dst.rss=maxTs(dst.rss,src.rss);dst.fs=maxTs(dst.fs,src.fs);dst.rkT=maxTs(dst.rkT,src.rkT);
  dst.rc=maxTs(dst.rc,src.rc);dst.wj=maxTs(dst.wj,src.wj);
  if(src.fall&&dst.fall&&src.fall.rid===dst.fall.rid){dst.fall.st=Math.max(Number(dst.fall.st)||0,Number(src.fall.st)||0);dst.fall.sd=Math.max(Number(dst.fall.sd)||0,Number(src.fall.sd)||0)}
- dst.rs=Math.max(Number(dst.rs)||0,Number(src.rs)||0)||dst.rs}catch(e){}return dst}
+ dst.rs=Math.max(Number(dst.rs)||0,Number(src.rs)||0)||dst.rs;
+ /* 알림함 nt: id(또는 k|t|u|ts) 합집합. 최신 ts 우선, 안 읽음 유지. */
+ {const ntKey=n=>n&&n.id!=null&&n.id!==""?("id:"+String(n.id)):("x:"+String(n&&n.k||"")+"|"+String(n&&n.t||"")+"|"+String(n&&n.u||"")+"|"+(Number(n&&n.ts)||0));
+  const bag={},all=(Array.isArray(src.nt)?src.nt:[]).concat(Array.isArray(dst.nt)?dst.nt:[]);
+  all.forEach(n=>{if(!n||typeof n!=="object"||!n.k||n.t==null)return;const k=ntKey(n),o=bag[k];
+   if(!o){bag[k]=n;return}
+   const newer=(Number(n.ts)||0)>(Number(o.ts)||0);const keep=newer?n:o,other=newer?o:n;
+   bag[k]=(!keep.r||!other.r)?Object.assign({},keep,{r:false}):keep});
+  const merged=Object.keys(bag).map(k=>bag[k]).sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0));
+  const count={},out=[];const catMax=typeof NT_CAT_MAX==="number"?NT_CAT_MAX:30,ntMax=typeof NT_MAX==="number"?NT_MAX:60;
+  for(const n of merged){const c=typeof ntCatOf==="function"?ntCatOf(n.k):"etc";if((count[c]||0)>=catMax)continue;if(out.length>=ntMax)break;count[c]=(count[c]||0)+1;out.push(n)}
+  const sig=a=>(Array.isArray(a)?a:[]).map(ntKey).join("\n");
+  if(sig(out)!==sig(dst.nt)){try{savePending=true}catch(e){}}
+  dst.nt=out}
+ /* 보낸 공명 대기 rq: 로컬에만 있는 칸은 지킴(절망 적용·중복 청 방지). 서버에만 있는 옛 칸은 되살리지 않음. */
+ {const loc=src.rq&&typeof src.rq==="object"&&!Array.isArray(src.rq)?src.rq:{};
+  const rem=dst.rq&&typeof dst.rq==="object"&&!Array.isArray(dst.rq)?dst.rq:{};
+  const out=Object.assign({},loc);
+  Object.keys(rem).forEach(k=>{if(out[k]){const a=out[k],b=rem[k];if(b&&typeof b==="object"&&(Number(b.ts)||0)>(Number(a&&a.ts)||0))out[k]=b}});
+  const same=()=>{const ka=Object.keys(out),kb=Object.keys(rem);if(ka.length!==kb.length)return false;return ka.every(k=>{const a=out[k],b=rem[k];return b&&a&&Number(a.ts)===Number(b.ts)&&Number(a.amt||0)===Number(b.amt||0)})};
+  if(!same()){try{savePending=true}catch(e){}}
+  dst.rq=Object.keys(out).length?out:{}}
+ /* rqIn 은 서버본 유지. 목록 권위는 res/ → sync 뒤 applyRes. */}catch(e){}return dst}
 // 예전에는 다른 창의 계정 문서를 통째로 가져와 이 창의 레벨까지 덮어썼다. 이제는 바뀐 칸만 저장하고, 계정 ts 가 더 새면 본문(경험·골드)을 따른다.
 async function syncAdopt(){return false}
 async function syncPeek(){return "same"}
@@ -652,7 +679,8 @@ function tripNtLoad(kind){const k=tripNtKey(kind);if(!k)return{};try{const o=JSO
 function tripNtSave(kind,o){const k=tripNtKey(kind);if(!k||!o)return;try{const ks=Object.keys(o);if(ks.length>40)ks.slice(0,ks.length-40).forEach(x=>delete o[x]);localStorage.setItem(k,JSON.stringify(o))}catch(e){}}
 function tripNtHad(kind,sd){const s=String(sd||"");return!!(s&&tripNtLoad(kind)[s])}
 function tripNtMark(kind,sd){const s=String(sd||"");if(!s)return;const o=tripNtLoad(kind);o[s]=1;tripNtSave(kind,o)}
-document.addEventListener("visibilitychange",()=>{if(!document.hidden){accSoftSync();try{lhNtArm()}catch(e){}try{if(typeof clueNtArm==="function")clueNtArm()}catch(e){}try{if(!$("#v-hub").hidden)hubLH()}catch(e){}try{if(typeof clueDraw==="function"&&$("#v-ord")&&!$("#v-ord").hidden)clueDraw()}catch(e){}try{if(typeof avRequestTsCheck==="function"&&$("#v-chat")&&!$("#v-chat").hidden)avRequestTsCheck()}catch(e){}}});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){try{if(typeof avTabHideMark==="function")avTabHideMark()}catch(e){}return}
+ accSoftSync();try{lhNtArm()}catch(e){}try{if(typeof clueNtArm==="function")clueNtArm()}catch(e){}try{if(!$("#v-hub").hidden)hubLH()}catch(e){}try{if(typeof clueDraw==="function"&&$("#v-ord")&&!$("#v-ord").hidden)clueDraw()}catch(e){}try{if(typeof avTabShowCheck==="function")avTabShowCheck()}catch(e){}});
 
 /* 프로필 사진: js/profile/pic.js · 보기·편집: js/profile/profile.js
    공개 카드: js/roster/pub.js · 선물함: js/bag/gift.js */

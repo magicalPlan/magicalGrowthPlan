@@ -1,12 +1,18 @@
 /* 공명. friend.js 다음에 불러야 한다. sendF 가 이미 있어야 한다. 친구에게 청하기, 수락·거절, 절망도 감소.
    친구 화면은 applyRes 를, 친구 소식은 rqRetry 와 resHeard 를, 프로필은 resBtn 을 그대로 부른다.
    알림(note·토스트)은 ntin live(resNtin·fmsgFriend rok/rno). applyRes 는 rqIn 목록만, resHeard 는 절망만.
+   만료 없음. 같은 상대에게는 대기 중 요청 1건만(res/{to}/{from} · C.rq/C.rqIn).
    옛/같은 처리 방지: 보낸이별 워터마크 C.rss(요청)·C.fs(fmsg)·C.rkT(수락 적용) + ntin id. */
-$("#pfr").onclick=async()=>{const m=$("#pfm"),u=pfU;if(!u||u===UID)return;if(!(C.fr&&C.fr[u])){m.style.color="var(--bad)";m.textContent="친구에게만 공명할 수 있다. 먼저 친구 추가를 해 보자.";return}const last=(C.rl&&C.rl[u])||0,left=RES_CD-(Date.now()-last);
+$("#pfr").onclick=async()=>{const m=$("#pfm"),u=pfU;if(!u||u===UID)return;if(!(C.fr&&C.fr[u])){m.style.color="var(--bad)";m.textContent="친구에게만 공명할 수 있다. 먼저 친구 추가를 해 보자.";return}
+ if(C.rq&&C.rq[u]){m.style.color="var(--bad)";m.textContent="이미 공명을 청했다. 상대의 수락·거절을 기다리자.";return}
+ const last=(C.rl&&C.rl[u])||0,left=RES_CD-(Date.now()-last);
  if(left>0){m.style.color="var(--bad)";m.textContent="같은 상대에게는 3시간에 한 번만 공명할 수 있다. 약 "+Math.ceil(left/3600000)+"시간 뒤에 다시 할 수 있다.";return}
  $("#pfr").disabled=true;
  /* a: 수락 쪽 추가 감소. 빛 +3, 치유의 손길 +5(상한 8=빛+치유). */
- try{await DB.doc("res/"+u+"/"+UID).set({ts:{".sv":"timestamp"},n:String(C.n).replace(/👑/g,"").slice(0,20),a:(C.a.includes("빛")?3:0)+(traitIs(C,"healhand")?(traitFx(C).resOther||5):0)});
+ try{
+  /* 다른 기기에서 이미 청한 칸이 있으면 덮어쓰지 않는다. */
+  try{const cur=await DB.doc("res/"+u+"/"+UID).get();if(cur&&cur.exists){C.rq=C.rq||{};if(!C.rq[u])C.rq[u]={ts:Date.now(),amt:rqAmt(C.rsb?5:0)};save();m.style.color="var(--bad)";m.textContent="이미 공명을 청했다. 상대의 수락·거절을 기다리자.";resBtn(u);return}}catch(e){}
+  await DB.doc("res/"+u+"/"+UID).set({ts:{".sv":"timestamp"},n:String(C.n).replace(/👑/g,"").slice(0,20),a:(C.a.includes("빛")?3:0)+(traitIs(C,"healhand")?(traitFx(C).resOther||5):0)});
   // 공명은 '청하기'다. 상대가 받아들이면 그때 나와 상대 모두 절망도가 내려간다. 내 몫은 지금 계산해 두었다가 수락 소식이 오면 적용한다.
   C.rl=C.rl||{};C.rl[u]=Date.now();titleState();C.stats.resonances=(C.stats.resonances||0)+1;const rb=C.rsb?5:0;C.rsb=0;
   C.rq=C.rq||{};C.rq[u]={ts:Date.now(),amt:rqAmt(rb)};save();checkTitles();
@@ -23,25 +29,30 @@ const rqAmt=(rb=0)=>{const fx=traitFx(C);return Math.round((disMine()==="frost"?
 function rqSend(f,t){C.rqOut=C.rqOut||{};C.rqOut[f]=t;save();return sendF(f,t).then(()=>{if(C&&C.rqOut&&C.rqOut[f]===t){delete C.rqOut[f];save()}}).catch(()=>{})}
 function rqRetry(){if(!C||!C.rqOut)return;Object.keys(C.rqOut).forEach(f=>rqSend(f,C.rqOut[f]))}
 const resLeft=u=>Math.max(0,RES_CD-(Date.now()-((C&&C.rl&&C.rl[u])||0)));
-function resBtn(u){const b=$("#pfr");if(!u||!C)return;const isF=!!(C.fr&&C.fr[u]),left=resLeft(u);
- b.disabled=!isF||left>0;b.textContent=!isF?"공명하기 (친구만 가능)":left>0?"공명하기 ("+cdTxt(left)+" 뒤에 가능)":"공명하기"}
+const resPending=u=>!!(C&&C.rq&&C.rq[u]);
+function resBtn(u){const b=$("#pfr");if(!u||!C)return;const isF=!!(C.fr&&C.fr[u]),pend=resPending(u),left=resLeft(u);
+ b.disabled=!isF||pend||left>0;b.textContent=!isF?"공명하기 (친구만 가능)":pend?"공명 대기 중":left>0?"공명하기 ("+cdTxt(left)+" 뒤에 가능)":"공명하기"}
 setInterval(()=>{if(pfU&&!$("#pfo").hidden&&pfU!==UID)resBtn(pfU)},1000);
 /* 보낸이별 마지막 본 요청 ts. 전역 C.rs 만 쓰면 다기기 sync 로 숫자가 뒤로 갈 때 옛 요청 알림이 되살아난다. */
 function rssSeen(f){return Math.max(Number(C&&C.rss&&C.rss[f])||0,Number(C&&C.rs)||0)}
-function rssBump(f,ts){C.rss=C.rss||{};const t=Number(ts)||0;if(t>(Number(C.rss[f])||0))C.rss[f]=t;
- const ttl=(typeof RQ_TTL==="number"?RQ_TTL:86400000)*2,now=Date.now();
- Object.keys(C.rss).forEach(k=>{if(now-(Number(C.rss[k])||0)>ttl)delete C.rss[k]})}
+function rssBump(f,ts){C.rss=C.rss||{};const t=Number(ts)||0;if(t>(Number(C.rss[f])||0))C.rss[f]=t}
 async function applyRes(){if(!AUTH.uid||!C||!DB)return;try{const s=await once(DB.collection("res/"+UID));let mx=Number(C.rs)||0,ch=false;C.rqIn=C.rqIn||{};C.rss=C.rss||{};
- s.docs.forEach(d=>{const v=d.data(),ts=Number(v&&v.ts)||0;if(!v||!(ts>rssSeen(d.id)))return;
-  const n=String(v.n||"누군가");C.rqIn[d.id]={n,a:Math.min(8,Math.max(0,Number(v.a)||0)),ts};
-  rssBump(d.id,ts);mx=Math.max(mx,ts);ch=true});
- rqExpire();if(!ch){if(!$("#v-friends").hidden)rqDraw();return}C.rs=mx;save();updNav();if(!$("#v-friends").hidden)rqDraw()}catch(e){}}
-function rqExpire(){const now=Date.now();let ch=false;Object.keys(C.rqIn||{}).forEach(f=>{if(now-(C.rqIn[f].ts||0)>RQ_TTL){delete C.rqIn[f];ch=true}});Object.keys(C.rq||{}).forEach(f=>{if(now-(C.rq[f].ts||0)>RQ_TTL+3600000){delete C.rq[f];ch=true}});if(ch)save()}
-function rqAnswer(f,ok){const q=(C.rqIn||{})[f];if(!q)return;delete C.rqIn[f];rqSend(f,ok?"rok":"rno");
+ /* res/{나}/{보낸이} 가 대기 원본. 보낸이당 1칸 → 목록도 1건. 수락·거절 시 칸 삭제. */
+ const next={};(s.docs||[]).forEach(d=>{const v=d.data(),ts=Number(v&&v.ts)||0;if(!v||!ts)return;
+  next[d.id]={n:String(v.n||"누군가"),a:Math.min(8,Math.max(0,Number(v.a)||0)),ts};
+  if(ts>rssSeen(d.id)){rssBump(d.id,ts);mx=Math.max(mx,ts)}});
+ Object.keys(C.rqIn).forEach(f=>{if(!next[f]){delete C.rqIn[f];ch=true}});
+ Object.keys(next).forEach(f=>{const q=next[f],p=C.rqIn[f];if(!p||p.n!==q.n||p.a!==q.a||p.ts!==q.ts){C.rqIn[f]=q;ch=true}});
+ if(mx>(Number(C.rs)||0)){C.rs=mx;ch=true}
+ if(!ch){if(!$("#v-friends").hidden)rqDraw();return}save();updNav();if(!$("#v-friends").hidden)rqDraw()}catch(e){}}
+function rqAnswer(f,ok){const q=(C.rqIn||{})[f];if(!q)return;delete C.rqIn[f];
+ /* 대기 칸 제거 → 같은 상대 공명 재청 가능. 실패해도 목록에서는 뺀다. */
+ try{if(DB&&AUTH&&AUTH.uid)DB.doc("res/"+AUTH.uid+"/"+f).delete().catch(()=>{})}catch(e){}
+ rqSend(f,ok?"rok":"rno");
  const eid="res:ans:"+(ok?"ok":"no")+":"+f+":"+(Number(q.ts)||Date.now());
  if(ok){const b0=C.dz,dn=5+q.a+petEff("res");gain(0,-dn);note("res",q.n+"님의 공명을 받아들였다."+(C.fall?" (타락 중이라 절망도는 그대로다)":" 절망도가 "+(b0-C.dz)+" 내려갔다."),f,eid);$("#fm").style.color="var(--mu)";$("#fm").textContent=q.n+"님의 공명을 받아들였다. 마음이 맞닿는다."+(C.fall?"":" 절망도 -"+(b0-C.dz))}
  else{note("res",q.n+"님의 공명을 거절했다.",f,eid);$("#fm").style.color="var(--mu)";$("#fm").textContent=q.n+"님의 공명을 거절했다."}save();updNav();rqDraw()}
-function rqDraw(){const l=$("#rql");if(!l||!C)return;rqExpire();l.innerHTML="";const qs=Object.entries(C.rqIn||{}).sort((a,b)=>b[1].ts-a[1].ts);
+function rqDraw(){const l=$("#rql");if(!l||!C)return;l.innerHTML="";const qs=Object.entries(C.rqIn||{}).sort((a,b)=>b[1].ts-a[1].ts);
  if(!qs.length){l.innerHTML="<p class='hint'>받은 공명이 없다.</p>";return}
  qs.forEach(([f,q])=>{const w=elT("div","dq"),cp=elT("div","dq-copy");cp.append(elT("b","","♡ "+cn(f,q.n)),elT("small","",agoTxt(q.ts)+" · 받아들이면 절망도 -"+(5+q.a+petEff("res"))));
   const y=elT("button","chip","수락");y.type="button";y.onclick=()=>rqAnswer(f,true);const n=elT("button","chip","거절");n.type="button";n.onclick=()=>rqAnswer(f,false);w.append(cp,y,n);l.appendChild(w)})}

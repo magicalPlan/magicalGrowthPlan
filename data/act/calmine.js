@@ -1,6 +1,6 @@
 /* 특별 의뢰 › 칼로웰 채굴 아르바이트 · 일일 플래그·판 상수.
    · 계정: c/cmN(오늘 통과 횟수) · c/cmD(날짜 ymd KST)
-   · 인덱스: cmdaily/{ymd}/{uid}=cmN (자정 리셋 목록)
+   · 인덱스: flagIndex/calmine/{ymd}/{uid}=cmN (자정 리셋 목록)
    · 쓰기: 서버만(calmine/go → applyCalminePass · rfReset 리셋)
    · 클라: 표시만. C.cmN 을 날짜 바뀌었다고 0으로 저장하지 않는다.
    · 규칙: scripts/calmine-rules-fragment.txt

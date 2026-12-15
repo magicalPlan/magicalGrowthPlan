@@ -43,7 +43,7 @@
    const FB_ROSTER_MIRROR_URL="https://asia-southeast1-magical-growth.cloudfunctions.net/rosterMirrorSync";
    /* 마을 경쟁 합계 맞춤 (운영자). js/notice.js guardSyncCall. guard → guardt. */
    const FB_GUARD_SYNC_URL="https://asia-southeast1-magical-growth.cloudfunctions.net/guardSync";
-   /* 시설 일일 이용 플래그 강제 해제 (운영자). js/notice.js fuForceCall. fudaily 전 날짜. */
+   /* 시설 일일 이용 플래그 강제 해제 (운영자). js/notice.js fuForceCall. flagIndex/fu(+옛 fudaily) 전 날짜. */
    const FB_FU_FORCE_URL="https://asia-southeast1-magical-growth.cloudfunctions.net/fuForceReset";
    /* 회귀: 계정당 되돌림+명부 한 흐름 (운영자). js/notice.js accountRstCall. */
    const FB_ACCOUNT_RST_URL="https://asia-southeast1-magical-growth.cloudfunctions.net/accountRst";
@@ -141,9 +141,8 @@
    const RES_CD=10800000;
    // 나에게 온 공명 요청을 확인해서 받은 공명 목록에 넣는다.
    /* 공명 수락·거절: 친구가 청한 공명은 '받은 공명'(C.rqIn)에 쌓이고, 받아들이면 절망도가 내려간다. 수락·거절은 친구 소식(fmsg)으로 상대에게 알린다.
-      RQ_TTL(24시간)이 지난 공명은 저절로 사라진다.
+      만료 없음. 같은 상대에게는 대기 중 1건만(res/{to}/{from}).
       알림(note)은 ntin live(resNtin·fmsg rok/rno). 친구 화면 applyRes·syncFr 는 목록·절망만. C.rss/C.fs/C.rkT 워터마크. */
-   const RQ_TTL=86400000;
 
 
    /* 가방, 무기 강화, 선물 */

@@ -153,14 +153,14 @@ function paint(el,ms,th,pinTop){th=th==null?"":String(th);ms=ms.filter(m=>m&&!m.
   head.appendChild(b);if(typeof m.t==="string"&&m.t)head.appendChild(elT("span","ttl-chip",m.t.slice(0,20)));
   const row=elT("div","cm-row"),bub=elT("span","cm-x",String(m.x==null?"":m.x)),tm=elT("small","cm-t",d?String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"):"");
   row.append(bub,tm);body.append(head,row);p.append(av,body);el.appendChild(p)});if(need)avLoadSoon();keep()}
-/* 채팅 프로필 사진: 화면에 나온 사람의 Firestore players/{uid} 만 받는다. 등록자 전체를 받지 않는다.
+/* 채팅 프로필 사진: 지금 보이는 말풍선의 Firestore players/{uid} 만 받는다. 등록자 전체를 받지 않는다.
    말풍선을 먼저 그린 뒤 idle/다음 프레임에 사진을 받는다. 받은 값은 메모리와 sessionStorage(짧은·용량 제한)에 두어
    같은 탭에서 다시 열 때 프로필 사진 GET 을 줄인다. 큰 data URL 은 세션에 넣지 않는다.
    상주 TTL/주기 폴링은 쓰지 않는다.
-   ① 채팅 입장·채널 전환·탭 복귀 때(avRequestTsCheck) 보이는 uid 만 players 문서를 한 번 보고,
-      AV_TS 보다 새면 그때만 im 을 캐시에 넣는다. 채팅을 켠 채로는 다시 묻지 않는다.
-   ② 프로필·친구·등록자란 등에서 이미 받은 players 카드는 avNotePlayer 로 넘긴다.
-      카드에 im 이 있으면 추가 GET 없이 캐시를 맞추고, ts 만 더 새면 캐시를 버려 다음 채팅 갱신 때 im 을 받게 한다.
+   · 채팅 안에만 있을 때(채널 전환·live 유지): 캐시 미스만 GET. 남의 사진 변경은 늦게 보여도 됨.
+   · 채팅 재입장(fresh)·탭 복귀·1:1 방 열기: avRequestTsCheck — 보이는 uid 의 players.ts 를 보고
+     AV_TS 보다 새면 im 교체(나가서 들어오면 업로드분 즉시 반영).
+   · 프로필·친구·등록자란 등에서 이미 받은 카드는 avNotePlayer 로 캐시만 맞춤(추가 GET 없음).
    사진 올릴 때 regPlayer 가 players.ts 를 갱신한다. */
 const AVC={},AVT={},AV_TS={},AV_CHK={},AV_SS="mgr_avc",AV_SS_MAX=40,AV_SS_BYTES=180000;
 let avBusy=false,avSched=null,avTsCheck=false;
@@ -171,23 +171,31 @@ function avPersist(){try{const o={};let n=0,bytes=0;Object.keys(AVC).forEach(u=>
 function avPaint(av,im){if(!im)return;const cur=av.querySelector("img");if(cur){if(cur.getAttribute("src")!==im)cur.src=im;av.classList.add("has");return}
  const i=document.createElement("img");i.src=im;i.alt="";i.loading="lazy";av.textContent="";av.appendChild(i);av.classList.add("has")}
 function avSet(av,u){if(!u)return true;if(AVC[u]==null)return false;avPaint(av,AVC[u]);return true}
-function avApply(){document.querySelectorAll(".cm-av[data-u]").forEach(a=>avSet(a,a.dataset.u))}
+/* 지금 탭에서 보이는 말풍선 아바타만. 숨은 광장/화원/마을 패널은 세지 않는다. */
+function avVisibleNodes(){const root=ct==="g"?(gCh==="h"?$("#hl"):$("#gl")):ct==="v"?$("#vcl"):ct==="d"?$("#dl"):ct==="a"?$("#alg"):null;
+ if(!root||root.hidden)return[];return[...root.querySelectorAll(".cm-av[data-u]")]}
+function avApply(){avVisibleNodes().forEach(a=>avSet(a,a.dataset.u))}
 function avLoadSoon(){if(avSched!=null)return;const run=()=>{avSched=null;avLoad()};if(typeof requestIdleCallback==="function")avSched=requestIdleCallback(run,{timeout:400});else avSched=requestAnimationFrame(()=>{avSched=setTimeout(run,0)})}
-/* 채팅 입장·채널 전환·탭 복귀: 보이는 사람 ts 일괄 확인 1회. */
+/* 채팅 재입장·탭 복귀·1:1 방 열기: 보이는 사람 ts 일괄 확인 1회. */
 function avRequestTsCheck(){avTsCheck=true;Object.keys(AV_CHK).forEach(k=>delete AV_CHK[k]);avLoadSoon()}
+/* 브라우저 탭: 잠깐 숨김(<AV_TAB_AWAY_MS)은 재확인 생략. 오래 나갔다 오면 ts 확인. */
+const AV_TAB_AWAY_MS=60000;let avTabHidAt=0;
+function avTabHideMark(){avTabHidAt=Date.now()}
+function avTabShowCheck(){if(typeof $!=="function"||!$("#v-chat")||$("#v-chat").hidden){avTabHidAt=0;return}
+ const away=avTabHidAt?Date.now()-avTabHidAt:0;avTabHidAt=0;if(away>0&&away<AV_TAB_AWAY_MS)return;avRequestTsCheck()}
 /* 다른 화면에서 이미 받은 players 카드로 캐시 맞춤(추가 im GET 없음). */
 function avNotePlayer(uid,p){if(!uid||!p||typeof p!=="object")return;const ts=Number(p.ts)||0;
  const im=typeof p.im==="string"&&/^(data:image\/|https:)/.test(p.im)?p.im:"";
  if(im){if(AVC[uid]===im&&(!ts||ts<=(AV_TS[uid]||0)))return;AVC[uid]=im;AV_TS[uid]=ts||AV_TS[uid]||Date.now();try{avPersist();avApply()}catch(e){}return}
  if(ts&&ts>(AV_TS[uid]||0)&&AVC[uid]!=null)delete AVC[uid]}
 function avLoad(){if(typeof playersGet!=="function"||avBusy)return;const now=Date.now(),check=avTsCheck,ids=[];
- document.querySelectorAll(".cm-av[data-u]").forEach(a=>{const u=a.dataset.u;if(!u||(AVT[u]&&AVT[u]>now)||ids.indexOf(u)>=0)return;
+ avVisibleNodes().forEach(a=>{const u=a.dataset.u;if(!u||(AVT[u]&&AVT[u]>now)||ids.indexOf(u)>=0)return;
   if(AVC[u]==null)ids.push(u);else if(check&&!AV_CHK[u])ids.push(u)});
  if(!ids.length){if(check)avTsCheck=false;return}avBusy=true;
  Promise.all(ids.slice(0,8).map(async u=>{try{
   const s=await playersGet(u),p=s&&s.exists?s.data():null,knownTs=Number(p&&p.ts)||0;
   AV_CHK[u]=1;
-  /* 캐시가 있으면(입장·복귀 확인 중) ts 만 본다. 안 바뀌었으면 im 갱신 생략. */
+  /* 캐시가 있으면(재입장·복귀 확인 중) ts 만 본다. 안 바뀌었으면 im 갱신 생략. */
   if(AVC[u]!=null){if(knownTs&&knownTs<=(AV_TS[u]||0))return;if(!knownTs){AV_TS[u]=AV_TS[u]||0;return}}
   const im=typeof(p&&p.im)==="string"&&/^(data:image\/|https:)/.test(p.im)?p.im:"";
   AVC[u]=im;AV_TS[u]=knownTs||Date.now()
@@ -199,11 +207,12 @@ function setGCh(ch,force){ch=ch==="h"?"h":"g";if(!force&&gCh===ch&&ct==="g"&&cha
  const gl=$("#gl"),hl=$("#hl");if(gl)gl.hidden=ch!=="g";if(hl)hl.hidden=ch!=="h";
  if(ct!=="g"){if(typeof navSync==="function")navSync(curView||"chat",false);return}
  const key=ch,el=ch==="h"?hl:gl;
- if(chatLiveKey===key&&unC){avRequestTsCheck()}
+ /* 채팅 안 채널 전환·live 유지는 미스만. ts 재확인은 chat() fresh·탭 복귀·openDM. */
+ if(chatLiveKey===key&&unC){avLoadSoon()}
  else{chatPaintCached(el,key);if(unC){try{unC()}catch(e){}}unC=null;chatLiveKey=key;
   if(ch==="h")unC=apiWatchGarden(ms=>{chatCache.h=ms;paint($("#hl"),ms,"h")},()=>cmsg("화원 채팅을 불러오지 못했다."));
   else unC=apiWatchGlobal(ms=>{chatCache.g=ms;paint($("#gl"),ms,"g")},()=>cmsg("광장 채팅을 불러오지 못했다."));
-  avRequestTsCheck()}
+  avLoadSoon()}
  if(typeof navSync==="function")navSync("chat",false)}
 function setT(t,fresh){const enterDm=t==="d"&&(!!fresh||ct!=="d"||!!peer),enterAdm=t==="a"&&(!!fresh||ct!=="a");ct=t;if(chatHoldT){clearTimeout(chatHoldT);chatHoldT=null}if(t!=="a")admGen++
  document.querySelectorAll("#ct button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===t?"true":"false"));
@@ -211,11 +220,11 @@ function setT(t,fresh){const enterDm=t==="d"&&(!!fresh||ct!=="d"||!!peer),enterA
  if(t==="g")setGCh(gCh,true);
  else if(t==="v"){const key="v"+C.v,el=$("#vcl");
   vcNew=false;vcMark();$("#cvh").textContent=VL[C.v].n+" 주민끼리 나누는 채팅이다. 다른 마을 주민에게는 보이지 않는다.";C.vcSeen=srvNow();save();updNav();
-  if(chatLiveKey===key&&unC){avRequestTsCheck()}
+  if(chatLiveKey===key&&unC){avLoadSoon()}
   else{chatPaintCached(el,key);if(unC){try{unC()}catch(e){}}unC=null;chatLiveKey=key;
    // 마을 채팅: 광장과 같은 저장 공간을 쓰되 이름이 "c_{마을}_"로 시작한다. 내 마을의 대화만 불러온다.
    unC=apiWatchVillage(C.v,ms=>{chatCache[key]=ms;paint($("#vcl"),ms,key);C.vcSeen=srvNow()},()=>cmsg("마을 채팅을 불러오지 못했다."));
-   avRequestTsCheck()}}
+   avLoadSoon()}}
  else{chatLiveDefer();
   if(t==="a"){if(enterAdm)watchAdm();else drawAdm()}else{dmMenu(false);peer=null;dmOpenGen++;$("#dt").hidden=true;$("#cpick").hidden=false;$("#pl2").dataset.sig="\u0001";
   dmApply();if(enterDm)dmList()}}

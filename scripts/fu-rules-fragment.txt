@@ -1,8 +1,8 @@
 /* RTDB 규칙에 합칠 조각 · 마을 시설 일일 + 등대의 빛.
    Admin SDK(Functions facGo·wfLightGo·rfReset)는 규칙 무시.
 
-   시설 일일: accounts/.../c/flags/flag/{facKey}=1 · fudaily · fac/go
-   등대의 빛: accounts/.../c/wfu(오늘 ymd) · wflight/go
+   시설 일일: accounts/.../c/flags/flag/{facKey}=1 · flagIndex/fu · fac/go
+   등대의 빛: accounts/.../c/wfu(오늘 ymd) · flagIndex/wflight · wflight/go
    클라 strip: js/town/facility.js facStripPatch
 */
 
@@ -28,10 +28,13 @@
   }
 },
 
-"fudaily": {
-  ".read": false,
-  ".write": false
+"flagIndex": {
+  "fu": { ".read": false, ".write": false },
+  "wflight": { ".read": false, ".write": false }
 },
+/* 이행: 옛 인덱스. 리셋이 비운 뒤 제거해도 됨. */
+"fudaily": { ".read": false, ".write": false },
+"wflightdaily": { ".read": false, ".write": false },
 
 "fac": {
   "go": {

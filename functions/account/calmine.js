@@ -2,7 +2,7 @@
    · 요청: calmine/go/{uid}/{reqId} = { ts }  (미니게임 통과 검증은 이후 추가)
    · 하루 3회(KST): c/cmN · c/cmD. 날짜가 다르면 서버가 0으로 취급.
    · 지급: c/inv/m_ore += 4~6 · c/stats/mats
-   · 인덱스: cmdaily/{day}/{uid}=cmN (자정 리셋용)
+   · 인덱스: flagIndex/calmine/{day}/{uid}=cmN (자정 리셋용)
    · 자정: rfReset → runCalmineDailyReset
    · 클라 PATCH 로 c/cmN·c/cmD 금지(규칙 + calmineStripPatch)
    · RTDB 규칙: scripts/calmine-rules-fragment.txt */
@@ -98,7 +98,7 @@ async function applyCalminePass(db, uid, reqId, payload) {
     return {ok: 0, why: "err"};
   }
   try {
-    await db.ref("cmdaily/" + day + "/" + uid).set(cmNext);
+    await db.ref("flagIndex/calmine/" + day + "/" + uid).set(cmNext);
   } catch (e) { /* ignore */ }
 
   await unlock();

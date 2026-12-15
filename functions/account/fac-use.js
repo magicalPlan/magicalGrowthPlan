@@ -1,7 +1,7 @@
 /* 마을 시설 일일 이용 — 서버 권위.
    · 요청: fac/go/{uid}/{reqId} = { k, ts }
    · 하루 1회: c/flags/flag/{k} 트랜잭션으로 선점(동시 go 레이스 차단)
-   · 공통: facUses++ · fudaily/{day}/{uid}/{k}=1 · 옛 c/fu 제거
+   · 공통: facUses++ · flagIndex/fu/{day}/{uid}/{k}=1 · 옛 c/fu 제거
    · spring: 절망 -(4+2*lv) · gainDzMod · dzFloor
    · forge: c/wtmp={day,v} 오늘 무기 전투력 +(3*lv) (당일 누적)
    · drill: 경험 +(10+5*lv) · gainExMod · c/ex·c/lv
@@ -264,7 +264,7 @@ async function applyFacUse(db, uid, reqId, body) {
     return {ok: 0, why: "err", k};
   }
   try {
-    await db.ref("fudaily/" + day + "/" + uid + "/" + k).set(1);
+    await db.ref("flagIndex/fu/" + day + "/" + uid + "/" + k).set(1);
   } catch (e) { /* ignore */ }
 
   await unlock();
