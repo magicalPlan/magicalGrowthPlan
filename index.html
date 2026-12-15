@@ -6,15 +6,13 @@
         <title>魔法 成長記錄</title>
         <script>
             /* 자산 루트.
-               나루(*.naru.pub): MGR_BASE="" → /css|/js … 요청이 _naru/routes 를 타고
-               Location: https://r2…/master/…?v=… (쿼리 유지). /master/css 는 exclude 라 플랫폼이 ?v= 를 버림.
-               로컬 /master/ 진입: MGR_BASE="/master". 로컬 루트 Live Server: "". */
+               /master/ 진입: 항상 MGR_BASE="/master" (나루 include). 플랫폼 exclude 302는 ?v= 를 버릴 수 있음.
+               루트(/) 진입: MGR_BASE="" → /css|/js 가 루트 _naru/routes 로 R2…/master/…?v= (쿼리 유지).
+               루트 stub+_naru 없이 /master 에만 새 index 를 올리면, 예전처럼 /master 자산을 써야 한다. */
             (function () {
                 var p = String(location.pathname || "/");
-                var host = String(location.hostname || "");
-                var onNaru = /\.naru\.pub$/i.test(host);
                 var onMasterPath = p === "/master" || p.indexOf("/master/") === 0;
-                window.MGR_BASE = (!onNaru && onMasterPath) ? "/master" : "";
+                window.MGR_BASE = onMasterPath ? "/master" : "";
                 var b = document.createElement("base");
                 b.href = window.MGR_BASE ? window.MGR_BASE + "/" : "/";
                 document.head.insertBefore(b, document.head.firstChild);
