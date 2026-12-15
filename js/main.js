@@ -345,8 +345,8 @@ async function accSyncIfNewer(){if(!AUTH.uid||!C||!DB||accSeen==null)return fals
  try{if(typeof drawDQ==="function"&&$("#v-hub")&&!$("#v-hub").hidden)drawDQ()}catch(e){}
  try{if(typeof clueDraw==="function"&&$("#v-ord")&&!$("#v-ord").hidden)clueDraw()}catch(e){}
  try{if(typeof drawPex==="function"&&$("#v-growth")&&!$("#v-growth").hidden&&grTab==="shop")drawPex()}catch(e){}
- /* 받은 공명: 계정 rqIn 합치기 없음 → res/ 대기로 다시 맞춤(이미 처리·삭제된 칸은 안 살아남). */
- try{if(typeof applyRes==="function")applyRes()}catch(e){}
+ /* 받은 공명: 펼쳐 있을 때만 res/ 맞춤(접혀 있으면 GET 안 함). */
+ try{if(typeof applyRes==="function"&&typeof rqIsOpen==="function"&&rqIsOpen())applyRes()}catch(e){}
  /* 마치 등은 서버가 fall 을 씀. sync 로 처음 받으면 안내·raid/fl 만(대가 재적용 금지). */
  try{if(!mine.fall&&C.fall){
   if(C.fall.w)alertBox("🜏 절망의 마인","일주일 사이 되풀이된 절망이 "+C.n+"을(를) 삼켰다. 절망의 마인이 되었다. 모든 마법소녀가 맞설 수 있다.");

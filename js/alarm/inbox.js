@@ -34,7 +34,8 @@ function ntGo (n) {
    } else if (n.k === "fr") {
       friends();
    } else if (n.k==="res") {
-      friends();
+      /* 공명 알림으로 들어오면 받은 공명 칸을 펼치고 목록을 받는다. */
+      Promise.resolve(friends()).then(()=>{try{if(typeof rqFold==="function")rqFold(true)}catch(e){}});
    } else if (n.k === "gift" && u) {
       openProfile(u);
    }else if (n.k === "title") {
@@ -92,7 +93,8 @@ function ntinSide(k,id,v){const sid=String(id||"");
  if(k==="fr"){try{if(typeof syncFr==="function")syncFr()}catch(e){}return}
  if(k==="dmleft"){const f=v&&v.u;if(f&&typeof dmHear==="function")dmHear(f,{left:1,ts:Number(v.ts)||Date.now()});return}
  if(k!=="res")return;
- if(sid.indexOf("res:q:")===0){try{if(typeof applyRes==="function")applyRes()}catch(e){}return}
+ /* 받은 공명이 펼쳐져 있을 때만 res/ 를 읽는다. 접혀 있으면 벨·토스트만. */
+ if(sid.indexOf("res:q:")===0){try{if(typeof applyRes==="function"&&typeof rqIsOpen==="function"&&rqIsOpen())applyRes()}catch(e){}return}
  if(sid.indexOf("res:rok:")===0||sid.indexOf("res:rno:")===0){try{if(typeof syncFr==="function")syncFr()}catch(e){}}}
 function ntinClear(id){DB.doc("ntin/"+UID+"/"+id).delete().catch(()=>{})}
 /* 개인 ntin/{나} 스냅만. 공지 벨은 ntinNoticeTake. */
