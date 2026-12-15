@@ -18,8 +18,8 @@ let ginList=[],ginIds="",ginReady=false,unGin=null,ginGen=0,ginMigBusy=false,gin
      · ginMigrate = 계정 c.rg → ginbox 1회. ginboxV>=1 이면 no-op.
    TODO(선물 LEGACY 제거): gift/·giftn 잔여·미이관 c.rg 가 없으면 아래를 한 번에 걷어낸다.
      ginSlotId, ginMigId, ginMigrate, ginPullGift, giftSweep, C.gs·ginboxV·c.rg 의존,
-     giftBoxMerge, applyGift 의 migrate/pull 호출, RTDB gift/·giftn 규칙,
-     functions/leave·notice wipe 의 gift·giftn 칸. 남길 것: ginWatch·ginApply·rgUse(ginbox)·ginNewId.
+     giftBoxMerge, applyGift 의 migrate/pull 호출, RTDB gift/·giftn 규칙.
+     남길 것: ginWatch·ginApply·rgUse(ginbox)·ginNewId. (leave·시즌 wipe 는 ginbox 만)
    ─────────────────────────────────────────────────────────── */
 const ginPath=id=>"ginbox/"+UID+"/"+id;
 /* TODO(선물 LEGACY 제거) */ const ginSlotId=(from,slot)=>String(from)+"_"+Number(slot); /* gift/ 슬롯 0~3 이관 id */
