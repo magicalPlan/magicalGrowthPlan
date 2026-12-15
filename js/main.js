@@ -652,7 +652,8 @@ function tripNtLoad(kind){const k=tripNtKey(kind);if(!k)return{};try{const o=JSO
 function tripNtSave(kind,o){const k=tripNtKey(kind);if(!k||!o)return;try{const ks=Object.keys(o);if(ks.length>40)ks.slice(0,ks.length-40).forEach(x=>delete o[x]);localStorage.setItem(k,JSON.stringify(o))}catch(e){}}
 function tripNtHad(kind,sd){const s=String(sd||"");return!!(s&&tripNtLoad(kind)[s])}
 function tripNtMark(kind,sd){const s=String(sd||"");if(!s)return;const o=tripNtLoad(kind);o[s]=1;tripNtSave(kind,o)}
-document.addEventListener("visibilitychange",()=>{if(!document.hidden){accSoftSync();try{lhNtArm()}catch(e){}try{if(typeof clueNtArm==="function")clueNtArm()}catch(e){}try{if(!$("#v-hub").hidden)hubLH()}catch(e){}try{if(typeof clueDraw==="function"&&$("#v-ord")&&!$("#v-ord").hidden)clueDraw()}catch(e){}try{if(typeof avRequestTsCheck==="function"&&$("#v-chat")&&!$("#v-chat").hidden)avRequestTsCheck()}catch(e){}}});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){try{if(typeof avTabHideMark==="function")avTabHideMark()}catch(e){}return}
+ accSoftSync();try{lhNtArm()}catch(e){}try{if(typeof clueNtArm==="function")clueNtArm()}catch(e){}try{if(!$("#v-hub").hidden)hubLH()}catch(e){}try{if(typeof clueDraw==="function"&&$("#v-ord")&&!$("#v-ord").hidden)clueDraw()}catch(e){}try{if(typeof avTabShowCheck==="function")avTabShowCheck()}catch(e){}});
 
 /* 프로필 사진: js/profile/pic.js · 보기·편집: js/profile/profile.js
    공개 카드: js/roster/pub.js · 선물함: js/bag/gift.js */
