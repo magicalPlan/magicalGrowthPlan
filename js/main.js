@@ -468,9 +468,9 @@ function keepMerge(dst,src){if(!dst||!src||dst===src)return dst;try{
     마인 토벌 수령(C.wjc)은 위 union. wj 만 지우면 maxTs 로 되살아나 알림·보상이 반복된다.
     nt: note 직후 sync 가 서버 옛본으로 덮지 않게 합친다(다운로드 추가 없음).
     rqIn/rq 는 합치지 않는다 — 계정 옛 rqIn 을 되살리면 이미 수락·거절한 공명이 다시 뜬다.
-    받은 공명 목록은 applyRes 가 res/ DB 대기로만 맞춘다. */
+    받은 공명 목록은 applyRes 가 res/ DB 대기로만 맞춘다. rqAns 는 max(이미 답한 ts). */
  const maxTs=(a,b)=>{const o=Object.assign({},a&&typeof a==="object"?a:{});Object.keys(b&&typeof b==="object"?b:{}).forEach(k=>{const t=Number(b[k])||0;if(t>(Number(o[k])||0))o[k]=t});return o};
- dst.rss=maxTs(dst.rss,src.rss);dst.fs=maxTs(dst.fs,src.fs);dst.rkT=maxTs(dst.rkT,src.rkT);
+ dst.rss=maxTs(dst.rss,src.rss);dst.fs=maxTs(dst.fs,src.fs);dst.rkT=maxTs(dst.rkT,src.rkT);dst.rqAns=maxTs(dst.rqAns,src.rqAns);
  dst.rc=maxTs(dst.rc,src.rc);dst.wj=maxTs(dst.wj,src.wj);
  if(src.fall&&dst.fall&&src.fall.rid===dst.fall.rid){dst.fall.st=Math.max(Number(dst.fall.st)||0,Number(src.fall.st)||0);dst.fall.sd=Math.max(Number(dst.fall.sd)||0,Number(src.fall.sd)||0)}
  dst.rs=Math.max(Number(dst.rs)||0,Number(src.rs)||0)||dst.rs;
