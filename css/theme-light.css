@@ -36,3 +36,11 @@ html[data-theme="light"] #hc.pf-th-ruin::after,html[data-theme="light"] .profile
  box-shadow:0 10px 18px #00000018,48px -40px 0 -5px color-mix(in srgb,#c0304a 16%,#e8eef4),54px -46px 0 -5px color-mix(in srgb,#3a7aa8 22%,#d8e0e8)}
 html[data-theme="light"] #hc.pf-th-ruin .hc-id h2,html[data-theme="light"] .profile-modal.pf-th-ruin .profile-name,
 html[data-theme="light"] #hc.pf-th-ruin .hc-id .hc-ti,html[data-theme="light"] .profile-modal.pf-th-ruin .ttl-tag{text-shadow:none}
+/* PF_THEME_FORCE=ruin · 라이트 등록자 */
+html[data-theme="light"].pf-force-ruin .ros-card{background:linear-gradient(180deg,#ece6e8,#e4dee2);border-color:#c8b8bc}
+html[data-theme="light"].pf-force-ruin .ros-card.me{border-color:#b89098;box-shadow:inset 0 0 0 1px #c0304a33}
+html[data-theme="light"].pf-force-ruin .ros-av,html[data-theme="light"].pf-force-ruin .ros-g{background:#f4f0f2;color:#7a6a70;border-color:#b0a0a4;box-shadow:none}
+html[data-theme="light"].pf-force-ruin .ros-g.gS,html[data-theme="light"].pf-force-ruin .ros-g.gA{color:#7a6a70;border-color:#b0a0a4;box-shadow:none}
+html[data-theme="light"].pf-force-ruin .ros-ti{color:#7a6a70}
+html[data-theme="light"].pf-force-ruin .ros-title{color:#8a6068}
+html[data-theme="light"].pf-force-ruin .ros-meta,html[data-theme="light"].pf-force-ruin .ros-hw{color:#8a7a80}

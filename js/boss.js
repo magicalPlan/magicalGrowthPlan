@@ -79,14 +79,20 @@ function bossView(){show("boss");$("#bsm").textContent="";bossDay();unB&&unB();u
  loadBoss();autoClaimOld(true)}
 let bossBusy=false;
 async function loadBoss(){if(!C||!DB||$("#v-boss").hidden||bossBusy)return;bossBusy=true;
- try{const rows=await Promise.all(["d","w"].map(async k=>{const b=bossOf(k);let meta=null,list=[];
+ try{const rows=await Promise.all(["d","w"].map(async k=>{const b=bossOf(k);let meta=null,list=[],listOk=false;
   try{const ms=await DB.doc(bossHpPath(b.id)).get();meta=ms.exists&&ms.data()&&Number(ms.data().hp0)>0?ms.data():null}catch(e){}
-  try{list=await bossList(b)}catch(e){}
-  return{k,b,list,meta}}));
-  if($("#v-boss").hidden||!C)return;rows.forEach(({k,b,list,meta})=>{
+  try{list=await bossList(b);listOk=true}catch(e){}
+  return{k,b,list,meta,listOk}}));
+  if($("#v-boss").hidden||!C)return;let wbFix=false;rows.forEach(({k,b,list,meta,listOk})=>{
    if(meta){const prev=bossSnap[b.id];bossSnap[b.id]={hp0:Number(meta.hp0),sum:Math.max(Number(meta.sum)||0,prev&&Number(prev.sum)||0,sumHits(list)),n:Math.max(Number(meta.n)||0,prev&&Number(prev.n)||0,list.filter(v=>v&&v.u).length),x:meta.x||(prev&&prev.x)||null}}
    else{const hp=bhp(k,list,b.id);if(hp>0)bossMetaNote(b.id,list,hp)}
-   drawBoss(k,b,list)})}finally{bossBusy=false}}
+   /* 같은 반나절 h 인데 wboss 참가·wbp 가 없고 d 만 차 있으면(오전 횟수가 오후에 붙음) 리셋.
+      목록 GET 성공·비공격 중에만. 실패 시 빈 목록으로 오판하지 않는다.
+      wbp[b.id] 가 있으면 이 보스에 이미 성공 타격한 적이 있으므로 d 를 풀지 않는다(3+3 방지).
+      TODO(보스 리뉴얼): 횟수를 wboss.c 또는 서버 필드로 단일화하면 이 클라 보정 블록 삭제. */
+   if(listOk&&!hitBusy&&k==="d"&&C.wb&&String(C.wb.h||"")===String(b.id)&&!(C.wbp&&C.wbp[b.id])&&!(list||[]).some(v=>v&&v.u===UID)&&(Number(C.wb.d)||0)>0){C.wb.d=0;wbFix=true}
+   drawBoss(k,b,list)});
+  if(wbFix)try{save()}catch(e){}}finally{bossBusy=false}}
 function drawBoss(k,b,list){const c=$("#bs-"+k);if(!c||!C)return;bossDay();const cfg=BOSS[k],def=b.def;
  if(list==null){c.innerHTML="";c.append(elT("p","boss-tag",(b.nm||cfg.nm)+" · "+(b.until||cfg.until)),elT("h2","",def[0]),elT("p","hint","처치 여부와 공격 기록을 불러오는 중..."));return}
  bossLast[k]=list;const info=bossBar(b.id,list,()=>bhp(k,list,b.id)),dead=info.dead,mx=info.mx,hp=info.hp;
