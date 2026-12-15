@@ -7,10 +7,17 @@
 <div id="pfedit" hidden>
 <h2 class="lbl">프로필 이미지</h2>
 <div class="pf-img-row">
+<div class="pf-img-av">
 <img id="ev" class="av" alt="프로필 이미지 미리보기" hidden>
-<div class="pf-img-th">
-<label class="btn g fl pf-img-th-btn">이미지 고르기<input id="im2" type="file" accept="image/*"></label>
-<button class="btn g pf-img-th-btn" id="pf-th-btn" type="button">테마 변경</button>
+<div id="ev-empty" class="av hc-noimg" aria-hidden="true">?</div>
+</div>
+<div class="pf-more-set">
+<button type="button" class="pet-more pf-more" id="pf-more" aria-label="이미지·테마 더보기" aria-haspopup="true" aria-expanded="false"><img alt="" width="16" height="16" decoding="async"></button>
+<div class="pet-more-menu card pf-more-menu" id="pf-more-menu" hidden role="menu">
+<label class="chip fl" id="pf-img-pick" role="menuitem">이미지 고르기<input id="im2" type="file" accept="image/*" aria-label="프로필 이미지 고르기"></label>
+<button type="button" class="chip" id="pf-img-clr" role="menuitem" hidden>이미지 지우기</button>
+<button type="button" class="chip" id="pf-th-btn" role="menuitem">테마 변경</button>
+</div>
 </div>
 </div>
 <h2 class="lbl">이름</h2><input id="en" type="text" maxlength="8" autocomplete="off" aria-label="이름" placeholder="최대 8자">

@@ -44,6 +44,20 @@ async function commitImgToStorage(dataUrl){
  try{DB.doc("wboss/picm/"+UID).delete()}catch(e){}
  return r
 }
+/* 프로필 사진 삭제: Storage hi/md · Firestore pics · players.im · 계정 C.img · 캐시. */
+async function clearPicsSelf(){
+ if(!UID)return;
+ try{if(typeof stClearPics==="function")await stClearPics(UID)}catch(e){}
+ try{if(DB){DB.doc("wboss/pic/"+UID).delete();DB.doc("wboss/picm/"+UID).delete()}}catch(e){}
+ if(C){
+  try{if(C.img&&typeof HIRES!=="undefined"&&HIRES[C.img])delete HIRES[C.img]}catch(e){}
+  try{delete C.img}catch(e){C.img=null}
+  try{delete C.picSig}catch(e){C.picSig=null}
+ }
+ picCacheForget(UID);
+ try{if(typeof playersFsPatch==="function")await playersFsPatch(UID,{im:null,ts:Date.now()})}catch(e){}
+ try{if(typeof AVC!=="undefined"){delete AVC[UID];if(typeof AV_TS!=="undefined")delete AV_TS[UID];if(typeof AV_CHK!=="undefined")delete AV_CHK[UID];if(typeof avPersist==="function")avPersist();if(typeof avApply==="function")avApply()}}catch(e){}
+}
 /* 공개 사진·카드·who publish: js/roster/pub.js */
 /* 카드용 중간 크기(Storage md / 옛 picm). 본인은 C.img 우선. */
 async function midPic(uid,wantTs){

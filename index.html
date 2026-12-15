@@ -5,11 +5,16 @@
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
         <title>魔法 成長記錄</title>
         <script>
-            /* 나루·/master/ 에서는 자산이 /master/js… , 로컬 Live Server(/) 에서는 /js… */
+            /* 자산 루트.
+               나루(*.naru.pub): MGR_BASE="" → /css|/js … 요청이 _naru/routes 를 타고
+               Location: https://r2…/master/…?v=… (쿼리 유지). /master/css 는 exclude 라 플랫폼이 ?v= 를 버림.
+               로컬 /master/ 진입: MGR_BASE="/master". 로컬 루트 Live Server: "". */
             (function () {
                 var p = String(location.pathname || "/");
-                var onMaster = p === "/master" || p.indexOf("/master/") === 0 || /\.naru\.pub$/i.test(location.hostname || "");
-                window.MGR_BASE = onMaster ? "/master" : "";
+                var host = String(location.hostname || "");
+                var onNaru = /\.naru\.pub$/i.test(host);
+                var onMasterPath = p === "/master" || p.indexOf("/master/") === 0;
+                window.MGR_BASE = (!onNaru && onMasterPath) ? "/master" : "";
                 var b = document.createElement("base");
                 b.href = window.MGR_BASE ? window.MGR_BASE + "/" : "/";
                 document.head.insertBefore(b, document.head.firstChild);
@@ -31,13 +36,13 @@
             html.css-pending,html.css-pending body{visibility:hidden!important}
             [hidden]{display:none!important}
         </style>
-        <!-- APP_VER·includeCss·includeHtml. CSS 는 아래에서 APP_VER 와 함께 ?v= 가 붙는다. 배포 시 APP_VER 와 이 주소 버전을 같이 올린다. -->
-        <script src="js/common/include.js?v=1.0.2.129"></script>
+        <!-- APP_VER·includeCss·includeHtml. 배포 시 APP_VER 와 include.js ?v= 를 같이 올린다. -->
+        <script src="js/common/include.js?v=1.0.2.139"></script>
         <script>
             /* FOUC 방지는 style.css 한 장만 기다린다. (theme·polish·시즌은 병렬 로드, 화면은 막지 않음)
-               ?v=파일버전.APP_VER 로 브라우저 캐시. APP_VER 를 올리면 URL 이 바뀌어 다시 받는다. */
-            var _cssPaint=includeCss("css/style.css","1.0.0.149");
-            includeCss("css/theme-light.css","1.0.0.13");    /* 라이트 모드. docs/theme.md */
+               ?v=파일버전.APP_VER. 나루는 /css → routes 가 R2 Location 에 ?v= 유지(정석 302). */
+            var _cssPaint=includeCss("css/style.css","1.0.0.153");
+            includeCss("css/theme-light.css","1.0.0.14");    /* 라이트 모드. docs/theme.md */
             includeCss("css/polish.css","1.0.0.146");    /* UI 다듬기: 이 한 줄을 지우면 예전 모습으로 돌아간다 */
             includeCss("css/common/info-sheet.css","1.0.0.4");    /* 공용 인포 시트. html/common/info-sheet/ */
             includeCss("css/common/item-dialog.css","1.0.0.9");    /* 공용 아이템 설명 dialog. html/common/item-dialog/ */
@@ -99,9 +104,9 @@
         <script src="js/main.js?v=1.0.0.233"></script>
         <script src="js/ui/nav.js?v=1.0.0.7"></script>    <!-- show·navSync. main 다음(거의 모든 화면이 의존) -->
         <script src="js/ui/route.js?v=1.0.0.12"></script>    <!-- hash · 나루 /master/ · 로컬 /. nav 다음 · special 이전 -->
-        <script src="js/profile/pic.js?v=1.0.0.2"></script>    <!-- 사진 캐시·midPic/bigPic/pubPic·Storage. main 다음 · pub/profile 이전 -->
-        <script src="js/roster/pub.js?v=1.0.0.6"></script>    <!-- 공개 카드·players/who(FS)·regPlayer. pic.js 다음 · roster.js UI와 짝 -->
-        <script src="js/profile/profile.js?v=1.0.0.8"></script>    <!-- 프로필 보기·편집·테마. pic.js 다음(hiAv·commitImg) -->
+        <script src="js/profile/pic.js?v=1.0.0.3"></script>    <!-- 사진 캐시·midPic/bigPic/pubPic·clearPicsSelf·Storage. main 다음 · pub/profile 이전 -->
+        <script src="js/roster/pub.js?v=1.0.0.7"></script>    <!-- 공개 카드·players/who(FS)·regPlayer. pic.js 다음 · roster.js UI와 짝 -->
+        <script src="js/profile/profile.js?v=1.0.0.10"></script>    <!-- 프로필 보기·편집·테마·사진 지우기. pic.js 다음(hiAv·commitImg) -->
         <script src="js/titles/titles.js?v=1.0.0.4"></script>    <!-- 칭호 보관함·checkTitles. main 다음 · TITLE_LIST -->
         <script src="js/trial.js?v=1.0.0.60"></script>
         <script src="js/hub/lh.js?v=1.0.0.5"></script>    <!-- 장기 토벌. go·take→Functions. main 다음 · village 이전 -->
