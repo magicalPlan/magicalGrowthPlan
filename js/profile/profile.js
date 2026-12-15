@@ -10,7 +10,7 @@ let pfU=null,pfOpenAt=0;
 let pfThEdit="base";
 function pfThemeId(v){return String(v||"")==="ruin"?"ruin":"base"}
 function pfThemeAttrColor(a){const first=Array.isArray(a)?a[0]:String(a||"").split(" · ").filter(Boolean)[0];const t=typeof AT!=="undefined"&&AT.find(x=>x[0]===first);return(t&&t[1])||"#8a6fd1"}
-function pfThemeApply(el,id,a){if(!el)return;const th=pfThemeId(id);el.classList.toggle("pf-th-ruin",th==="ruin");el.style.setProperty("--c",th==="ruin"?"#7a4550":pfThemeAttrColor(a))}
+function pfThemeApply(el,id,a){if(!el)return;const th=pfThemeId(id);el.classList.toggle("pf-th-ruin",th==="ruin");el.style.setProperty("--c",th==="ruin"?"#6a5a70":pfThemeAttrColor(a))}
 function pfThemePick(){return pfThemeId(pfThEdit)}
 function pfThemeDraw(sel){const th=pfThemeId(sel);pfThEdit=th;const g=$("#pf-th-opts");if(!g)return;g.querySelectorAll("[data-pth]").forEach(b=>{const on=b.getAttribute("data-pth")===th;b.setAttribute("aria-selected",on?"true":"false");b.classList.toggle("on",on)})}
 function pfThemeCommit(){if(!C)return;const th=pfThemeId(pfThEdit);const same=pfThemeId(C.pth)===th;C.pth=th;pfThEdit=th;

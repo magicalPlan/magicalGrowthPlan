@@ -8,23 +8,31 @@ html[data-theme="light"] .chip[aria-pressed=true]{background:color-mix(in srgb,v
 html[data-theme="light"] .chip[aria-pressed=true] small,html[data-theme="light"] .chip[aria-pressed=true] span{color:#5c5070}
 html[data-theme="light"] .chip[aria-pressed=true] b{color:#2b2238}
 
-/* 프로필 테마 «멸망 직전» — 라이트(갈라진 조각) */
-html[data-theme="light"] #hc.pf-th-ruin,html[data-theme="light"] .profile-modal.pf-th-ruin{--c:#8a5060;--pf-shard:linear-gradient(180deg,color-mix(in srgb,var(--c,#8a5060) 16%,#eeecf6),#f3ede2);
- border-color:color-mix(in srgb,var(--c,#8a5060) 55%,#ebe2f0)!important;
+/* 프로필 테마 «멸망 직전» — 라이트(에러 배경·사선 금) */
+html[data-theme="light"] #hc.pf-th-ruin,html[data-theme="light"] .profile-modal.pf-th-ruin{
+ --c:#7a6a80;
+ --pf-err:
+  repeating-linear-gradient(0deg,transparent 0 2px,#00000014 2px 3px),
+  repeating-linear-gradient(90deg,transparent 0 17px,#c0304a18 17px 18px,#0000 18px 29px,#3a7aa818 29px 30px),
+  linear-gradient(96deg,transparent 62%,#c0304a18 62%,#c0304a18 64%,transparent 64%),
+  linear-gradient(184deg,transparent 28%,#3a7aa818 28%,#3a7aa818 29.5%,transparent 29.5%),
+  linear-gradient(152deg,#f2e6ea 0%,#ebe8f0 42%,#e6ecf2 72%,#efe6ea 100%);
+ border-color:color-mix(in srgb,#c0304a 35%,#ebe2f0)!important;
  background:
-  linear-gradient(118deg,transparent 36%,#0000 36%,#0000 37.2%,transparent 37.2%),
-  linear-gradient(28deg,transparent 54%,#c8b8c0ee 54.2%,#c8b8c0ee 55.6%,transparent 55.6%),
-  linear-gradient(152deg,transparent 68%,#c8b8c0dd 68.2%,#c8b8c0dd 69.4%,transparent 69.4%),
-  linear-gradient(72deg,transparent 22%,#c8b8c0cc 22.2%,#c8b8c0cc 23.4%,transparent 23.4%),
-  var(--pf-shard)!important;
- box-shadow:0 10px 28px #00000018,inset 0 0 0 1px #ffffff66}
+  linear-gradient(34deg,transparent 21%,#ffffff88 21.35%,#c8d0dcee 22.1%,#c8d0dcee 23.4%,transparent 23.8%),
+  linear-gradient(-41deg,transparent 38%,#ffffff66 38.3%,#c0c8d4ee 38.8%,#c0c8d4ee 40.2%,transparent 40.6%),
+  linear-gradient(72deg,transparent 55%,#ffffff44 55.25%,#b8c0ccee 55.7%,#b8c0ccee 57%,transparent 57.4%),
+  linear-gradient(-18deg,transparent 67%,#ffffff33 67.2%,#b0b8c4dd 67.6%,#b0b8c4dd 68.8%,transparent 69.2%),
+  linear-gradient(118deg,transparent 14%,#ffffff55 14.3%,#c0c8d4cc 14.7%,#c0c8d4cc 15.6%,transparent 16%),
+  var(--pf-err)!important;
+ box-shadow:0 12px 28px #00000018,inset 0 0 0 1px #c0304a22}
 html[data-theme="light"] #hc.pf-th-ruin::before,html[data-theme="light"] .profile-modal.pf-th-ruin::before,
 html[data-theme="light"] #hc.pf-th-ruin::after,html[data-theme="light"] .profile-modal.pf-th-ruin::after{
- background:var(--pf-shard);
- border-color:color-mix(in srgb,var(--c,#8a5060) 45%,#ebe2f0);
- box-shadow:0 8px 16px #00000022,inset 0 0 0 1px #ffffff55}
+ background:linear-gradient(48deg,transparent 40%,#ffffff66 40.4%,#c8d0dc 41%,#c8d0dc 42.4%,transparent 42.8%),var(--pf-err);
+ border-color:color-mix(in srgb,#c0304a 30%,#ebe2f0);
+ box-shadow:0 10px 18px #00000018}
 html[data-theme="light"] #hc.pf-th-ruin::after,html[data-theme="light"] .profile-modal.pf-th-ruin::after{
- box-shadow:0 8px 16px #00000022,52px -36px 0 -6px color-mix(in srgb,var(--c,#8a5060) 12%,#eeecf6),58px -42px 0 -6px color-mix(in srgb,var(--c,#8a5060) 35%,#ebe2f0)}
-
+ border-color:color-mix(in srgb,#3a7aa8 30%,#ebe2f0);
+ box-shadow:0 10px 18px #00000018,48px -40px 0 -5px color-mix(in srgb,#c0304a 16%,#e8eef4),54px -46px 0 -5px color-mix(in srgb,#3a7aa8 22%,#d8e0e8)}
 html[data-theme="light"] #hc.pf-th-ruin .hc-id h2,html[data-theme="light"] .profile-modal.pf-th-ruin .profile-name,
 html[data-theme="light"] #hc.pf-th-ruin .hc-id .hc-ti,html[data-theme="light"] .profile-modal.pf-th-ruin .ttl-tag{text-shadow:none}

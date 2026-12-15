@@ -32,12 +32,12 @@
             [hidden]{display:none!important}
         </style>
         <!-- APP_VER·includeCss·includeHtml. CSS 는 아래에서 APP_VER 와 함께 ?v= 가 붙는다. 배포 시 APP_VER 와 이 주소 버전을 같이 올린다. -->
-        <script src="js/common/include.js?v=1.0.2.128"></script>
+        <script src="js/common/include.js?v=1.0.2.129"></script>
         <script>
             /* FOUC 방지는 style.css 한 장만 기다린다. (theme·polish·시즌은 병렬 로드, 화면은 막지 않음)
                ?v=파일버전.APP_VER 로 브라우저 캐시. APP_VER 를 올리면 URL 이 바뀌어 다시 받는다. */
-            var _cssPaint=includeCss("css/style.css","1.0.0.144");
-            includeCss("css/theme-light.css","1.0.0.9");    /* 라이트 모드. docs/theme.md */
+            var _cssPaint=includeCss("css/style.css","1.0.0.147");
+            includeCss("css/theme-light.css","1.0.0.12");    /* 라이트 모드. docs/theme.md */
             includeCss("css/polish.css","1.0.0.146");    /* UI 다듬기: 이 한 줄을 지우면 예전 모습으로 돌아간다 */
             includeCss("css/common/info-sheet.css","1.0.0.4");    /* 공용 인포 시트. html/common/info-sheet/ */
             includeCss("css/common/item-dialog.css","1.0.0.9");    /* 공용 아이템 설명 dialog. html/common/item-dialog/ */

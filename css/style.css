@@ -99,61 +99,73 @@ label.pf-img-th-btn{cursor:pointer}
 .pf-th-opts{display:flex;flex-direction:column;gap:8px;margin:12px 0 16px}
 .pf-th-opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid var(--ln);background:color-mix(in srgb,var(--c,var(--hi)) 8%,var(--pn));color:inherit;cursor:pointer;font:inherit}
 .pf-th-opt.on,.pf-th-opt[aria-selected=true]{border-color:var(--c,var(--hi));box-shadow:inset 3px 0 0 var(--c,var(--hi)),0 0 0 1px color-mix(in srgb,var(--c,var(--hi)) 40%,transparent)}
-.pf-th-opt-ruin{--c:#7a4550}
+.pf-th-opt-ruin{--c:#6a5a70}
 .pf-th-swatch{flex:0 0 44px;width:44px;height:44px;border-radius:12px;border:1px solid color-mix(in srgb,var(--c,var(--hi)) 55%,#2a2140);background:linear-gradient(180deg,color-mix(in srgb,var(--c,var(--hi)) 28%,#17122a),#120f20)}
-.pf-th-swatch-ruin{position:relative;border-color:color-mix(in srgb,#7a4550 60%,#2a2140);background:linear-gradient(180deg,color-mix(in srgb,#7a4550 30%,#17122a),#120f20);
- clip-path:polygon(0 12%,38% 0,70% 10%,100% 4%,100% 70%,78% 100%,22% 92%,0 100%);
- box-shadow:10px 6px 0 -2px color-mix(in srgb,#7a4550 40%,#17122a),-8px 10px 0 -3px color-mix(in srgb,#7a4550 28%,#0c0a12)}
+.pf-th-swatch-ruin{position:relative;overflow:visible;border-color:color-mix(in srgb,#8a9ab0 50%,#2a2140);background:
+  linear-gradient(38deg,transparent 40%,#ffffff44 40.5%,#0a0a12 41%,#0a0a12 43%,transparent 43.5%),
+  linear-gradient(145deg,color-mix(in srgb,#7a8aa0 35%,#1a2030),#121018);
+ clip-path:polygon(4% 10%,55% 0,100% 18%,96% 100%,30% 90%,0 100%);
+ box-shadow:9px 4px 0 -1px color-mix(in srgb,#7a8aa0 30%,#17122a),-7px 8px 0 -2px color-mix(in srgb,#6a7a90 25%,#0c0a12);transform:skewX(-4deg)}
 .pf-th-copy{display:flex;flex-direction:column;gap:2px;min-width:0}
 .pf-th-copy b{font-weight:700}.pf-th-copy small{color:var(--mu);font-weight:400;line-height:1.4}
-/* 프로필 테마 «멸망 직전»: 갈라진 조각(본체 + 떨어져 나간 파편) */
-#hc.pf-th-ruin,.profile-modal.pf-th-ruin{--c:#7a4550;--pf-shard:linear-gradient(180deg,color-mix(in srgb,var(--c,#7a4550) 22%,#17122a),#120f20);
+/* 프로필 테마 «멸망 직전»: 에러 난 화면 배경 + 사선 금·어긋난 조각 */
+#hc.pf-th-ruin,.profile-modal.pf-th-ruin{
+ --c:#6a5a70;
+ /* 에러 배경: 스캔라인·노이즈·깨진 색띠 */
+ --pf-err:
+  repeating-linear-gradient(0deg,transparent 0 2px,#00000066 2px 3px),
+  repeating-linear-gradient(90deg,transparent 0 17px,#e0405a14 17px 18px,#0000 18px 29px,#3a8ec814 29px 30px),
+  linear-gradient(96deg,transparent 62%,#e0405a22 62%,#e0405a22 64%,transparent 64%),
+  linear-gradient(184deg,transparent 28%,#3a8ec822 28%,#3a8ec822 29.5%,transparent 29.5%),
+  linear-gradient(152deg,#1a0c14 0%,#0e1018 42%,#081018 72%,#140a12 100%);
  position:relative;isolation:isolate;overflow:visible;
- border:1px solid color-mix(in srgb,var(--c,#7a4550) 55%,#2a2140)!important;
+ border:1px solid color-mix(in srgb,#e0405a 28%,#2a2140)!important;
  background:
-  /* 금(틈) — 조각 사이 벌어진 선 */
-  linear-gradient(118deg,transparent 36%,#0000 36%,#0000 37.2%,transparent 37.2%),
-  linear-gradient(28deg,transparent 54%,#05030aee 54.2%,#05030aee 55.6%,transparent 55.6%),
-  linear-gradient(152deg,transparent 68%,#05030add 68.2%,#05030add 69.4%,transparent 69.4%),
-  linear-gradient(72deg,transparent 22%,#05030acc 22.2%,#05030acc 23.4%,transparent 23.4%),
-  var(--pf-shard)!important;
- clip-path:polygon(
-  0% 8%,22% 0%,48% 6%,62% 0%,86% 5%,100% 2%,
-  100% 38%,94% 52%,100% 70%,97% 100%,
-  64% 96%,48% 100%,28% 94%,0% 100%,0% 62%,6% 44%,0% 24%
- );
- box-shadow:0 12px 28px #00000066,inset 0 0 0 1px #00000055}
-/* 떨어져 나간 큰 조각 (우상) */
+  /* 사선 금: 틈 */
+  linear-gradient(34deg,transparent 21%,#d8e8ff55 21.35%,#ffffff22 21.7%,#05060cee 22.1%,#05060cee 23.4%,transparent 23.8%),
+  linear-gradient(-41deg,transparent 38%,#d8e8ff44 38.3%,#05060cee 38.8%,#05060cee 40.2%,transparent 40.6%),
+  linear-gradient(72deg,transparent 55%,#e8f0ff33 55.25%,#05060cdd 55.7%,#05060cdd 57%,transparent 57.4%),
+  linear-gradient(-18deg,transparent 67%,#c8d8f028 67.2%,#05060ccc 67.6%,#05060ccc 68.8%,transparent 69.2%),
+  linear-gradient(118deg,transparent 14%,#ffffff18 14.3%,#05060cbb 14.7%,#05060cbb 15.6%,transparent 16%),
+  var(--pf-err)!important;
+ clip-path:polygon(0% 6%,28% 0%,58% 4%,100% 0%,100% 42%,96% 58%,100% 78%,98% 100%,52% 97%,24% 100%,0% 94%,2% 62%,0% 38%);
+ box-shadow:0 14px 32px #00000077,inset 0 0 0 1px #e0405a22;
+ transform:skewX(-1.2deg)}
+/* 조각 · 우상 (한쪽으로 밀림) */
 #hc.pf-th-ruin::before,.profile-modal.pf-th-ruin::before{content:"";position:absolute;pointer-events:none;z-index:0;
- width:42%;height:48%;right:-14%;top:-6%;
- background:var(--pf-shard);
- border:1px solid color-mix(in srgb,var(--c,#7a4550) 50%,#2a2140);
- clip-path:polygon(8% 18%,42% 0%,100% 12%,92% 58%,100% 100%,48% 88%,0% 100%,12% 52%);
- transform:rotate(11deg);
- box-shadow:0 10px 18px #00000077,inset 0 0 0 1px #00000044;
- opacity:.95}
-/* 떨어져 나간 조각 (좌하) + 작은 파편 */
+ width:46%;height:52%;right:-11%;top:-8%;
+ background:
+  linear-gradient(48deg,transparent 40%,#ffffff33 40.4%,#05060cee 41%,#05060cee 42.4%,transparent 42.8%),
+  var(--pf-err);
+ border:1px solid color-mix(in srgb,#e0405a 32%,#2a2140);
+ clip-path:polygon(0% 20%,48% 0%,100% 8%,100% 72%,78% 100%,12% 88%,0% 48%);
+ transform:translate(10px,-8px) rotate(7deg) skewX(6deg) skewY(-3deg);
+ box-shadow:0 12px 20px #00000088;
+ opacity:.97}
+/* 조각 · 좌하 (반대 방향) + 작은 파편 */
 #hc.pf-th-ruin::after,.profile-modal.pf-th-ruin::after{content:"";position:absolute;pointer-events:none;z-index:0;
- width:38%;height:42%;left:-12%;bottom:-8%;
- background:var(--pf-shard);
- border:1px solid color-mix(in srgb,var(--c,#7a4550) 50%,#2a2140);
- clip-path:polygon(0% 22%,55% 0%,100% 28%,88% 100%,20% 92%,0% 60%);
- transform:rotate(-9deg);
+ width:44%;height:46%;left:-13%;bottom:-10%;
+ background:
+  linear-gradient(-52deg,transparent 35%,#ffffff2a 35.4%,#05060cee 36%,#05060cee 37.5%,transparent 38%),
+  var(--pf-err);
+ border:1px solid color-mix(in srgb,#3a8ec8 28%,#2a2140);
+ clip-path:polygon(8% 0%,100% 14%,92% 100%,0% 86%,0% 28%);
+ transform:translate(-12px,10px) rotate(-8deg) skewX(-7deg) skewY(4deg);
  box-shadow:
-  0 10px 18px #00000077,
-  52px -36px 0 -6px color-mix(in srgb,var(--c,#7a4550) 18%,#17122a),
-  58px -42px 0 -6px color-mix(in srgb,var(--c,#7a4550) 40%,#2a2140);
- filter:drop-shadow(0 0 0 transparent)}
+  0 12px 20px #00000088,
+  48px -40px 0 -5px color-mix(in srgb,#e0405a 18%,#141820),
+  54px -46px 0 -5px color-mix(in srgb,#3a8ec8 28%,#2a3848);
+ opacity:.97}
 #hc.pf-th-ruin .hc-top,#hc.pf-th-ruin .hc-grid,#hc.pf-th-ruin .hc-more,#hc.pf-th-ruin .hc-xp,
 #hc.pf-th-ruin .hc-rep,#hc.pf-th-ruin .hc-dz,#hc.pf-th-ruin .hc-heal,#hc.pf-th-ruin .hc-pet,
 #hc.pf-th-ruin .hc-arm,#hc.pf-th-ruin .hc-next,.profile-modal.pf-th-ruin>#pfb,
 .profile-modal.pf-th-ruin>.btn,.profile-modal.pf-th-ruin>.msg{position:relative;z-index:2}
 @media (prefers-reduced-motion:no-preference){
- #hc.pf-th-ruin::before,.profile-modal.pf-th-ruin::before{animation:pfShardA 5.5s ease-in-out infinite}
- #hc.pf-th-ruin::after,.profile-modal.pf-th-ruin::after{animation:pfShardB 6.2s ease-in-out infinite}
+ #hc.pf-th-ruin::before,.profile-modal.pf-th-ruin::before{animation:pfGlassA 5.8s ease-in-out infinite}
+ #hc.pf-th-ruin::after,.profile-modal.pf-th-ruin::after{animation:pfGlassB 6.4s ease-in-out infinite}
 }
-@keyframes pfShardA{0%,100%{transform:rotate(11deg) translate(0,0)}50%{transform:rotate(13deg) translate(2px,-3px)}}
-@keyframes pfShardB{0%,100%{transform:rotate(-9deg) translate(0,0)}50%{transform:rotate(-11deg) translate(-2px,2px)}}
+@keyframes pfGlassA{0%,100%{transform:translate(10px,-8px) rotate(7deg) skewX(6deg) skewY(-3deg)}50%{transform:translate(14px,-12px) rotate(9deg) skewX(7deg) skewY(-4deg)}}
+@keyframes pfGlassB{0%,100%{transform:translate(-12px,10px) rotate(-8deg) skewX(-7deg) skewY(4deg)}50%{transform:translate(-16px,14px) rotate(-10deg) skewX(-8deg) skewY(5deg)}}
 @media (prefers-reduced-motion:reduce){
  #hc.pf-th-ruin::before,.profile-modal.pf-th-ruin::before,
  #hc.pf-th-ruin::after,.profile-modal.pf-th-ruin::after{animation:none}
