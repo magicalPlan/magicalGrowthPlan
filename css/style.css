@@ -89,6 +89,177 @@ textarea::placeholder{color:#6f6785}
 .profile-modal{padding:20px}
 .profile-hero{display:flex;align-items:center;gap:14px;margin-bottom:14px}
 .profile-hero .av{width:92px;height:92px;flex:0 0 92px}
+/* 프로필 편집: 사진 | (이미지 고르기 / 테마 변경) 세로 2칸 · 내용 너비·두 버튼 동일 폭 */
+.pf-img-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0}
+.pf-img-row>.av{flex:0 0 auto}
+.pf-img-th{display:inline-grid;grid-template-columns:max-content;grid-auto-rows:1fr;gap:8px;width:max-content;justify-items:stretch;align-self:center}
+.pf-img-th-btn{width:auto!important;min-width:100%;margin:0!important;padding:10px 14px!important;box-sizing:border-box;text-align:center;white-space:nowrap;display:inline-flex!important;align-items:center;justify-content:center}
+label.pf-img-th-btn{cursor:pointer}
+/* 테마 변경 다이얼로그 선택 칸 */
+.pf-th-opts{display:flex;flex-direction:column;gap:8px;margin:12px 0 16px}
+.pf-th-opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid var(--ln);background:color-mix(in srgb,var(--c,var(--hi)) 8%,var(--pn));color:inherit;cursor:pointer;font:inherit}
+.pf-th-opt.on,.pf-th-opt[aria-selected=true]{border-color:var(--c,var(--hi));box-shadow:inset 3px 0 0 var(--c,var(--hi)),0 0 0 1px color-mix(in srgb,var(--c,var(--hi)) 40%,transparent)}
+.pf-th-opt-ruin{--c:#6a5a70}
+.pf-th-swatch{flex:0 0 44px;width:44px;height:44px;border-radius:12px;border:1px solid color-mix(in srgb,var(--c,var(--hi)) 55%,#2a2140);background:linear-gradient(180deg,color-mix(in srgb,var(--c,var(--hi)) 28%,#17122a),#120f20)}
+.pf-th-swatch-ruin{position:relative;overflow:visible;border-color:color-mix(in srgb,#8a9ab0 50%,#2a2140);background:
+  linear-gradient(38deg,transparent 40%,#ffffff44 40.5%,#0a0a12 41%,#0a0a12 43%,transparent 43.5%),
+  linear-gradient(145deg,color-mix(in srgb,#7a8aa0 35%,#1a2030),#121018);
+ clip-path:polygon(4% 10%,55% 0,100% 18%,96% 100%,30% 90%,0 100%);
+ box-shadow:9px 4px 0 -1px color-mix(in srgb,#7a8aa0 30%,#17122a),-7px 8px 0 -2px color-mix(in srgb,#6a7a90 25%,#0c0a12);transform:skewX(-4deg)}
+.pf-th-copy{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pf-th-copy b{font-weight:700}.pf-th-copy small{color:var(--mu);font-weight:400;line-height:1.4}
+/* 프로필 테마 «멸망 직전»: 에러 난 화면 배경 + 사선 금·어긋난 조각 */
+#hc.pf-th-ruin,.profile-modal.pf-th-ruin{
+ --c:#6a5a70;
+ /* 에러 배경: 스캔라인·노이즈·깨진 색띠 */
+ --pf-err:
+  repeating-linear-gradient(0deg,transparent 0 2px,#00000066 2px 3px),
+  repeating-linear-gradient(90deg,transparent 0 17px,#e0405a14 17px 18px,#0000 18px 29px,#3a8ec814 29px 30px),
+  linear-gradient(96deg,transparent 62%,#e0405a22 62%,#e0405a22 64%,transparent 64%),
+  linear-gradient(184deg,transparent 28%,#3a8ec822 28%,#3a8ec822 29.5%,transparent 29.5%),
+  linear-gradient(152deg,#1a0c14 0%,#0e1018 42%,#081018 72%,#140a12 100%);
+ position:relative;isolation:isolate;overflow:visible;
+ border:1px solid color-mix(in srgb,#e0405a 28%,#2a2140)!important;
+ background:
+  /* 사선 금: 틈 */
+  linear-gradient(34deg,transparent 21%,#d8e8ff55 21.35%,#ffffff22 21.7%,#05060cee 22.1%,#05060cee 23.4%,transparent 23.8%),
+  linear-gradient(-41deg,transparent 38%,#d8e8ff44 38.3%,#05060cee 38.8%,#05060cee 40.2%,transparent 40.6%),
+  linear-gradient(72deg,transparent 55%,#e8f0ff33 55.25%,#05060cdd 55.7%,#05060cdd 57%,transparent 57.4%),
+  linear-gradient(-18deg,transparent 67%,#c8d8f028 67.2%,#05060ccc 67.6%,#05060ccc 68.8%,transparent 69.2%),
+  linear-gradient(118deg,transparent 14%,#ffffff18 14.3%,#05060cbb 14.7%,#05060cbb 15.6%,transparent 16%),
+  var(--pf-err)!important;
+ clip-path:polygon(0% 6%,28% 0%,58% 4%,100% 0%,100% 42%,96% 58%,100% 78%,98% 100%,52% 97%,24% 100%,0% 94%,2% 62%,0% 38%);
+ box-shadow:0 14px 32px #00000077,inset 0 0 0 1px #e0405a22;
+ transform:skewX(-1.2deg)}
+/* 조각 · 우상 (한쪽으로 밀림) */
+#hc.pf-th-ruin::before,.profile-modal.pf-th-ruin::before{content:"";position:absolute;pointer-events:none;z-index:0;
+ width:46%;height:52%;right:-11%;top:-8%;
+ background:
+  linear-gradient(48deg,transparent 40%,#ffffff33 40.4%,#05060cee 41%,#05060cee 42.4%,transparent 42.8%),
+  var(--pf-err);
+ border:1px solid color-mix(in srgb,#e0405a 32%,#2a2140);
+ clip-path:polygon(0% 20%,48% 0%,100% 8%,100% 72%,78% 100%,12% 88%,0% 48%);
+ transform:translate(10px,-8px) rotate(7deg) skewX(6deg) skewY(-3deg);
+ box-shadow:0 12px 20px #00000088;
+ opacity:.97}
+/* 조각 · 좌하 (반대 방향) + 작은 파편 */
+#hc.pf-th-ruin::after,.profile-modal.pf-th-ruin::after{content:"";position:absolute;pointer-events:none;z-index:0;
+ width:44%;height:46%;left:-13%;bottom:-10%;
+ background:
+  linear-gradient(-52deg,transparent 35%,#ffffff2a 35.4%,#05060cee 36%,#05060cee 37.5%,transparent 38%),
+  var(--pf-err);
+ border:1px solid color-mix(in srgb,#3a8ec8 28%,#2a2140);
+ clip-path:polygon(8% 0%,100% 14%,92% 100%,0% 86%,0% 28%);
+ transform:translate(-12px,10px) rotate(-8deg) skewX(-7deg) skewY(4deg);
+ box-shadow:
+  0 12px 20px #00000088,
+  48px -40px 0 -5px color-mix(in srgb,#e0405a 18%,#141820),
+  54px -46px 0 -5px color-mix(in srgb,#3a8ec8 28%,#2a3848);
+ opacity:.97}
+#hc.pf-th-ruin .hc-top,#hc.pf-th-ruin .hc-grid,#hc.pf-th-ruin .hc-more,#hc.pf-th-ruin .hc-xp,
+#hc.pf-th-ruin .hc-rep,#hc.pf-th-ruin .hc-dz,#hc.pf-th-ruin .hc-heal,#hc.pf-th-ruin .hc-pet,
+#hc.pf-th-ruin .hc-arm,#hc.pf-th-ruin .hc-next,.profile-modal.pf-th-ruin>#pfb,
+.profile-modal.pf-th-ruin>.btn,.profile-modal.pf-th-ruin>.msg{position:relative;z-index:2}
+@media (prefers-reduced-motion:no-preference){
+ #hc.pf-th-ruin::before,.profile-modal.pf-th-ruin::before{animation:pfGlassA 5.8s ease-in-out infinite}
+ #hc.pf-th-ruin::after,.profile-modal.pf-th-ruin::after{animation:pfGlassB 6.4s ease-in-out infinite}
+}
+@keyframes pfGlassA{0%,100%{transform:translate(10px,-8px) rotate(7deg) skewX(6deg) skewY(-3deg)}50%{transform:translate(14px,-12px) rotate(9deg) skewX(7deg) skewY(-4deg)}}
+@keyframes pfGlassB{0%,100%{transform:translate(-12px,10px) rotate(-8deg) skewX(-7deg) skewY(4deg)}50%{transform:translate(-16px,14px) rotate(-10deg) skewX(-8deg) skewY(5deg)}}
+@media (prefers-reduced-motion:reduce){
+ #hc.pf-th-ruin::before,.profile-modal.pf-th-ruin::before,
+ #hc.pf-th-ruin::after,.profile-modal.pf-th-ruin::after{animation:none}
+}
+/* 멸망 직전 · 텍스트 글리치 (이름·칭호) */
+#hc.pf-th-ruin .hc-id h2,#hc.pf-th-ruin .hc-id .hc-ti,
+.profile-modal.pf-th-ruin .profile-name,.profile-modal.pf-th-ruin .ttl-tag{
+ position:relative;isolation:isolate
+}
+#hc.pf-th-ruin .hc-grid b,#hc.pf-th-ruin .hc-grid small,#hc.pf-th-ruin .hc-xp b,#hc.pf-th-ruin .hc-rep b,
+#hc.pf-th-ruin .hc-dz b,#hc.pf-th-ruin .hc-pet,#hc.pf-th-ruin .hc-arm,#hc.pf-th-ruin .hc-id p,
+#hc.pf-th-ruin .hc-next,.profile-modal.pf-th-ruin .profile-stat strong,.profile-modal.pf-th-ruin .profile-stat small,
+.profile-modal.pf-th-ruin .profile-sub,.profile-modal.pf-th-ruin .profile-section h3,.profile-modal.pf-th-ruin .profile-section p{
+ position:relative;isolation:isolate
+}
+@media (prefers-reduced-motion:no-preference){
+ #hc.pf-th-ruin .hc-id h2,.profile-modal.pf-th-ruin .profile-name{animation:pfTxtGlitch 2.8s steps(1,end) infinite}
+ #hc.pf-th-ruin .hc-id .hc-ti,.profile-modal.pf-th-ruin .ttl-tag{animation:pfTxtGlitch 3.6s steps(1,end) infinite;animation-delay:.35s}
+ #hc.pf-th-ruin .hc-id p,.profile-modal.pf-th-ruin .profile-sub{animation:pfTxtGlitch 3.2s steps(1,end) infinite;animation-delay:.7s}
+ #hc.pf-th-ruin .hc-grade{animation:pfTxtGlitch 3s steps(1,end) infinite;animation-delay:.15s}
+ #hc.pf-th-ruin .hc-rep-g{animation:pfTxtGlitch 3.4s steps(1,end) infinite;animation-delay:.55s}
+ /* 레벨·토벌·전투력·골드·무기·특성 */
+ #hc.pf-th-ruin .hc-grid>div:nth-child(1) b{animation:pfTxtGlitch 2.9s steps(1,end) infinite;animation-delay:.1s}
+ #hc.pf-th-ruin .hc-grid>div:nth-child(2) b{animation:pfTxtGlitch 3.1s steps(1,end) infinite;animation-delay:.45s}
+ #hc.pf-th-ruin .hc-grid>div:nth-child(3) b{animation:pfTxtGlitch 2.7s steps(1,end) infinite;animation-delay:.8s}
+ #hc.pf-th-ruin .hc-grid>div:nth-child(4) b{animation:pfTxtGlitch 3.3s steps(1,end) infinite;animation-delay:.25s}
+ #hc.pf-th-ruin .hc-grid>div:nth-child(5) b{animation:pfTxtGlitch 3s steps(1,end) infinite;animation-delay:.6s}
+ #hc.pf-th-ruin .hc-grid>div:nth-child(6) b{animation:pfTxtGlitch 3.5s steps(1,end) infinite;animation-delay:.95s}
+ #hc.pf-th-ruin .hc-grid small{animation:pfTxtGlitchSoft 3.8s steps(1,end) infinite}
+ #hc.pf-th-ruin .hc-xp b,#hc.pf-th-ruin .hc-rep b,#hc.pf-th-ruin .hc-dz b{animation:pfTxtGlitch 3.2s steps(1,end) infinite;animation-delay:.4s}
+ #hc.pf-th-ruin .hc-pet,#hc.pf-th-ruin .hc-arm,#hc.pf-th-ruin .hc-next{animation:pfTxtGlitchSoft 4s steps(1,end) infinite;animation-delay:.5s}
+ .profile-modal.pf-th-ruin .profile-stat:nth-child(odd) strong{animation:pfTxtGlitch 3s steps(1,end) infinite;animation-delay:.2s}
+ .profile-modal.pf-th-ruin .profile-stat:nth-child(even) strong{animation:pfTxtGlitch 3.4s steps(1,end) infinite;animation-delay:.65s}
+ .profile-modal.pf-th-ruin .profile-stat small{animation:pfTxtGlitchSoft 3.8s steps(1,end) infinite}
+ .profile-modal.pf-th-ruin .profile-section h3{animation:pfTxtGlitch 3.6s steps(1,end) infinite;animation-delay:.3s}
+ .profile-modal.pf-th-ruin .profile-section p{animation:pfTxtGlitchSoft 4.2s steps(1,end) infinite;animation-delay:.7s}
+}
+@keyframes pfTxtGlitch{
+ 0%,86%,100%{text-shadow:none;transform:none;opacity:1;letter-spacing:inherit;filter:none;clip-path:none;font-family:inherit}
+ 87%{text-shadow:2px 0 #e0405acc,-2px 0 #3a8ec8cc;transform:translate(1px,0);opacity:.92;font-family:Wingdings,Webdings,"Segoe UI Symbol",fantasy}
+ 88%{text-shadow:-3px 0 #e0405aee,3px 0 #3a8ec8aa;transform:translate(-2px,1px) skewX(-2deg);opacity:1;letter-spacing:.04em;font-family:Wingdings,Webdings,fantasy}
+ 89%{text-shadow:3px 0 #e0405a99,-1px 0 #3a8ec8ee;transform:translate(2px,-1px);clip-path:inset(20% 0 40% 0);opacity:.85;font-family:inherit}
+ 90%{text-shadow:-2px 0 #e0405acc,2px 0 #3a8ec8cc;transform:translate(-1px,0);clip-path:inset(55% 0 10% 0);opacity:1;font-family:Webdings,Wingdings,fantasy}
+ 91%{text-shadow:1px 0 #e0405a66,-3px 0 #3a8ec866;transform:none;clip-path:none;filter:contrast(1.3) brightness(1.15);font-family:inherit}
+ 92%{text-shadow:none;filter:none;opacity:1;font-family:inherit}
+}
+@keyframes pfTxtGlitchSoft{
+ 0%,90%,100%{text-shadow:none;transform:none;font-family:inherit}
+ 91%{text-shadow:1px 0 #e0405a77,-1px 0 #3a8ec877;transform:translate(1px,0);font-family:Wingdings,Webdings,fantasy}
+ 92%{text-shadow:-2px 0 #e0405a99,2px 0 #3a8ec899;transform:translate(-1px,0) skewX(-1deg);font-family:Wingdings,Webdings,fantasy}
+ 93%{text-shadow:2px 0 #e0405a66,-1px 0 #3a8ec866;transform:translate(.5px,-.5px);font-family:inherit}
+ 94%{text-shadow:none;transform:none;font-family:inherit}
+}
+@media (prefers-reduced-motion:reduce){
+ #hc.pf-th-ruin .hc-id h2,#hc.pf-th-ruin .hc-id .hc-ti,#hc.pf-th-ruin .hc-id p,
+ #hc.pf-th-ruin .hc-grid b,#hc.pf-th-ruin .hc-grid small,#hc.pf-th-ruin .hc-grade,#hc.pf-th-ruin .hc-rep-g,
+ #hc.pf-th-ruin .hc-xp b,#hc.pf-th-ruin .hc-rep b,#hc.pf-th-ruin .hc-dz b,#hc.pf-th-ruin .hc-pet,#hc.pf-th-ruin .hc-arm,#hc.pf-th-ruin .hc-next,
+ .profile-modal.pf-th-ruin .profile-name,.profile-modal.pf-th-ruin .ttl-tag,.profile-modal.pf-th-ruin .profile-sub,
+ .profile-modal.pf-th-ruin .profile-stat strong,.profile-modal.pf-th-ruin .profile-stat small,
+ .profile-modal.pf-th-ruin .profile-section h3,.profile-modal.pf-th-ruin .profile-section p{animation:none!important;text-shadow:1px 0 #e0405a44,-1px 0 #3a8ec844}
+}
+/* PF_THEME_FORCE=ruin: 등록자 파편 오버레이(터치 통과) · 사진 흑백 · 시간 정지 + 글자 글리치 */
+html.pf-force-ruin #v-roster{position:relative;isolation:isolate}
+html.pf-force-ruin #v-roster::after{content:"";position:absolute;inset:0;z-index:8;pointer-events:none;
+ background:url("../assets/theme/background/bg_destroy.png") center/cover no-repeat;opacity:.95}
+html.pf-force-ruin #hc img.av,html.pf-force-ruin #hc .av,
+html.pf-force-ruin .profile-modal img.av,html.pf-force-ruin .profile-modal .av,
+html.pf-force-ruin .ros-av,html.pf-force-ruin .ros-av img{filter:grayscale(1) contrast(1.08) brightness(.88)}
+html.pf-force-ruin #hc.pf-th-ruin::before,html.pf-force-ruin #hc.pf-th-ruin::after,
+html.pf-force-ruin .profile-modal.pf-th-ruin::before,html.pf-force-ruin .profile-modal.pf-th-ruin::after{animation:none!important}
+/* 카드 자체엔 filter 금지(조각 clip). 채도·정지감은 배경·테두리만 */
+html.pf-force-ruin .ros-card{background:linear-gradient(180deg,#16131c,#100e16);border-color:#3a3038;transition:none;box-shadow:none}
+html.pf-force-ruin .ros-card:hover{border-color:color-mix(in srgb,#e0405a 35%,#3a3038);box-shadow:none}
+html.pf-force-ruin .ros-card.me{border-color:#5a4048;box-shadow:inset 0 0 0 1px #e0405a33}
+html.pf-force-ruin .ros-av{border-color:#5a5058;color:#a09098;background:#0c0a10}
+html.pf-force-ruin .ros-g{border-color:#5a5058;color:#a09098;background:#0c0a10;box-shadow:none}
+html.pf-force-ruin .ros-g.gS,html.pf-force-ruin .ros-g.gA{color:#a09098;border-color:#5a5058;box-shadow:none}
+html.pf-force-ruin .ros-ti{color:#8a8088}
+html.pf-force-ruin .ros-chip{filter:grayscale(1) brightness(.85);border-color:#6a6068;color:#9a9098}
+html.pf-force-ruin .ros-meta,html.pf-force-ruin .ros-hw{color:#6a6068}
+html.pf-force-ruin .ros-title{color:#8a7078}
+html.pf-force-ruin #hc .bar i,html.pf-force-ruin .profile-modal .bar i{filter:grayscale(1) brightness(.75);transition:none}
+@media (prefers-reduced-motion:no-preference){
+ html.pf-force-ruin .ros-n{animation:pfTxtGlitch 3.1s steps(1,end) infinite}
+ html.pf-force-ruin .ros-ti{animation:pfTxtGlitch 3.7s steps(1,end) infinite;animation-delay:.4s}
+ html.pf-force-ruin .ros-g{animation:pfTxtGlitch 3.3s steps(1,end) infinite;animation-delay:.2s}
+ html.pf-force-ruin .ros-meta{animation:pfTxtGlitchSoft 4s steps(1,end) infinite;animation-delay:.55s}
+ html.pf-force-ruin .ros-chip{animation:pfTxtGlitchSoft 3.8s steps(1,end) infinite}
+ html.pf-force-ruin .ros-hw,html.pf-force-ruin .ros-title,html.pf-force-ruin #v-roster>.hint{animation:pfTxtGlitchSoft 4.4s steps(1,end) infinite}
+}
+@media (prefers-reduced-motion:reduce){
+ html.pf-force-ruin .ros-n,html.pf-force-ruin .ros-ti,html.pf-force-ruin .ros-g,html.pf-force-ruin .ros-meta,html.pf-force-ruin .ros-chip,
+ html.pf-force-ruin .ros-hw,html.pf-force-ruin .ros-title,html.pf-force-ruin #v-roster>.hint{animation:none!important;text-shadow:1px 0 #e0405a44,-1px 0 #3a8ec844}
+}
 .profile-name{font-family:"Gowun Batang",serif;font-size:1.45rem;color:#efe6cf;margin:0}
 .profile-sub{color:var(--mu);font-size:.9rem;margin:3px 0 0}
 .profile-section{margin-top:16px;padding-top:12px;border-top:1px solid var(--ln)}

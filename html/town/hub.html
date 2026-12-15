@@ -6,7 +6,13 @@
 <button class="btn g" id="b-edit" type="button">프로필 편집</button>
 <div id="pfedit" hidden>
 <h2 class="lbl">프로필 이미지</h2>
-<div class="row" style="align-items:center"><img id="ev" class="av" alt="프로필 이미지 미리보기" hidden><label class="btn g fl" style="width:auto;margin:0;padding:10px 16px;display:inline-block">이미지 고르기<input id="im2" type="file" accept="image/*"></label></div>
+<div class="pf-img-row">
+<img id="ev" class="av" alt="프로필 이미지 미리보기" hidden>
+<div class="pf-img-th">
+<label class="btn g fl pf-img-th-btn">이미지 고르기<input id="im2" type="file" accept="image/*"></label>
+<button class="btn g pf-img-th-btn" id="pf-th-btn" type="button">테마 변경</button>
+</div>
+</div>
 <h2 class="lbl">이름</h2><input id="en" type="text" maxlength="8" autocomplete="off" aria-label="이름" placeholder="최대 8자">
 <h2 class="lbl">외관</h2><textarea id="pf-ap" rows="3" maxlength="300" placeholder="머리색, 눈동자, 옷차림 등" aria-label="외관"></textarea>
 <h2 class="lbl">성격</h2><textarea id="pf-pe" rows="3" maxlength="300" placeholder="말투, 버릇, 좋아하고 싫어하는 것 등" aria-label="성격"></textarea>

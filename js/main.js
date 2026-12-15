@@ -284,6 +284,9 @@ async function accSyncIfNewer(){if(!AUTH.uid||!C||!DB||accSeen==null)return fals
  /* 서버 rsv 가 더 크면 시즌·개인 회귀다. 옛 탭으로 회귀를 되돌리지 않는다. */
  const rstNewer=(Number(rem.rsv)||0)>(Number(mine.rsv)||0);
  C=JSON.parse(JSON.stringify(rem));keepMerge(C,mine);
+ /* 반나절이 넘어간 뒤 sync 하면 wb.h 가 옛 오전 id 로 남을 수 있다. bossDay 로 현재 반나절에 맞추고 d 를 리셋.
+    TODO(보스 리뉴얼): 횟수·반나절 경계를 서버 권위로 옮기면 이 클라 보정은 제거. */
+ try{if(typeof bossDay==="function")bossDay()}catch(e){}
  /* 일반: C.b max 보호. 회귀: 서버본 b 그대로(더 큰 로컬 b 되살리기 금지). */
  if(!rstNewer)keepPwBonus(C,mine);
  /* 회귀: 장기 토벌·단서 강제 취소. pickTrip 으로 옛 탭 진행(완료 미수령 포함)을 되살리지 않는다.
@@ -443,13 +446,21 @@ function keepMerge(dst,src){if(!dst||!src||dst===src)return dst;try{
  if((src.wvj&&typeof src.wvj==="object")||(dst.wvj&&typeof dst.wvj==="object"))dst.wvj=Object.assign({},src.wvj&&typeof src.wvj==="object"?src.wvj:{},dst.wvj&&typeof dst.wvj==="object"?dst.wvj:{});
  if((src.wvc&&typeof src.wvc==="object")||(dst.wvc&&typeof dst.wvc==="object"))dst.wvc=Object.assign({},src.wvc&&typeof src.wvc==="object"?src.wvc:{},dst.wvc&&typeof dst.wvc==="object"?dst.wvc:{});
  /* 보스 레이드 횟수(C.wb.d/w)·이벤트 보스(C.eb.n): sync 가 서버 옛 횟수로 덮으면
-    알림→save 직후 버튼이 다시 열려 wboss 피해가 두 번 들어간다. 같은 날짜면 횟수 max, 로컬 날짜가 더 새면 로컬 유지.
+    알림→save 직후 버튼이 다시 열려 wboss 피해가 두 번 들어간다. 같은 날짜·같은 반나절(h)이면 횟수 max, 로컬 날짜가 더 새면 로컬 유지.
     (wb.d 는 오전·오후 공격 횟수라 날짜 칸이 아님 — 날짜는 wb.day / eb.d.)
-    wbp/wbc·ebp/ebc(참가·보상)도 합친다. */
+    h 가 다르면(오전↔오후) d 를 max 하지 않는다. 옛 반나절 d=3 이 새 h 에 붙으면
+    참가 기록 없이 「공격 횟수를 다 썼다」가 된다. 더 새 h 쪽 d 만 쓴다(id 문자열 a < p).
+    같은 h 안에서는 여전히 max(d) — 이중 타격 방지. 반나절이 갈리면 횟수가 늘어나지 않는다.
+    wbp/wbc·ebp/ebc(참가·보상)도 합친다.
+    TODO(보스 리뉴얼): wb.d/h 를 반나절 키별로 두거나 서버가 횟수를 권위로 갖게 하면
+    이 h 분기·max(d) 특례는 삭제하고 단순 병합으로 정리. */
  if(src.wb||dst.wb){const a=dst.wb,b=src.wb;if(!b||typeof b!=="object"){}
   else if(!a||typeof a!=="object")dst.wb=Object.assign({},b);
   else if(String(b.day||"")>String(a.day||""))dst.wb=Object.assign({},b);
-  else if(String(b.day||"")===String(a.day||"")){dst.wb=Object.assign({},a,{d:Math.max(Number(a.d)||0,Number(b.d)||0),w:Math.max(Number(a.w)||0,Number(b.w)||0),h:a.h||b.h})}
+  else if(String(b.day||"")===String(a.day||"")){const ah=String(a.h||""),bh=String(b.h||""),w=Math.max(Number(a.w)||0,Number(b.w)||0);let h,d;
+   if(ah&&bh&&ah!==bh){if(bh>ah){h=bh;d=Number(b.d)||0}else{h=ah;d=Number(a.d)||0}}
+   else{h=ah||bh;d=Math.max(Number(a.d)||0,Number(b.d)||0)}
+   dst.wb=Object.assign({},a,{d,w,h})}
  }
  if(src.eb||dst.eb){const a=dst.eb,b=src.eb;if(!b||typeof b!=="object"){}
   else if(!a||typeof a!=="object")dst.eb=Object.assign({},b);
@@ -605,7 +616,7 @@ function rescueAsk(p){return new Promise(res=>{const o=elT("div","imgo");o.style
 function rescueBuild(p){const a=String(p.a||"").split(" · ").filter(x=>AT.some(t=>t[0]===x)),lv0=Math.max(1,Number(p.lv)||1);let ex=Math.max(0,Number(p.ex)||0);
  if(ex>0&&ex<xpAt(lv0)&&typeof lvOfV2==="function"&&lvOfV2(ex)===lv0)ex=xpCurve(ex,2);ex=Math.max(ex,xpAt(lv0));
  const c={n:String(p.n).slice(0,20),g:GL.includes(p.g)?p.g:"E",t:TR.includes(p.t)?p.t:TR[0],a:a.length?a:["불"],v:VL[p.v]?p.v:"A",lv:lvOf(ex),ex,xv:3,rp:0,cl:Number(p.cl)||0,dz:Math.min(60,Number(p.dz)||0),b:0,gd:0,inv:{},wps:[],wp:-1,wl:{},titles:[],ti:"",flags:typeof flagsEmpty==="function"?flagsEmpty():{flag:{},story_flag:{}},stats:{huntsWon:Number(p.cl)||0},
-  pf:p.pf&&typeof p.pf==="object"?p.pf:{},fc:p.fc&&typeof p.fc==="object"?p.fc:{},wf:Number(p.wf)||0,rescued:Date.now(),
+  pf:p.pf&&typeof p.pf==="object"?p.pf:{},pth:p.pth==="ruin"?"ruin":"base",fc:p.fc&&typeof p.fc==="object"?p.fc:{},wf:Number(p.wf)||0,rescued:Date.now(),
   // 예전 보상·개인 지급은 이미 받은 것으로 친다(기본 정보 복구로 두 번 받지 않게). 이번 복구 보상만 새로 받는다.
   cmp:Object.fromEntries(COMP.map(x=>x[0]).concat(GRANT.map(x=>x[0])).filter(id=>id!=="restore-apology-20261016"&&id!=="maint-20261018").map(id=>[id,1]))};
  const m=String(p.wp||"").match(/^(.+?)(?: \+(\d))?$/),wi=m?WP.findIndex(w=>w[0]===m[1]):-1;if(wi>=0){c.wps=[wi];c.wp=wi;c.wl["w"+wi]=Math.min(5,Number(m[2])||0)}

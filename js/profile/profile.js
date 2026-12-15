@@ -1,18 +1,65 @@
 /* 프로필 보기(openProfile) · 편집(pfOpen) · 사진 저장.
    profile/pic.js 다음(hiAv·commitImgToStorage·picSeedSelf). 친구/관계 버튼은 런타임 호출.
-   선물 보내기 버튼(#pfg) 핸들러는 js/bag/gift.js. */
+   선물 보내기 버튼(#pfg) 핸들러는 js/bag/gift.js.
+   테마 C.pth: base(기본 색·첫 속성) | ruin(멸망 직전·파편). 공개 카드 players.pth. */
 
 /* 프로필과 공명: 친구의 프로필에서 '공명하기'로 공명을 청하고, 친구가 받아들이면 둘 다 절망도가 내려간다. 같은 상대에게는 3시간에 한 번이다. */
 let pfU=null,pfOpenAt=0;
+/* 프로필 카드 테마. base=첫 속성 색, ruin=멸망 직전(파편).
+   다이얼로그에서 «이 테마로» 누르면 바로 C.pth 저장·허브 반영.
+   PF_THEME_FORCE: null/""=개인 C.pth. "ruin"|"base"=전원 표시만 고정(DB·C.pth는 안 덮음). 이벤트 끝나면 "" 로. */
+const PF_THEME_FORCE="";
+let pfThEdit="base";
+function pfThemeId(v){return String(v||"")==="ruin"?"ruin":"base"}
+function pfThemeForced(){const f=String(PF_THEME_FORCE||"");return f==="ruin"||f==="base"?f:""}
+function pfThemeEff(v){return pfThemeForced()||pfThemeId(v)}
+function pfThemeAttrColor(a){const first=Array.isArray(a)?a[0]:String(a||"").split(" · ").filter(Boolean)[0];const t=typeof AT!=="undefined"&&AT.find(x=>x[0]===first);return(t&&t[1])||"#8a6fd1"}
+function pfThemeApply(el,id,a){if(!el)return;const th=pfThemeEff(id);el.classList.toggle("pf-th-ruin",th==="ruin");el.style.setProperty("--c",th==="ruin"?"#6a5a70":pfThemeAttrColor(a))}
+function pfThemePick(){return pfThemeId(pfThEdit)}
+function pfThemeDraw(sel){const th=pfThemeId(sel);pfThEdit=th;const g=$("#pf-th-opts");if(!g)return;g.querySelectorAll("[data-pth]").forEach(b=>{const on=b.getAttribute("data-pth")===th;b.setAttribute("aria-selected",on?"true":"false");b.classList.toggle("on",on)})}
+function pfThemeForceSync(){const f=pfThemeForced();
+ try{document.documentElement.classList.toggle("pf-force-ruin",f==="ruin")}catch(e){}
+ const b=$("#pf-th-btn");if(b)b.hidden=!!f}
+function pfThemeCommit(){if(!C||pfThemeForced())return;const th=pfThemeId(pfThEdit);const same=pfThemeId(C.pth)===th;C.pth=th;pfThEdit=th;
+ try{if(typeof pfThemeApply==="function"){pfThemeApply($("#hc"),C.pth,C.a);if(pfU===UID)pfThemeApply($("#pfo .profile-modal"),C.pth,C.a)}}catch(e){}
+ if(!same){try{save()}catch(e){}try{if(typeof regPlayer==="function")regPlayer()}catch(e){}}
+ pfThemeDlg(false);const m=$("#pfe");if(m){m.style.color="var(--mu)";m.textContent=th==="ruin"?"테마를 멸망 직전으로 바꿨다.":"테마를 기본 색으로 바꿨다."}}
+function pfThemeDlg(open){const o=$("#pftho");if(!o)return;if(open){if(pfThemeForced()){const m=$("#pfe");if(m){m.style.color="var(--mu)";m.textContent="지금은 전원 «멸망 직전»으로 고정되어 있다."}return}pfThemeDraw(C&&C.pth!=null?C.pth:pfThEdit);const sw=o.querySelector("[data-pth=base] .pf-th-swatch");if(sw)sw.style.setProperty("--c",pfThemeAttrColor(C&&C.a));o.hidden=false;const f=o.querySelector("[data-pth][aria-selected=true]")||$("#pf-th-ok");if(f)f.focus({preventScroll:true})}else o.hidden=true}
+{$("#pf-th-btn")&&($("#pf-th-btn").onclick=()=>pfThemeDlg(true));
+ $("#pf-th-x")&&($("#pf-th-x").onclick=()=>pfThemeDlg(false));
+ $("#pf-th-ok")&&($("#pf-th-ok").onclick=()=>pfThemeCommit());
+ const g=$("#pf-th-opts");if(g&&!g._pfTh){g._pfTh=1;g.addEventListener("click",e=>{const b=e.target.closest("[data-pth]");if(!b||!g.contains(b))return;pfThemeDraw(b.getAttribute("data-pth"))})}
+ $("#pftho")&&($("#pftho").onclick=e=>{if(e.target===$("#pftho"))pfThemeDlg(false)});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#pftho")&&!$("#pftho").hidden){e.stopPropagation();pfThemeDlg(false)}});
+ try{pfThemeForceSync()}catch(e){}
+ try{pfWingBoot()}catch(e){}}
+/* 멸망 테마: 글자를 간헐적으로 윙딩·기호로 잠깐 치환(모바일 등 Wingdings 폰트 없어도 보이게). */
+const PF_WING="✡✠✚✝✞✟☯☢☠♠♣♥♦♪♫☼♂♀☻☺§¶•◘○◙▲▼►◄↑↓→←↔∟⌂■□▪▫◆◇○●◎✗✘✚✱✲✳✴✵✶✷✸✹✺✻✼✽✾✿❀❁❂❃❄❅❆❇❈❉❊❋❌❍❎❏❐❑❒❓❔❕❖❗❘❙❚❛❜❝❞❡❢❣❤❥❦❧❶❷❸❹❺❻❼❽❾❿➀➁➂➃➄➅➆➇➈➉➊➋➌➍➎➏➐➑➒➓➔➕➖➗➘➙➚➛➜➝➞➟➠➡➢➣➤➥➦➧➨➩➪➫➬➭➮➯➱➲➳➴➵➶➷➸➹➺➻➼➽➾➿";
+let pfWingT=null;
+function pfWingReduce(){try{return typeof matchMedia==="function"&&matchMedia("(prefers-reduced-motion:reduce)").matches}catch(e){return false}}
+function pfWingScramble(el){if(!el||el.dataset.pfWing||pfWingReduce())return;const orig=el.textContent;if(!orig||!String(orig).trim())return;
+ el.dataset.pfWing="1";el.dataset.pfWingOrig=orig;
+ el.textContent=Array.from(orig).map(ch=>/\s/.test(ch)?ch:PF_WING.charAt((Math.random()*PF_WING.length)|0)).join("");
+ setTimeout(()=>{if(!el.dataset.pfWing)return;if(el.dataset.pfWingOrig!=null)el.textContent=el.dataset.pfWingOrig;delete el.dataset.pfWing;delete el.dataset.pfWingOrig},60+Math.random()*160)}
+function pfWingRoots(){const out=[];const hc=$("#hc");if(hc&&hc.classList.contains("pf-th-ruin")&&!$("#v-hub").hidden)out.push(hc);
+ const pfo=$("#pfo"),pm=pfo&&pfo.querySelector(".profile-modal");if(pm&&pm.classList.contains("pf-th-ruin")&&pfo&&!pfo.hidden)out.push(pm);
+ const ros=$("#v-roster");if(pfThemeForced()==="ruin"&&ros&&!ros.hidden)out.push(ros);return out}
+function pfWingTick(){if(pfWingReduce())return;const roots=pfWingRoots();if(!roots.length)return;
+ const sel=".hc-id h2,.hc-id .hc-ti,.hc-id p,.hc-grid b,.hc-grade,.hc-rep-g,.hc-pet,.hc-arm,.hc-next,.hc-xp b,.hc-rep b,.hc-dz b,.profile-name,.ttl-tag,.profile-sub,.profile-stat strong,.profile-section h3,.ros-n,.ros-ti,.ros-g,.ros-meta,.ros-title,.ros-hw";
+ const nodes=[];roots.forEach(r=>r.querySelectorAll(sel).forEach(el=>{if(!el.dataset.pfWing)nodes.push(el)}));if(!nodes.length)return;
+ const n=1+((Math.random()*3)|0);for(let i=0;i<n;i++)pfWingScramble(nodes[(Math.random()*nodes.length)|0])}
+function pfWingBoot(){if(pfWingT)return;pfWingT=setInterval(pfWingTick,1600+Math.random()*900)}
 /* 칩·목록을 누른 직후 같은 포인터가 방금 열린 #pfo 배경에 닿아 바로 닫히는 고스트 클릭을 막는다.
    (매지컬 마치 파티 칩처럼 큰 행에서 특히 자주 난다. get 은 성공해도 pfU 가 비어 본문을 그리지 않는다.) */
 const PF_GUARD_MS=450;
 /* 운영자 프로필용. C.born(캐릭터 생성 ms)을 한국 시각 날짜 문구로. */
 function admBornTxt(ms){const t=Number(ms);if(!Number.isFinite(t)||!(t>0))return "";const k=new Date(t+9*3600000);return k.getUTCFullYear()+"년 "+(k.getUTCMonth()+1)+"월 "+k.getUTCDate()+"일"}
 function openProfile(uid){if(!uid||typeof playersGet!=="function")return;pfU=uid;pfOpenAt=Date.now();$("#pfo").hidden=false;$("#pfm").textContent="";$("#pfr").hidden=uid===UID;$("#pfr").disabled=true;$("#pff").hidden=true;$("#pfg").hidden=true;$("#pfdm").hidden=true;$("#gbox").hidden=true;{const rb=$("#pfrel"),rx=$("#relbox");if(rb)rb.hidden=true;if(rx)rx.hidden=true}$("#pfb").textContent="프로필을 불러오는 중...";
+ try{pfThemeApply($("#pfo .profile-modal"),"base","")}catch(e){}
  /* 프로필 GET 은 마치 자리 live 를 끊지 않는다. 모바일에서 SSE 를 흔들면 채팅·다른 live 까지 같이 끊긴다. */
  playersGet(uid).then(s=>{if(pfU!==uid)return;const p=s&&s.exists?s.data():null,b=$("#pfb");b.innerHTML="";
   if(!p){b.textContent="프로필을 찾지 못했다.";$("#pfr").hidden=true;return}
+  try{pfThemeApply($("#pfo .profile-modal"),uid===UID&&C?C.pth:p.pth,uid===UID&&C?C.a:p.a)}catch(e){}
   try{if(typeof avNotePlayer==="function")avNotePlayer(uid,p)}catch(e){}
   const hero=document.createElement("div");hero.className="profile-hero";
   /* 휴면(dm): 공개 사진은 스윕에서 하드 삭제됨. 남아 있어도 표시하지 않는다. */
@@ -52,14 +99,14 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#pfo").hidden)$
 
 function pfRows(pf){const dl=document.createElement("dl");dl.className="kv";PF.forEach(([k,n])=>{const v=pf&&typeof pf[k]==="string"?pf[k].trim():"";if(!v)return;const dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=n;dd.textContent=v.slice(0,300);dd.style.whiteSpace="pre-wrap";dd.style.overflowWrap="anywhere";dl.append(dt,dd)});return dl.children.length?dl:null}
 let pend=null;
-function pfOpen(){pend=null;$("#pfe").textContent="";$("#en").value=C.n;PF.forEach(([k])=>$("#pf-"+k).value=(C.pf&&C.pf[k])||"");const v=$("#ev");if(C.img){v.src=C.img;v.hidden=false}else v.hidden=true;$("#pfedit").hidden=false;$("#en").focus({preventScroll:true})}
-$("#b-edit").onclick=()=>{if($("#pfedit").hidden)pfOpen();else{$("#pfedit").hidden=true;pend=null}};
-$("#pf-cancel").onclick=()=>{$("#pfedit").hidden=true;pend=null};
+function pfOpen(){pend=null;$("#pfe").textContent="";$("#en").value=C.n;PF.forEach(([k])=>$("#pf-"+k).value=(C.pf&&C.pf[k])||"");try{pfThemeDraw(C.pth);pfThemeDlg(false)}catch(e){}const v=$("#ev");if(C.img){v.src=C.img;v.hidden=false}else v.hidden=true;$("#pfedit").hidden=false;$("#en").focus({preventScroll:true})}
+$("#b-edit").onclick=()=>{if($("#pfedit").hidden)pfOpen();else{$("#pfedit").hidden=true;try{pfThemeDlg(false)}catch(e){}pend=null}};
+$("#pf-cancel").onclick=()=>{$("#pfedit").hidden=true;try{pfThemeDlg(false)}catch(e){}pend=null};
 $("#im2").onchange=e=>{const f=e.target.files[0];e.target.value="";pick(f,d=>{pend=d;const v=$("#ev");v.src=d;v.hidden=false})};
 $("#en").onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)$("#pf-save").click()};
-// 이미지, 이름, 설정을 한 번에 저장한다.
+// 이미지, 이름, 테마, 설정을 한 번에 저장한다.
 $("#pf-save").onclick=async()=>{const n=$("#en").value.trim();if(!n){$("#pfe").textContent="이름을 입력해야 한다.";return}
- const go=$("#pf-save");if(go)go.disabled=true;C.n=n;const imgCh=!!pend;C.pf={};PF.forEach(([k])=>C.pf[k]=$("#pf-"+k).value.trim().slice(0,300));
+ const go=$("#pf-save");if(go)go.disabled=true;C.n=n;const imgCh=!!pend;if(!pfThemeForced())C.pth=pfThemePick();C.pf={};PF.forEach(([k])=>C.pf[k]=$("#pf-"+k).value.trim().slice(0,300));
  try{if(pend){try{if(typeof loadingShow==="function")loadingShow("사진을 올리는 중...")}catch(e){}
    const r=await commitImgToStorage(pend);C.img=r.hi;pend=null}else pend=null;
   save();regPlayer(!!imgCh);$("#pfedit").hidden=true;hub();if(imgCh){try{picSeedSelf()}catch(e){}}
