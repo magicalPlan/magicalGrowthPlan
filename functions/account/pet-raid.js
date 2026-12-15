@@ -25,9 +25,11 @@ const PEX = [
   ["downh", "D마을", 8, {id: "bond", n: 2}, {id: "m_shard", n: 1}, {g: 500}, {id: "m_abyss", n: 1}, {id: "m_crown", n: 1}, {id: "m_shard", n: 10}]
 ];
 const PEXM = Object.fromEntries(PEX.map(x => [x[0], x]));
-/* 도감 c/dex/px 키. RTDB 경로 금지 문자(. # $ [ ]) → _. data/pet-raid.js pexDexId 와 동일. */
+/* 도감 c/dex/px 키. RTDB 경로는 . # $ [ ] / 를 칸 이름으로 쓰지 못한다.
+   / 를 빼면 제목이 경로로 갈라져 도감 칸과 안 맞는다. 화면 제목은 원문, 키만 _.
+   data/pet-raid.js pexDexId 와 동일. */
 function pexDexId(ti) {
-  return String(ti || "").replace(/[.#$\[\]]/g, "_").slice(0, 80);
+  return String(ti || "").replace(/[.#$\[\]/]/g, "_").slice(0, 80);
 }
 
 const PEX_EV = [
@@ -347,7 +349,7 @@ async function applyPexClaim(db, uid, runIdKey, body) {
   if (!early) bump["c/stats/pexDone"] = ServerValue.increment(1);
   /* 도감 사역마 출정(px): 클라는 쓰지 않는다. 이번 귀환 대사 제목을 서버가 기록. */
   const pxId = pay.sc && pay.sc.ti ? pexDexId(pay.sc.ti) : "";
-  if (pxId) bump["c/dex/px/" + pxId] = 1;
+  if (pxId && !/[.#$[\]/]/.test(pxId)) bump["c/dex/px/" + pxId] = 1;
 
   await root.update(bump);
 
