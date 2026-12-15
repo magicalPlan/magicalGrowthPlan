@@ -75,6 +75,7 @@ async function clueClaim(early){const h=C.clue,L=h&&clueOf(h.k);if(!L||clueBusy)
  if(!AUTH||!AUTH.uid||!DB||typeof XON==="function"&&!XON()){toast("온라인에서만 보상을 받을 수 있다.");return}
  try{if(typeof natHeal==="function")natHeal()}catch(e){}
  clueBusy=true;clueDraw();
+ try{if(typeof loadingShow==="function")loadingShow("오늘의 수확을 정리하는 중...")}catch(e){}
  const reqId=clueReqId(),path="clue/take/"+AUTH.uid+"/"+reqId;
  try{
   await DB.doc(path).set({early:early||!done?1:0,ts:Date.now()});
@@ -102,7 +103,7 @@ async function clueClaim(early){const h=C.clue,L=h&&clueOf(h.k);if(!L||clueBusy)
    try{clueDraw()}catch(e){}
   },accTs);
  }catch(e){toast("정산 요청을 보내지 못했다. 연결을 확인한 뒤 다시 시도해 보자.")}
- finally{clueBusy=false;clueDraw()}}
+ finally{try{if(typeof loadingHide==="function")loadingHide()}catch(e){}clueBusy=false;clueDraw()}}
 /* 귀환 알림: t1 에 setTimeout 한 번(lh 와 동일). UI 는 아래 30초 폴링만. */
 let clueNtT=null,clueNtBusy=false;
 function clueNtClear(){if(clueNtT){clearTimeout(clueNtT);clueNtT=null}}

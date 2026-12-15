@@ -1,4 +1,4 @@
-/* 공용 로딩 오버레이. js/common/loading.js · assets/icon/favicon.ico */
+/* 공용 로딩 오버레이. js/common/loading.js · assets/icon/loading.gif */
 #mg-load{position:fixed;inset:0;z-index:95;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;margin:0;padding:16px;background:rgba(0,0,0,.45);pointer-events:auto;cursor:wait}
 #mg-load[hidden]{display:none!important}
 #mg-load .mg-load-ic{display:block;width:28px;height:28px;object-fit:contain;animation:mg-load-float 1.2s ease-in-out infinite}

@@ -65,6 +65,7 @@ async function lhClaim(early){const h=C.lh,L=h&&lhOf(h.k);if(!L||lhBusy)return;c
  if(!AUTH||!AUTH.uid||!DB||typeof XON==="function"&&!XON()){toast("온라인에서만 보상을 받을 수 있다.");return}
  try{natHeal()}catch(e){}
  lhBusy=true;hubLH();
+ try{if(typeof loadingShow==="function")loadingShow("장기 출정에서 돌아오는 중...")}catch(e){}
  const reqId=lhReqId(),path="lh/take/"+AUTH.uid+"/"+reqId;
  try{
   await DB.doc(path).set({early:early||!done?1:0,ts:Date.now()});
@@ -93,7 +94,7 @@ async function lhClaim(early){const h=C.lh,L=h&&lhOf(h.k);if(!L||lhBusy)return;c
    try{hubLH()}catch(e){}
   },accTs);
  }catch(e){toast("정산 요청을 보내지 못했다. 연결을 확인한 뒤 다시 시도해 보자.")}
- finally{lhBusy=false;hubLH()}}
+ finally{try{if(typeof loadingHide==="function")loadingHide()}catch(e){}lhBusy=false;hubLH()}}
 
 function hubLH(){const box=$("#hlh");if(!box||!C)return;box.innerHTML="";const now=Date.now(),sm=$("#lhsum");if(sm)sm.textContent=lhOn()?(now>=C.lh.t1?"· 귀환! 보상 받기":"· "+lhOf(C.lh.k)[1]+" "+cdTxt(C.lh.t1-now)+" 남음"):"";
  if(lhOn()){const h=C.lh,L=lhOf(h.k),done=now>=h.t1,w=elT("div","dq lh-on"+(done?" got":"")),cp=elT("div","dq-copy"),bar=elT("div","bar"),f=elT("i");
