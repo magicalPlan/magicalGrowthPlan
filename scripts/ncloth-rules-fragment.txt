@@ -1,5 +1,5 @@
 /* RTDB 규칙에 합칠 조각 · 밤하늘천(ncloth) 일일 제작 카운터.
-   배포: Firebase 콘솔 database.rules 에 아래를 accounts / ncdaily 자리에 붙인다.
+   배포: Firebase 콘솔 database.rules 에 아래를 accounts / flagIndex 자리에 붙인다.
    Admin SDK(Cloud Functions)는 규칙을 무시하므로 craftGo·rfReset 은 그대로 쓴다.
 
    ┌─ 서버 권위 플래그 패턴(앞으로 같은 종류의 칸을 늘릴 때) ─────────────────
@@ -8,6 +8,7 @@
    │ 3) 규칙:      해당 칸 ".write": false  ← 클라·운영자 클라이언트 SDK 모두 차단
    │ 4) 클라:      *StripPatch 로 PATCH 제거 + UI 는 읽기만(로컬로 저장값 리셋 금지)
    │ 5) 일일성:    스케줄 리셋 Function + (선택) 날짜 불일치 시 서버가 0 취급
+   │ 6) 인덱스:    flagIndex/{kind}/{ymd}/{uid} — 종류 단위로만 서버 GET
    └──────────────────────────────────────────────────────────────────────────
 
    밤하늘천 설정·리셋:
@@ -29,7 +30,7 @@
 },
 
 /* 보조 인덱스. 제작 성공·자정 리셋 때만 서버가 씀. 클라 쓰기 불필요. */
-"ncdaily": {
-  ".read": false,
-  ".write": false
-}
+"flagIndex": {
+  "ncloth": { ".read": false, ".write": false }
+},
+"ncdaily": { ".read": false, ".write": false }

@@ -13,6 +13,7 @@
      flag.spring|forge|drill|tower|market|chapel|library|workshop = 1
      · 씀: fac/go → Functions facGo (부분 경로 c/flags/flag/{k} 만)
      · 시설 이용 효과도 facGo 서버 지급. 클라 FAC_USE·해당 칸 PATCH 안 씀(LOCAL 제외).
+     · 인덱스: flagIndex/fu/{ymd}/{uid}/{k} (functions/flag-index.js). 종류 단위 GET.
      · 리셋: rfReset → runFuDailyReset (자정, 해당 키만 null)
      · 클라: facStripPatch 로 PATCH 금지. flagSet 로 거울만. 규칙 scripts/fu-rules-fragment.txt
      · 옛 c/fu={d,u} 폐지(다리 읽기만).

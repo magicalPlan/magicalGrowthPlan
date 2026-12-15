@@ -178,9 +178,9 @@ async function applyCraft(db, uid, reqId, body) {
     await unlock();
     return {ok: 0, why: "err"};
   }
-  /* 자정 리셋용 인덱스. ncdaily 도 클라 .write:false. */
+  /* 자정 리셋용 인덱스. flagIndex/ncloth 도 클라 .write:false. */
   if (ncNext != null) {
-    try { await db.ref("ncdaily/" + day + "/" + uid).set(ncNext); } catch (e) { /* ignore */ }
+    try { await db.ref("flagIndex/ncloth/" + day + "/" + uid).set(ncNext); } catch (e) { /* ignore */ }
   }
 
   return {

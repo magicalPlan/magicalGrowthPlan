@@ -1,0 +1,20 @@
+/* RTDB 규칙 · 일일 플래그 인덱스 묶음.
+   경로: flagIndex/{kind}/{ymd}/{uid}…
+   kind: fu | ncloth | calmine | wflight
+   서버(Functions)만 읽고 씀. 클라는 .write:false.
+   flagIndex 통째가 아니라 종류(kind) 단위로만 GET 한다.
+
+   TODO(삭제): 옛 루트(fudaily·ncdaily·cmdaily·wflightdaily) 이행 병행 차단.
+   리셋이 비운 뒤 이 블록·Functions legacy 읽기를 제거한다. */
+
+"flagIndex": {
+  "fu": { ".read": false, ".write": false },
+  "ncloth": { ".read": false, ".write": false },
+  "calmine": { ".read": false, ".write": false },
+  "wflight": { ".read": false, ".write": false }
+},
+
+"fudaily": { ".read": false, ".write": false },
+"ncdaily": { ".read": false, ".write": false },
+"cmdaily": { ".read": false, ".write": false },
+"wflightdaily": { ".read": false, ".write": false }

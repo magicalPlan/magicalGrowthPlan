@@ -270,7 +270,7 @@ async function guardSyncRun(btn,msg){if(!ADM[UID]||!XON())return;
    alertBox("⚔ 마을 경쟁 합계 동기화",msg.textContent+"\n\n다시 눌러 보자.");btn.disabled=false;return}
   msg.style.color="var(--bad)";msg.textContent=c==="403"||c==="401"?"운영자만 마을 경쟁 합계 동기화를 쓸 수 있다.":c==="GUARD_SYNC_URL"?"서버 주소를 찾지 못했다. 함수 배포·캐시를 확인해 보자.":"동기화를 끝내지 못했다. 인터넷과 함수 배포를 확인하고 다시 시도해 보자."}
  btn.disabled=false}
-/* 시설 일일 이용 플래그 강제 해제 (운영자). fudaily 전 날짜 → flags.flag·fu 비움 · ts 갱신. */
+/* 시설 일일 이용 플래그 강제 해제 (운영자). flagIndex/fu(+옛 fudaily) → flags.flag·fu 비움 · ts 갱신. */
 async function fuForceCall(){const url=typeof FB_FU_FORCE_URL==="string"&&FB_FU_FORCE_URL;if(!url)throw new Error("FU_FORCE_URL");
  if(!AUTH.tok)throw new Error("auth");
  const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+AUTH.tok},body:"{}"});
@@ -279,7 +279,7 @@ async function fuForceCall(){const url=typeof FB_FU_FORCE_URL==="string"&&FB_FU_
  if(!r.ok||!(j&&j.ok))throw rosterMirrorErr(j||{why:String(r.status)},r.status);
  return j}
 async function fuForceRun(btn,msg){if(!ADM[UID]||!XON())return;
- const t=prompt("모든 플레이어의 오늘·과거 시설 일일 이용 잠금을 푼다.\n자정 리셋이 깨져 전원 이용 불가일 때 쓴다. fudaily 인덱스로 대상만 지운다(전 계정 스캔 아님).\n\n계속하려면 '해제'라고 입력해 줘.");
+ const t=prompt("모든 플레이어의 오늘·과거 시설 일일 이용 잠금을 푼다.\n자정 리셋이 깨져 전원 이용 불가일 때 쓴다. flagIndex/fu 인덱스로 대상만 지운다(전 계정 스캔 아님).\n\n계속하려면 '해제'라고 입력해 줘.");
  if((t||"").trim()!=="해제"){msg.style.color="var(--mu)";msg.textContent="취소했다.";return}
  btn.disabled=true;msg.style.color="var(--mu)";msg.textContent="시설 이용 잠금을 푸는 중...";
  try{const j=await fuForceCall();
@@ -406,7 +406,7 @@ function drawRst(){const box=$("#rstbox");if(!box)return;if(box.querySelector(".
   catch(e){rm.style.color="var(--bad)";rm.textContent="복구하지 못했다. 운영자 계정인지, 마을 단계 규칙이 서버에 올라갔는지 확인해 보자."}rb.disabled=false};
  vfac.box.append(rb,rm);box.appendChild(vfac.c);
  const fuUnlock=rstFoldCard("🏛 시설 이용 잠금 해제 (운영자 전용)","fu","",false);
- fuUnlock.box.append(elT("p","hint","자정 시설 리셋이 깨져 전원 '오늘 이용 완료'로 남았을 때 쓴다. fudaily 인덱스에 있는 계정의 시설 플래그만 지운다(전 계정 스캔 아님). 오늘 이미 쓴 사람도 다시 열린다."),
+ fuUnlock.box.append(elT("p","hint","자정 시설 리셋이 깨져 전원 '오늘 이용 완료'로 남았을 때 쓴다. flagIndex/fu 인덱스에 있는 계정의 시설 플래그만 지운다(전 계정 스캔 아님). 오늘 이미 쓴 사람도 다시 열린다."),
   elT("p","hint","서버가 flags.flag·옛 fu 를 비우고 계정 ts 를 올린다. 접속 중이면 잠시 뒤·화면을 다시 보이면 맞춰진다."));
  const fub=elT("button","btn","시설 이용 잠금 해제"),fum=elT("p","msg","");fub.type="button";fub.onclick=()=>fuForceRun(fub,fum);fuUnlock.box.append(fub,fum);box.appendChild(fuUnlock.c);
  const one=rstFoldCard("👤 개인 회귀 (운영자 전용)","one","rst-one",false);
