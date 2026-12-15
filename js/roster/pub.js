@@ -7,6 +7,9 @@
    서버 미러(g·lv·pet·a·t + 동반 펫 xp): 등급·레벨·함께하기·속성·특성.
    클라가 씀: n·v·ti·tn·절망·타락·사진·전투력(정밀)·접속 등.
    players.pw / who.pw 는 표시용 캐시. pw 동일 시 그 칸 생략, who 는 WHO_MS 디바운스. */
+/* accounts/c 이관 준비: true 면 players/who·duel/roster 클라 쓰기 중지.
+   서버 ROSTER_MIRROR_PAUSE 와 같이 켠다. 이관 끝나면 false. whoClearDm 은 그대로. */
+const ROSTER_PUB_PAUSE=true;
 let pubLast=null,whoT=null,whoLastSent=null;
 const WHO_MS=3000;
 /* 서버 미러 소유. pubSync·regPlayer 에서 이 칸은 PATCH 하지 않는다(n·v·ti·tn 은 클라). */
@@ -22,7 +25,7 @@ function pubRemember(){if(!C)return;pubLast=pubCopy(pubCard())}
 function pubStripServer(patch){if(!patch)return patch;Object.keys(ROSTER_SERVER).forEach(k=>{delete patch[k]});return patch}
 function pubSeedServer(patch,body){if(rosterSeeded||!patch||!body)return patch;rosterSeeded=true;Object.keys(ROSTER_SERVER).forEach(k=>{if(Object.prototype.hasOwnProperty.call(body,k))patch[k]=body[k]});return patch}
 function pubReady(){return !!(UID&&C&&typeof playersFs==="function"&&playersFs())}
-function pubSync(){if(!pubReady()||!pubLast)return;const body=pubCard(),patch={};
+function pubSync(){if(ROSTER_PUB_PAUSE||!pubReady()||!pubLast)return;const body=pubCard(),patch={};
  Object.keys(body).forEach(k=>{const a=JSON.stringify(body[k]);if(a!==JSON.stringify(pubLast[k]))patch[k]=JSON.parse(a)});
  if(Object.prototype.hasOwnProperty.call(patch,"pw")&&Number(patch.pw)===Number(pubLast.pw))delete patch.pw;
  if(!C.fall&&Object.prototype.hasOwnProperty.call(patch,"fl"))patch.fl=null;
@@ -44,7 +47,7 @@ function whoClearDm(){if(!UID)return;const fs=whoFsReady();if(fs)fs.doc("who/"+U
 /* 대련장 전용 슬림 명부. 이름·전적·접속/대련중만. 이벤트 점수(ev)는 서버(duelDevScore)만 쓴다. */
 function duRosterBody(){const b=pubCard();return{n:String(b.n||"").slice(0,20),du:b.du||{w:0,l:0},db:Math.max(0,Number(b.db)||0),on:onlineStamp()}}
 function whoFsReady(){if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);return FS}
-function whoFlush(){if(!C||!UID||!C.n)return;const b=whoClientBody();
+function whoFlush(){if(ROSTER_PUB_PAUSE||!C||!UID||!C.n)return;const b=whoClientBody();
  const s=JSON.stringify(b);if(s===whoLastSent)return;whoLastSent=s;
  const fs=whoFsReady();
  if(fs)fs.doc("who/"+UID).patch(b).catch(()=>{if(whoLastSent===s)whoLastSent=null});
@@ -55,8 +58,8 @@ function whoPut(now){if(!C||!UID)return;if(now){if(whoT){clearTimeout(whoT);whoT
 /* 친구 창과 프로필은 계정 기록이 아니라 공개 카드 players/{나}.fl 을 본다.
    공개 카드는 이번 접속에서 바뀐 칸만 고치므로, 타락 표시를 지우는 저장이 한 번 빠지면 다음 접속은 이미 지워진 것으로 기억하고 다시 쓰지 않는다.
    그래서 타락이 아닐 때는 fl 칸을 지우고, 타락 중일 때는 1로 다시 적는다. null 은 그 칸을 지운다. */
-function pubFall(){if(!pubReady())return;const on=!!C.fall,fl={fl:on?1:null};playersFsPatch(UID,fl);if(pubLast)pubLast.fl=on?1:0;whoPut(true)}
-function regPlayer(pic){if(!C||!UID)return;if(!pic){pubSync();return}
+function pubFall(){if(ROSTER_PUB_PAUSE||!pubReady())return;const on=!!C.fall,fl={fl:on?1:null};playersFsPatch(UID,fl);if(pubLast)pubLast.fl=on?1:0;whoPut(true)}
+function regPlayer(pic){if(ROSTER_PUB_PAUSE||!C||!UID)return;if(!pic){pubSync();return}
  const sig=picSigOf(C.img);
  if(C.img&&C.picSig!==sig){picCacheForget(UID);picSeedSelf()}
  Promise.resolve(pubPic()).then(r=>{try{

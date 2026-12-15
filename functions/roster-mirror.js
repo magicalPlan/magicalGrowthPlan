@@ -9,6 +9,8 @@
       · rosterMirrorPetsWatch: 동반 펫 레벨 문턱 → FS pet·pw.
       · rosterMirrorCreateWatch: c 최초 생성.
       · n·v·ti 는 클라 pubSync/whoPut.
+   accounts/c 이관: ROSTER_MIRROR_PAUSE=true → sync·watch 전부 no-op.
+   클라 ROSTER_PUB_PAUSE 와 같이 켠다. 이관 후 false 로 되돌리고 재배포.
    배포: firebase deploy --only functions:rosterMirrorSync,functions:rosterMirrorWatch,functions:rosterMirrorWatchG,functions:rosterMirrorWatchA,functions:rosterMirrorWatchT,functions:rosterMirrorWatchPet,functions:rosterMirrorPetsWatch,functions:rosterMirrorCreateWatch */
 "use strict";
 
@@ -16,6 +18,9 @@ const {onRequest} = require("firebase-functions/v2/https");
 const {onValueWritten, onValueCreated} = require("firebase-functions/v2/database");
 const {getAuth} = require("firebase-admin/auth");
 const {traitIs, traitFx} = require("./account/char-traits");
+
+/* accounts/c 이관 중 true. false 로 바꾸면 미러 재개. */
+const ROSTER_MIRROR_PAUSE = true;
 
 /* 목록 신원·레벨에 필요한 c 직하위만. pets 는 별도 트리거.
    rn·b·wp·wl·dz·n·ti·v·gd·inv 등은 경로에 없음 → 호출 자체 없음(pw 는 클라 보정). */
@@ -436,6 +441,10 @@ function createRosterMirrorSync(getDatabase) {
       res.status(204).send("");
       return;
     }
+    if (ROSTER_MIRROR_PAUSE) {
+      res.status(503).json({ok: 0, why: "paused"});
+      return;
+    }
     if (req.method !== "POST") {
       res.status(405).json({ok: 0, why: "method"});
       return;
@@ -603,6 +612,7 @@ function createRosterMirrorFieldWatch(getDatabase, field) {
     ref: "/accounts/{uid}/c/" + field,
     ...RTDB_WATCH
   }, async event => {
+    if (ROSTER_MIRROR_PAUSE) return;
     const before = event.data.before.exists() ? event.data.before.val() : null;
     const after = event.data.after.exists() ? event.data.after.val() : null;
     if (JSON.stringify(before) === JSON.stringify(after)) return;
@@ -647,6 +657,7 @@ function createRosterMirrorCreateWatch(getDatabase) {
     ref: "/accounts/{uid}/c",
     ...RTDB_WATCH
   }, async event => {
+    if (ROSTER_MIRROR_PAUSE) return;
     if (!event.data.exists()) return;
     await applyRosterMirrorUid(getDatabase(), event.params.uid);
   });
@@ -663,6 +674,7 @@ function createRosterMirrorPetsWatch(getDatabase) {
     ref: "/accounts/{uid}/c/pets/{idx}/xp",
     ...RTDB_WATCH
   }, async event => {
+    if (ROSTER_MIRROR_PAUSE) return;
     const uid = okUid(event.params.uid);
     if (!uid) return;
     const before = event.data.before.exists() ? event.data.before.val() : null;
