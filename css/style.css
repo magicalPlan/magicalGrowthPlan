@@ -463,9 +463,10 @@ html.pf-force-ruin #hc .bar i,html.pf-force-ruin .profile-modal .bar i{filter:gr
  .hcol,#v-hub>.two>div:first-child{max-height:calc(100vh - 250px);min-height:240px;overflow:auto;padding-right:4px;scrollbar-width:thin}}
 .hcol h2:first-child{margin-top:0}
 
-/* 공지 */
-#ntc{margin:0 0 14px}
-.ntc-card{position:relative;border:1px solid #b89b5e;border-radius:14px;padding:12px 44px 12px 14px;background:linear-gradient(180deg,#2a2140,#171126);box-shadow:0 0 18px #b89b5e22}
+/* 공지: main 바깥 560·좌우 padding 18 기준 안쪽(~524)에 맞춤.
+   max-width:560 이면 hubw 등 넓은 main 에서만 더 넓어져 실전/친구(좁은 main)와 어긋난다. */
+#ntc{margin:0 auto 14px;max-width:calc(560px - 36px);width:100%;box-sizing:border-box}
+.ntc-card{position:relative;box-sizing:border-box;width:100%;border:1px solid #b89b5e;border-radius:14px;padding:12px 44px 12px 14px;background:linear-gradient(180deg,#2a2140,#171126);box-shadow:0 0 18px #b89b5e22}
 .ntc-card.urgent{border-color:#e0405a;background:linear-gradient(180deg,#3a0d18,#1a0710);box-shadow:0 0 20px #e0405a44}
 .ntc-tag{margin:0 0 4px;font-size:.78rem;letter-spacing:.1em;color:#d8c79a}.ntc-card.urgent .ntc-tag{color:#ff8da0}
 .ntc-t{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;color:#efe6cf}
