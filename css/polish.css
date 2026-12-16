@@ -299,6 +299,32 @@ main{flex:1 0 auto;width:100%}
 .doom-card.day.near{animation-name:doomPulseDay}.doom-card.night.near{animation-name:doomPulseNight}
 @media (prefers-reduced-motion:reduce){.doom-card.near{animation:none}}
 .doom-card.off{border-style:dashed;opacity:.8}.doom-card.off .doom-n{color:var(--mu);text-shadow:none}
+/* 강제 멸망 테마: 타이머 정지·망가짐 (표시만) */
+.doom-card.broken{animation:none!important;border-color:#4a3840;border-style:solid;
+ background:linear-gradient(152deg,#1a1218 0%,#121018 45%,#0e1014 100%);
+ box-shadow:0 8px 22px #00000066,inset 0 0 0 1px #e0405a22;transform:skewX(-.6deg);transition:none}
+.doom-card.broken::before{background:
+  linear-gradient(34deg,transparent 28%,#ffffff22 28.3%,#05060cee 29%,#05060cee 30.2%,transparent 30.6%),
+  linear-gradient(-48deg,transparent 55%,#e0405a33 55.2%,#05060cdd 55.8%,#05060cdd 57%,transparent 57.4%),
+  repeating-linear-gradient(0deg,transparent 0 2px,#00000055 2px 3px)}
+.doom-card.broken .doom-t{color:#a89098;letter-spacing:.22em;text-decoration:line-through;text-decoration-color:#e0405a66}
+.doom-card.broken .doom-s{color:#6a6068}
+.doom-card.broken .doom-n{color:#8a7078;text-shadow:1px 0 #e0405a66,-1px 0 #3a8ec866;text-decoration:line-through;text-decoration-color:#e0405a55}
+.doom-card.broken .doom-bar{background:#ffffff08;opacity:.85}
+.doom-card.broken .doom-bar i{background:repeating-linear-gradient(90deg,#3a3038 0 6px,#1a1418 6px 10px),linear-gradient(90deg,#4a2030,#2a2830)!important;
+ clip-path:polygon(0 0,62% 0,64% 100%,0 100%,0 0,70% 0,100% 0,100% 100%,72% 100%);opacity:.7}
+@media (prefers-reduced-motion:no-preference){
+ .doom-card.broken .doom-t{animation:pfTxtGlitchSoft 4.2s steps(1,end) infinite}
+ .doom-card.broken .doom-n{animation:pfTxtGlitch 3.4s steps(1,end) infinite;animation-delay:.25s}
+ .doom-card.broken .doom-s{animation:pfTxtGlitchSoft 4.8s steps(1,end) infinite;animation-delay:.6s}
+}
+@media (prefers-reduced-motion:reduce){
+ .doom-card.broken .doom-t,.doom-card.broken .doom-n,.doom-card.broken .doom-s{animation:none!important}
+}
+html[data-theme="light"] .doom-card.broken{border-color:#b8a0a8;background:linear-gradient(152deg,#efe6ea,#e8e6ec 50%,#e6eaee);box-shadow:0 4px 16px #00000014}
+html[data-theme="light"] .doom-card.broken .doom-t{color:#7a5a62}
+html[data-theme="light"] .doom-card.broken .doom-s{color:#8a7a80}
+html[data-theme="light"] .doom-card.broken .doom-n{color:#8a6068;text-shadow:none}
 .doom-set{flex:none!important;min-width:0!important;margin-top:8px;padding:6px 12px!important;font-size:.85rem}
 .doom-form{margin-top:8px;padding:12px;border:1px solid var(--ln);border-radius:12px;background:var(--pn2)}
 .doom-form input[type=date]{width:100%;padding:11px 14px;font:inherit;color:var(--ink);background:var(--pn3);border:1px solid var(--ln);border-radius:10px;color-scheme:dark}

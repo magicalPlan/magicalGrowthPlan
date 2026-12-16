@@ -388,8 +388,21 @@ async function startExpeditionFromSeats(db, ref, info, s, i, now) {
 
 async function stepOneExpedition(db, s, i, now) {
   const info = sim.expeditionInfo(s, i);
-  if (now < info.T0) return;
   const ref = db.ref("rooms/xr" + s + "_" + i);
+  /* T0 전 calc 킥: 클라가 xr…/calc=1 만 올려 경로가 생긴 경우. 본편은 시작하지 않고
+     calc 잔재(또는 calc 만 있는 빈 칸)를 지운다. 안 지우면 calc:1 이 콘솔에 남는다. */
+  if (now < info.T0) {
+    try {
+      const cur = (await ref.get()).val();
+      if (!cur) return;
+      if (cur.r || cur.empty) {
+        if (cur.calc === 1) await ref.child("calc").set(0);
+        return;
+      }
+      await ref.set(null);
+    } catch (e) { /* */ }
+    return;
+  }
   const cur = (await ref.get()).val();
   if (cur && cur.empty) {
     if (now < info.T0 + X_EMPTY_RETRY) {

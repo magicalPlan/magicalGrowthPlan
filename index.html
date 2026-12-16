@@ -35,13 +35,13 @@
             [hidden]{display:none!important}
         </style>
         <!-- APP_VER·includeCss·includeHtml. 배포 시 APP_VER 와 include.js ?v= 를 같이 올린다. -->
-        <script src="js/common/include.js?v=1.0.2.139"></script>
+        <script src="js/common/include.js?v=1.0.2.142"></script>
         <script>
             /* FOUC 방지는 style.css 한 장만 기다린다. (theme·polish·시즌은 병렬 로드, 화면은 막지 않음)
                ?v=파일버전.APP_VER. 나루는 /css → routes 가 R2 Location 에 ?v= 유지(정석 302). */
-            var _cssPaint=includeCss("css/style.css","1.0.0.153");
-            includeCss("css/theme-light.css","1.0.0.14");    /* 라이트 모드. docs/theme.md */
-            includeCss("css/polish.css","1.0.0.146");    /* UI 다듬기: 이 한 줄을 지우면 예전 모습으로 돌아간다 */
+            var _cssPaint=includeCss("css/style.css","1.0.0.154");
+            includeCss("css/theme-light.css","1.0.0.15");    /* 라이트 모드. docs/theme.md */
+            includeCss("css/polish.css","1.0.0.148");    /* UI 다듬기: 이 한 줄을 지우면 예전 모습으로 돌아간다 */
             includeCss("css/common/info-sheet.css","1.0.0.4");    /* 공용 인포 시트. html/common/info-sheet/ */
             includeCss("css/common/item-dialog.css","1.0.0.9");    /* 공용 아이템 설명 dialog. html/common/item-dialog/ */
             includeCss("css/common/pet-eq-dialog.css","1.0.0.3");  /* 사역마 장비 관리 dialog. html/common/pet-eq-dialog/ */
@@ -104,7 +104,7 @@
         <script src="js/ui/route.js?v=1.0.0.12"></script>    <!-- hash · 나루 /master/ · 로컬 /. nav 다음 · special 이전 -->
         <script src="js/profile/pic.js?v=1.0.0.3"></script>    <!-- 사진 캐시·midPic/bigPic/pubPic·clearPicsSelf·Storage. main 다음 · pub/profile 이전 -->
         <script src="js/roster/pub.js?v=1.0.0.7"></script>    <!-- 공개 카드·players/who(FS)·regPlayer. pic.js 다음 · roster.js UI와 짝 -->
-        <script src="js/profile/profile.js?v=1.0.0.10"></script>    <!-- 프로필 보기·편집·테마·사진 지우기. pic.js 다음(hiAv·commitImg) -->
+        <script src="js/profile/profile.js?v=1.0.0.11"></script>    <!-- 프로필 보기·편집·테마·사진 지우기. pic.js 다음(hiAv·commitImg) -->
         <script src="js/titles/titles.js?v=1.0.0.4"></script>    <!-- 칭호 보관함·checkTitles. main 다음 · TITLE_LIST -->
         <script src="js/trial.js?v=1.0.0.60"></script>
         <script src="js/hub/lh.js?v=1.0.0.5"></script>    <!-- 장기 토벌. go·take→Functions. main 다음 · village 이전 -->
@@ -115,7 +115,7 @@
         <script src="js/bag/gift.js?v=1.0.0.1"></script>    <!-- 받은 선물함 ginbox·rgUse·보내기. bag.js 다음 -->
         <script src="js/corruption.js?v=1.0.0.38"></script>
         <script src="js/room.js?v=1.0.0.53"></script>
-        <script src="js/notice.js?v=1.0.0.87"></script>
+        <script src="js/notice.js?v=1.0.0.89"></script>
         <script src="js/board.js?v=1.0.0.11"></script>
         <script src="js/duel.js?v=1.0.0.5"></script>    <!-- 실전 하위 대련. html/duel/arena.html · 이벤트 점수/보상 서버 -->
         <script src="js/act/ord.js?v=1.0.0.29"></script>    <!-- 실전 하위 장기 의뢰. html/act/ord.html · data-event 테마 -->
@@ -131,7 +131,7 @@
         <script src="js/event-boss/boss.js?v=1.0.0.43"></script>    <!-- 장기 의뢰 이벤트 보스. data/event/ · html/act/ord.html -->
         <script src="js/event-boss/clue.js?v=1.0.0.39"></script>    <!-- 단서 탐색. go·take→Functions. data/event/ -->
         <script src="js/event-boss/piece.js?v=1.0.0.54"></script>    <!-- 장기 의뢰 단서 조각. data/event/ · data/story/ -->
-        <script src="js/march.js?v=1.0.0.87"></script>
+        <script src="js/march.js?v=1.0.0.89"></script>
         <script src="js/db/store.js"></script>
         <script src="js/db/account.js?v=1.0.0.5"></script>
         <script src="js/flags/flags.js?v=1.0.0.2"></script>    <!-- C.flags(flag·story_flag). 시설 일일도 flag/{facKey}. VN·lock 과 분리 -->

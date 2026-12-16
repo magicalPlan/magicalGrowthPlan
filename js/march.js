@@ -202,7 +202,11 @@ function drawX(el){el.innerHTML="";if(!C)return;
  {const row=elT("div","row x-sort");[["def","기본"],["hi","높은 등급"],["lo","낮은 등급"]].forEach(([k,lab])=>{const b=elT("button","chip",lab);b.type="button";b.setAttribute("aria-pressed",xSort===k?"true":"false");b.onclick=()=>xSetSort(k);row.appendChild(b)});el.appendChild(row)}
  if(mj){const x=xInfo(mj.s,mj.i),m=xFace(x),ids=xParty(x,m),pend=!!(mj.pend||(xPend&&xPend.id===mj.id)),w=elT("div","xm on"),cp=elT("div","xm-copy"),b=elT("button","chip","보기");
   const tit=elT("b","xm-title");tit.append(document.createTextNode("참가한 출정: "+x.nm+" "),elT("small","xm-rec",xRecTxt(x.d)));
-  cp.append(tit,elT("small","",(now<x.T0?"출발 "+xHM(x.T0)+" · ":"")+xWho(ids,m)+(pend?" · 서버에 자리를 남기는 중":now<x.T0?" · 출발 시각에 자동으로 출발한다.":" · 출정 중이다.")));b.type="button";b.onclick=xView;w.append(cp,b);if(xQuitOpen(x)){const q=elT("button","chip","나가기");q.type="button";q.onclick=xQuit;w.appendChild(q)}el.appendChild(w)}
+  cp.append(tit,elT("small","",(now<x.T0?"출발 "+xHM(x.T0)+" · ":"")+xWho(ids,m)+(pend?" · 서버에 자리를 남기는 중":now<x.T0?" · 출발 시각에 자동으로 출발한다.":" · 출정 중이다.")));b.type="button";b.onclick=xView;w.append(cp,b);
+  /* 목록 묶음과 다른(미래) 칸에 묶여도 마감 전이면 여기서 취소할 수 있게 한다. */
+  if(xQuitOpen(x)){const q=elT("button","chip","나가기");q.type="button";q.onclick=xQuit;w.appendChild(q)}
+  else if(now<x.close){const q=elT("button","chip","참가 취소");q.type="button";q.onclick=()=>xLeave();w.appendChild(q)}
+  el.appendChild(w)}
  for(let t=0;t<n;t++){const i=ord[t],x=xInfo(ls,i),m=xFace(x),ids=xParty(x,m),onSrv=ids.includes(UID)&&(!mj||mj.id===x.id),inI=!!(mj&&mj.id===x.id)||onSrv,full=ids.length>=XMAX&&!inI,lock=!!mj&&!inI&&mj.s!==ls;
   const ab=x.d===4,weak=ab&&pw()<ABYSS_MIN&&!inI,quit=inI&&xQuitOpen(x),late=now>=x.close,w=elT("div","xm"+(inI?" on":"")+(ab?" abyss":"")),cp=elT("div","xm-copy");
   cp.append(xTitle(x),elT("small", "", XDF[x.d].n + " · 전투 " + x.total + "번 · " + xWho(ids, m)));
@@ -221,10 +225,13 @@ async function xSeatNet(fn){xIoHold++;const re=!!(unX||xPolls)||xWatchOn();if(un
  try{return await fn()}finally{xIoHold=Math.max(0,xIoHold-1);if(!xIoHold&&re&&XON()&&(xListOpen()||xWatchOn()))try{watchX(xWatchSlot())}catch(e){}}}
 async function xSeatWrite(s,i,body){return xSeatNet(()=>DB.doc(xSeat(s,i)+"/"+UID).set(body,X_NET))}
 async function xSeatDelete(s,i){return xSeatNet(()=>DB.doc(xSeat(s,i)+"/"+UID).delete(X_NET))}
-async function xJoin(s,i){xClock();xClockWait(false).catch(()=>{});const x=xInfo(s,i);if(!XON())return;if(lhOn()){toast("장기 토벌을 떠나 있는 동안에는 정기 출정에 참가할 수 없다.");return}if(typeof clueOn==="function"&&clueOn()){toast("단서 탐색을 떠나 있는 동안에는 정기 출정에 참가할 수 없다.");return}
+async function xJoin(s,i){xClock();try{await xClockWait(false)}catch(e){}
+ if(C&&C.mj&&(xExpired(C.mj)||xMjTooFar(C.mj))){if(xMjTooFar(C.mj))xMjHeal();else xRelease()}
+ const x=xInfo(s,i);if(!XON())return;if(lhOn()){toast("장기 토벌을 떠나 있는 동안에는 정기 출정에 참가할 수 없다.");return}if(typeof clueOn==="function"&&clueOn()){toast("단서 탐색을 떠나 있는 동안에는 정기 출정에 참가할 수 없다.");return}
  if(C.fall)return xSay("타락한 동안에는 출정할 수 없다.",1);if(C.dz>=90)return xSay("절망도가 너무 높아 출정할 수 없다. 공명으로 절망도를 낮춘 뒤에 다시 오자.",1);
  if(xNow()>=x.close)return xSay("이 출정은 참가가 마감되었다.",1);if(x.d===4&&pw()<ABYSS_MIN)return xSay("심연에는 전투력 "+ABYSS_MIN+" 이상만 들어갈 수 있다. (지금 "+pw()+")",1);
- if(C.mj&&xExpired(C.mj))xRelease();
+ /* 시계 보정 전·기기 시각 이상으로 미래 칸에 참가하지 않는다. */
+ if(x.T0-xNow()>X_MJ_FAR||s>xSlot()+X_MJ_FAR_S)return xSay("출정 시각이 맞지 않는다. 목록을 다시 연 뒤 참가해 보자.",1);
  const mj=C.mj;if(mj&&mj.id===x.id)return;if(mj&&mj.s!==s)return xSay("이미 참가한 출정이 있다. 그 출정이 끝난 뒤에 참가할 수 있다.",1);
  const party=xParty(x,xFace(x));
  if(party.includes(UID)){C.mj={id:x.id,s,i,T0:x.T0};if(C.ms===x.id)delete C.ms;xPh="";save();drawXAll();xSay(x.nm+" 출정에 이미 참가해 있다. "+xHM(x.T0)+"에 출발한다.");return}
@@ -325,6 +332,13 @@ function xWhyEmptyDoc(x,doc){const all=doc&&doc.all||{},jt=all[UID];if(jt==null)
 // 다만 결과 수령·확정 실패 뒤에는 C.ms 로 같은 출정에 다시 묶이지 않게 한다.
 function xExpired(j){if(!j)return false;const s=Number(j.s),i=Number(j.i),T0=Number(j.T0);if(!Number.isFinite(s)||!Number.isFinite(i)||!Number.isFinite(T0))return true;
  if(XR&&XR.id===j.id&&(XR.fin||XR.gone))return true;return xNow()>=T0+X_RUN_MAX}
+/* 기기 시계가 앞서면 미래 묶음(s)에 참가·calc 킥이 난다. 정상 참가는 출발까지 대략 XS(5분) 안.
+   여유 X_MJ_FAR(15분)·슬롯 X_MJ_FAR_S 칸보다 멀면 비정상으로 본다. */
+const X_MJ_FAR=15*60000,X_MJ_FAR_S=Math.ceil(X_MJ_FAR/XS);
+function xMjTooFar(j){if(!j)return false;const T0=Number(j.T0),s=Number(j.s),now=xNow();
+ if(!Number.isFinite(T0)||!Number.isFinite(s))return true;if(T0-now>X_MJ_FAR)return true;if(s>xSlot()+X_MJ_FAR_S)return true;return false}
+function xMjHeal(){if(!C||!C.mj||!xMjTooFar(C.mj))return false;const x=xInfo(C.mj.s,C.mj.i);
+ xRelease((x&&x.nm?x.nm+" ":"")+"출정 자리가 기기 시각과 맞지 않아 참가를 해제했다. 시각을 맞춘 뒤 다시 참가해 보자.");return true}
 function xRelease(why){const j=C&&C.mj;if(!j||!C)return;const s=Number(j.s),i=Number(j.i),id=j.id,T0=Number(j.T0);if(xPend&&xPend.id===id)xPend=null;C.mj=null;C.ms=id;if(XR&&XR.id===id)XR=null;stopXr();if(why){note("march",why);xSay(why,1)}save();drawXAll();
  if(XON()&&Number.isFinite(s)&&Number.isFinite(i)&&!(Number.isFinite(T0)&&xNow()>=T0))DB.doc(xSeat(s,i)+"/"+UID).delete().catch(()=>{})}
 /* 방 삭제 예약은 endAt+X_DROP 을 기준으로 한다. 이미 더 늦은 시각이 있으면 유지하고, 더 이른 예약만 endAt 기준으로 늦춘다. */
@@ -350,7 +364,7 @@ let xCalcAsk="",unXr=null,xrPoll=null,xrRetryT=null,xrMissT=null,xrMode="",xrKey
 const X_XR_CD=10000,X_XR_MISS=X_FETCH_GIVEUP,X_XR_KEEP={keep:1,stale:1};
 function stopXr(){if(unXr){try{unXr()}catch(e){}}unXr=null;if(xrPoll){try{xrPoll()}catch(e){}}xrPoll=null;if(xrRetryT){clearTimeout(xrRetryT);xrRetryT=null}if(xrMissT){clearTimeout(xrMissT);xrMissT=null}xrMode="";xrKey="";xrMissAt=0}
 /* 투표 마감 집계는 서버(xVoteDue Task + live/x due + expireMarch). 클라는 xr 미생성 시에만 calc 로 보조 깨운다. */
-function xAskCalc(x,mark,flip){if(!x||!mark||xCalcAsk===mark)return;const prev=xCalcAsk;xCalcAsk=mark;const ref=DB.doc("rooms/xr"+x.s+"_"+x.i+"/calc");
+function xAskCalc(x,mark,flip){if(!x||!mark||xCalcAsk===mark)return;if(xNow()<Number(x.T0))return;const prev=xCalcAsk;xCalcAsk=mark;const ref=DB.doc("rooms/xr"+x.s+"_"+x.i+"/calc");
  const go=()=>ref.set(1).catch(()=>{if(xCalcAsk===mark)xCalcAsk=""});
  if(flip&&prev)ref.set(0).then(go).catch(go);else go()}
 function watchXr(s,i){const key=s+"_"+i;if(xrKey===key&&(unXr||xrPoll))return;stopXr();xrKey=key;if(!XON())return;
@@ -400,29 +414,32 @@ function xGrant(x){const doc=XR&&XR.id===x.id?XR.res:null;if(!doc||!doc.done||XR
    calc boot(20초)과 맞춰, 마지막 강제 재연결 뒤 20초가 지나면 stopXr 후 다시 붙인다.
    탭 전환(xWakeResume) 없이도 같은 탭 방치에서 수신을 재개한다. */
 let xXrKickAt=0;
-function xTick(){const j=C&&C.mj;if(!j||!XON()||xNow()<j.T0){stopXr();xXrKickAt=0;return}
+function xTick(){if(xMjHeal()){stopXr();xXrKickAt=0;return}
+ const j=C&&C.mj;if(!j||!XON()||xNow()<j.T0){stopXr();xXrKickAt=0;return}
  if(XR&&XR.id===j.id&&XR.fin){stopXr();return}
  /* 목록·출정 화면이 자리 live 를 붙잡고 있으면 xr·calc 가 막힌다. 출발 후엔 즉시 끊는다. */
  if(unX||xPolls)stopX();
  const x=xInfo(j.s,j.i),late=xNow()-x.T0;
  if(late>X_HARD_LIMIT&&!(XR&&XR.fin)){stopXr();xAbandon(xWhyHard(x,late),false);return}
  /* 출발 직후 기록이 없으면 roomCalc 를 깨워 xr 을 바로 만들게 한다. expireMarch(1분)만 기다리지 않는다.
-    응답이 없으면 20초마다 다시 요청한다(같은 값 1 쓰기가 트리거를 안 줄 수 있어 0→1 로 다시 올린다). */
+    응답이 없으면 20초마다 다시 요청한다(같은 값 1 쓰기가 트리거를 안 줄 수 있어 0→1 로 다시 올린다).
+    T0 전에는 calc 를 올리지 않는다(미래 경로·빈 xr 잔재 방지). */
  const got=XR&&XR.id===x.id&&XR.res&&(XR.res.r||XR.res.empty);
  if(!got){const wall=Date.now();
   if(!xXrKickAt||wall-xXrKickAt>=20000){xXrKickAt=wall;stopXr()}
   watchXr(j.s,j.i);
-  const boot="boot_"+x.id+"_"+Math.floor(late/20000);
-  if(xCalcAsk!==boot){const prev=xCalcAsk;xCalcAsk=boot;const ref=DB.doc("rooms/xr"+x.s+"_"+x.i+"/calc");
-   const go=()=>ref.set(1).catch(()=>{if(xCalcAsk===boot)xCalcAsk=""});
-   if(prev&&String(prev).indexOf("boot_"+x.id+"_")===0)ref.set(0).then(go).catch(go);else go()}
+  if(late>=0){const boot="boot_"+x.id+"_"+Math.floor(late/20000);
+   if(xCalcAsk!==boot){const prev=xCalcAsk;xCalcAsk=boot;const ref=DB.doc("rooms/xr"+x.s+"_"+x.i+"/calc");
+    const go=()=>ref.set(1).catch(()=>{if(xCalcAsk===boot)xCalcAsk=""});
+    if(prev&&String(prev).indexOf("boot_"+x.id+"_")===0)ref.set(0).then(go).catch(go);else go()}}
   if(late>X_FETCH_GIVEUP){stopXr();xAbandon(xWhyFetch(x,late),false);return}
   return}
  xXrKickAt=0;watchXr(j.s,j.i);xGrant(x)}
 /* 표시만. wait/Wd 는 서버 xr, 내 표는 xv. 마을 복귀 때 키·표를 비우지 않는다. */
 function xView(){xClock();if(C&&C.mj)xAuto=C.mj.id;show("xm");$("#xpl").dataset.k="";if(XR)XR.drawn=-1;if(xWatchOn())watchX(xWatchSlot());xRender()}
 function xRender(){if($("#v-xm").hidden)return;const now=xNow(),mj=C.mj,X=XR&&(!mj||XR.id===mj.id)?XR:null,x=X?X.x:mj?xInfo(mj.s,mj.i):null;if(!x){/* 프로필이 열린 채 허브로 쫓기지 않게 한다(동기화로 mj 가 비는 순간 등). */if(pfU&&$("#pfo")&&!$("#pfo").hidden)return;if(typeof hub==="function")hub();else show("hub");return}
- $("#xq").hidden=!xQuitOpen(x);
+ const canQuit=xQuitOpen(x),canLeave=!!(mj&&mj.id===x.id&&now<x.close&&!canQuit),xq=$("#xq");
+ if(xq){xq.hidden=!(canQuit||canLeave);xq.textContent=canQuit?"나가기":"참가 취소";xq.onclick=canQuit?()=>xQuit():()=>xLeave()}
  $("#xt").textContent=x.nm+" · "+XDF[x.d].n;
  let pl,ids;
  if(X&&X.pl){pl=X.pl;ids=Object.keys(pl)}
@@ -461,10 +478,11 @@ function xRender(){if($("#v-xm").hidden)return;const now=xNow(),mj=C.mj,X=XR&&(!
    진행 중이면 xAuto 를 찍어 두어, 목록·마을에 있어도 같은 출정 화면으로 다시 끌어오지 않는다(보기 버튼으로만 복귀). */
 $("#xb").onclick=()=>{if(C&&C.mj)xAuto=C.mj.id;if(XR&&(XR.fin||XR.gone)){if(C&&XR.id)C.ms=XR.id;XR=null;save();drawXAll()}
  if(typeof hub==="function")hub();else show("hub")};
-$("#xq").onclick=()=>xQuit();
+/* #xq 클릭은 xRender 가 나가기/참가 취소에 맞게 다시 묶는다. */
 setInterval(()=>{if(!C||!DB)return;const rmOn=!$("#v-rooms").hidden,need=!!(C.mj||xWatchOn()||rmOn);if(need)xClock();
  const now=xNow(),wall=Date.now();xMsClear();
- if(C.mj&&xExpired(C.mj)){const fin=XR&&XR.id===C.mj.id&&XR.fin;xRelease(fin?"출정 결과가 정리되어 다시 참가할 수 있다.":"출정 시간이 지나 자리를 정리했다. 다시 참가할 수 있다.")}
+ if(C.mj&&xMjTooFar(C.mj))xMjHeal();
+ else if(C.mj&&xExpired(C.mj)){const fin=XR&&XR.id===C.mj.id&&XR.fin;xRelease(fin?"출정 결과가 정리되어 다시 참가할 수 있다.":"출정 시간이 지나 자리를 정리했다. 다시 참가할 수 있다.")}
  if(xPend||(C.mj&&C.mj.pend)){const j=C.mj,xx=j?xInfo(j.s,j.i):null,near=xx&&xNow()>=xCloseAt(xx)-15000,gap=near?2000:5000;if(!xFlush.at||wall-xFlush.at>=gap){xFlush.at=wall;xFlush()}}
  if(xWatchOn()&&!xIoHold){watchX(xWatchSlot());const ph=xLs()+"_"+(C.mj?C.mj.id+(now>=C.mj.T0):"");if(ph!==xPh){xPh=ph;drawXAll()}document.querySelectorAll(".x-cd").forEach(e=>e.textContent=xCdTxt())}
  else if(unX&&!xIoHold){stopX();xS=-1}

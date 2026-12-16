@@ -3,7 +3,7 @@
    CSS 는 includeCss(경로, 파일버전) — 실제 URL 은 경로?v=파일버전.APP_VER.
    나루: /css|/js 요청 → _naru/routes 가 R2 Location 에 ?v= 를 붙여 302(정석).
    exclude 된 /master/css 플랫폼 302는 쿼리를 버리므로 나루에서는 MGR_BASE="" 를 쓴다. */
-var APP_VER="1.0.2.139";
+var APP_VER="1.0.2.142";
 
 /* 자산 루트 — 인수인계.
    나루(*.naru.pub): MGR_BASE="" → /js·/css… (routes → R2?v=).

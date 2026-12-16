@@ -35,13 +35,13 @@
             [hidden]{display:none!important}
         </style>
         <!-- APP_VER·includeCss·includeHtml. 배포 시 APP_VER 와 include.js ?v= 를 같이 올린다. -->
-        <script src="js/common/include.js?v=1.0.2.139"></script>
+        <script src="js/common/include.js?v=1.0.2.142"></script>
         <script>
             /* FOUC 방지는 style.css 한 장만 기다린다. (theme·polish·시즌은 병렬 로드, 화면은 막지 않음)
                ?v=파일버전.APP_VER. 나루는 /css → routes 가 R2 Location 에 ?v= 유지(정석 302). */
-            var _cssPaint=includeCss("css/style.css","1.0.0.153");
-            includeCss("css/theme-light.css","1.0.0.14");    /* 라이트 모드. docs/theme.md */
-            includeCss("css/polish.css","1.0.0.146");    /* UI 다듬기: 이 한 줄을 지우면 예전 모습으로 돌아간다 */
+            var _cssPaint=includeCss("css/style.css","1.0.0.154");
+            includeCss("css/theme-light.css","1.0.0.15");    /* 라이트 모드. docs/theme.md */
+            includeCss("css/polish.css","1.0.0.148");    /* UI 다듬기: 이 한 줄을 지우면 예전 모습으로 돌아간다 */
             includeCss("css/common/info-sheet.css","1.0.0.4");    /* 공용 인포 시트. html/common/info-sheet/ */
             includeCss("css/common/item-dialog.css","1.0.0.9");    /* 공용 아이템 설명 dialog. html/common/item-dialog/ */
             includeCss("css/common/pet-eq-dialog.css","1.0.0.3");  /* 사역마 장비 관리 dialog. html/common/pet-eq-dialog/ */
@@ -131,7 +131,7 @@
         <script src="js/event-boss/boss.js?v=1.0.0.43"></script>    <!-- 장기 의뢰 이벤트 보스. data/event/ · html/act/ord.html -->
         <script src="js/event-boss/clue.js?v=1.0.0.39"></script>    <!-- 단서 탐색. go·take→Functions. data/event/ -->
         <script src="js/event-boss/piece.js?v=1.0.0.54"></script>    <!-- 장기 의뢰 단서 조각. data/event/ · data/story/ -->
-        <script src="js/march.js?v=1.0.0.87"></script>
+        <script src="js/march.js?v=1.0.0.89"></script>
         <script src="js/db/store.js"></script>
         <script src="js/db/account.js?v=1.0.0.5"></script>
         <script src="js/flags/flags.js?v=1.0.0.2"></script>    <!-- C.flags(flag·story_flag). 시설 일일도 flag/{facKey}. VN·lock 과 분리 -->
