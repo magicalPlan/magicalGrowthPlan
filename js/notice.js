@@ -141,14 +141,20 @@ function drawDoom () {
    if(!show)return;
    
    /* 마지막 게임일(D-1·D-DAY): 낮/밤 무시, 기존 붉은 테마.
-      제목: 기호 옆에 게임 달력「mm월 dd일 낮/밤」. 본문에는 게임 n일째·날짜 표기 없음. */
-   const final=live&&st.gLeft<=1,phase=live&&!final?(st.dayPhase?"day":"night"):"",phaseTx=st&&st.dayPhase?"낮":"밤",phaseMark=st&&st.dayPhase?"☀":"☾";
- const c=elT("div","doom-card"+(live&&(final||st.gLeft<=2)?" near":"")+(live&&st.left<=0?" dday":"")+(live?"":" off")+(phase?" "+phase:""));
- const l=elT("div","doom-l");l.append(elT("p","doom-t",live?"멸망까지 · "+phaseMark+" "+st.gTx+" "+phaseTx:"멸망까지"));
- if(live)l.append(elT("p","doom-s",st.left<=0?"오늘 18:00시, 세계가 끝난다.":st.endTx+" 18:00시 멸망"));
- else l.append(elT("p","doom-s",!st?"카운트다운이 꺼져 있다.":st.before?st.startTx+"에 시작한다 (D-14).":"멸망의 날("+st.endTx+" 18:00시)이 지났다."));
- c.append(l,elT("p","doom-n",live?(st.left<=0?"D-DAY":"D-"+st.gLeft):"—"));
- if(live){const bar=elT("div","bar doom-bar"),i=elT("i");i.style.width=st.pct+"%";bar.appendChild(i);c.appendChild(bar)}
+      제목: 기호 옆에 게임 달력「mm월 dd일 낮/밤」. 본문에는 게임 n일째·날짜 표기 없음.
+      PF_THEME_FORCE=ruin 이면 표시만 정지·망가짐(실제 meta/doom 값은 그대로). */
+   const forced=typeof pfThemeForced==="function"&&pfThemeForced()==="ruin";
+   const final=live&&st.gLeft<=1,phase=live&&!final&&!forced?(st.dayPhase?"day":"night"):"",phaseTx=st&&st.dayPhase?"낮":"밤",phaseMark=st&&st.dayPhase?"☀":"☾";
+ const c=elT("div","doom-card"+(live&&!forced&&(final||st.gLeft<=2)?" near":"")+(live&&!forced&&st.left<=0?" dday":"")+(live?"":" off")+(phase?" "+phase:"")+(forced?" broken":""));
+ const l=elT("div","doom-l");
+ if(forced){l.append(elT("p","doom-t","멸망까지 · ✕ 갈란 가에프"),elT("p","doom-s","가까워진다! 기운다! 기울었다! 아스라이기어온다구물구물절망감이"));
+  c.append(l,elT("p","doom-n","D-¿¿"));
+  const bar=elT("div","bar doom-bar"),i=elT("i");i.style.width=(live?Math.max(8,Math.min(92,Number(st.pct)||40)):40)+"%";bar.appendChild(i);c.appendChild(bar)}
+ else{l.append(elT("p","doom-t",live?"멸망까지 · "+phaseMark+" "+st.gTx+" "+phaseTx:"멸망까지"));
+  if(live)l.append(elT("p","doom-s",st.left<=0?"오늘 18:00시, 세계가 끝난다.":st.endTx+" 18:00시 멸망"));
+  else l.append(elT("p","doom-s",!st?"카운트다운이 꺼져 있다.":st.before?st.startTx+"에 시작한다 (D-14).":"멸망의 날("+st.endTx+" 18:00시)이 지났다."));
+  c.append(l,elT("p","doom-n",live?(st.left<=0?"D-DAY":"D-"+st.gLeft):"—"));
+  if(live){const bar=elT("div","bar doom-bar"),i=elT("i");i.style.width=st.pct+"%";bar.appendChild(i);c.appendChild(bar)}}
  b.appendChild(c);
  if(isA){const set=elT("button","chip doom-set","⏳ 시작일 설정");set.type="button";
   const f=elT("form","doom-form");f.hidden=true;const inp=elT("input");inp.type="date";inp.value=doomOk(src)?src.d:doomYmd(srvNow());inp.setAttribute("aria-label","카운트다운 시작일");

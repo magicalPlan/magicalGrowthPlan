@@ -45,8 +45,10 @@ function pfWingRoots(){const out=[];const hc=$("#hc");if(hc&&hc.classList.contai
  const pfo=$("#pfo"),pm=pfo&&pfo.querySelector(".profile-modal");if(pm&&pm.classList.contains("pf-th-ruin")&&pfo&&!pfo.hidden)out.push(pm);
  const ros=$("#v-roster");if(pfThemeForced()==="ruin"&&ros&&!ros.hidden)out.push(ros);return out}
 function pfWingTick(){if(pfWingReduce())return;const roots=pfWingRoots();if(!roots.length)return;
- const sel=".hc-id h2,.hc-id .hc-ti,.hc-id p,.hc-grid b,.hc-grade,.hc-rep-g,.hc-pet,.hc-arm,.hc-next,.hc-xp b,.hc-rep b,.hc-dz b,.profile-name,.ttl-tag,.profile-sub,.profile-stat strong,.profile-section h3,.ros-n,.ros-ti,.ros-g,.ros-meta,.ros-title,.ros-hw";
- const nodes=[];roots.forEach(r=>r.querySelectorAll(sel).forEach(el=>{if(!el.dataset.pfWing)nodes.push(el)}));if(!nodes.length)return;
+ const sel=".hc-id h2,.hc-id .hc-ti,.hc-id p,.hc-grid b,.hc-grade,.hc-rep-g,.hc-pet,.hc-arm,.hc-next,.hc-xp b,.hc-rep b,.hc-dz b,.profile-name,.ttl-tag,.profile-sub,.profile-stat strong,.profile-section h3,.ros-n,.ros-ti,.ros-g,.ros-meta,.ros-title,.ros-hw,.doom-t,.doom-s,.doom-n";
+ const nodes=[];roots.forEach(r=>r.querySelectorAll(sel).forEach(el=>{if(!el.dataset.pfWing)nodes.push(el)}));
+ const doom=$("#doom");if(pfThemeForced()==="ruin"&&doom&&!doom.hidden)doom.querySelectorAll(".doom-t,.doom-s,.doom-n").forEach(el=>{if(!el.dataset.pfWing)nodes.push(el)});
+ if(!nodes.length)return;
  const n=1+((Math.random()*3)|0);for(let i=0;i<n;i++)pfWingScramble(nodes[(Math.random()*nodes.length)|0])}
 function pfWingBoot(){if(pfWingT)return;pfWingT=setInterval(pfWingTick,1600+Math.random()*900)}
 /* 칩·목록을 누른 직후 같은 포인터가 방금 열린 #pfo 배경에 닿아 바로 닫히는 고스트 클릭을 막는다.
