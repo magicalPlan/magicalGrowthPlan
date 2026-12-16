@@ -765,7 +765,7 @@ $("#nav").onclick=e=>{
 /* 튜토리얼: js/tut/tut.js */
 /* 공용 알림 UI — 인수인계.
    · alertBox(title, body, after?): 막아야 하는 안내·에러용 단일 다이얼로그(#alo/#alt/#alx/#alc, html/home/main.html).
-     after 는 확인 클릭 뒤 한 번(칭호→스토리 이어붙이기 등). 기능 실패·거절은 이쪽으로.
+     긴 내용(장기 출정·단서 탐색 등)은 .alert-card 전체가 스크롤. after 는 확인 클릭 뒤 한 번. 기능 실패·거절은 이쪽으로.
    · toast(msg): 짧은 떠다니는 알림(js/alarm/toast.js). 성공·상태용. 에러 본처리로 쓰지 말 것.
    · dmAsk({text,yes,no}): 예/아니오(#dask, js/chat.js). 브라우저 confirm() 도 아직 혼용.
    · 사역마 출정 실패 래퍼: js/growth/raid.js 의 pexAlert → alertBox("사역마 출정", …). */
