@@ -1,9 +1,9 @@
 /* 앱 버전. 설정 화면·화면 HTML 캐시·CSS ?v= 접미가 이 값을 쓴다.
    화면 HTML·CSS 를 고친 배포에서는 이 문자열과 index.html 의 include.js 주소 뒤 버전을 같이 올린다.
    CSS 는 includeCss(경로, 파일버전) — 실제 URL 은 경로?v=파일버전.APP_VER.
-   나루: /css|/js 요청 → _naru/routes 가 R2 Location 에 ?v= 를 붙여 302(정석).
-   exclude 된 /master/css 플랫폼 302는 쿼리를 버리므로 나루에서는 MGR_BASE="" 를 쓴다. */
-var APP_VER="1.0.2.142";
+   나루: /css|/js 및 /master/css|/master/js → _naru/routes 가 R2 Location 에 ?v= 유지(cache:0).
+   routes.json 에서 /master/css 등을 exclude 하면 플랫폼 302가 ?v= 를 버려 캐시가 안 갈린다. */
+var APP_VER="1.0.2.143";
 
 /* 자산 루트 — 인수인계.
    나루(*.naru.pub): MGR_BASE="" → /js·/css… (routes → R2?v=).

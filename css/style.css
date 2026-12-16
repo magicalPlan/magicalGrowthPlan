@@ -236,9 +236,12 @@ textarea::placeholder{color:#6f6785}
 html.pf-force-ruin #v-roster{position:relative;isolation:isolate}
 html.pf-force-ruin #v-roster::after{content:"";position:absolute;inset:0;z-index:8;pointer-events:none;
  background:url("../assets/theme/background/bg_destroy.png") center/cover no-repeat;opacity:.95}
-html.pf-force-ruin #hc img.av,html.pf-force-ruin #hc .av,
-html.pf-force-ruin .profile-modal img.av,html.pf-force-ruin .profile-modal .av,
-html.pf-force-ruin .ros-av,html.pf-force-ruin .ros-av img{filter:grayscale(1) contrast(1.08) brightness(.88)}
+/* 흑백은 실제 사진(img)만. 이니셜·「타락한 모습」 글자 placeholder(.hc-noimg)는 제외. */
+html.pf-force-ruin #hc img.av,html.pf-force-ruin .profile-modal img.av,
+html.pf-force-ruin .ros-av img{filter:grayscale(1) contrast(1.08) brightness(.88)}
+html.pf-force-ruin .hc-noimg,html.pf-force-ruin #ev-empty,html.pf-force-ruin .fallen-ph,
+#hc.pf-th-ruin .hc-noimg,.profile-modal.pf-th-ruin .hc-noimg{
+ animation:none!important;filter:none!important;font-family:"Gowun Batang",serif!important}
 html.pf-force-ruin #hc.pf-th-ruin::before,html.pf-force-ruin #hc.pf-th-ruin::after,
 html.pf-force-ruin .profile-modal.pf-th-ruin::before,html.pf-force-ruin .profile-modal.pf-th-ruin::after{animation:none!important}
 /* 카드 자체엔 filter 금지(조각 clip). 채도·정지감은 배경·테두리만 */
@@ -401,8 +404,11 @@ html.pf-force-ruin #hc .bar i,html.pf-force-ruin .profile-modal .bar i{filter:gr
 @keyframes fw{50%{box-shadow:0 0 22px #e0405a88}}
 @media (prefers-reduced-motion:reduce){.fallbar.warn{animation:none}}
 .fallen-img{filter:grayscale(.7) sepia(.6) hue-rotate(-35deg) saturate(2.2) contrast(1.15);border-color:#e0405a!important}
+/* 사진 없을 때 글자 placeholder(빈 img alt 대신). 글리치·fallen filter 없음. */
+.fallen-ph{border-color:#e0405a!important;color:#ff8da0;font-size:.85rem;letter-spacing:.06em;text-align:center;line-height:1.25;padding:8px;box-sizing:border-box;filter:none!important}
 .raid-card{--c:#7d1a2e;text-align:center}
 .raid-card .av{width:110px;height:110px;margin:0 auto 8px;display:block}
+.raid-card .fallen-ph{display:flex;align-items:center;justify-content:center}
 .raid-card h2{color:#ff8da0!important;letter-spacing:.06em}
 .raid-hp{height:14px;margin:10px 0 4px}
 .raid-chip{border-color:#7d1a2e!important}
@@ -463,9 +469,10 @@ html.pf-force-ruin #hc .bar i,html.pf-force-ruin .profile-modal .bar i{filter:gr
  .hcol,#v-hub>.two>div:first-child{max-height:calc(100vh - 250px);min-height:240px;overflow:auto;padding-right:4px;scrollbar-width:thin}}
 .hcol h2:first-child{margin-top:0}
 
-/* 공지 */
-#ntc{margin:0 0 14px}
-.ntc-card{position:relative;border:1px solid #b89b5e;border-radius:14px;padding:12px 44px 12px 14px;background:linear-gradient(180deg,#2a2140,#171126);box-shadow:0 0 18px #b89b5e22}
+/* 공지: main 바깥 560·좌우 padding 18 기준 안쪽(~524)에 맞춤.
+   max-width:560 이면 hubw 등 넓은 main 에서만 더 넓어져 실전/친구(좁은 main)와 어긋난다. */
+#ntc{margin:0 auto 14px;max-width:calc(560px - 36px);width:100%;box-sizing:border-box}
+.ntc-card{position:relative;box-sizing:border-box;width:100%;border:1px solid #b89b5e;border-radius:14px;padding:12px 44px 12px 14px;background:linear-gradient(180deg,#2a2140,#171126);box-shadow:0 0 18px #b89b5e22}
 .ntc-card.urgent{border-color:#e0405a;background:linear-gradient(180deg,#3a0d18,#1a0710);box-shadow:0 0 20px #e0405a44}
 .ntc-tag{margin:0 0 4px;font-size:.78rem;letter-spacing:.1em;color:#d8c79a}.ntc-card.urgent .ntc-tag{color:#ff8da0}
 .ntc-t{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;color:#efe6cf}

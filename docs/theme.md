@@ -96,14 +96,15 @@ html[data-theme="light"] .hc-rep .bar i {
 
 ### 나루 배포 · CSS가 “안 올라간 것처럼” 보일 때
 
-`exclude`된 `/master/css/…?v=…`를 플랫폼이 R2로 보낼 때 Location에서 **`?v=`가 사라진다.**
+예전에는 `/master/css/*` 등을 `exclude`해 두면, 플랫폼 R2 302가 Location에서 **`?v=`를 버려** 버전을 올려도 같은 URL로 캐시가 남았다.
 
 **정석 대응 (이 저장소):**
-1. 나루에서는 `MGR_BASE=""` → 자산 URL은 `/css/…?v=…` (exclude 밖).
-2. `_naru/routes.js`가 `Location: https://r2.naru.pub/{site}/master/css/…?v=…`로 **쿼리를 유지한 302** (`cache: 0`).
-3. 루트에 `_naru/routes.js`·`routes.json`을 배포할 것 (`scripts/naru-site-root/` 또는 `pack-naru-root.ps1`).
+1. `_naru/routes.json`에서 `/master/js|css|…` **exclude를 두지 않는다** (`/_naru/*`만 exclude).
+2. `_naru/routes.js`가 `/master/css/…?v=…`·`/css/…?v=…` 모두 `Location: …/master/css/…?v=…`로 **쿼리를 유지한 302** (`cache: 0`).
+3. 루트에 `_naru/routes.js`·`routes.json`을 **master와 함께** 배포 (`scripts/naru-site-root/` 또는 `pack-naru-root.ps1`).
+4. CSS 파일버전 + `APP_VER` + `include.js?v=`를 같이 올린다.
 
-플랫폼이 `/master/**` exclude 302에도 쿼리를 붙이면 `/master/css` 직링크도 안전해진다.
+`exclude`를 다시 넣으면 `/master/` 진입 시 CSS·JS 캐시 버스팅이 다시 깨진다.
 
 **테마 전환 로직**
 

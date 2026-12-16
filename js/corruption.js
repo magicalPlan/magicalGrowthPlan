@@ -82,12 +82,16 @@ function openRaid(u){unRd&&unRd();unRd=null;show("raid");rdU=u;rdR=null;rdLast=n
  if(!DB)return;DB.doc("raid/"+u).get().then(s=>{if(rdU!==u)return;if(!s.exists){$("#rdc").textContent="이 친구는 이미 원래 모습으로 돌아왔다.";return}start(s.data())}).catch(()=>{$("#rdc").textContent="레이드 정보를 불러오지 못했다."})}
 function drawRaid(hits){const wait=hits==null;const u=rdU,own=u===UID,r=rdR;if(!r)return;const shown=wait?(rdLast||[]):(hits||[]);if(!wait&&rdLast&&sumHits(shown)<sumHits(rdLast)){rdBtn();return}if(!wait)rdLast=shown;const sd=own?(C.fall?C.fall.sd||0:0):(Number(r.sd)||0);rdHp=Math.max(0,(Number(r.mx)||0)-sumHits(shown)-sd);const paint=raidHitKey(shown)+"/"+sd+"/"+rdHp;if(!wait&&paint===rdPaint){rdBtn();return}if(!wait)rdPaint=paint;
  const c=$("#rdc");c.innerHTML="";
- /* 사진은 목록이 아니라 상세 진입 때 1회만(rdFace). 공격·히트 갱신으로 drawRaid가 다시 돌아도 재요청 없음. */
- const face=document.createElement("img");face.className="av fallen-img";face.alt="타락한 모습";
- if(own&&typeof C.img==="string"&&C.img){face.src=C.img;c.appendChild(face)}
- else if(!own){c.appendChild(face);if(rdFace)face.src=rdFace;else{const apply=src=>{if(typeof src==="string"&&src&&rdU===u){rdFace=src;if(face.isConnected)face.src=src}};
+ /* 사진은 목록이 아니라 상세 진입 때 1회만(rdFace). 공격·히트 갱신으로 drawRaid가 다시 돌아도 재요청 없음.
+    사진 없으면 빈 img(alt) 대신 .fallen-ph — alt·filter 글리치에 「타락한 모습」이 깨지지 않게. */
+ const mkPh=()=>{const d=document.createElement("div");d.className="av hc-noimg fallen-ph";d.textContent="타락한 모습";return d};
+ const mkFace=src=>{const face=document.createElement("img");face.className="av fallen-img";face.alt="타락한 모습";face.src=src;return face};
+ if(own){c.appendChild(typeof C.img==="string"&&C.img?mkFace(C.img):mkPh())}
+ else if(rdFace){c.appendChild(mkFace(rdFace))}
+ else{const slot=mkPh();c.appendChild(slot);
+  const apply=src=>{if(!(typeof src==="string"&&src&&rdU===u))return;rdFace=src;if(slot.isConnected)slot.replaceWith(mkFace(src))};
   const fromPl=()=>{if(typeof playersGet!=="function")return;playersGet(u).then(s=>{const d=s&&s.exists?s.data():null;apply(d&&typeof d.im==="string"?d.im:"")}).catch(()=>{})};
-  if(typeof midPic==="function")midPic(u).then(m=>{if(m)apply(m);else fromPl()});else fromPl()}}
+  if(typeof midPic==="function")midPic(u).then(m=>{if(m)apply(m);else fromPl()});else fromPl()}
  const h=document.createElement("h2"),sub=document.createElement("p"),bar=document.createElement("div"),fill=document.createElement("i"),hpt=document.createElement("p");
  h.textContent=(r.w?"🜏 절망의 마인 ":"타락한 ")+cn(u,r.n);c.classList.toggle("witch-card",!!r.w);sub.className="profile-sub";sub.textContent=(r.g||"-")+"등급 · "+(r.a||"");bar.className="bar raid-hp";fill.style.width=(rdHp/r.mx*100)+"%";bar.appendChild(fill);
  hpt.className="hint";hpt.style.margin="0";hpt.textContent="HP "+rdHp+" / "+r.mx;c.append(h,sub,bar,hpt);

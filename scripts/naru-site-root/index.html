@@ -6,8 +6,8 @@
         <title>魔法 成長記錄</title>
         <script>
             /* 자산 루트.
-               /master/ 진입: 항상 MGR_BASE="/master" (나루 include). 플랫폼 exclude 302는 ?v= 를 버릴 수 있음.
-               루트(/) 진입: MGR_BASE="" → /css|/js 가 루트 _naru/routes 로 R2…/master/…?v= (쿼리 유지).
+               /master/ 진입: MGR_BASE="/master". /master/css·js 는 routes.json 에 exclude 두지 말 것(?v= 유지).
+               루트(/) 진입: MGR_BASE="" → /css|/js → routes 가 R2…/master/…?v=.
                루트 stub+_naru 없이 /master 에만 새 index 를 올리면, 예전처럼 /master 자산을 써야 한다. */
             (function () {
                 var p = String(location.pathname || "/");
@@ -35,11 +35,11 @@
             [hidden]{display:none!important}
         </style>
         <!-- APP_VER·includeCss·includeHtml. 배포 시 APP_VER 와 include.js ?v= 를 같이 올린다. -->
-        <script src="js/common/include.js?v=1.0.2.142"></script>
+        <script src="js/common/include.js?v=1.0.2.143"></script>
         <script>
             /* FOUC 방지는 style.css 한 장만 기다린다. (theme·polish·시즌은 병렬 로드, 화면은 막지 않음)
-               ?v=파일버전.APP_VER. 나루는 /css → routes 가 R2 Location 에 ?v= 유지(정석 302). */
-            var _cssPaint=includeCss("css/style.css","1.0.0.154");
+               ?v=파일버전.APP_VER. 나루 /css·/master/css 모두 routes 가 Location 에 ?v= 유지. */
+            var _cssPaint=includeCss("css/style.css","1.0.0.157");
             includeCss("css/theme-light.css","1.0.0.15");    /* 라이트 모드. docs/theme.md */
             includeCss("css/polish.css","1.0.0.148");    /* UI 다듬기: 이 한 줄을 지우면 예전 모습으로 돌아간다 */
             includeCss("css/common/info-sheet.css","1.0.0.4");    /* 공용 인포 시트. html/common/info-sheet/ */
@@ -113,7 +113,7 @@
         <script src="js/weapon.js?v=1.0.0.54"></script>
         <script src="js/bag/bag.js?v=1.0.0.4"></script>    <!-- 가방·arm/useItem. weapon.js 다음 · 받은선물·사역마장비 접기 -->
         <script src="js/bag/gift.js?v=1.0.0.1"></script>    <!-- 받은 선물함 ginbox·rgUse·보내기. bag.js 다음 -->
-        <script src="js/corruption.js?v=1.0.0.38"></script>
+        <script src="js/corruption.js?v=1.0.0.39"></script>
         <script src="js/room.js?v=1.0.0.53"></script>
         <script src="js/notice.js?v=1.0.0.87"></script>
         <script src="js/board.js?v=1.0.0.11"></script>

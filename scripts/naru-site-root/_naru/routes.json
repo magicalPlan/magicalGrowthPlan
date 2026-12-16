@@ -26,14 +26,6 @@
     "/img/*"
   ],
   "exclude": [
-    "/master/js/*",
-    "/master/css/*",
-    "/master/data/*",
-    "/master/models/*",
-    "/master/assets/*",
-    "/master/html/*",
-    "/master/fonts/*",
-    "/master/img/*",
     "/_naru/*"
   ]
 }
