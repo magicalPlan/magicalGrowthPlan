@@ -8,11 +8,11 @@
    클라가 씀: n·v·ti·tn·절망·타락·사진·전투력(정밀)·접속 등.
    players.pw / who.pw 는 표시용 캐시. pw 동일 시 그 칸 생략, who 는 WHO_MS 디바운스. */
 /* accounts/c 이관 준비: true 면 who·duel/roster·일반 players 쓰기 중지.
-   예외: players 의 pf·pth·im(+ts) 만 연다(프로필 설정·이미지).
+   예외: players 의 pf·pth·rel·im(+ts) 만 연다(프로필 설정·관계란·이미지).
    서버 ROSTER_MIRROR_PAUSE 와 같이 켠다. 이관 끝나면 false. whoClearDm 은 그대로. */
 const ROSTER_PUB_PAUSE=true;
 /* 일시 중지 중에도 players 에 허용하는 칸. */
-const ROSTER_PAUSE_ALLOW={pf:1,pth:1,im:1,ts:1};
+const ROSTER_PAUSE_ALLOW={pf:1,pth:1,rel:1,im:1,ts:1};
 let pubLast=null,whoT=null,whoLastSent=null;
 const WHO_MS=3000;
 /* 서버 미러 소유. pubSync·regPlayer 에서 이 칸은 PATCH 하지 않는다(n·v·ti·tn 은 클라). */
@@ -41,6 +41,7 @@ function pubSync(){if(!pubReady()||!pubLast)return;const body=pubCard(),patch={}
   const prev=pubLast,next=pubCopy(pubLast);
   if(Object.prototype.hasOwnProperty.call(slim,"pf"))next.pf=pubCopy(body.pf);
   if(Object.prototype.hasOwnProperty.call(slim,"pth"))next.pth=body.pth;
+  if(Object.prototype.hasOwnProperty.call(slim,"rel"))next.rel=body.rel==null?null:pubCopy(body.rel);
   pubLast=next;
   playersFsPatch(UID,slim).catch(()=>{if(pubLast===next)pubLast=prev});
   return}
