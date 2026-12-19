@@ -4,6 +4,7 @@
    · 밤하늘천: 60%→4 · 30%→5 · 10%→6 (클라 굴림 금지).
    · done.accTs = 계정 ts. */
 "use strict";
+const {accRef, accFlushPatch, accDeleteKind} = require("./acc-io");
 
 const {ServerValue} = require("firebase-admin/database");
 const {accountExists} = require("./write");
@@ -43,7 +44,7 @@ async function applyPeqDm(db, uid, reqId, body) {
   if (!uid || !gk || !eqId) return {ok: 0, why: "bad"};
   if (!(await accountExists(db, uid))) return {ok: 0, why: "acc"};
 
-  const root = db.ref("accounts/" + uid);
+  const root = accRef(db, "accounts/" + uid);
   const lock = await root.child("peqdmpay/" + gk).transaction(v => {
     if (v != null && v !== 0) return;
     return 1;

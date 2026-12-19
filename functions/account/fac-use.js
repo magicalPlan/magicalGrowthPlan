@@ -13,6 +13,7 @@
    · 지진 중 거부 · vfac/{v}/{k} 단계
    · 클라 strip: facStripPatch · 규칙 flag/{k} .write:false */
 "use strict";
+const {accRef, accFlushPatch, accDeleteKind} = require("./acc-io");
 
 const {ServerValue} = require("firebase-admin/database");
 const {accountExists} = require("./write");
@@ -105,7 +106,7 @@ async function applyFacUse(db, uid, reqId, body) {
   if (!uid || !rk || !k) return {ok: 0, why: "bad"};
   if (!(await accountExists(db, uid))) return {ok: 0, why: "acc"};
 
-  const root = db.ref("accounts/" + uid);
+  const root = accRef(db, "accounts/" + uid);
   const lock = await root.child("facpay/" + rk).transaction(v => {
     if (v != null && v !== 0) return;
     return 1;

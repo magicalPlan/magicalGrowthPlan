@@ -16,15 +16,15 @@ function hcNum3(n){const s=String(Math.max(0,Math.round(Number(n)||0)));return s
 function paintRep(){if(!C||$("#v-hub").hidden)return;const xp=typeof repXp==="function"?repXp():Math.max(0,Number(C.rp)||0),lv=typeof repLvOf==="function"?repLvOf(xp):0,max=typeof repMaxed==="function"&&repMaxed(lv),nx=typeof repNeed==="function"?repNeed():100,into=typeof repInto==="function"?repInto(xp):(xp%nx);
  const a=$("#hcrpg");if(a)a.textContent=String(lv);const bar=$("#hcrpb");if(bar)bar.style.width=max?"100%":Math.min(100,into/nx*100)+"%";const tx=$("#hcrpt");if(tx)tx.textContent=max?"MAX":into+" / "+nx}
 let progBusy=false,progAgain=false;
-async function readProg(){if(!C||!AUTH.uid||LOCAL||!DB)return;if(progBusy){progAgain=true;return}progBusy=true;
+async function readProg(){if(!C||!AUTH.uid||LOCAL||!accFsReady())return;if(progBusy){progAgain=true;return}progBusy=true;
  try{do{progAgain=false;if(savePending&&typeof saveCloud==="function"){try{await saveCloud(true)}catch(e){}}if(savePending)break;
   /* 계정 ts 가 더 새면 본문(경험·골드)을 먼저 맞춘다. prog 는 거울이라 큰 값으로 끌어올리지 않는다. */
   if(typeof accSyncIfNewer==="function"){try{await accSyncIfNewer()}catch(e){}}if(savePending)break;
-  let p=null;try{const s=await DB.doc("accounts/"+UID+"/prog").get();p=s.exists?s.data():null}catch(e){break}if(savePending)break;
+  let p=null;try{const s=await accDoc("accounts/"+UID+"/prog").get();p=s.exists?s.data():null}catch(e){break}if(savePending)break;
   const ex0=C.ex,lv0=C.lv,xv0=C.xv;xpMigrate();C.lv=lvOf(C.ex||0);C.xv=3;
   const needProg=!p||p.ex==null||Number(p.ex)!==Number(C.ex)||(Number(p.lv)||0)!==(C.lv||1)||(Number(p.xv)||0)!==3;
   if(C.ex!==ex0||C.lv!==lv0||C.xv!==xv0)save();
-  else if(needProg){try{await DB.doc("accounts/"+UID).patch({"prog/lv":C.lv||1,"prog/ex":C.ex||0,"prog/xv":3,ts:Date.now(),sid:MY_SID})}catch(e){}}}while(progAgain)}
+  else if(needProg){try{await accDoc("accounts/"+UID).patch({"prog/lv":C.lv||1,"prog/ex":C.ex||0,"prog/xv":3,ts:Date.now(),sid:MY_SID})}catch(e){}}}while(progAgain)}
  finally{progBusy=false}if(!$("#v-hub").hidden){pmCleanup();paintLv()}}
 function pmCleanup(){if(!C)return;xpMigrate();if(C.pl==null&&!C.pmx)return;if(C.pmx>0){C.ex=(C.ex||0)+C.pmx;C.lv=lvOf(C.ex)}["pl","plt","pmk","pmc","pmx"].forEach(k=>delete C[k]);save()}
 function hub(){if(C)xpMigrate();try{if(typeof fallCheck==="function")fallCheck()}catch(e){}const fresh=$("#v-hub").hidden,online=!!(C&&AUTH.uid&&!LOCAL&&DB);show("hub");if(!fresh||!online)pmCleanup();setTimeout(checkComp,800);setTimeout(checkGrant,900);titleProgress();const v=VL[C.v];

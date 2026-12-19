@@ -6,6 +6,7 @@
      지급 update 실패 시 unlock 해 재시도 가능. 성공 후 영수증 유지.
    · 클라는 c/lh·c/clue·보상 가산 금지. done → accTs sync. */
 "use strict";
+const {accRef, accFlushPatch, accDeleteKind} = require("./acc-io");
 
 const {ServerValue} = require("firebase-admin/database");
 const {accountExists, addClueTally, applyFallIfNeeded} = require("./write");
@@ -79,7 +80,7 @@ async function applyTripStart(db, uid, kind, body) {
   if (!uid || !k || !row) return {ok: 0, why: "bad"};
   if (!(await accountExists(db, uid))) return {ok: 0, why: "acc"};
 
-  const root = db.ref("accounts/" + uid);
+  const root = accRef(db, "accounts/" + uid);
   const c = await loadStartSlice(root);
   if (c.fall) return {ok: 0, why: "fall"};
   const mj = c.mj && typeof c.mj === "object" ? c.mj : null;
@@ -322,7 +323,7 @@ async function applyTripClaim(db, uid, kind, body) {
   if (!uid) return {ok: 0, why: "bad"};
   if (!(await accountExists(db, uid))) return {ok: 0, why: "acc"};
 
-  const root = db.ref("accounts/" + uid);
+  const root = accRef(db, "accounts/" + uid);
   const raw = (await root.child(tripPath).get()).val();
   if (!raw || typeof raw !== "object") return {ok: 0, why: "gone"};
 

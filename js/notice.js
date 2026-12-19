@@ -332,8 +332,8 @@ function rstClearTripUI(){
  try{if(typeof clueDraw==="function")clueDraw()}catch(e){}
  try{if(typeof drawPets==="function"&&$("#v-growth")&&!$("#v-growth").hidden)drawPets()}catch(e){}
  try{if(typeof titleState==="function")titleState()}catch(e){}}
-async function rstTakeCloud(due){if(!C||!UID||!DB)return false;
- try{const s=await DB.doc("accounts/"+UID).get();const ch=s.exists&&s.data()&&s.data().c;if(!ch||typeof ch!=="object"||(Number(ch.rsv)||0)<due)return false;
+async function rstTakeCloud(due){if(!C||!UID||!accFsReady())return false;
+ try{const s=await accDoc("accounts/"+UID).get();const ch=s.exists&&s.data()&&s.data().c;if(!ch||typeof ch!=="object"||(Number(ch.rsv)||0)<due)return false;
   /* 회귀 수령: 장기·단서 강제 취소. 알 부화·재고는 0(옛 서버본에 남아 있어도). */
   C=ch;C.lh=null;C.clue=null;C.lhGot={};C.clueGot={};
   try{if(typeof eggRstAbort==="function")eggRstAbort(C);else{C.egg=null;C.eggs=0;C.eggsEv=0;C.eggsEv2=0}}catch(e){C.egg=null;C.eggs=0;C.eggsEv=0;C.eggsEv2=0}
@@ -434,27 +434,27 @@ function drawRst(){const box=$("#rstbox");if(!box)return;if(box.querySelector(".
  const fb=elT("button","btn","유령 친구·명부 정리"),fm=elT("p","msg","");fb.type="button";fb.onclick=()=>frGhostRun(fb,fm);ghost.box.append(fb,fm);box.appendChild(ghost.c);
  drawAdmGrant(box)}
 /* 유령: accounts 에 c/n 이 없는 UID.
-   1) accounts shallow → c/n 있는 것만 생존
+   1) accounts 목록 → c/n 있는 것만 생존
    2) 생존 계정 fr·fq·fo 에서 유령 peer PATCH
    3) who/players/duel/roster 에만 남은 고아 UID 삭제 (계약직 명부 잔재) */
 /* 생존 = accounts/.../c/n 이 있음. 읽기 실패는 생존으로 본다(오삭제 방지).
-   목록은 accounts 루트 shallow(운영자만 규칙 허용). who/players 우회 목록은 쓰지 않는다. */
+   목록은 Firestore accounts 컬렉션(운영자만 list). who/players 우회 목록은 쓰지 않는다. */
 async function frGhostAlive(){let keys=[];
- try{keys=Object.keys((await DB.doc("accounts").peek())||{})}catch(e){}
+ try{keys=await accIds()}catch(e){}
  keys=keys.filter(u=>/^[A-Za-z0-9]{8,128}$/.test(u));
  const alive={};const chunk=40;let unsure=0,named=0;
  for(let i=0;i<keys.length;i+=chunk){const part=keys.slice(i,i+chunk);
   await Promise.all(part.map(async uid=>{
-   try{const s=await DB.doc("accounts/"+uid+"/c/n").get();const n=s.exists?s.data():null;
+   try{const s=await accDoc("accounts/"+uid+"/c/n").get();const n=s.exists?s.data():null;
     if(n!=null&&n!==""){alive[uid]=1;named++}
    }catch(e){alive[uid]=1;unsure++}}))}
  return{alive,unsure,scanned:keys.length,named,src:"accounts"}}
-async function frGhostFix(uid,alive){const body={},take=async(path,prefix)=>{const s=await DB.doc("accounts/"+uid+"/c/"+path).get();const v=s.exists?s.data():null;if(!v||typeof v!=="object")return;
+async function frGhostFix(uid,alive){const body={},take=async(path,prefix)=>{const s=await accDoc("accounts/"+uid+"/c/"+path).get();const v=s.exists?s.data():null;if(!v||typeof v!=="object")return;
   Object.keys(v).forEach(p=>{if(p&&!alive[p])body["c/"+prefix+"/"+p]=null})};
  await take("fr","fr");await take("fq","fq");await take("fo","fo");
  const n=Object.keys(body).length;if(!n)return 0;
  body.ts=Date.now();body.sid="fr-ghost";
- await DB.doc("accounts/"+uid).patch(body);
+ await accDoc("accounts/"+uid).patch(body);
  if(uid===UID&&C){Object.keys(body).forEach(k=>{const m=String(k).match(/^c\/(fr|fq|fo)\/(.+)$/);if(!m)return;C[m[1]]=C[m[1]]||{};delete C[m[1]][m[2]]});try{updNav()}catch(e){}try{save()}catch(e){}}
  return n}
 /* who·players·duel/roster 고아 + 빈 accounts 껍질 삭제. 키는 FS who + accounts.
@@ -462,12 +462,12 @@ async function frGhostFix(uid,alive){const body={},take=async(path,prefix)=>{con
 async function frGhostRoster(alive){let whoK=[],accK=[];
  try{if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);
   if(FS&&typeof whoFsGrabAll==="function"){const sn=await whoFsGrabAll();(sn.docs||[]).forEach(d=>{if(d&&d.id)whoK.push(d.id)})}}catch(e){}
- try{accK=Object.keys((await DB.doc("accounts").peek())||{})}catch(e){}
+ try{accK=await accIds()}catch(e){}
  const bag={};whoK.concat(accK).forEach(u=>{if(/^[A-Za-z0-9]{8,128}$/.test(u)&&!alive[u])bag[u]=1});
  const ids=Object.keys(bag);let gone=0,fail=0,at=0;
  async function worker(){for(;;){const i=at++;if(i>=ids.length)return;const uid=ids[i];
   try{
-   const jobs=[DB.doc("duel/roster/"+uid).delete(),DB.doc("accounts/"+uid).delete(),
+   const jobs=[DB.doc("duel/roster/"+uid).delete(),accDoc("accounts/"+uid).delete(),DB.doc("accounts/"+uid).delete(),
     DB.doc("who/"+uid).delete(),DB.doc("players/"+uid).delete()];
    try{if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);
     if(FS){jobs.push(FS.doc("who/"+uid).delete());jobs.push(FS.doc("players/"+uid).delete())}}catch(e2){}
@@ -476,14 +476,14 @@ async function frGhostRoster(alive){let whoK=[],accK=[];
  if(ids.length)await Promise.all(Array.from({length:Math.min(6,ids.length)},worker));
  try{if(typeof plClear==="function")plClear()}catch(e){}
  return{gone,fail,n:ids.length}}
-async function frGhostRun(btn,msg){if(!ADM[UID]||!XON()||!DB)return;
+async function frGhostRun(btn,msg){if(!ADM[UID]||!XON()||!DB||!accFsReady())return;
  const t=prompt("탈퇴·삭제된 계정이 친구 목록·신청 칸·계약직 명부(who)에 남은 것을 지금 서버에서 지운다.\n이름이 있는 정상 계정은 지우지 않는다.\n캐릭터 본문은 받지 않는다.\n\n계속하려면 '정리'라고 입력해 줘.");
  if((t||"").trim()!=="정리"){msg.style.color="var(--mu)";msg.textContent="취소했다.";return}
  btn.disabled=true;msg.style.color="var(--mu)";msg.textContent="생존 계정을 모으는 중(이름 확인)…";
  let alive={},unsure=0,scanned=0,src="";
  try{const r=await frGhostAlive();alive=r.alive||{};unsure=r.unsure||0;scanned=r.scanned||0;src=r.src||""}catch(e){msg.style.color="var(--bad)";msg.textContent="등록자 목록을 읽지 못했다.";btn.disabled=false;return}
  const ids=Object.keys(alive);
- if(!scanned){msg.style.color="var(--bad)";msg.textContent="accounts 목록을 읽지 못했다. 운영자만 accounts 루트 읽기가 열려 있는지 규칙을 게시한 뒤 다시 하자.";btn.disabled=false;return}
+ if(!scanned){msg.style.color="var(--bad)";msg.textContent="accounts 목록을 읽지 못했다. 운영자만 accounts 목록 읽기가 열려 있는지 규칙을 게시한 뒤 다시 하자.";btn.disabled=false;return}
  if(!ids.length){msg.style.color="var(--bad)";msg.textContent="accounts "+scanned+"개 중 이름이 있는 계정을 확인하지 못했다. 정리하지 않았다.";btn.disabled=false;return}
  let at=0,cleared=0,touched=0,fail=0;const total=ids.length;
  async function worker(){for(;;){const i=at++;if(i>=total)return;const uid=ids[i];if(i%6===0)msg.textContent="유령 친구 정리 중... "+i+" / "+total+" (칸 "+cleared+", 실패 "+fail+")";
@@ -572,9 +572,9 @@ function admGrantPatchBody(r){const body={ts:Date.now(),sid:"admin-grant"};
  if(r.m)body["c/inv/mana"]=admGrantInc(r.m);
  Object.entries(r.inv||{}).forEach(([id,n])=>{n=n|0;if(!id||n<=0)return;body["c/inv/"+id]=admGrantInc(n)});
  return body}
-/* 등록자 UID 목록: accounts 루트 shallow. 운영자 accounts .read 규칙이 필요하다(who 우회 없음). */
+/* 등록자 UID 목록: Firestore accounts 컬렉션. 운영자 list 규칙이 필요하다(who 우회 없음). */
 async function admGrantIds(){let ids=[];
- try{ids=Object.keys((await DB.doc("accounts").peek())||{})}catch(e){}
+ try{ids=await accIds()}catch(e){}
  return ids.filter(u=>/^[A-Za-z0-9]{8,128}$/.test(u))}
 /* 전체 보상용. who.dm=1(휴면·화원)은 빼고, accounts 본문은 받지 않는다.
    시즌 회귀(rstRun)는 admGrantIds 전체(휴면 포함)를 쓴다. */
@@ -583,19 +583,19 @@ async function admGrantActiveIds(){const ids=await admGrantIds();let dm={};
  return ids.filter(u=>!dm[u])}
 async function admGrantSave(uid,r){if(uid===UID&&C){admGrantOnChar(C,r);try{if(typeof titleState==="function")titleState()}catch(e){}try{save();await saveCloud(true)}catch(e){throw e||new Error("save")}return "self"}
  /* 존재만 확인(이름 칸). 본문 전체는 받지 않는다. */
- const nm=await DB.doc("accounts/"+uid+"/c/n").get();if(!nm.exists||nm.data()==null||nm.data()==="")throw new Error("empty");
+ const nm=await accDoc("accounts/"+uid+"/c/n").get();if(!nm.exists||nm.data()==null||nm.data()==="")throw new Error("empty");
  const body=admGrantPatchBody(r);
- if(r.ex){let cur=0;try{const s=await DB.doc("accounts/"+uid+"/c/ex").get();cur=Number(s.exists?s.data():0)||0}catch(e){}
+ if(r.ex){let cur=0;try{const s=await accDoc("accounts/"+uid+"/c/ex").get();cur=Number(s.exists?s.data():0)||0}catch(e){}
   /* 경험은 increment, 레벨만 lvOf(만렙 상한). 넘친 경험 정리 없음. */
   const add=r.ex|0,next=Math.max(0,cur+add),lv=typeof lvOf==="function"?lvOf(next):1;
   if(add>0){body["c/ex"]=admGrantInc(add);body["prog/ex"]=admGrantInc(add)}
   body["c/lv"]=lv;body["c/xv"]=3;body["prog/lv"]=lv;body["prog/xv"]=3}
  const note={k:"gift",t:("운영자 보상: "+admGrantTxt(r)).slice(0,160),u:"",ts:Date.now(),r:false};
- try{const s=await DB.doc("accounts/"+uid+"/c/nt").get();let nt=s.exists&&Array.isArray(s.data())?s.data().slice():[];
+ try{const s=await accDoc("accounts/"+uid+"/c/nt").get();let nt=s.exists&&Array.isArray(s.data())?s.data().slice():[];
   nt.unshift(note);const max=typeof NT_MAX==="number"?NT_MAX:60;if(nt.length>max)nt=nt.slice(0,max);body["c/nt"]=nt}
  catch(e){body["c/nt"]=[note]}
- await DB.doc("accounts/"+uid).patch(body);return "ok"}
-async function admGrantRun(btn,msg,getR){if(!ADM[UID]||!XON()||!DB)return;const r=getR();if(!r){msg.style.color="var(--bad)";msg.textContent="지급할 보상을 하나 이상 정해 줘.";return}
+ await accDoc("accounts/"+uid).patch(body);return "ok"}
+async function admGrantRun(btn,msg,getR){if(!ADM[UID]||!XON()||!DB||!accFsReady())return;const r=getR();if(!r){msg.style.color="var(--bad)";msg.textContent="지급할 보상을 하나 이상 정해 줘.";return}
  const preview=admGrantTxt(r);const t=prompt("등록된 모든 캐릭터에 아래 보상을 지금 서버에 더한다. 접속 중이 아니어도 적용된다.\n\n"+preview+"\n\n계속하려면 '지급'이라고 입력해 줘.");
  if((t||"").trim()!=="지급"){msg.style.color="var(--mu)";msg.textContent="취소했다.";return}
  btn.disabled=true;msg.style.color="var(--mu)";msg.textContent="등록자를 모으는 중...";

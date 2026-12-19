@@ -19,9 +19,9 @@ function setRec(t){recTab=t;$("#dex-box").hidden=t!=="dex";$("#ttl-box").hidden=
 function openRec(){if(recTab==="ttl")titles();else dex()}
 
 /* 도감 기록은 탭을 열 때 서버에서 한 번만 받는다. 분류를 누르거나 보상을 받는 동안에는 다시 묻지 않는다. */
-async function readDex(){if(!C||!AUTH.uid||LOCAL||!DB||dexBusy)return;dexBusy=true;let redraw=false;try{
+async function readDex(){if(!C||!AUTH.uid||LOCAL||!accFsReady()||dexBusy)return;dexBusy=true;let redraw=false;try{
  if(savePending&&typeof saveCloud==="function"){try{await saveCloud(true)}catch(e){}}if(savePending)return;
- const stamp=JSON.stringify(C.dex||null);let d=null;try{const s=await DB.doc("accounts/"+UID+"/c/dex").get();d=s.exists?s.data():null}catch(e){return}
+ const stamp=JSON.stringify(C.dex||null);let d=null;try{const s=await accDoc("accounts/"+UID+"/c/dex").get();d=s.exists?s.data():null}catch(e){return}
  if(savePending||JSON.stringify(C.dex||null)!==stamp||!d||typeof d!=="object")return;
  if(JSON.stringify(d)===stamp)return;C.dex=d;redraw=true;
  if(typeof accBase!=="undefined"&&accBase){try{accBase.dex=JSON.parse(JSON.stringify(d))}catch(e){}}}

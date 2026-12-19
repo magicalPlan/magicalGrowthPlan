@@ -65,14 +65,14 @@ async function devRank(maxAge){let docs=[];try{docs=(await duAll(maxAge)).docs}c
 const devRwTxt=r=>"골드 "+r.g+(r.m?", 마력석 "+r.m:"");
 let devBusy=false;
 /* 순위 보상: 서버(duel/claim → duelDevClaim). 요청 직후 결과를 기다려 바로 보여 준다. */
-async function devClaim(){if(!C||!AUTH.uid||!DB||devBusy||Date.now()<DEV.t1+DEV.GRACE)return;C.cmp=C.cmp||{};const k=DEV.id+"-rw";if(C.cmp[k])return;devBusy=true;
+async function devClaim(){if(!C||!AUTH.uid||!DB||!accFsReady()||devBusy||Date.now()<DEV.t1+DEV.GRACE)return;C.cmp=C.cmp||{};const k=DEV.id+"-rw";if(C.cmp[k])return;devBusy=true;
  try{const mine=C.dev&&C.dev.id===DEV.id?C.dev:null;
   try{await DB.doc("duel/claim/"+UID).set({id:DEV.id,ts:Date.now()})}catch(e){toast("보상 요청을 보내지 못했다.");return}
   toast("⚔ 순위 보상을 확인하는 중…");
   let rw=null;
   for(let i=0;i<40;i++){await new Promise(r=>setTimeout(r,350));
    try{const s=await DB.doc("duel/claim/"+UID).get(),v=s.exists?s.data():null;if(v&&v.done){rw=v.rw||null;break}}catch(e){}
-   try{const s=await DB.doc("accounts/"+UID+"/c/devRw").get(),v=s.exists?s.data():null;if(v&&v.id===DEV.id&&Number(v.ts)>0){rw=v;break}}catch(e){}}
+   try{const s=await accDoc("accounts/"+UID+"/c/devRw").get(),v=s.exists?s.data():null;if(v&&v.id===DEV.id&&Number(v.ts)>0){rw=v;break}}catch(e){}}
   if(typeof accSoftSync==="function")try{await accSoftSync()}catch(e){}
   C.cmp=C.cmp||{};
   /* 골드·마력석은 서버가 이미 넣었다. 클라는 표시·칭호만. */

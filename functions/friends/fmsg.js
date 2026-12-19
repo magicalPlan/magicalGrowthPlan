@@ -1,3 +1,4 @@
+const {accRef, accFlushPatch, accDeleteKind} = require("../account/acc-io");
 /* 친구 소식(fmsg) → 계정 친구 칸 동기화 + ntin 벨.
    경로: fmsg/{받는이}/{보낸이} = { t, ts, n }
    · t 가 req|ok|del|cx 일 때 친구 칸 PATCH + ntin/{to}/fr:…
@@ -17,13 +18,13 @@ function clipName(n) {
 }
 
 async function accountExists(db, uid) {
-  const root = db.ref("accounts/" + uid);
+  const root = accRef(db, "accounts/" + uid);
   if ((await root.child("c/n").get()).exists()) return true;
   return (await root.child("c/ex").get()).exists();
 }
 
 async function readName(db, uid) {
-  const sn = await db.ref("accounts/" + uid + "/c/n").get();
+  const sn = await accRef(db, "accounts/" + uid + "/c/n").get();
   return clipName(sn.val() || "");
 }
 
@@ -31,7 +32,7 @@ async function readName(db, uid) {
 async function patchFriend(db, uid, fields) {
   if (!uid || !(await accountExists(db, uid))) return;
   const bump = Object.assign({ts: Date.now(), sid: SID}, fields);
-  await db.ref("accounts/" + uid).update(bump);
+  await accRef(db, "accounts/" + uid).update(bump);
 }
 
 function clearPeer(uid) {

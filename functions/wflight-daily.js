@@ -1,3 +1,4 @@
+const {accRef, accFlushPatch, accDeleteKind} = require("./account/acc-io");
 /* 희망의 등대 · 등대의 빛 일일 리셋(KST).
    · 계정: c/wfu (수령일 ymd). 지급 시 서버가 오늘로 찍음.
    · 인덱스: flagIndex/wflight/{ymd}/{uid}=1
@@ -15,7 +16,7 @@ async function flushPatch(db, patch) {
   for (let i = 0; i < keys.length; i += CHUNK) {
     const part = {};
     keys.slice(i, i + CHUNK).forEach(k => { part[k] = patch[k]; });
-    await db.ref().update(part);
+    await accFlushPatch(db, part);
   }
 }
 

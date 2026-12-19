@@ -5,7 +5,7 @@ function apiApplyFields(obj,fields){
   const parts=String(path).split("/");let o=obj;
   for(let i=0;i<parts.length-1;i++){const k=parts[i];if(!o[k]||typeof o[k]!=="object")o[k]={};o=o[k]}
   o[parts[parts.length-1]]=fields[path]})}
-/* RTDB ServerValue.increment. 골드처럼 동시 증감이 겹쳐야 하는 칸에 쓴다. */
+/* 증감 표식 {".sv":{increment:n}}. Firestore patch 가 서버 증감으로 받는다. 골드처럼 동시 증감이 겹쳐야 하는 칸에 쓴다. */
 const apiInc=n=>({".sv":{"increment":Math.trunc(Number(n)||0)}});
 /* 바뀐 칸만 PATCH.
    fields = 절대값으로 쓸 칸(가방·장착 등). 로컬 C 에 반영 후 그대로 보낸다.
@@ -24,7 +24,7 @@ function apiAccountWrite(fields,inc){
  Object.keys(fields).forEach(k=>{
   if(inc&&Object.prototype.hasOwnProperty.call(inc,k))return;
   /* 서버 권위 칸: 온라인 PATCH 에 실지 않는다. LOCAL 은 위 early-return 으로 로컬만.
-     새 서버 플래그 추가 시 craftStripPatch·calmineStripPatch·applyPend·RTDB 규칙과 함께 여기도 제외. */
+     새 서버 플래그 추가 시 craftStripPatch·calmineStripPatch·applyPend·Firestore 규칙과 함께 여기도 제외. */
   if(k==="ncN"||k==="ncD"||k==="cmN"||k==="cmD")return;
   body["c/"+k]=fields[k]});
  Object.keys(inc||{}).forEach(k=>{

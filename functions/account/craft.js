@@ -7,6 +7,7 @@
    · 밤하늘천 일일: c/ncN·c/ncD 를 여기서만 증가. 리셋은 ncloth-daily(rfReset).
      RTDB 규칙 scripts/ncloth-rules-fragment.txt 로 클라 쓰기 차단. */
 "use strict";
+const {accRef, accFlushPatch, accDeleteKind} = require("./acc-io");
 
 const {ServerValue} = require("firebase-admin/database");
 const {accountExists} = require("./write");
@@ -59,7 +60,7 @@ async function applyCraft(db, uid, reqId, body) {
   if (!r || !r.out) return {ok: 0, why: "bad"};
   if (!(await accountExists(db, uid))) return {ok: 0, why: "acc"};
 
-  const root = db.ref("accounts/" + uid);
+  const root = accRef(db, "accounts/" + uid);
 
   const lock = await root.child("craftpay/" + gk).transaction(v => {
     if (v != null && v !== 0) return;

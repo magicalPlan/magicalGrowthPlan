@@ -7,6 +7,7 @@
    · 계정 update 의 ts 를 accTs 로 반환 → done.accTs → 클라 워터마크 sync(accSeen=0 상시 금지).
    · 새벽빛 스카프(pexmat): c/pet 함께하기 펫 peqEff → rollPexPay 확률 아이템 칸만 가산. */
 "use strict";
+const {accRef, accFlushPatch, accDeleteKind} = require("./acc-io");
 
 const {ServerValue} = require("firebase-admin/database");
 const {accountExists} = require("./write");
@@ -259,7 +260,7 @@ async function applyPexStart(db, uid, body) {
   if (!uid || !petId || !row) return {ok: 0, why: "bad"};
   if (!(await accountExists(db, uid))) return {ok: 0, why: "acc"};
 
-  const root = db.ref("accounts/" + uid);
+  const root = accRef(db, "accounts/" + uid);
   const pets = petsArr((await root.child("c/pets").get()).val());
   const pet = pets.find(q => q && String(q.id) === petId);
   if (!pet) return {ok: 0, why: "pet"};
@@ -290,7 +291,7 @@ async function applyPexClaim(db, uid, runIdKey, body) {
   if (!uid || !id) return {ok: 0, why: "bad"};
   if (!(await accountExists(db, uid))) return {ok: 0, why: "acc"};
 
-  const root = db.ref("accounts/" + uid);
+  const root = accRef(db, "accounts/" + uid);
   const raw = (await root.child("c/pex/" + id).get()).val();
   if (!raw || typeof raw !== "object") return {ok: 0, why: "gone"};
   const k = String(raw.k || "");

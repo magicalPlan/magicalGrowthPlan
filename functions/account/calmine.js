@@ -7,6 +7,7 @@
    · 클라 PATCH 로 c/cmN·c/cmD 금지(규칙 + calmineStripPatch)
    · RTDB 규칙: scripts/calmine-rules-fragment.txt */
 "use strict";
+const {accRef, accFlushPatch, accDeleteKind} = require("./acc-io");
 
 const {ServerValue} = require("firebase-admin/database");
 const {accountExists} = require("./write");
@@ -48,7 +49,7 @@ async function applyCalminePass(db, uid, reqId, payload) {
   const gate = verifyCalminePass(payload);
   if (!gate.ok) return {ok: 0, why: gate.why || "bad"};
 
-  const root = db.ref("accounts/" + uid);
+  const root = accRef(db, "accounts/" + uid);
   const lock = await root.child("calminepay/" + rk).transaction(v => {
     if (v != null && v !== 0) return;
     return 1;

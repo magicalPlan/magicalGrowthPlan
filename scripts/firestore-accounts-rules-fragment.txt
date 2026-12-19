@@ -1,0 +1,93 @@
+/* Firestore 규칙에 합칠 조각 · accounts 이관.
+   대상 DB: magical-growthplan (asia-northeast3). (default) 에도 같은 조각을 붙인다.
+   붙여 넣을 위치: 기존 firestore.rules 의 match /databases/{database}/documents { ... } 안.
+   isAuth() · isAdmin() 은 기존 규칙을 그대로 쓴다.
+   Admin SDK(Functions·복사 스크립트)는 규칙을 무시한다.
+
+   문서 모양
+     accounts/{uid} = { c, ts, sid, prog, jc? }
+     pays/{uid}/{kind}/{key} = { v }
+       kind: xpay|pexpay|lhpay|cluepay|craftpay|shadypay|peqdmpay|facpay|wflightpay|calminepay
+
+   영수증은 accounts 문서·서브컬렉션에 두지 않는다. 클라 저장이 계정 문서를 읽을 때
+   영수증 키가 따라오지 않고, 규칙도 계정 쓰기와 완전히 분리된다.
+   지급 트랜잭션은 accounts/{uid} 와 pays/{uid}/{kind}/{key} 를 같이 커밋하면 된다.
+
+   배포 전: 이 조각만 올려도 플레이는 아직 RTDB accounts 를 본다. 클라·Functions 전환 전에
+   규칙을 먼저 게시해도 된다. 기존 match 는 지우지 말 것.
+*/
+
+    /* 캐릭터 본문. 본인·운영자 읽기/쓰기. 서버 권위 칸은 클라가 바꾸지 못한다.
+       운영자 클라 SDK 도 서버 칸은 못 고친다. 회귀·일일 리셋은 Functions(Admin)만. */
+    match /accounts/{uid} {
+      allow get: if isAuth() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAuth()
+        && (request.auth.uid == uid || isAdmin())
+        && request.resource.data.keys().hasAll(['c', 'ts', 'sid', 'prog'])
+        && request.resource.data.keys().hasOnly(['c', 'ts', 'sid', 'prog', 'jc'])
+        && request.resource.data.c is map
+        && request.resource.data.ts is number
+        && request.resource.data.sid is string
+        && request.resource.data.sid.size() <= 40
+        && request.resource.data.prog is map
+        && request.resource.data.prog.lv is number
+        && request.resource.data.prog.ex is number
+        && request.resource.data.prog.xv is number
+        && (!('jc' in request.resource.data) || (request.resource.data.jc is string && request.resource.data.jc.size() <= 80))
+        && accountServerFieldsAbsent(request.resource.data);
+      allow update: if isAuth()
+        && (request.auth.uid == uid || isAdmin())
+        && request.resource.data.keys().hasAll(['c', 'ts', 'sid', 'prog'])
+        && request.resource.data.keys().hasOnly(['c', 'ts', 'sid', 'prog', 'jc'])
+        && request.resource.data.c is map
+        && request.resource.data.ts is number
+        && request.resource.data.sid is string
+        && request.resource.data.sid.size() <= 40
+        && request.resource.data.prog is map
+        && request.resource.data.prog.lv is number
+        && request.resource.data.prog.ex is number
+        && request.resource.data.prog.xv is number
+        && accountJcKept()
+        && accountServerFieldsKept();
+      allow delete: if isAuth() && (request.auth.uid == uid || isAdmin());
+    }
+
+    /* 지급 영수증. 클라는 읽기·쓰기 모두 불가. Functions 만 Admin SDK 로 쓴다. */
+    match /pays/{uid} {
+      allow read, write: if false;
+      match /{kind}/{key} {
+        allow read, write: if false;
+      }
+    }
+
+/* 아래 함수는 match 블록 밖, isAdmin() 근처에 둔다. */
+
+    function accountServerKeys() {
+      return ['ncN', 'ncD', 'cmN', 'cmD', 'fu', 'wfu', 'pex', 'lh', 'clue'];
+    }
+    function accountFacFlagKeys() {
+      return ['spring', 'forge', 'drill', 'tower', 'market', 'chapel', 'library', 'workshop'];
+    }
+    function accountFlagMap(c) {
+      return (c.flags is map && c.flags.flag is map) ? c.flags.flag : {};
+    }
+    function accountServerFieldsAbsent(data) {
+      return data.c is map
+        && !data.c.keys().hasAny(accountServerKeys())
+        && !accountFlagMap(data.c).keys().hasAny(accountFacFlagKeys());
+    }
+    function accountJcKept() {
+      return !('jc' in request.resource.data)
+        || (request.resource.data.jc is string
+          && request.resource.data.jc.size() <= 80
+          && (!('jc' in resource.data) || request.resource.data.jc == resource.data.jc));
+    }
+    /* 맵 전체를 칸마다 비교하면 식 1000개 한도를 넘긴다. c·flags.flag 의 diff 만 본다. */
+    function accountServerFieldsKept() {
+      return request.resource.data.c is map
+        && resource.data.c is map
+        && !request.resource.data.c.diff(resource.data.c).affectedKeys().hasAny(accountServerKeys())
+        && !accountFlagMap(request.resource.data.c).diff(accountFlagMap(resource.data.c))
+          .affectedKeys().hasAny(accountFacFlagKeys());
+    }

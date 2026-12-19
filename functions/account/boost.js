@@ -4,6 +4,7 @@
    재해: 슬롯 시드+tally/dr.
    장비: 리본 ex→exMul, 포푸리 gd→gMul (petEff(q,k,c)→peqEff). */
 "use strict";
+const {accRef, accFlushPatch, accDeleteKind} = require("./acc-io");
 
 const {traitIs, traitFx, traitById, traitPartyHas} = require("./char-traits");
 
@@ -462,7 +463,7 @@ async function loadMarchBoost(db, uid, seat, now, cache) {
   const shared = await ensureShared(db, cache || {}, now == null ? Date.now() : now);
   let c = null;
   try {
-    const sn = await db.ref("accounts/" + uid + "/c").get();
+    const sn = await accRef(db, "accounts/" + uid + "/c").get();
     c = sn.exists() ? sn.val() : null;
   } catch (e) { c = null; }
   const village = (seat && seat.v) || (c && c.v) || "";
@@ -512,7 +513,7 @@ async function resolveMarchStartDz(db, uid, curDz, seatDz, now, cache, cHint) {
   let c = cHint && typeof cHint === "object" ? cHint : null;
   if (!c) {
     try {
-      const sn = await db.ref("accounts/" + uid + "/c").get();
+      const sn = await accRef(db, "accounts/" + uid + "/c").get();
       c = sn.exists() ? sn.val() : null;
     } catch (e) { c = null; }
   }

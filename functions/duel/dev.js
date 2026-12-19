@@ -4,6 +4,7 @@
    · 보상: duel/claim/{uid} 요청 → 골드/마력석 · c/cmp · c/devRw · note
    배포: firebase deploy --only functions:duelDevScore,functions:duelDevClaim,database */
 "use strict";
+const {accRef, accFlushPatch, accDeleteKind} = require("../account/acc-io");
 
 const {ServerValue} = require("firebase-admin/database");
 const {todayStr} = require("../account/boost");
@@ -99,7 +100,7 @@ async function applyDevScore(db, uid, mid, body) {
   const sc = tx.snapshot.val() || {};
   await paid.set(1).catch(() => {});
 
-  const root = db.ref("accounts/" + uid);
+  const root = accRef(db, "accounts/" + uid);
   const exists = (await root.child("c/n").get()).exists() || (await root.child("c/ex").get()).exists();
   if (exists) {
     await root.update({
@@ -136,7 +137,7 @@ async function applyDevClaim(db, uid, body) {
   const id = String((body && body.id) || DEV.id);
   if (id !== DEV.id) return {ok: 0, why: "id"};
 
-  const root = db.ref("accounts/" + uid);
+  const root = accRef(db, "accounts/" + uid);
   const cmpKey = "c/cmp/" + DEV.id + "-rw";
   const had = await root.child(cmpKey).get();
   if (had.exists() && had.val()) {

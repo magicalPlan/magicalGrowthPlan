@@ -4,6 +4,7 @@
    · 표: js/shop/merchant.js SHADY_* 와 맞춘다.
    · c 통째·accounts 통째 트랜잭션 금지(클라 PATCH 충돌 → err). */
 "use strict";
+const {accRef, accFlushPatch, accDeleteKind} = require("./acc-io");
 
 const {ServerValue} = require("firebase-admin/database");
 const {accountExists} = require("./write");
@@ -117,7 +118,7 @@ async function applyShadyPull(db, uid, reqId) {
   if (!uid || !gk) return {ok: 0, why: "bad"};
   if (!(await accountExists(db, uid))) return {ok: 0, why: "acc"};
 
-  const root = db.ref("accounts/" + uid);
+  const root = accRef(db, "accounts/" + uid);
 
   /* 1. 영수증 잠금(같은 req 재진입 → dup) */
   const lock = await root.child("shadypay/" + gk).transaction(v => {

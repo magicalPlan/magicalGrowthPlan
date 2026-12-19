@@ -1,3 +1,4 @@
+const {accRef, accFlushPatch, accDeleteKind} = require("./account/acc-io");
 /* 납품 카드 갱신 횟수 일일 리셋(본문).
    · 인덱스: dlvrf/{ymd}/{uid} (클라가 갱신 성공 시 기록).
    · 자정: 오늘이 아닌 날짜 칸만 읽어 해당 uid 의 c/dlv/rf=0 · rfD=오늘, 인덱스 삭제.
@@ -21,7 +22,7 @@ async function flushPatch(db, patch) {
   for (let i = 0; i < keys.length; i += CHUNK) {
     const part = {};
     keys.slice(i, i + CHUNK).forEach(k => { part[k] = patch[k]; });
-    await db.ref().update(part);
+    await accFlushPatch(db, part);
   }
 }
 

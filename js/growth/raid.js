@@ -24,7 +24,7 @@ function pexFill(tpl,nm){return String(tpl||"").replace(/\$\{사역마\s*이름\
 /* c/pex·pexpay·c/dex/px 는 서버(pexClaim)만 쓴다. 클라 PATCH 로 넣거나 지우지 않는다. */
 function pexStripPatch(body){if(!body)return body;Object.keys(body).forEach(k=>{if(k==="c/pex"||k.indexOf("c/pex/")===0||k==="pexpay"||k.indexOf("pexpay/")===0||k==="c/dex/px"||k.indexOf("c/dex/px/")===0)delete body[k]});return body}
 async function pexSync(){try{if(typeof accSyncIfNewer==="function")await accSyncIfNewer()}catch(e){}
- try{if(!C||!DB||!UID)return;const s=await DB.doc("accounts/"+UID+"/c/pex").get();C.pex=s.exists?s.data():null}catch(e){}}
+ try{if(!C||!accFsReady()||!UID)return;const s=await accDoc("accounts/"+UID+"/c/pex").get();C.pex=s.exists?s.data():null}catch(e){}}
 /* done 직후 UI를 막고 기다리지 않는다. 계정 sync 는 백그라운드.
    accTs=done.accTs(서버 계정 ts). 워터마크 대기 후 sync, 실패·없음만 accSeen=0. */
 function pexSyncBg(after,accTs){

@@ -1,20 +1,26 @@
 /* Firestore REST. remote.js(RTDB) 와 같이 Firebase JS SDK 없이 쓴다.
-   mail·elogin·meta·notice·pics·board·board_c·activity·players·who·회귀 마커.
+   mail·elogin·meta·notice·pics·board·board_c·activity·players·who·회귀 마커·accounts.
    notice: 목록(loadNotice·ntcMore NTC_KEEP=10) + 벨 tip 1문서(inbox·5분). meta/doom 은 loadDoom(부트).
    회귀: meta/rst · rstu/{uid} · rr/{uid} (선포·적용 확인, players 카드와 별도).
    옛 RTDB ntin/_pub 없음.
    문서 값은 객체만 된다. mail 은 {e}, elogin 은 {id}.
+   patch: 최상위 키는 통째 교체. "c/gd"·"c.gd" 는 중첩 칸만. null·fsDel() 은 칸 삭제. fsInc(n)·{".sv":{increment:n}} 은 서버 증감.
+   트랜잭션: FS.runTransaction · doc.transact. 문서 delete() 는 문서 자체 삭제.
    DB: FB_FS_DB(기본 magical-growthplan). (default) 쓰지 않는다. */
 let FS=null;
+const FS_DEL={__fs:"del"};
+function fsInc(n){n=Number(n)||0;return{__fs:"inc",n}}
+function fsDel(){return FS_DEL}
 function fsdb(projectId,databaseId){
  projectId=String(projectId||"").trim();
  if(!projectId)throw new Error("FS_PROJECT");
  const dbId=String(databaseId||(typeof FB_FS_DB==="string"&&FB_FS_DB)||"magical-growthplan").trim()||"magical-growthplan";
  const root="https://firestore.googleapis.com/v1/projects/"+encodeURIComponent(projectId)+"/databases/"+encodeURIComponent(dbId)+"/documents";
  const docRes=p=>"projects/"+projectId+"/databases/"+dbId+"/documents/"+String(p||"").replace(/^\/+|\/+$/g,"");
- const qAuth=()=>{
+ const qAuth=tx=>{
   const parts=[];
   if(AUTH&&AUTH.key)parts.push("key="+encodeURIComponent(AUTH.key));
+  if(tx)parts.push("transaction="+encodeURIComponent(tx));
   return parts.length?"?"+parts.join("&"):"";
  };
  const hdr=()=>{
@@ -29,6 +35,7 @@ function fsdb(projectId,databaseId){
   }
   return r;
  };
+ const fail=async r=>{let t="";try{t=await r.text()}catch(e){}throw new Error(r.status+(t?" "+String(t).replace(/\s+/g," ").slice(0,160):""))};
  /* JS ↔ Firestore REST fields */
  const enc=v=>{
   if(v===null)return{nullValue:null};
@@ -68,18 +75,88 @@ function fsdb(projectId,databaseId){
   const f={};Object.keys(data||{}).forEach(k=>{if(data[k]!==undefined)f[k]=enc(data[k])});
   return f;
  };
+ const isDel=v=>v===null||v===FS_DEL||(v&&typeof v==="object"&&v.__fs==="del");
+ const isInc=v=>!!(v&&typeof v==="object"&&!Array.isArray(v)&&(v.__fs==="inc"||(v[".sv"]&&v[".sv"].increment!=null)));
+ const incN=v=>v.__fs==="inc"?Number(v.n)||0:Number(v[".sv"].increment)||0;
+ const incVal=n=>Number.isInteger(n)?{integerValue:String(n)}:{doubleValue:n};
+ /* "c/gd" · "c.gd" → 점 경로. 키에 / 또는 . 이 없으면 최상위 한 칸. */
+ const normPath=k=>{
+  const s=String(k||"").replace(/^\/+|\/+$/g,"");
+  if(!s)return"";
+  return(s.indexOf("/")>=0?s.split("/"):s.split(".")).filter(Boolean).join(".");
+ };
+ const pathSeg=s=>/^[A-Za-z_][A-Za-z0-9_]*$/.test(s)?s:"`"+String(s).replace(/\\/g,"\\\\").replace(/`/g,"\\`")+"`";
+ const maskPath=path=>String(path||"").split(".").map(pathSeg).join(".");
+ const putField=(fields,parts,val)=>{
+  let cur=fields;
+  for(let i=0;i<parts.length-1;i++){
+   const p=parts[i];
+   if(!cur[p]||!cur[p].mapValue)cur[p]={mapValue:{fields:{}}};
+   if(!cur[p].mapValue.fields)cur[p].mapValue.fields={};
+   cur=cur[p].mapValue.fields;
+  }
+  cur[parts[parts.length-1]]=val;
+ };
+ /* patch 본문 → :commit write. 최상위 객체·배열은 통째. 경로 키만 중첩. */
+ const patchWrite=(p,d)=>{
+  const bag={};
+  Object.keys(d||{}).forEach(k=>{if(d[k]!==undefined){const path=normPath(k);if(path)bag[path]=d[k]}});
+  const paths=Object.keys(bag);
+  if(!paths.length)return null;
+  const fields={},mask=[],xforms=[];
+  paths.forEach(path=>{
+   const v=bag[path],mp=maskPath(path);
+   if(isInc(v)){xforms.push({fieldPath:mp,increment:incVal(incN(v))});return}
+   mask.push(mp);
+   if(isDel(v))return;
+   putField(fields,path.split("."),enc(v));
+  });
+  if(mask.length){
+   const w={update:{name:docRes(p),fields},updateMask:{fieldPaths:mask}};
+   if(xforms.length)w.updateTransforms=xforms;
+   return w;
+  }
+  return{transform:{document:docRes(p),fieldTransforms:xforms}};
+ };
+ const setWrite=(p,d)=>({update:{name:docRes(p),fields:toFields(d)}});
+ const delWrite=p=>({delete:docRes(p)});
+ const commit=async(writes,tx)=>{
+  const body={writes:writes||[]};
+  if(tx)body.transaction=tx;
+  const r=await fx(root+":commit"+qAuth(),{method:"POST",headers:hdr(),body:JSON.stringify(body)});
+  if(!r.ok)await fail(r);
+  try{await r.json()}catch(e){}
+ };
+ const beginTx=async()=>{
+  const r=await fx(root+":beginTransaction"+qAuth(),{method:"POST",headers:hdr(),body:"{}"});
+  if(!r.ok)await fail(r);
+  const j=await r.json();
+  if(!j||!j.transaction)throw new Error("FS_TX");
+  return j.transaction;
+ };
+ const rollbackTx=async tx=>{
+  if(!tx)return;
+  try{await fx(root+":rollback"+qAuth(),{method:"POST",headers:hdr(),body:JSON.stringify({transaction:tx})})}catch(e){}
+ };
+ const retryTx=(e,status,text)=>{
+  const s=status||Number(String(e&&e.message||"").split(" ")[0])||0;
+  const t=String(text||e&&e.message||"");
+  return s===409||s===429||s===503||/ABORTED|UNAVAILABLE/i.test(t);
+ };
  const sn=(id,v)=>({id,exists:v!=null,data:()=>v==null?undefined:JSON.parse(JSON.stringify(v))});
  const docUrl=p=>root+"/"+String(p||"").replace(/^\/+|\/+$/g,"").split("/").map(encodeURIComponent).join("/");
+ const readDoc=async(p,tx)=>{
+  const r=await fx(docUrl(p)+qAuth(tx),{headers:hdr()});
+  if(r.status===404)return sn(String(p||"").split("/").pop(),null);
+  if(!r.ok)await fail(r);
+  const id=String(p||"").split("/").pop();
+  return sn(id,fromDoc(await r.json()));
+ };
  const D=p=>{
   const id=String(p||"").split("/").pop();
   return{
    id,path:p,
-   get:async()=>{
-    const r=await fx(docUrl(p)+qAuth(),{headers:hdr()});
-    if(r.status===404)return sn(id,null);
-    if(!r.ok)throw new Error(r.status);
-    return sn(id,fromDoc(await r.json()));
-   },
+   get:async()=>readDoc(p),
    set:async d=>{
     const fields=toFields(d),body=JSON.stringify({fields}),h=hdr();
     /* 있으면 PATCH, 없으면 컬렉션에 documentId 로 생성 */
@@ -91,26 +168,32 @@ function fsdb(projectId,databaseId){
       +"?documentId="+encodeURIComponent(docId)+(AUTH&&AUTH.key?"&key="+encodeURIComponent(AUTH.key):"");
      r=await fx(u,{method:"POST",headers:h,body});
     }
-    if(!r.ok){let t="";try{t=await r.text()}catch(e){}throw new Error(r.status+(t?" "+String(t).replace(/\s+/g," ").slice(0,160):""))}
+    if(!r.ok)await fail(r);
     return fromDoc(await r.json());
    },
-   /* 일부 필드만. null 은 nullValue. updateMask 는 documents.patch 쿼리 바인딩이
-      환경에 따라 거절되어(: Unknown name updateMask.fieldPaths) :commit 본문으로 보낸다. */
+   /* 일부 필드만. null·fsDel 은 칸 삭제. 중첩은 "c/gd"·"c.gd".
+      updateMask 는 documents.patch 쿼리 바인딩이 환경에 따라 거절되어 :commit 본문으로 보낸다. */
    patch:async d=>{
-    const keys=Object.keys(d||{}).filter(k=>d[k]!==undefined);
-    if(!keys.length)return;
-    const fields=toFields(d);
-    const body=JSON.stringify({writes:[{update:{name:docRes(p),fields},updateMask:{fieldPaths:keys}}]});
-    const r=await fx(root+":commit"+qAuth(),{method:"POST",headers:hdr(),body});
-    if(!r.ok){let t="";try{t=await r.text()}catch(e){}throw new Error(r.status+(t?" "+String(t).replace(/\s+/g," ").slice(0,160):""))}
-    try{await r.json()}catch(e){}
+    const w=patchWrite(p,d);
+    if(!w)return;
+    await commit([w]);
     return d;
    },
    delete:async()=>{
     const r=await fx(docUrl(p)+qAuth(),{method:"DELETE",headers:hdr()});
     if(r.status===404)return;
     if(!r.ok)throw new Error(r.status);
-   }
+   },
+   /* RTDB transact 와 같음. fn(cur) 가 undefined 면 쓰지 않는다. */
+   transact:async fn=>runTransaction(async tx=>{
+    const snap=await tx.get(p);
+    const cur=snap.exists?snap.data():null;
+    let next=fn(cur);
+    if(next&&typeof next.then==="function")next=await next;
+    if(next===undefined)return cur;
+    tx.set(p,next);
+    return next;
+   })
   };
  };
  /* collection list: runQuery. where · orderBy · startAfter · limit · select. */
@@ -136,10 +219,12 @@ function fsdb(projectId,databaseId){
     structuredQuery.where=filters.length===1?filters[0]:{compositeFilter:{op:"AND",filters}};
    }
    if(o.ob){
-    structuredQuery.orderBy=[
-     {field:{fieldPath:o.ob},direction:o.obDir||"DESCENDING"},
-     {field:{fieldPath:"__name__"},direction:o.obDir||"DESCENDING"}
-    ];
+    structuredQuery.orderBy=o.ob==="__name__"
+     ?[{field:{fieldPath:"__name__"},direction:o.obDir||"DESCENDING"}]
+     :[
+      {field:{fieldPath:o.ob},direction:o.obDir||"DESCENDING"},
+      {field:{fieldPath:"__name__"},direction:o.obDir||"DESCENDING"}
+     ];
    }
    if(o.after&&o.after.length&&o.ob){
     const vals=o.after.map((v,i)=>{
@@ -164,9 +249,46 @@ function fsdb(projectId,databaseId){
    return{docs};
   }
  });
+ /* 읽기·쓰기 트랜잭션. 충돌(ABORTED)이면 최대 5회. fn 이 던지면 rollback. */
+ async function runTransaction(fn,opt){
+  const tries=Math.max(1,Number(opt&&opt.tries)||5);
+  let last=null;
+  for(let i=0;i<tries;i++){
+   let txId=null,done=false;
+   try{
+    txId=await beginTx();
+    const writes=[];
+    const tx={
+     get:path=>readDoc(path,txId),
+     set:(path,data)=>{writes.push(setWrite(path,data))},
+     patch:(path,data)=>{const w=patchWrite(path,data);if(w)writes.push(w)},
+     delete:path=>{writes.push(delWrite(path))}
+    };
+    const result=await fn(tx);
+    if(!writes.length){await rollbackTx(txId);done=true;return result}
+    try{
+     await commit(writes,txId);
+     done=true;
+     return result;
+    }catch(e){
+     last=e;
+     if(retryTx(e)&&i+1<tries)continue;
+     throw e;
+    }
+   }catch(e){
+    last=e;
+    if(!done&&retryTx(e)&&i+1<tries)continue;
+    throw e;
+   }finally{
+    if(txId&&!done)await rollbackTx(txId);
+   }
+  }
+  throw last||new Error("409");
+ }
  return{
   doc:D,
   collection:c=>Q(c,{}),
+  runTransaction,
   /* 공개 읽기 헬퍼(로그인 전 mail·elogin). */
   peek:async p=>{
    const r=await fx(docUrl(p)+qAuth(),{headers:{"Content-Type":"application/json"}});
