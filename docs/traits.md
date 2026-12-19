@@ -14,7 +14,7 @@
 | 최초 뽑기 | `js/create.js` | `TR[R(TR.length)]`로 등급과 함께 최대 3회 뽑고 하나 선택 |
 | 재뽑기 | `js/growth/growth.js` `retrait()` | 현재와 다른 특성으로 변경 (비용·쿨다운은 성장 쪽 상수) |
 | 전투력 | `js/common/formula.js` `tpw()` / `pw()` | 허브·참가 시 `p` 값 |
-| 전투력 미러 | `functions/roster-mirror.js` `mirrorPw()` | 서버 로스터용 (펫 % 일부 제외) |
+| 전투력 미러 | `functions/roster-mirror.js` `mirrorPw()` | 서버 로스터용. 클라 `pw()` 와 같은 식 |
 | 경험·절망 | `js/common/formula.js` `gain()` | 클라 공통 보정 |
 | 경험·절망(서버) | `functions/account/boost.js` `gainDzMod` / `gainExMod` / `marchMuls` / `marchSide` | 온라인 출정 정산 |
 | 출정 시뮬 | `js/room.js` · `functions/sim/engine.js` | `startSim` / `simStep` / `applyEv` (클라·서버 대칭) |
