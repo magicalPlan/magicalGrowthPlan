@@ -1,0 +1,32 @@
+/* RTDB accounts 쓰기: 운영자 타인 쓰기를 막는다. 본인 쓰기는 다음 단계에서 막는다.
+   콘솔에서 accounts 칸만 이 조각으로 바꾼다. 읽기는 그대로 둔다. */
+"accounts": {
+  ".read": "auth != null && auth.token.admin === true",
+  "$uid": {
+    ".read": "auth != null && (auth.uid === $uid || auth.token.admin === true)",
+    ".write": "auth != null && auth.uid === $uid",
+    "c": {
+      "cmN": { ".write": false },
+      "cmD": { ".write": false },
+      "ncN": { ".write": false },
+      "ncD": { ".write": false },
+      "fu": { ".write": false },
+      "wfu": { ".write": false },
+      "flags": {
+        "flag": {
+          "spring": { ".write": false },
+          "forge": { ".write": false },
+          "drill": { ".write": false },
+          "tower": { ".write": false },
+          "market": { ".write": false },
+          "chapel": { ".write": false },
+          "library": { ".write": false },
+          "workshop": { ".write": false }
+        }
+      }
+    },
+    "lhpay": { ".write": false },
+    "cluepay": { ".write": false },
+    "pexpay": { ".write": false }
+  }
+}

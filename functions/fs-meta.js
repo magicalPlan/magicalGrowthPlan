@@ -49,10 +49,13 @@ async function adminsMap() {
   }
 }
 
-/* 컬렉션 문서 id 목록(고아 정리·동기화 대상). n 만 투영. */
+/* 컬렉션 문서 id 목록(고아 정리·동기화 대상).
+   accounts 는 본문 n 이 c 안에 있어 ts 만 투영한다. who·players 는 n. */
 async function fsColIds(col) {
   const out = [];
-  const sn = await fs().collection(String(col || "")).select("n").get();
+  const name = String(col || "");
+  const field = name === "accounts" ? "ts" : "n";
+  const sn = await fs().collection(name).select(field).get();
   sn.forEach(d => { if (d && d.id) out.push(d.id); });
   return out;
 }
