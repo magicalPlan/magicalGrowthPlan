@@ -70,16 +70,15 @@ function openProfile(uid){if(!uid||typeof playersGet!=="function")return;pfU=uid
    const src=selfImg||picOkSrc(typeof p.im==="string"?p.im:"");
    if(src){const i=document.createElement("img");i.className="av";i.alt="프로필 이미지";i.src=src;hero.appendChild(i);if(selfImg){i.dataset.u=uid;i.dataset.pts=String(Date.now())}else hiAv(i,uid,Number(p.ts)||0)}}
   const intro=document.createElement("div"),h=document.createElement("h2");h.className="profile-name";h.textContent=cn(uid,p.n||"이름 없는 캐릭터");intro.appendChild(h);
-  const sub=document.createElement("p");sub.className="profile-sub";sub.textContent=VL[p.v]?VL[p.v].n:"소속 미상";intro.appendChild(sub);if(tiName(p.ti,p.tn)){const ti=document.createElement("p");ti.className="ttl-tag";ti.style.margin="6px 0 0";ti.textContent="✦ "+tiName(p.ti,p.tn);intro.appendChild(ti)}
+  const sub=document.createElement("p");sub.className="profile-sub";const attrTxt=(Array.isArray(p.a)?p.a:String(p.a||"").split(" · ")).map(x=>String(x||"").trim()).filter(Boolean).join(" ");const traitNm=String(p.t||"").trim();sub.textContent=[VL[p.v]?VL[p.v].n:"소속 미상",traitNm,attrTxt].filter(Boolean).join(" · ");intro.appendChild(sub);if(tiName(p.ti,p.tn)){const ti=document.createElement("p");ti.className="ttl-tag";ti.style.margin="6px 0 0";ti.textContent="✦ "+tiName(p.ti,p.tn);intro.appendChild(ti)}
   if(dormant){const hw=document.createElement("p");hw.className="ttl-tag";hw.style.margin="6px 0 0";hw.textContent="화원 · 휴면 계정";intro.appendChild(hw)}
   hero.appendChild(intro);b.appendChild(hero);
   if(p.fl){const w=document.createElement("p");w.className="fallbar";w.textContent="이 마법소녀는 타락했다. 친구라면 마을의 '타락한 친구' 목록에서 맞서 되돌릴 수 있다.";b.appendChild(w)}
   const stat=document.createElement("div");stat.className="profile-statgrid";
-  const stats=[...(p.pet&&PETS[p.pet.s]?[["사역마",PETS[p.pet.s][1]+" "+String(p.pet.n||"").slice(0,10)+" ("+(Number(p.pet.l)||1)+"단계)"]]:[]),["계약 등급",(p.g||"-")+"등급"],["속성",p.a||"미설정"],["레벨",p.lv||1],["토벌 횟수",(p.cl==null?0:p.cl)+"회"],["장착 무기",p.wp||"없음"],["전투력",p.pw==null?"-":p.pw],["절망도",(p.dz==null?"-":p.dz+"/100")],["경험치",p.ex==null?"-":p.ex]];
+  const stats=[...(p.pet&&PETS[p.pet.s]?[["사역마",PETS[p.pet.s][1]+" "+String(p.pet.n||"").slice(0,10)+" ("+(Number(p.pet.l)||1)+"단계)"]]:[]),["계약 등급",(p.g||"-")+"등급"],["레벨",p.lv||1],["장착 무기",p.wp||"없음"],["전투력",p.pw==null?"-":p.pw],["절망도",(p.dz==null?"-":p.dz+"/100")]];
   stats.forEach(([label,value])=>{const box=document.createElement("div");box.className="profile-stat";const sm=document.createElement("small"),strong=document.createElement("strong");sm.textContent=label;strong.textContent=String(value);box.append(sm,strong);stat.appendChild(box)});b.appendChild(stat);
   const section=(title,value)=>{if(typeof value!=="string"||!value.trim())return;const sec=document.createElement("section");sec.className="profile-section";const sh=document.createElement("h3"),para=document.createElement("p");sh.textContent=title;para.textContent=value.slice(0,300);sec.append(sh,para);b.appendChild(sec)};
   section("마을 소개",VL[p.v]?VL[p.v].d:"");
-  section("계약 특성",p.t? p.t+(p.td?" — "+p.td:""):"");
   const attrs=String(p.a||"").split(" · ").filter(Boolean).map(a=>{const x=AT.find(t=>t[0]===a);return x?a+" — "+x[2]:a});
   section("속성 효과",attrs.join("\n"));
   const pf=p.pf&&typeof p.pf==="object"?p.pf:{};

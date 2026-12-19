@@ -269,7 +269,7 @@ html.pf-force-ruin #hc .bar i,html.pf-force-ruin .profile-modal .bar i{filter:gr
  html.pf-force-ruin .ros-hw,html.pf-force-ruin .ros-title,html.pf-force-ruin #v-roster>.hint{animation:none!important;text-shadow:1px 0 #e0405a44,-1px 0 #3a8ec844}
 }
 .profile-name{font-family:"Gowun Batang",serif;font-size:1.45rem;color:#efe6cf;margin:0}
-.profile-sub{color:var(--mu);font-size:.9rem;margin:3px 0 0}
+.profile-sub{color:var(--mu);font-size:.9rem;margin:3px 0 0;overflow-wrap:anywhere}
 .profile-section{margin-top:16px;padding-top:12px;border-top:1px solid var(--ln)}
 .profile-section h3{margin:0 0 8px;color:#d8c79a;font-size:1rem;letter-spacing:.04em}
 .profile-section p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
