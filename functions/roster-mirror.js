@@ -4,12 +4,13 @@
       · accounts/{uid}/c 를 읽어 FS players·who merge.
       · 계정/이름 없으면 FS players·who 삭제 + RTDB duel/roster 삭제.
       · on/la/dm/im 은 클라·휴면 경로가 유지(미러는 g·lv·a·t·pet·pw 등).
-   2) RTDB watch (accounts/c 만 감시 · players/who 는 FS 쓰기)
+   2) RTDB watch 는 이관 전 경로다. 계정 본선이 FS 이면 이 트리거는 계정 쓰기를 보지 못한다.
       · lv,g,a,t,pet 개별 경로. 카드 슬라이스+동반 펫 1행만 읽음.
       · rosterMirrorPetsWatch: 동반 펫 레벨 문턱 → FS pet·pw.
       · rosterMirrorCreateWatch: c 최초 생성.
       · n·v·ti 는 클라 pubSync/whoPut.
    accounts/c 이관: ROSTER_MIRROR_PAUSE=true → sync·watch 전부 no-op.
+   계정 읽기는 Firestore accounts. RTDB accounts 는 보지 않는다.
    클라 ROSTER_PUB_PAUSE 와 같이 켠다. 이관 후 false 로 되돌리고 재배포.
    배포: firebase deploy --only functions:rosterMirrorSync,functions:rosterMirrorWatch,functions:rosterMirrorWatchG,functions:rosterMirrorWatchA,functions:rosterMirrorWatchT,functions:rosterMirrorWatchPet,functions:rosterMirrorPetsWatch,functions:rosterMirrorCreateWatch */
 "use strict";
@@ -18,6 +19,7 @@ const {onRequest} = require("firebase-functions/v2/https");
 const {onValueWritten, onValueCreated} = require("firebase-functions/v2/database");
 const {getAuth} = require("firebase-admin/auth");
 const {traitIs, traitFx} = require("./account/char-traits");
+const {accRef} = require("./account/acc-io");
 
 /* accounts/c 이관 중 true. false 로 바꾸면 미러 재개. */
 const ROSTER_MIRROR_PAUSE = true;
@@ -145,21 +147,14 @@ const MIRROR_PW_FIELDS = ["lv", "g", "b", "dz", "t", "wp", "wl", "a", "rn"];
 const MIRROR_CARD_FIELDS = ["n", "v", "ti", "cl", "rsv", "pet"];
 const MIRROR_CARD_SLICE = Array.from(new Set(MIRROR_PW_FIELDS.concat(MIRROR_CARD_FIELDS)));
 
-function dbUrlOf(db) {
-  try {
-    return String((db && db.app && db.app.options && db.app.options.databaseURL) || "").replace(/\/+$/, "");
-  } catch (e) {
-    return "";
-  }
-}
-
 async function readMirrorFields(db, uid, fields) {
-  const base = "accounts/" + uid + "/c/";
   const list = fields || [];
-  const sns = await Promise.all(list.map(f => db.ref(base + f).get()));
+  const sn = await accRef(db, "accounts/" + uid + "/c").get();
+  const src = sn.exists() ? sn.val() : null;
   const c = {};
-  list.forEach((f, i) => {
-    if (sns[i].exists()) c[f] = sns[i].val();
+  if (!src || typeof src !== "object") return c;
+  list.forEach(f => {
+    if (Object.prototype.hasOwnProperty.call(src, f) && src[f] !== undefined) c[f] = src[f];
   });
   return c;
 }
@@ -168,43 +163,12 @@ async function readMirrorPwSlice(db, uid) {
   return readMirrorFields(db, uid, MIRROR_PW_FIELDS);
 }
 
-/* 동반 펫 1행만. shallow 로 키 → id 조회 → 해당 행. 실패 시 pets 노드 fallback. */
+/* 동반 펫 1행만. Firestore accounts/{uid}.c.pets 에서 id 로 찾는다. */
 async function findTogetherPetRow(db, uid, petId) {
   const want = String(petId || "");
   if (!want) return null;
-  const base = "accounts/" + uid + "/c/pets";
-  let keys = [];
   try {
-    const url = dbUrlOf(db);
-    const token = await accessToken();
-    if (url) keys = await shallowKeys(url, base, token);
-  } catch (e) {
-    keys = [];
-  }
-  if (keys.length) {
-    let hit = "";
-    try {
-      const idSns = await Promise.all(keys.map(k => db.ref(base + "/" + k + "/id").get()));
-      for (let i = 0; i < keys.length; i++) {
-        if (String(idSns[i].exists() ? idSns[i].val() || "" : "") === want) {
-          hit = keys[i];
-          break;
-        }
-      }
-    } catch (e) {
-      hit = "";
-    }
-    if (hit !== "") {
-      try {
-        const rowSn = await db.ref(base + "/" + hit).get();
-        return rowSn.exists() ? rowSn.val() : null;
-      } catch (e) {
-        return null;
-      }
-    }
-  }
-  try {
-    const sn = await db.ref(base).get();
+    const sn = await accRef(db, "accounts/" + uid + "/c/pets").get();
     if (!sn.exists()) return null;
     return asPets(sn.val()).find(q => q && String(q.id || "") === want) || null;
   } catch (e) {
@@ -286,7 +250,7 @@ async function applyRosterMirrorUid(db, uid) {
   if (!id) return {ok: 0, why: "uid"};
   let c = null;
   try {
-    const sn = await db.ref("accounts/" + id + "/c").get();
+    const sn = await accRef(db, "accounts/" + id + "/c").get();
     c = sn.exists() ? sn.val() : null;
   } catch (e) {
     return {ok: 0, why: "read"};
@@ -383,44 +347,15 @@ function buildWho(c, mode, playersBody) {
   return body;
 }
 
-async function accessToken() {
-  try {
-    const admin = require("firebase-admin");
-    const cred = admin.app().options.credential;
-    if (cred && typeof cred.getAccessToken === "function") {
-      const t = await cred.getAccessToken();
-      return t && t.access_token ? t.access_token : "";
-    }
-  } catch (e) { /* ignore */ }
-  return "";
-}
-
-/* REST shallow 로 키만 모은다(계정 본문 다운로드 방지). */
-async function shallowKeys(dbUrl, path, token) {
-  const base = String(dbUrl || "").replace(/\/+$/, "");
-  if (!base) return [];
-  const url = base + "/" + path + ".json?shallow=true" +
-    (token ? "&access_token=" + encodeURIComponent(token) : "");
-  const r = await fetch(url);
-  if (!r.ok) throw new Error("shallow_" + path + "_" + r.status);
-  const j = await r.json();
-  return Object.keys(j || {}).filter(okUid);
-}
-
 async function collectUids(db, hint) {
   const bag = {};
   if (Array.isArray(hint) && hint.length) {
     hint.forEach(u => { const id = okUid(u); if (id) bag[id] = 1; });
     return Object.keys(bag);
   }
-  const dbUrl = (db && db.app && db.app.options && db.app.options.databaseURL) ||
-    "https://magical-growth-default-rtdb.asia-southeast1.firebasedatabase.app";
-  const token = await accessToken();
-  try {
-    (await shallowKeys(dbUrl, "accounts", token)).forEach(u => { bag[u] = 1; });
-  } catch (e) { /* */ }
   try {
     const {fsColIds} = require("./fs-meta");
+    (await fsColIds("accounts")).forEach(u => { if (okUid(u)) bag[u] = 1; });
     (await fsColIds("players")).forEach(u => { if (okUid(u)) bag[u] = 1; });
     (await fsColIds("who")).forEach(u => { if (okUid(u)) bag[u] = 1; });
   } catch (e) { /* */ }
@@ -521,7 +456,7 @@ function createRosterMirrorSync(getDatabase) {
     for (const id of ids) {
       let c = null;
       try {
-        const sn = await db.ref("accounts/" + id + "/c").get();
+        const sn = await accRef(db, "accounts/" + id + "/c").get();
         c = sn.exists() ? sn.val() : null;
       } catch (e) {
         readFail++;
@@ -687,8 +622,8 @@ function createRosterMirrorPetsWatch(getDatabase) {
     let row = null;
     try {
       const [petSn, rowSn] = await Promise.all([
-        db.ref("accounts/" + uid + "/c/pet").get(),
-        db.ref("accounts/" + uid + "/c/pets/" + idx).get()
+        accRef(db, "accounts/" + uid + "/c/pet").get(),
+        accRef(db, "accounts/" + uid + "/c/pets/" + idx).get()
       ]);
       together = String(petSn.exists() ? petSn.val() || "" : "");
       row = rowSn.exists() ? rowSn.val() : null;

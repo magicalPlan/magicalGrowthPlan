@@ -15,6 +15,9 @@ const sn=(id,v)=>({id,exists:v!=null,data:()=>v==null?undefined:JSON.parse(JSON.
    「저장하지 못했다」 배너만 뜨고, 내용은 브라우저 pend 에 남는 오탐이 많았다. */
 const NET_MS=20000,ACC_MS=45000;
 const writeMs=(p,ms)=>ms!=null?ms:(String(p||"").indexOf("accounts/")===0?ACC_MS:NET_MS);
+/* RTDB accounts 쓰기는 규칙과 같이 클라에서 막는다. 본문은 Firestore accounts. */
+const accRtdbWriteOff=p=>{const s=String(p||"");return s==="accounts"||s.indexOf("accounts/")===0};
+const accRtdbDeny=()=>Promise.reject(new Error("403"));
 const tf=(u,o,ms)=>{const opt=Object.assign({cache:"no-store"},o);if(typeof AbortController!=="function")return fetch(u,opt);const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms||NET_MS);return fetch(u,Object.assign(opt,{signal:ac.signal})).finally(()=>clearTimeout(t))};
 const fx=async(mk,o,ms)=>{let r=await tf(mk(),o,ms);if(r.status===401&&AUTH.rt&&AUTH.key){try{await refresh();r=await tf(mk(),o,ms)}catch(e){}}return r};
 /* SAME: 데이터가 그대로라 서버가 본문 없이 304를 준 경우. JSON과 겹치지 않는 표식이다. */
@@ -63,11 +66,11 @@ const live=(mk,emit,err,fallback,opt)=>{if(typeof EventSource!=="function"){if(t
  document.addEventListener("visibilitychange",vis);open();
  return()=>{on=false;clearTimeout(retryT);clearStale();document.removeEventListener("visibilitychange",vis);close();if(typeof stopPoll==="function")stopPoll()}};
 const D=(p,lv)=>{const id=p.split("/").pop();return{id,path:p,get:async()=>sn(id,await J(()=>U(p))),
- set:async(d,ms)=>{const body=JSON.stringify(d),lim=writeMs(p,ms);let r;try{r=await fx(()=>U(p),{method:"PUT",body},lim)}catch(e){acctFail(p,body,e);throw new Error(acctWhy(e))}if(!r.ok){await acctHttp(p,body,r);throw new Error(r.status)}},
- patch:async(d,ms)=>{const body=JSON.stringify(d),lim=writeMs(p,ms);let r;try{r=await fx(()=>U(p),{method:"PATCH",body},lim)}catch(e){acctFail(p,body,e);throw new Error(acctWhy(e))}if(!r.ok){await acctHttp(p,body,r);throw new Error(r.status)}},
+ set:async(d,ms)=>{if(accRtdbWriteOff(p))return accRtdbDeny();const body=JSON.stringify(d),lim=writeMs(p,ms);let r;try{r=await fx(()=>U(p),{method:"PUT",body},lim)}catch(e){acctFail(p,body,e);throw new Error(acctWhy(e))}if(!r.ok){await acctHttp(p,body,r);throw new Error(r.status)}},
+ patch:async(d,ms)=>{if(accRtdbWriteOff(p))return accRtdbDeny();const body=JSON.stringify(d),lim=writeMs(p,ms);let r;try{r=await fx(()=>U(p),{method:"PATCH",body},lim)}catch(e){acctFail(p,body,e);throw new Error(acctWhy(e))}if(!r.ok){await acctHttp(p,body,r);throw new Error(r.status)}},
  peek:async()=>J(()=>U(p,"shallow=true")),
- delete:async ms=>{const r=await fx(()=>U(p),{method:"DELETE"},ms);if(!r.ok)throw new Error(r.status)},
- transact:async fn=>{for(let i=0;i<4;i++){const r=await fx(()=>U(p),{headers:{"X-Firebase-ETag":"true"}});if(!r.ok)throw new Error(r.status);const tag=r.headers.get("ETag");let cur=null;try{cur=await r.json()}catch(e){cur=null}if(cur===undefined)cur=null;const next=fn(cur);if(next===undefined)return cur;const w=await fx(()=>U(p),{method:"PUT",headers:tag?{"if-match":tag}:{},body:JSON.stringify(next)});if(w.status===412)continue;if(!w.ok)throw new Error(w.status);return next}throw new Error("412")},
+ delete:async ms=>{if(accRtdbWriteOff(p))return accRtdbDeny();const r=await fx(()=>U(p),{method:"DELETE"},ms);if(!r.ok)throw new Error(r.status)},
+ transact:async fn=>{if(accRtdbWriteOff(p))return accRtdbDeny();for(let i=0;i<4;i++){const r=await fx(()=>U(p),{headers:{"X-Firebase-ETag":"true"}});if(!r.ok)throw new Error(r.status);const tag=r.headers.get("ETag");let cur=null;try{cur=await r.json()}catch(e){cur=null}if(cur===undefined)cur=null;const next=fn(cur);if(next===undefined)return cur;const w=await fx(()=>U(p),{method:"PUT",headers:tag?{"if-match":tag}:{},body:JSON.stringify(next)});if(w.status===412)continue;if(!w.ok)throw new Error(w.status);return next}throw new Error("412")},
  live:()=>D(p,1),
  onSnapshot:(f,e,ms,opt)=>{const keep=!!(opt&&opt.keep),stale=!!(opt&&opt.stale),liveOpt={keep,stale},pl=()=>poll(bag=>J(()=>U(p),bag),j=>f(sn(id,j)),e,ms,keep);
   if(lv&&ms===0)return live(()=>U(p),j=>f(sn(id,j)),e,null,liveOpt);

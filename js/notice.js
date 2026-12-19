@@ -459,7 +459,7 @@ async function frGhostFix(uid,alive){const body={},take=async(path,prefix)=>{con
  return n}
 /* who·players·duel/roster 고아 + 빈 FS accounts 껍질 삭제. 키는 FS who + accounts.
    RTDB who/players 는 옛 잔재만 같이 지운다(클라 미러 쓰기는 중단됨).
-   RTDB accounts 는 운영자 클라 쓰기를 막았으므로 여기서 지우지 않는다. */
+   RTDB accounts 는 클라 쓰기를 막았으므로 여기서 지우지 않는다. */
 async function frGhostRoster(alive){let whoK=[],accK=[];
  try{if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);
   if(FS&&typeof whoFsGrabAll==="function"){const sn=await whoFsGrabAll();(sn.docs||[]).forEach(d=>{if(d&&d.id)whoK.push(d.id)})}}catch(e){}
