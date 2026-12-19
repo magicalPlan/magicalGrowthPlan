@@ -6,6 +6,7 @@
    · 남김: 게시판/chat 본문, 진행 중 대련 xb, 마을 기여(vfac·vfactop·guard) — 탈퇴 비용 대비 영향 작아 생략.
    배포: firebase deploy --only functions:accountLeave */
 "use strict";
+const {accRef, accFlushPatch, accDeleteKind} = require("./account/acc-io");
 
 const {onRequest} = require("firebase-functions/v2/https");
 const {getAuth} = require("firebase-admin/auth");
@@ -19,12 +20,19 @@ async function flushPatch(db, patch) {
   for (let i = 0; i < keys.length; i += CHUNK) {
     const part = {};
     keys.slice(i, i + CHUNK).forEach(k => { part[k] = patch[k]; });
-    await db.ref().update(part);
+    await accFlushPatch(db, part);
   }
 }
 
 async function delPath(db, path) {
-  try { await db.ref(path).set(null); return true; } catch (e) { return false; }
+  try {
+    if (String(path || "").indexOf("accounts/") === 0 && String(path).split("/").length === 2) {
+      await accRef(db, path).set(null);
+      return true;
+    }
+    await db.ref(path).set(null);
+    return true;
+  } catch (e) { return false; }
 }
 
 function takePeers(bag, o) {
@@ -97,7 +105,7 @@ async function wipeAccount(db, uid, opt) {
 
   let c = null;
   try {
-    const sn = await db.ref("accounts/" + uid + "/c").get();
+    const sn = await accRef(db, "accounts/" + uid + "/c").get();
     c = sn.exists() ? sn.val() : null;
   } catch (e) { c = null; }
 

@@ -1,3 +1,4 @@
+const {accRef, accFlushPatch, accDeleteKind} = require("./acc-io");
 /* 서버 → accounts/{uid} 작은 경로 PATCH.
    통째 트랜잭션 금지. 토벌·지급으로 느는 칸만 ServerValue.increment / 소수 필드 update.
    마치 pay: 경제·재료·단서·절망·전 fx·부적/깃발/지도/스킬 소모·펫 XP·알.
@@ -14,7 +15,7 @@ const WITCH_WIN = 7 * 86400000;
 const WITCH_HP = 3;
 
 async function accountExists(db, uid) {
-  const root = db.ref("accounts/" + uid);
+  const root = accRef(db, "accounts/" + uid);
   const ex = await root.child("c/ex").get();
   if (ex.exists()) return true;
   const n = await root.child("c/n").get();
@@ -63,7 +64,7 @@ async function pushMarchNote(root, text, grantKey) {
    마치 applyMarchPay 가 dz 만 100 으로 두고 fallen 을 안 부르던 구멍을 막는다.
    이미 c/fall 이 있으면 no-op(클라 fallCheck 와 이중 손실 방지). */
 async function applyFallIfNeeded(db, uid) {
-  const root = db.ref("accounts/" + uid);
+  const root = accRef(db, "accounts/" + uid);
   const dz = Math.max(0, Math.min(100, Number((await root.child("c/dz").get()).val()) || 0));
   if (dz < 100) return false;
   const fallCur = (await root.child("c/fall").get()).val();
@@ -188,7 +189,7 @@ async function companionPetEntry(root, cHint) {
 }
 async function applyMarchPay(db, uid, pay, grantKey, noteText, opts) {
   if (!pay || !(await accountExists(db, uid))) return false;
-  const root = db.ref("accounts/" + uid);
+  const root = accRef(db, "accounts/" + uid);
   const cHint = opts && opts.c && typeof opts.c === "object" ? opts.c : null;
   const sharedCache = opts && opts.cache && typeof opts.cache === "object" ? opts.cache : null;
   const gk = xpayKey(grantKey);
@@ -339,9 +340,9 @@ async function addClueTally(db, uid, n) {
   if (!n) return;
   const season = clpAt(Date.now());
   if (!season) return;
-  const nameSnap = await db.ref("accounts/" + uid + "/c/n").get();
+  const nameSnap = await accRef(db, "accounts/" + uid + "/c/n").get();
   const nm = String(nameSnap.val() || "").slice(0, 20);
-  const meSnap = await db.ref("accounts/" + uid + "/c/clp/n").get();
+  const meSnap = await accRef(db, "accounts/" + uid + "/c/clp/n").get();
   const meN = Math.max(0, Number(meSnap.val()) || 0);
   const primary = db.ref("tally/clue/" + season.id);
   await primary.update({n: ServerValue.increment(n)});

@@ -1,3 +1,4 @@
+const {accRef, accFlushPatch, accDeleteKind} = require("./account/acc-io");
 /* 마을 시설 일일 이용 플래그 리셋.
    · 저장: accounts/{uid}/c/flags/flag/{facKey}=1  (spring·forge·… · d/u 없음)
    · 인덱스: flagIndex/fu/{ymd}/{uid}/{facKey}=1 (이용 성공 시 서버가 기록)
@@ -26,7 +27,7 @@ async function flushPatch(db, patch) {
   for (let i = 0; i < keys.length; i += CHUNK) {
     const part = {};
     keys.slice(i, i + CHUNK).forEach(k => { part[k] = patch[k]; });
-    await db.ref().update(part);
+    await accFlushPatch(db, part);
   }
 }
 

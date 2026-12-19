@@ -1,3 +1,4 @@
+const {accRef, accFlushPatch, accDeleteKind} = require("./account/acc-io");
 /* 칼로웰 채굴 아르바이트 일일 통과 횟수 리셋.
    · 계정: c/cmN(오늘 통과 횟수) · c/cmD(날짜 ymd KST)
      → 서버만 씀(applyCalminePass 증가 · 여기 리셋). 클라·클라이언트 SDK 쓰기 금지.
@@ -18,7 +19,7 @@ async function flushPatch(db, patch) {
   for (let i = 0; i < keys.length; i += CHUNK) {
     const part = {};
     keys.slice(i, i + CHUNK).forEach(k => { part[k] = patch[k]; });
-    await db.ref().update(part);
+    await accFlushPatch(db, part);
   }
 }
 

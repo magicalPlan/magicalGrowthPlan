@@ -6,6 +6,7 @@
    · 재접속 시 클라가 activity.la 갱신·dm 해제·공개 사진 재업로드.
    · accounts 전체 스캔 없음. */
 "use strict";
+const {accRef, accFlushPatch, accDeleteKind} = require("./account/acc-io");
 
 const {onSchedule} = require("firebase-functions/v2/scheduler");
 const {FieldValue} = require("firebase-admin/firestore");
@@ -35,7 +36,7 @@ async function flushPatch(db, patch) {
   for (let i = 0; i < keys.length; i += CHUNK) {
     const part = {};
     keys.slice(i, i + CHUNK).forEach(k => { part[k] = patch[k]; });
-    await db.ref().update(part);
+    await accFlushPatch(db, part);
   }
 }
 

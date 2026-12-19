@@ -3,6 +3,7 @@
    · 공유 공지 벨은 FS notice tip 1문서 + C.nts(클라 5분 폴링). 옛 ntin/_pub·pushNtinPub 폐기.
    Admin SDK 로만 쓴다. 게시판·공명·선물·친구·1:1 벨이 여기를 공유한다. */
 "use strict";
+const {accRef, accFlushPatch, accDeleteKind} = require("./account/acc-io");
 
 const TEXT_MAX = 160;
 
@@ -22,7 +23,7 @@ function ntinId(id) {
 }
 
 async function accountExists(db, uid) {
-  const root = db.ref("accounts/" + uid);
+  const root = accRef(db, "accounts/" + uid);
   if ((await root.child("c/n").get()).exists()) return true;
   return (await root.child("c/ex").get()).exists();
 }

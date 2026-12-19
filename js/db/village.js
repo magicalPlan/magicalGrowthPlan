@@ -72,7 +72,7 @@ async function apiVfacRecover(onStep){if(!DB||!ADM[UID])throw new Error("admin")
   if(src.fc&&typeof src.fc==="object")Object.keys(FAC_KEY).forEach(k=>{const pt=Math.max(0,Math.min(1e6,Number(src.fc[k])||0));if(pt>(row.fc[k]||0))row.fc[k]=pt})};
  step("기여 기록을 모으는 중...");
  try{const sn=await once(DB.collection("score"));(sn.docs||[]).forEach(d=>{const p=d.data()||{};take(d.id,{n:p.n,v:p.v,fc:p.fc})})}catch(e){}
- let ids=[];try{ids=Object.keys((await DB.doc("accounts").peek())||{}).filter(u=>/^[A-Za-z0-9]{8,128}$/.test(u))}catch(e){throw new Error("accounts")}
+ let ids=[];try{ids=(await accIds()).filter(u=>/^[A-Za-z0-9]{8,128}$/.test(u))}catch(e){throw new Error("accounts")}
  let at=0,failRead=0;
  async function worker(){for(;;){const i=at++;if(i>=ids.length)return;const uid=ids[i];if(i%8===0)step("플레이어 기여를 확인하는 중... "+i+" / "+ids.length);
   try{const s=await playersGet(uid),p=s&&s.exists?s.data():null;if(!p){failRead++;continue}

@@ -86,7 +86,7 @@ function saveCause(c){const raw=String(c||""),msg=String(lastSaveErr&&lastSaveEr
  if(raw==="400")return {id:"format",msg,kb};
  if(raw==="413")return {id:"size",kb};
  if(raw==="412")return {id:"clash"};
- if(raw==="401"||raw==="403"){
+ if(raw==="401"||raw==="403"||/^40[13]\b/.test(raw)){
   if(/갱신 실패/.test(diag)||/expired|TOKEN_EXPIRED|credential is no longer valid/i.test(msg))return {id:"login"};
   if(/작은 저장 성공/.test(diag))return {id:"body",kb:kb||Number((diag.match(/(\d+)KB/)||[])[1])||0,msg};
   if(/쓰기 권한/.test(diag))return {id:"rule"};
@@ -193,14 +193,14 @@ function pickTrip(local,remote,got){
 function tripClaimed(local,remote,got){return!(local&&typeof local==="object")&&!!(remote&&typeof remote==="object")&&!!(got&&got[String(remote.sd||"")])}
 /* 서버 회귀 번호(c.rsv · FS rr/{uid})가 이 탭보다 크면, 회귀 전 캐릭터로 PATCH/set 하지 말고 서버본을 받는다.
    ts 레이스로 accSync 를 놓친 옛 탭이 레벨·골드·가방만 되돌리는 것을 막는다. */
-async function rstDueRemote(){if(!AUTH.uid||!DB)return 0;let due=0;
- try{const sn=await DB.doc("accounts/"+AUTH.uid+"/c/rsv").get();if(sn.exists)due=Math.max(due,Number(sn.data())||0)}catch(e){}
+async function rstDueRemote(){if(!AUTH.uid||!accFsReady())return 0;let due=0;
+ try{const sn=await accDoc("accounts/"+AUTH.uid+"/c/rsv").get();if(sn.exists)due=Math.max(due,Number(sn.data())||0)}catch(e){}
  try{if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);
   if(FS){const sn=await FS.doc("rr/"+AUTH.uid).get();if(sn.exists)due=Math.max(due,Number((sn.data()||{}).id)||0)}}catch(e){}
  return due}
-async function rstAbortStaleSave(){if(!AUTH.uid||!C||!DB)return false;const due=await rstDueRemote();if(!(due>(Number(C.rsv)||0)))return false;
+async function rstAbortStaleSave(){if(!AUTH.uid||!C||!accFsReady())return false;const due=await rstDueRemote();if(!(due>(Number(C.rsv)||0)))return false;
  try{clearPend()}catch(e){}
- try{const full=await DB.doc("accounts/"+AUTH.uid).get();if(!full.exists)return true;const d=full.data()||{},ch=d.c;
+ try{const full=await accDoc("accounts/"+AUTH.uid).get();if(!full.exists)return true;const d=full.data()||{},ch=d.c;
   /* 회귀 서버본으로 통째 교체. keepPwBonus 금지 — 옛 C.b 가 더 커도 회귀 우선.
      장기·단서는 서버본에 남아 있어도 강제 취소(진행·완료 미수령 포함, 보상 없음).
      알 부화·재고는 0(옛 서버본에 남아 있어도). */
@@ -229,10 +229,10 @@ function accServerHoldEnter(){accServerHold++}
 function accServerHoldLeave(){accServerHold=Math.max(0,(accServerHold|0)-1)}
 async function accWaitAccTs(accTs,ms){
  accTs=Math.floor(Number(accTs)||0);ms=Math.max(0,Number(ms)||8000);
- if(!AUTH||!AUTH.uid||!DB||!(accTs>0))return false;
+ if(!AUTH||!AUTH.uid||!accFsReady()||!(accTs>0))return false;
  const t0=Date.now(),path="accounts/"+AUTH.uid+"/ts";
  while(Date.now()-t0<ms){
-  try{const sn=await DB.doc(path).get();const v=sn.exists?Number(sn.data())||0:0;if(v>=accTs)return true}catch(e){}
+  try{const sn=await accDoc(path).get();const v=sn.exists?Number(sn.data())||0:0;if(v>=accTs)return true}catch(e){}
   await new Promise(r=>setTimeout(r,120))}
  return false}
 async function accSyncAfterServer(accTs,after){
@@ -264,20 +264,16 @@ async function accSyncAfterServer(accTs,after){
    이미 정산한 장기/단서(claimed)는 보상 직후 수치(dz·dzT·gd·ex…)를 통째로 이 탭 값을 쓴다(타락 시 제외).
    토스트: 다른 탭의 MY_SID 일 때만. 서버 sid·이 탭 MY_SID·sid 없음은 생략
    (서버 지급 직후 이 탭 PATCH 가 sid 를 덮거나, sync 중 자기 쓰기가 끼면 오탐이 났다). */
-async function accSyncIfNewer(){if(!AUTH.uid||!C||!DB||accSeen==null)return false;
- let remoteTs=0;try{const sn=await DB.doc("accounts/"+AUTH.uid+"/ts").get();remoteTs=sn.exists?Number(sn.data())||0:0}catch(e){return false}
- if(!(remoteTs>Number(accSeen)))return false;
- /* 계정 루트(accounts/{uid}) 통째 GET 하지 않는다. sync 가 쓰는 칸만 경로를 나눠 받는다(다운로드·과금 절약).
-    쪼개 받기:
-      1) ts   — 위에서 이미 GET. 변경 여부·accSeen 기준.
-      2) c    — 캐릭터 본문. rem 으로 C 병합(경험·골드·절망·가방…).
-      3) sid  — 마지막 쓰기 주체. xpay·다른 기기 토스트 quiet 판정.
-    안 받는 것: jc·xpay 이력·기타 루트 형제. prog 는 village readProg 등 별도 경로. */
- let rem=null,sidRaw="";
+async function accSyncIfNewer(){if(!AUTH.uid||!C||!accFsReady()||accSeen==null)return false;
+ /* Firestore 는 계정 문서 한 장이 읽기 단위다. ts 가 더 새면 같은 문서의 c·sid 를 쓴다.
+    영수증 pays 는 이 문서에 없다. prog 는 village readProg 등 별도 경로. */
+ let remoteTs=0,rem=null,sidRaw="";
  try{
-  const base="accounts/"+AUTH.uid;
-  const[cSn,sidSn]=await Promise.all([DB.doc(base+"/c").get(),DB.doc(base+"/sid").get()]);
-  rem=cSn.exists?cSn.data():null;sidRaw=sidSn.exists?sidSn.data():""}catch(e){return false}
+  const sn=await accDoc("accounts/"+AUTH.uid).get();
+  const d=sn.exists?sn.data():null;
+  remoteTs=d?Number(d.ts)||0:0;
+  if(!(remoteTs>Number(accSeen)))return false;
+  rem=d&&d.c;sidRaw=d&&d.sid!=null?d.sid:""}catch(e){return false}
  if(!rem||typeof rem!=="object"){accSeen=remoteTs;return false}
  const d={c:rem,sid:sidRaw,ts:remoteTs};
  const mine=JSON.parse(JSON.stringify(C)),base=accBase;
@@ -515,11 +511,12 @@ async function saveRescue(){if(saveFix)return false;saveFix=true;try{
  try{if(await rstAbortStaleSave()){saveDiag="";return true}}catch(e){}
  let tok=true;try{if(AUTH.rt&&AUTH.key)await refresh()}catch(e){tok=false}
  const order=AUTH.jc?(AUTH.nojc?[false,true]:[true,false]):[false];
- for(const jc of order){try{await DB.doc("accounts/"+AUTH.uid).set(savePayload(jc));accSeen=lastPut;if(AUTH.jc&&!jc)AUTH.nojc=1;if(jc)AUTH.nojc=0;saveDiag="";return true}catch(e){}}
+ for(const jc of order){try{await accDoc("accounts/"+AUTH.uid).set(savePayload(jc));accSeen=lastPut;if(AUTH.jc&&!jc)AUTH.nojc=1;if(jc)AUTH.nojc=0;saveDiag="";return true}catch(e){}}
  /* 코드를 넣어도, 빼도 저장이 안 되면 기억된 코드가 틀린 것일 수 있다. 코드를 비워 화면에 코드 입력칸이 나오게 한다. */
- let accEx=true;try{accEx=!!(await DB.doc("accounts/"+AUTH.uid).peek())}catch(e){}
+ let accEx=true;try{accEx=!!(await accDoc("accounts/"+AUTH.uid).peek())}catch(e){}
  if(AUTH.jc&&!accEx){AUTH.jc="";AUTH.nojc=0;try{localStorage.removeItem("mgr_jc_"+AUTH.uid)}catch(e){}}
- let small=false;try{await DB.doc("accounts/"+AUTH.uid+"/ts").set(Date.now());small=true}catch(e){}
+ /* 문서가 없을 때 ts 만 쓰면 생성 규칙에 걸린다. 있는 문서에만 ts 를 올려 권한을 가늠한다. */
+ let small=false;try{if(accEx){await accDoc("accounts/"+AUTH.uid).patch({ts:Date.now()});small=true}}catch(e){}
  const kb=Math.round(JSON.stringify(savePayload(false)).length/1024);
  saveDiag=" [진단: 토큰 "+(tok?"정상":"갱신 실패")+" · 작은 저장 "+(small?"성공 → 저장 내용("+kb+"KB)이 규칙에 걸림":"실패 → 계정 쓰기 권한 자체가 막힘")+"]";return false}finally{saveFix=false}}
 function saveCloud(now){
@@ -532,7 +529,7 @@ function saveCloud(now){
      바뀐 칸은 이미 pend(local)에 있고, 다시 보이면 visibility→accSoftSync / 아래 go 가 올린다.
      saveWait 는 풀지 않아, 보이는 뒤 저장이 끝날 때까지 saveNow 호출자가 기다린다. */
   if(document.hidden){savePending=true;return}
-  const go=async()=>{if(!AUTH.uid||!C||!DB){savePending=false;saveBusy=false;wakeSave(false);return}
+  const go=async()=>{if(!AUTH.uid||!C||!accFsReady()){savePending=false;saveBusy=false;wakeSave(false);return}
    if(document.hidden){savePending=true;saveBusy=false;return}
    /* 수상 상자 서버 지급 중: 옛 절대값 PATCH·MY_SID 가 차감/보상을 덮고 '다른 기기' 토스트를 만든다. */
    if(typeof shadyBusy!=="undefined"&&shadyBusy){savePending=true;saveBusy=false;return}
@@ -558,13 +555,13 @@ function saveCloud(now){
     if(saveAgain||JSON.stringify(C)!==stamp){savePending=true;saveAgain=false;return go()}
     accBase=JSON.parse(stamp);savePending=false;saveBusy=false;clearPend();wakeSave(true)};
    const fail=async e=>{const c=String(e&&e.message||e);
-    if((c==="401"||c==="403")&&await saveRescue()){saveWarn("");done();return}
+    if((c==="401"||c==="403"||/^40[13]\b/.test(c))&&await saveRescue()){saveWarn("");done();return}
     /* 네트워크·응답 지연은 배너 전에 SAVE_SOFT_MAX 번 조용히 재시도. soft 중에는 saveWait 를 풀지 않는다. */
     const soft=saveCause(c);if((soft.id==="timeout"||soft.id==="offline")&&saveSoft<SAVE_SOFT_MAX){saveSoft++;saveBusy=false;savePending=true;clearTimeout(saveRetryT);saveRetryT=setTimeout(()=>{saveAgain=true;saveCloud(true)},3000);return}
     saveWarn(c);saveBusy=false;wakeSave(false);clearTimeout(saveRetryT);saveRetryT=setTimeout(()=>{saveAgain=true;saveCloud(true)},15000)};
    if(!accReady||!accBase){
     try{if(await rstAbortStaleSave())return finishNoWrite()}catch(e){}
-    return DB.doc("accounts/"+AUTH.uid).set(savePayload(AUTH.jc&&!AUTH.nojc)).then(()=>{accSeen=lastPut;saveWarn("");done()}).catch(fail)}
+    return accDoc("accounts/"+AUTH.uid).set(savePayload(AUTH.jc&&!AUTH.nojc)).then(()=>{accSeen=lastPut;saveWarn("");done()}).catch(fail)}
    /* 직렬화 후 여기 올 때의 sent 가 대기 중 변경의 마지막 상태 → 같은 칸은 마지막 값만 PATCH. */
    let body=accDiff(sent);body=accPwBonusPatch(body,accBase);
    try{if(typeof pexStripPatch==="function")pexStripPatch(body);if(typeof tripStripPatch==="function")tripStripPatch(body);if(typeof shadyStripPatch==="function")shadyStripPatch(body);if(typeof craftStripPatch==="function")craftStripPatch(body);if(typeof calmineStripPatch==="function")calmineStripPatch(body);if(typeof facStripPatch==="function")facStripPatch(body);if(typeof dlvStripPatch==="function")dlvStripPatch(body)}catch(e){}
@@ -576,7 +573,7 @@ function saveCloud(now){
    /* sync~PATCH 사이에 납품·시설 등 낙관 반영이 끼면 옛 body 를 보내지 않고 다시 diff. */
    if(JSON.stringify(C)!==stamp){savePending=true;saveAgain=false;return go()}
    if(typeof dlvWriting==="function"&&dlvWriting()){savePending=true;saveBusy=false;return}
-   return DB.doc("accounts/"+AUTH.uid).patch(body).then(()=>{accSeen=lastPut;saveWarn("");done()}).catch(fail)};
+   return accDoc("accounts/"+AUTH.uid).patch(body).then(()=>{accSeen=lastPut;saveWarn("");done()}).catch(fail)};
   if(now)go();else sct=setTimeout(()=>go(),600)})}
 /* 자연 회복 켜고 끄기: 꺼 둔 동안에는 절망도가 저절로 내려가지 않는다. 다시 켜면 그때부터 10분을 새로 센다(꺼 둔 시간은 소급되지 않는다). */
 function healToggle(){if(!C)return;C.healOff=!C.healOff;C.dzT=Date.now();save();toast(C.healOff?"절망도 자연 회복을 껐다.":"절망도 자연 회복을 켰다. 10분마다 다시 내려간다.");if(!$("#v-hub").hidden)hub()}
@@ -624,7 +621,7 @@ function rescueBuild(p){const a=String(p.a||"").split(" · ").filter(x=>AT.some(
 async function enterGame(){UID=AUTH.uid;AUTH.jc=AUTH.jc||lget("mgr_jc_"+UID)||"";
  /* 이 브라우저에 기억된 비밀 코드가 지금 코드와 다르면(예전 코드) 버린다. 틀린 코드를 계속 보내면 첫 저장이 영원히 막힌다. */
  if(AUTH.jc){let ok=false;try{ok=await codeOk(AUTH.jc)}catch(e){ok=true}if(!ok){AUTH.jc="";try{localStorage.removeItem("mgr_jc_"+UID)}catch(e){}}}DB=fbdb(FBU);if(typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);LOCAL=false;let d=null;
- try{const s=await DB.doc("accounts/"+UID).get();d=s.exists?s.data():null;accSeen=d?Number(d.ts)||null:null}catch(e){const c=String(e.message||e);throw new Error("서버에서 계정 정보를 읽지 못했다. "+(c==="401"||c==="403"?"데이터베이스 규칙에서 읽기가 막혀 있다. 규칙을 게시했는지 확인해야 한다.":c==="404"?"데이터베이스를 찾지 못했다. 데이터베이스를 만들었는지, 주소가 맞는지 확인해야 한다.":"서버에 접속하지 못했다. 주소와 인터넷 연결을 확인해야 한다.")+" (오류: "+c+", 주소: "+FBU+")")}
+ try{const s=await accDoc("accounts/"+UID).get();d=s.exists?s.data():null;accSeen=d?Number(d.ts)||null:null}catch(e){const c=String(e.message||e);throw new Error("서버에서 계정 정보를 읽지 못했다. "+(c==="401"||c==="403"?"데이터베이스 규칙에서 읽기가 막혀 있다. 규칙을 게시했는지 확인해야 한다.":c==="404"?"데이터베이스를 찾지 못했다. Firestore 데이터베이스를 만들었는지 확인해야 한다.":"서버에 접속하지 못했다. 주소와 인터넷 연결을 확인해야 한다.")+" (오류: "+c+")")}
  C=null;if(d&&d.c){C=d.c;accMark();accReady=true;
   // 개인 회귀가 이 브라우저보다 새로우면, 회귀 전에 남긴 바뀐 칸은 붙이지 않는다.
   try{if(typeof rstFresh==="function")await rstFresh()}catch(e){}
@@ -675,7 +672,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")imgClose()});
 let accSoftBusy=false;
 /* 탭이 다시 보이거나, 미전송이 있을 때 ts 만 먼저 보고 필요하면 맞춘 뒤 저장을 다시 올린다.
    장기 토벌·단서는 서버 go/take + accSyncAfterServer 가 맡긴다. 진행 중(lhOn) 주기 sync/save 는 하지 않는다. */
-async function accSoftSync(){if(!AUTH.uid||!C||!DB||document.hidden||accSoftBusy)return;accSoftBusy=true;
+async function accSoftSync(){if(!AUTH.uid||!C||!accFsReady()||document.hidden||accSoftBusy)return;accSoftBusy=true;
  try{let changed=false;try{changed=!!(await accSyncIfNewer())}catch(e){}
   let hasPend=false;try{hasPend=!!localStorage.getItem("mgr_pend_"+AUTH.uid)}catch(e){}
   if(hasPend||savePending)await saveNowOk();

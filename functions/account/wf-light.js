@@ -6,6 +6,7 @@
    · 자정: rfReset → runWfLightDailyReset 이 c/wfu 초기화
    · 클라 PATCH 로 c/wfu 금지(규칙 + facStripPatch) */
 "use strict";
+const {accRef, accFlushPatch, accDeleteKind} = require("./acc-io");
 
 const {ServerValue} = require("firebase-admin/database");
 const {accountExists} = require("./write");
@@ -30,7 +31,7 @@ async function applyWfLight(db, uid, reqId) {
   if (!uid || !rk) return {ok: 0, why: "bad"};
   if (!(await accountExists(db, uid))) return {ok: 0, why: "acc"};
 
-  const root = db.ref("accounts/" + uid);
+  const root = accRef(db, "accounts/" + uid);
   /* 같은 reqId 재진입만 막음. 하루 1회는 아래 c/wfu 트랜잭션. */
   const lock = await root.child("wflightpay/" + rk).transaction(v => {
     if (v != null && v !== 0) return;

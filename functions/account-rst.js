@@ -7,6 +7,7 @@
    · 명부만 맞추는 rosterMirrorSync 와 다름. 회귀는 이 함수만 쓴다.
    배포: firebase deploy --only functions:accountRst */
 "use strict";
+const {accRef, accFlushPatch, accDeleteKind} = require("./account/acc-io");
 
 const {onRequest} = require("firebase-functions/v2/https");
 const {getAuth} = require("firebase-admin/auth");
@@ -104,15 +105,15 @@ async function delQuiet(db, path) {
 
 /* 한 계정: 캐릭터 되돌림 + 그 UID 명부 반영까지 한 흐름. */
 async function rstOneAccount(db, uid, rstId) {
-  const sn = await db.ref("accounts/" + uid + "/c").get();
+  const sn = await accRef(db, "accounts/" + uid + "/c").get();
   const src = sn.exists() ? sn.val() : null;
   if (!src || typeof src !== "object") return "empty";
 
   const ch = shapedOf(src, rstId);
   const ts = Date.now();
 
-  await db.ref("accounts/" + uid + "/c").set(ch);
-  await db.ref("accounts/" + uid).update({
+  await accRef(db, "accounts/" + uid + "/c").set(ch);
+  await accRef(db, "accounts/" + uid).update({
     prog: {lv: ch.lv || 1, ex: ch.ex || 0, xv: ch.xv || 3},
     ts,
     sid: "admin-rst"
@@ -128,11 +129,11 @@ async function rstOneAccount(db, uid, rstId) {
     delQuiet(db, "rooms/xr/" + uid),
     delQuiet(db, "event_minigame/flanders/rank/" + uid),
     delQuiet(db, "shady/go/" + uid),
-    delQuiet(db, "accounts/" + uid + "/shadypay"),
+    accDeleteKind(db, uid, "shadypay"),
     delQuiet(db, "craft/go/" + uid),
-    delQuiet(db, "accounts/" + uid + "/craftpay"),
+    accDeleteKind(db, uid, "craftpay"),
     delQuiet(db, "peqdm/go/" + uid),
-    delQuiet(db, "accounts/" + uid + "/peqdmpay")
+    accDeleteKind(db, uid, "peqdmpay")
   ]);
 
   try {

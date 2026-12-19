@@ -6,6 +6,7 @@
    · 15레벨 슬롯은 전설(r=3) 고정. 같은 펫에 동일 코드(c) 중복 없음.
    · 변광석 변경은 클라 PATCH(가방). 서버 pettrr/pettrp 없음. */
 "use strict";
+const {accRef, accFlushPatch, accDeleteKind} = require("./acc-io");
 
 /* 친밀도 단계(boost.js 와 동일). boost 를 require 하면 petTraitEff 순환이 생기므로 여기만 둔다. */
 const PET_LV = (() => { const a = [0]; for (let i = 0; i < 14; i++) a.push(a[i] + 10 * (i + 2)); return a; })();
@@ -158,7 +159,7 @@ function findPet(pets, petId) {
 /* 빈 해금 슬롯만 굴려 PATCH. 반환: 새로 넣은 슬롯 수. */
 async function grantPetTraits(db, uid, petId) {
   if (!uid || !petId) return 0;
-  const root = db.ref("accounts/" + uid);
+  const root = accRef(db, "accounts/" + uid);
   const petsSnap = await root.child("c/pets").get();
   if (!petsSnap.exists()) return 0;
   const pets = petsSnap.val();
