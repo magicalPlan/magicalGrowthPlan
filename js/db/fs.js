@@ -145,8 +145,13 @@ function fsdb(projectId,databaseId){
  };
  const sn=(id,v)=>({id,exists:v!=null,data:()=>v==null?undefined:JSON.parse(JSON.stringify(v))});
  const docUrl=p=>root+"/"+String(p||"").replace(/^\/+|\/+$/g,"").split("/").map(encodeURIComponent).join("/");
- const readDoc=async(p,tx)=>{
-  const r=await fx(docUrl(p)+qAuth(tx),{headers:hdr()});
+ const readDoc=async(p,tx,mask)=>{
+  let q=qAuth(tx);
+  if(Array.isArray(mask)&&mask.length){
+   const m=mask.map(f=>"mask.fieldPaths="+encodeURIComponent(String(f))).join("&");
+   q=q?q+"&"+m:"?"+m;
+  }
+  const r=await fx(docUrl(p)+q,{headers:hdr()});
   if(r.status===404)return sn(String(p||"").split("/").pop(),null);
   if(!r.ok)await fail(r);
   const id=String(p||"").split("/").pop();
@@ -156,7 +161,7 @@ function fsdb(projectId,databaseId){
   const id=String(p||"").split("/").pop();
   return{
    id,path:p,
-   get:async()=>readDoc(p),
+   get:async opt=>readDoc(p,null,opt&&opt.mask),
    set:async d=>{
     const fields=toFields(d),body=JSON.stringify({fields}),h=hdr();
     /* 있으면 PATCH, 없으면 컬렉션에 documentId 로 생성 */
