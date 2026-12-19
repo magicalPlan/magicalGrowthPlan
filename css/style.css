@@ -55,7 +55,7 @@ a.btn{display:block;text-align:center;text-decoration:none}
 .ovl{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:18px}
 .ovl-alo{background:#000c;z-index:60}
 .ovl-dask{background:#000c;z-index:70}
-.ovl-pfo{background:#000b;z-index:80}
+.ovl-pfo{background:#000b;z-index:80;overflow:hidden}
 
 /* 다크 판타지 테마: 어두운 보랏빛 밤, 마른 피의 붉은색, 바랜 금색 */
 body{background:radial-gradient(120% 70% at 50% -10%,#2a1230 0%,transparent 60%),radial-gradient(90% 60% at 100% 100%,#1b0f22 0%,transparent 60%),var(--bg);background-attachment:fixed}
@@ -104,7 +104,7 @@ textarea::placeholder{color:#6f6785}
 .pf-th-opt.on,.pf-th-opt[aria-selected=true]{border-color:var(--c,var(--hi));box-shadow:inset 3px 0 0 var(--c,var(--hi)),0 0 0 1px color-mix(in srgb,var(--c,var(--hi)) 40%,transparent)}
 .pf-th-opt-ruin{--c:#6a5a70}
 .pf-th-swatch{flex:0 0 44px;width:44px;height:44px;border-radius:12px;border:1px solid color-mix(in srgb,var(--c,var(--hi)) 55%,#2a2140);background:linear-gradient(180deg,color-mix(in srgb,var(--c,var(--hi)) 28%,#17122a),#120f20)}
-.pf-th-swatch-ruin{position:relative;overflow:visible;border-color:color-mix(in srgb,#8a9ab0 50%,#2a2140);background:
+.pf-th-swatch-ruin{position:relative;overflow:hidden;border-color:color-mix(in srgb,#8a9ab0 50%,#2a2140);background:
   linear-gradient(38deg,transparent 40%,#ffffff44 40.5%,#0a0a12 41%,#0a0a12 43%,transparent 43.5%),
   linear-gradient(145deg,color-mix(in srgb,#7a8aa0 35%,#1a2030),#121018);
  clip-path:polygon(4% 10%,55% 0,100% 18%,96% 100%,30% 90%,0 100%);
@@ -121,7 +121,7 @@ textarea::placeholder{color:#6f6785}
   linear-gradient(96deg,transparent 62%,#e0405a22 62%,#e0405a22 64%,transparent 64%),
   linear-gradient(184deg,transparent 28%,#3a8ec822 28%,#3a8ec822 29.5%,transparent 29.5%),
   linear-gradient(152deg,#1a0c14 0%,#0e1018 42%,#081018 72%,#140a12 100%);
- position:relative;isolation:isolate;overflow:visible;
+ position:relative;isolation:isolate;overflow:hidden;
  border:1px solid color-mix(in srgb,#e0405a 28%,#2a2140)!important;
  background:
   /* 사선 금: 틈 */
@@ -134,26 +134,30 @@ textarea::placeholder{color:#6f6785}
  clip-path:polygon(0% 6%,28% 0%,58% 4%,100% 0%,100% 42%,96% 58%,100% 78%,98% 100%,52% 97%,24% 100%,0% 94%,2% 62%,0% 38%);
  box-shadow:0 14px 32px #00000077,inset 0 0 0 1px #e0405a22;
  transform:skewX(-1.2deg)}
-/* 조각 · 우상 (한쪽으로 밀림) */
+/* 기울임·파편이 화면 밖으로 나가 가로 스크롤이 생기지 않게 한다. */
+html.pf-force-ruin,html:has(#hc.pf-th-ruin),html:has(.profile-modal.pf-th-ruin){overflow-x:clip}
+html.pf-force-ruin body,html:has(#hc.pf-th-ruin) body,html:has(.profile-modal.pf-th-ruin) body{overflow-x:clip}
+.profile-modal.pf-th-ruin{overflow-x:hidden!important;overflow-y:auto;touch-action:pan-y}
+/* 조각 · 우상 (한쪽으로 밀림). 카드 안에 두어 가로 스크롤이 생기지 않게 한다. */
 #hc.pf-th-ruin::before,.profile-modal.pf-th-ruin::before{content:"";position:absolute;pointer-events:none;z-index:0;
- width:46%;height:52%;right:-11%;top:-8%;
+ width:42%;height:52%;right:2%;top:2%;
  background:
   linear-gradient(48deg,transparent 40%,#ffffff33 40.4%,#05060cee 41%,#05060cee 42.4%,transparent 42.8%),
   var(--pf-err);
  border:1px solid color-mix(in srgb,#e0405a 32%,#2a2140);
  clip-path:polygon(0% 20%,48% 0%,100% 8%,100% 72%,78% 100%,12% 88%,0% 48%);
- transform:translate(10px,-8px) rotate(7deg) skewX(6deg) skewY(-3deg);
+ transform:rotate(7deg) skewX(6deg) skewY(-3deg);
  box-shadow:0 12px 20px #00000088;
  opacity:.97}
 /* 조각 · 좌하 (반대 방향) + 작은 파편 */
 #hc.pf-th-ruin::after,.profile-modal.pf-th-ruin::after{content:"";position:absolute;pointer-events:none;z-index:0;
- width:44%;height:46%;left:-13%;bottom:-10%;
+ width:40%;height:46%;left:2%;bottom:2%;
  background:
   linear-gradient(-52deg,transparent 35%,#ffffff2a 35.4%,#05060cee 36%,#05060cee 37.5%,transparent 38%),
   var(--pf-err);
  border:1px solid color-mix(in srgb,#3a8ec8 28%,#2a2140);
  clip-path:polygon(8% 0%,100% 14%,92% 100%,0% 86%,0% 28%);
- transform:translate(-12px,10px) rotate(-8deg) skewX(-7deg) skewY(4deg);
+ transform:rotate(-8deg) skewX(-7deg) skewY(4deg);
  box-shadow:
   0 12px 20px #00000088,
   48px -40px 0 -5px color-mix(in srgb,#e0405a 18%,#141820),
@@ -167,8 +171,8 @@ textarea::placeholder{color:#6f6785}
  #hc.pf-th-ruin::before,.profile-modal.pf-th-ruin::before{animation:pfGlassA 5.8s ease-in-out infinite}
  #hc.pf-th-ruin::after,.profile-modal.pf-th-ruin::after{animation:pfGlassB 6.4s ease-in-out infinite}
 }
-@keyframes pfGlassA{0%,100%{transform:translate(10px,-8px) rotate(7deg) skewX(6deg) skewY(-3deg)}50%{transform:translate(14px,-12px) rotate(9deg) skewX(7deg) skewY(-4deg)}}
-@keyframes pfGlassB{0%,100%{transform:translate(-12px,10px) rotate(-8deg) skewX(-7deg) skewY(4deg)}50%{transform:translate(-16px,14px) rotate(-10deg) skewX(-8deg) skewY(5deg)}}
+@keyframes pfGlassA{0%,100%{transform:rotate(7deg) skewX(6deg) skewY(-3deg)}50%{transform:rotate(9deg) skewX(7deg) skewY(-4deg)}}
+@keyframes pfGlassB{0%,100%{transform:rotate(-8deg) skewX(-7deg) skewY(4deg)}50%{transform:rotate(-10deg) skewX(-8deg) skewY(5deg)}}
 @media (prefers-reduced-motion:reduce){
  #hc.pf-th-ruin::before,.profile-modal.pf-th-ruin::before,
  #hc.pf-th-ruin::after,.profile-modal.pf-th-ruin::after{animation:none}
@@ -471,7 +475,7 @@ html.pf-force-ruin #hc .bar i,html.pf-force-ruin .profile-modal .bar i{filter:gr
 @media (min-width:860px){main.hubw{max-width:1180px}#v-hub>.two{grid-template-columns:300px 1fr}.hcols{grid-template-columns:1fr 1fr}}
 @media (min-width:1080px){main.hubw{max-width:min(1640px,calc(100vw - 32px))}
  #v-hub>.two{grid-template-columns:clamp(260px,22vw,310px) 1fr;gap:16px}.hcols{grid-template-columns:1fr 1fr;align-items:start;gap:16px}
- .hcol,#v-hub>.two>div:first-child{max-height:calc(100vh - 250px);min-height:240px;overflow:auto;padding-right:4px;scrollbar-width:thin}}
+ .hcol,#v-hub>.two>div:first-child{max-height:calc(100vh - 250px);min-height:240px;overflow-x:hidden;overflow-y:auto;padding-right:4px;scrollbar-width:thin}}
 .hcol h2:first-child{margin-top:0}
 
 /* 공지: main 바깥 560·좌우 padding 18 기준 안쪽(~524)에 맞춤.
