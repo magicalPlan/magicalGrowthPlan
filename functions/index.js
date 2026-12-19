@@ -53,7 +53,9 @@ exports.accountLeave = createAccountLeave(getDatabase);
 /* 등록자 미러: 운영자 POST Bearer → accounts/c 기준 FS players·who 강제 맞춤. */
 exports.rosterMirrorSync = createRosterMirrorSync(getDatabase);
 /* 등록자 미러 자동: g·lv·a·t·pet 개별 경로 + 동반 펫 xp + c 최초 생성 → FS. n·v·ti 는 클라. */
+/* TODO(2026-12-21 삭제): RTDB accounts/{uid}/c/{lv,g,a,t,pet} watch. 계정 본선이 FS 이면 이 트리거는 계정 쓰기를 보지 못한다. */
 Object.assign(exports, createRosterMirrorWatches(getDatabase));
+/* TODO(2026-12-21 삭제): RTDB accounts/{uid}/c watch. 계정 본선이 FS 이면 이 트리거는 계정 쓰기를 보지 못한다. */
 exports.rosterMirrorPetsWatch = createRosterMirrorPetsWatch(getDatabase);
 exports.rosterMirrorCreateWatch = createRosterMirrorCreateWatch(getDatabase);
 

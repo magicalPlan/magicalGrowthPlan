@@ -10,6 +10,9 @@
 /* accounts/c 이관 준비: true 면 who·duel/roster·일반 players 쓰기 중지.
    예외: players 의 pf·pth·rel·im(+ts) 만 연다(프로필 설정·관계란·이미지).
    서버 ROSTER_MIRROR_PAUSE 와 같이 켠다. 이관 끝나면 false. whoClearDm 은 그대로. */
+/* TODO(2026-12-21 삭제): RTDB accounts/c 이관 동안의 명부 쓰기 중지.
+   캐시·옛 탭이 빠지면 ROSTER_PUB_PAUSE·ROSTER_PAUSE_ALLOW·rosterPauseFilter 와
+   pubSync·regPlayer 의 pause 분기를 걷고, 명부 쓰기를 다시 연다. */
 const ROSTER_PUB_PAUSE=true;
 /* 일시 중지 중에도 players 에 허용하는 칸. */
 const ROSTER_PAUSE_ALLOW={pf:1,pth:1,rel:1,im:1,ts:1};

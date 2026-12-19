@@ -5,6 +5,8 @@
       · 계정/이름 없으면 FS players·who 삭제 + RTDB duel/roster 삭제.
       · on/la/dm/im 은 클라·휴면 경로가 유지(미러는 g·lv·a·t·pet·pw 등).
    2) RTDB watch 는 이관 전 경로다. 계정 본선이 FS 이면 이 트리거는 계정 쓰기를 보지 못한다.
+      TODO(2026-12-21 삭제): rosterMirrorWatch·WatchG/A/T/Pet·PetsWatch·CreateWatch 와
+      RTDB_WATCH·RTDB accounts/{uid}/c 트리거. 캐시·옛 탭이 빠지면 이 분기와 배포 목록을 걷어낸다.
       · lv,g,a,t,pet 개별 경로. 카드 슬라이스+동반 펫 1행만 읽음.
       · rosterMirrorPetsWatch: 동반 펫 레벨 문턱 → FS pet·pw.
       · rosterMirrorCreateWatch: c 최초 생성.
@@ -22,11 +24,14 @@ const {traitIs, traitFx} = require("./account/char-traits");
 const {accRef} = require("./account/acc-io");
 
 /* accounts/c 이관 중 true. false 로 바꾸면 미러 재개. */
+/* TODO(2026-12-21 삭제): RTDB accounts watch 가 죽은 뒤의 일시 중지.
+   캐시·옛 탭이 빠지면 RTDB watch 를 지우고, 미러는 FS 계정 기준으로만 재개한다. */
 const ROSTER_MIRROR_PAUSE = true;
 
 /* 목록 신원·레벨에 필요한 c 직하위만. pets 는 별도 트리거.
    rn·b·wp·wl·dz·n·ti·v·gd·inv 등은 경로에 없음 → 호출 자체 없음(pw 는 클라 보정). */
 const MIRROR_FIELDS = ["lv", "g", "a", "t", "pet"];
+/* TODO(2026-12-21 삭제): RTDB accounts/{uid}/c watch 전용. FS 계정 본선에서는 호출되지 않는다. */
 const RTDB_WATCH = {
   instance: "magical-growth-default-rtdb",
   region: "asia-southeast1",
@@ -542,6 +547,7 @@ function createRosterMirrorSync(getDatabase) {
  * @param {() => import("firebase-admin/database").Database} getDatabase
  * @param {string} field
  */
+/* TODO(2026-12-21 삭제): RTDB accounts/{uid}/c/{field} watch. FS 계정 쓰기에는 반응하지 않는다. */
 function createRosterMirrorFieldWatch(getDatabase, field) {
   return onValueWritten({
     ref: "/accounts/{uid}/c/" + field,
@@ -587,6 +593,7 @@ function createRosterMirrorWatches(getDatabase) {
  * early return 만으로도 과금이 쌓이므로 onValueCreated 를 쓴다.
  * @param {() => import("firebase-admin/database").Database} getDatabase
  */
+/* TODO(2026-12-21 삭제): RTDB accounts/{uid}/c 최초 생성 watch. FS 계정 생성에는 반응하지 않는다. */
 function createRosterMirrorCreateWatch(getDatabase) {
   return onValueCreated({
     ref: "/accounts/{uid}/c",
@@ -604,6 +611,7 @@ function createRosterMirrorCreateWatch(getDatabase) {
  * tr(특성)·다른 인덱스 펫은 이 경로가 아니거나 together 불일치로 즉시 return.
  * @param {() => import("firebase-admin/database").Database} getDatabase
  */
+/* TODO(2026-12-21 삭제): RTDB accounts/{uid}/c/pets/{idx}/xp watch. FS 계정 쓰기에는 반응하지 않는다. */
 function createRosterMirrorPetsWatch(getDatabase) {
   return onValueWritten({
     ref: "/accounts/{uid}/c/pets/{idx}/xp",

@@ -3,7 +3,7 @@ const {accRef, accFlushPatch, accDeleteKind} = require("./account/acc-io");
    · 계정: c/cmN(오늘 통과 횟수) · c/cmD(날짜 ymd KST)
      → 서버만 씀(applyCalminePass 증가 · 여기 리셋). 클라·클라이언트 SDK 쓰기 금지.
    · 인덱스: flagIndex/calmine/{ymd}/{uid} = cmN (통과 성공 시 서버가 기록, 리셋 대상 목록)
-     TODO(삭제): 옛 cmdaily 병행 비움 — 옛 칸이 비면 legacy GET/patch·규칙 제거.
+     TODO(2026-12-21 삭제): 옛 cmdaily 병행 비움 — 옛 칸이 비면 legacy GET/patch·규칙 제거.
    · 자정: 오늘이 아닌 날짜 칸만 읽어 해당 uid 의 cmN=0 · cmD=오늘, 인덱스 삭제.
    · 오늘 이미 통과한 사람(flagIndex/calmine/오늘)은 건드리지 않는다.
    · tally/calmine/day 로 같은 날 재실행 no-op.
@@ -45,7 +45,7 @@ async function resetFromIndex(db, today) {
   const patch = {};
   let n = 0;
   n += collectFromSnap(await flagIndexRef(db, KIND.calmine).get(), flagIndexPath(KIND.calmine), today, patch);
-  /* TODO(삭제): 옛 cmdaily 병행 — 비면 이 줄 제거. */
+  /* TODO(2026-12-21 삭제): 옛 cmdaily 병행 — 비면 이 줄 제거. */
   const leg = legacyRef(db, KIND.calmine);
   if (leg) n += collectFromSnap(await leg.get(), LEGACY_ROOT.calmine, today, patch);
   if (Object.keys(patch).length) await flushPatch(db, patch);

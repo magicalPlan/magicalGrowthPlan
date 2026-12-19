@@ -2,7 +2,7 @@ const {accRef, accFlushPatch, accDeleteKind} = require("./account/acc-io");
 /* 마을 시설 일일 이용 플래그 리셋.
    · 저장: accounts/{uid}/c/flags/flag/{facKey}=1  (spring·forge·… · d/u 없음)
    · 인덱스: flagIndex/fu/{ymd}/{uid}/{facKey}=1 (이용 성공 시 서버가 기록)
-     TODO(삭제): 옛 fudaily 병행 비움 — 옛 칸이 비면 legacy GET/patch·규칙 제거.
+     TODO(2026-12-21 삭제): 옛 fudaily 병행 비움 — 옛 칸이 비면 legacy GET/patch·규칙 제거.
    · 자정: 오늘이 아닌 날짜 칸만 읽어 해당 flag 키를 null · 인덱스 삭제.
      옛 c/fu({d,u}) 도 같이 비운다. 계정 ts·sid 를 올려 클라 accSync 가 로컬 플래그를 지움.
    · tally/fu/day 로 같은 날 재실행 no-op.
@@ -69,7 +69,7 @@ async function resetFromIndex(db, today, opts) {
   let flags = 0;
   const primary = await flagIndexRef(db, KIND.fu).get();
   flags += collectFromSnap(primary, flagIndexPath(KIND.fu), today, allDays, now, patch, bumped);
-  /* TODO(삭제): 옛 fudaily 병행 — 비면 이 블록 제거. */
+  /* TODO(2026-12-21 삭제): 옛 fudaily 병행 — 비면 이 블록 제거. */
   const leg = legacyRef(db, KIND.fu);
   if (leg) {
     const old = await leg.get();

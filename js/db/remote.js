@@ -15,7 +15,9 @@ const sn=(id,v)=>({id,exists:v!=null,data:()=>v==null?undefined:JSON.parse(JSON.
    「저장하지 못했다」 배너만 뜨고, 내용은 브라우저 pend 에 남는 오탐이 많았다. */
 const NET_MS=20000,ACC_MS=45000;
 const writeMs=(p,ms)=>ms!=null?ms:(String(p||"").indexOf("accounts/")===0?ACC_MS:NET_MS);
-/* RTDB accounts 쓰기는 규칙과 같이 클라에서 막는다. 본문은 Firestore accounts. */
+/* TODO(2026-12-21 삭제): RTDB accounts 쓰기 차단. 본선은 Firestore accounts.
+   캐시·옛 탭이 빠지면 accRtdbWriteOff·accRtdbDeny 와 set/patch/delete/transact 가드를 걷어낸다.
+   get/peek 도 accounts 경로를 RTDB 로 읽지 않게 같이 막거나 호출을 없앤다. */
 const accRtdbWriteOff=p=>{const s=String(p||"");return s==="accounts"||s.indexOf("accounts/")===0};
 const accRtdbDeny=()=>Promise.reject(new Error("403"));
 const tf=(u,o,ms)=>{const opt=Object.assign({cache:"no-store"},o);if(typeof AbortController!=="function")return fetch(u,opt);const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms||NET_MS);return fetch(u,Object.assign(opt,{signal:ac.signal})).finally(()=>clearTimeout(t))};

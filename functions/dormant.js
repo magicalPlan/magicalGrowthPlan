@@ -19,6 +19,7 @@ const CHUNK = 80;
 
 function markPatch(patch, uid, now) {
   /* 공개본(im)은 FS playersFsMerge. 계정 c/img(Storage URL)는 재접속 복구용으로 둔다. */
+  /* TODO(2026-12-21 삭제): 옛 RTDB 사진 칸. 캐시·옛 탭이 빠지면 wboss/pic·picm 비우기를 걷어낸다. */
   patch["wboss/pic/" + uid] = null;
   patch["wboss/picm/" + uid] = null;
   patch["accounts/" + uid + "/c/dm"] = 1;
