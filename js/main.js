@@ -35,7 +35,7 @@ function fullRestore(){if(!UID)return null;const x=RESTORE_FULL.find(r=>r[1]===U
   b.gd=Math.max(Number(b.gd)||0,(Number(cur.gd)||0)-paid);
   b.inv=b.inv||{};Object.entries(cur.inv||{}).forEach(([k,n])=>{if((Number(n)||0)>(Number(b.inv[k])||0))b.inv[k]=n});
   if(RS_REPAY.some(id=>cur.cmp&&cur.cmp[id]>0)){const e={};COMP.forEach(c=>{if(RS_REPAY.includes(c[0])&&cur.cmp[c[0]]>0){Object.entries((c[6]||{}).inv||{}).forEach(([k,n])=>e[k]=(e[k]||0)+n)}});Object.entries(e).forEach(([k,n])=>{if(b.inv[k]>0)b.inv[k]=Math.max(Number(x[2].inv&&x[2].inv[k])||0,b.inv[k]-n)})}
-  if(Array.isArray(cur.pets)&&cur.pets.length){b.pets=cur.pets;b.pet=cur.pet}
+  if(petsFix(cur).length){b.pets=cur.pets;b.pet=cur.pet}
   let ce=Number(cur.eggs)||0;COMP.forEach(c=>{if(RS_REPAY.includes(c[0])&&cur.cmp&&cur.cmp[c[0]]>0)ce-=((c[6]||{}).eggs||0)});if(ce>(Number(b.eggs)||0))b.eggs=ce;
   if(cur.pf&&!b.pf)b.pf=cur.pf;if(Array.isArray(cur.rel)&&!Array.isArray(b.rel))b.rel=cur.rel}
  b.cmp=Object.assign({},b.cmp||{});const now=Date.now();
@@ -52,7 +52,7 @@ function checkGrant(){if(!C||!UID)return;C.cmp=C.cmp||{};const got=GRANT.filter(
   if(Array.isArray(o8.a)&&o8.a.length&&o8.a.every(z=>AT.some(t=>t[0]===z))&&o8.a.join()!==(C.a||[]).join()){C.a=o8.a.slice();try{if(typeof dexSkOwn==="function")dexSkOwn()}catch(e){}ex8.push("속성 "+C.a.join("·"))}
   if(o8.rn>0){C.rn=C.rn||{};let ch=false;["pow","calm","wis","luck"].forEach(k=>{if((C.rn[k]||0)<o8.rn){C.rn[k]=Math.min(RN_MAX,o8.rn);ch=true}});if(ch)ex8.push("마력 각인 전부 "+Math.min(RN_MAX,o8.rn)+"단계")}
   if(o8.eggs>0){C.eggs=(Number(C.eggs)||0)+(o8.eggs|0);ex8.push("사역마의 알 +"+(o8.eggs|0))}
-  if(o8.pet&&PETS[o8.pet]){C.pets=Array.isArray(C.pets)?C.pets:[];if(!C.pets.some(q=>q&&q.sp===o8.pet)){const q={id:"p"+Date.now().toString(36)+"g",sp:o8.pet,nm:PETS[o8.pet][1],xp:0,born:Date.now()};C.pets.push(q);if(!C.pet)C.pet=q.id;C.petSeen=C.petSeen||{};C.petSeen[o8.pet]=1;if(PETS[o8.pet][3]===3)C.stats.petLeg=1}ex8.push("사역마 "+PETS[o8.pet][2]+" "+PETS[o8.pet][1])}
+  if(o8.pet&&PETS[o8.pet]){petsFix(C);if(!C.pets.some(q=>q&&q.sp===o8.pet)){const q={id:"p"+Date.now().toString(36)+"g",sp:o8.pet,nm:PETS[o8.pet][1],xp:0,born:Date.now()};C.pets.push(q);if(!C.pet)C.pet=q.id;C.petSeen=C.petSeen||{};C.petSeen[o8.pet]=1;if(PETS[o8.pet][3]===3)C.stats.petLeg=1}ex8.push("사역마 "+PETS[o8.pet][2]+" "+PETS[o8.pet][1])}
   let pg=0;if(x[8]&&x[8].pwAdd>0){pg=x[8].pwAdd|0;C.b=(C.b||0)+pg}else if(x[8]&&x[8].pw){const tmp=C.wtmp&&C.wtmp.day===today()?(Number(C.wtmp.v)||1):0,cur=pw()-tmp;if(cur<x[8].pw){pg=x[8].pw-cur;C.b=(C.b||0)+pg}}
   const rw=[ex8.join(", "),pg?"전투력 +"+pg+(x[8].pw&&!x[8].pwAdd?" (→ "+x[8].pw+")":""):"",wg.length?"무기 "+wg.join(", "):"",ts.length?"칭호 "+ts.map(id=>"「"+titleById(id)[1]+"」").join(", "):"",x[3]?"골드 +"+x[3]:"",x[4]?"마력석 +"+x[4]:""].filter(Boolean).join(" · ");
   note("title",x[5]+": "+(rw||"이미 모두 가지고 있다"));setTimeout(()=>alertBox("🎁 "+x[5],x[6]+(rw?"\n\n받은 것: "+rw:"")),600)});save();regPlayer();if(!$("#v-hub").hidden)hub()}
@@ -132,7 +132,7 @@ function tokProj(){try{const p=JSON.parse(atob(String(AUTH.tok||"").split(".")[1
    전송은 한 번에 하나만(saveBusy). 겹치면 saveAgain 만 남기고, 끝난 뒤 최신 C 로 다시 diff 한다 → 같은 칸은 마지막 값만 나간다.
    PATCH 전에 accounts/.../ts 를 읽어, 내가 아는 accSeen 보다 크면 다른 기기·탭이 쓴 것으로 보고 서버본을 받은 뒤 합친다.
    경험·골드는 더 새 ts 본문에, 이 탭이 accBase 이후로 쌓은 미저장 증감(delta)만 더한다. 옛 절대값으로 덮지 않는다. */
-const MY_SID=Math.random().toString(36).slice(2,10)+Date.now().toString(36);let saveDiag="",saveFix=false;let accSeen=null,lastPut=0;
+const MY_SID=Math.random().toString(36).slice(2,10)+Date.now().toString(36);let saveDiag="",saveFix=false,saveLastCode="";let accSeen=null,lastPut=0;
 let accBase=null,accReady=false,savePending=false,saveBusy=false,saveAgain=false,saveRetryT=null,saveWait=[],saveSoft=0;
 /* 네트워크·타임아웃은 배너 전에 이 횟수만큼 조용히 다시 시도한다.
    탭을 오래 켜 둔 채 방치하면 한두 번 끊기는 일이 많아, 1회만 보면 ⚠ 이 너무 자주 떴다. */
@@ -144,6 +144,16 @@ function diffFlat(a,b,path,out){if(a===b)return;const ao=a&&typeof a==="object",
  if(!ao||!bo||Array.isArray(a)||Array.isArray(b)){if(JSON.stringify(a)!==JSON.stringify(b))out[path]=b===undefined?null:b;return}
  const keys={};Object.keys(a).forEach(k=>{keys[k]=1});Object.keys(b).forEach(k=>{keys[k]=1});
  Object.keys(keys).forEach(k=>{const np=path+"/"+k;if(!Object.prototype.hasOwnProperty.call(b,k))out[np]=null;else diffFlat(a[k],b[k],np,out)})}
+/* 저장 직전 안전장치. c/pets 는 배열 통째로 PATCH 되므로 C 에서 빠진 사역마는 서버에서도 지워진다.
+   서버 기준점(accBase)에 있던 사역마가 C 에 없고 petGone(보내 주기)에도 없으면 C 에 되살린다.
+   보내 주기는 petGone, 서버가 지운 사역마는 동기화된 accBase 에 반영돼 있어 되살리지 않는다.
+   빠진 채 c/pets 만 빼고 보내면 accBase 가 빠진 목록으로 바뀌어 다음 저장에서 지워지므로 되살린다. */
+function petsKeep(){if(!C||!accBase)return 0;
+ const bp=accBase.pets,base=Array.isArray(bp)?bp:(bp&&typeof bp==="object"?accFsPetsArray(bp):[]);if(!base.length)return 0;
+ const cur=petsFix(C),gone=C.petGone||{},have={};cur.forEach(q=>{if(q&&q.id)have[q.id]=1});
+ let n=0;base.forEach(q=>{if(!q||!q.id||have[q.id]||gone[q.id])return;cur.push(JSON.parse(JSON.stringify(q)));have[q.id]=1;n++});
+ if(n)try{console.warn("[pets] 저장에서 빠질 뻔한 사역마 "+n+"마리를 되살렸다.")}catch(e){}
+ return n}
 function accDiff(sent){const out={},b=accBase||{};diffFlat(b,sent,"c",out);
  if((Number(b.lv)||0)!==(Number(sent.lv)||0)||(Number(b.ex)||0)!==(Number(sent.ex)||0)||(Number(b.xv)||0)!==(Number(sent.xv)||0)){out["prog/lv"]=sent.lv||1;out["prog/ex"]=sent.ex||0;out["prog/xv"]=sent.xv||2}
  /* 서버 권위 칸은 클라 PATCH 로 지우거나 덮지 않는다.
@@ -204,7 +214,7 @@ async function rstAbortStaleSave(){if(!AUTH.uid||!C||!accFsReady())return false;
   /* 회귀 서버본으로 통째 교체. keepPwBonus 금지 — 옛 C.b 가 더 커도 회귀 우선.
      장기·단서는 서버본에 남아 있어도 강제 취소(진행·완료 미수령 포함, 보상 없음).
      알 부화·재고는 0(옛 서버본에 남아 있어도). */
-  if(ch&&typeof ch==="object"&&(Number(ch.rsv)||0)>=due){C=JSON.parse(JSON.stringify(ch));C.lh=null;C.clue=null;C.lhGot={};C.clueGot={};try{lhNtClear()}catch(e){}try{if(typeof clueNtClear==="function")clueNtClear()}catch(e){}
+  if(ch&&typeof ch==="object"&&(Number(ch.rsv)||0)>=due){C=JSON.parse(JSON.stringify(ch));petsFix(C);C.lh=null;C.clue=null;C.lhGot={};C.clueGot={};try{lhNtClear()}catch(e){}try{if(typeof clueNtClear==="function")clueNtClear()}catch(e){}
    try{if(typeof eggRstAbort==="function")eggRstAbort(C);else{C.egg=null;C.eggs=0;C.eggsEv=0;C.eggsEv2=0}}catch(e){C.egg=null;C.eggs=0;C.eggsEv=0;C.eggsEv2=0}
    accSeen=Number(d.ts)||Date.now();accMark(C);accReady=true;
    try{keep("mgr_rr_"+AUTH.uid,String(due))}catch(e){}
@@ -218,11 +228,12 @@ const ACC_SID_SERVER={xpay:1,frsync:1,pettr:1,pex:1,shady:1,craft:1,fac:1,wfligh
    예전: SyncBg 가 accSeen=0 으로 무조건 계정 전체를 다시 받음 → 다운로드·과금↑.
    지금:
      1) 서버가 계정에 쓴 ts 를 done.accTs 로 내려줌(워터마크).
-     2) accWaitAccTs: accounts/.../ts >= accTs 될 때까지 짧게 폴링.
-     3) 대기 중 accServerHold>0 → saveCloud 가 PATCH 를 미룸
+     2) 먼저 계정 문서를 한 번 받아 ts >= accTs 면 바로 합친다(대부분 읽기 1회).
+     3) 아직이면 accWaitAccTs: ts 칸만 간격을 늘려 가며(0.2→0.4→0.8→1.6→2초) 확인한 뒤 합친다.
+     4) 대기 중 accServerHold>0 → saveCloud 가 PATCH 를 미룸
         (응답만 보고 sync 전에 클라가 옛 diff 로 서버 지급을 덮는 레이스 방지).
-     4) 대기 성공 → 일반 accSyncIfNewer(ts 비교·c/sid 쪼개 받기).
      5) accTs 없음·타임아웃·오류 → accSeen=0 강제 sync 한 번(안전망만).
+   accSeen 은 accTs-1 이하로 내려 두고 sync 한다. 이 탭 시계가 앞서 lastPut 이 서버 ts 보다 커도 서버 지급을 놓치지 않게.
    hold 는 중첩 가능(연속 제작 등). leave 후 savePending 이면 saveCloud 재시도. */
 let accServerHold=0;
 function accServerHoldEnter(){accServerHold++}
@@ -231,21 +242,27 @@ async function accWaitAccTs(accTs,ms){
  accTs=Math.floor(Number(accTs)||0);ms=Math.max(0,Number(ms)||8000);
  if(!AUTH||!AUTH.uid||!accFsReady()||!(accTs>0))return false;
  const t0=Date.now(),path="accounts/"+AUTH.uid+"/ts";
- /* ts 칸만 필드 마스크로 받는다. 계정 문서 전체는 받지 않는다. */
- while(Date.now()-t0<ms){
-  try{const sn=await accDoc(path).get();const v=sn.exists?Number(sn.data())||0:0;if(v>=accTs)return true}catch(e){}
-  await new Promise(r=>setTimeout(r,120))}
+ /* ts 칸만 필드 마스크로 받는다. 방금 문서를 받았으므로 먼저 기다린 뒤 확인한다. 8초면 확인 7번. */
+ let gap=200;
+ for(;;){const left=ms-(Date.now()-t0);if(left<=0)break;
+  await new Promise(r=>setTimeout(r,Math.min(gap,left)));gap=Math.min(2000,gap*2);
+  try{const sn=await accDoc(path).get();const v=sn.exists?Number(sn.data())||0:0;if(v>=accTs)return true}catch(e){}}
  return false}
+function accSeenBelow(want){if(accSeen!=null&&Number(accSeen)>=want)accSeen=want-1}
 async function accSyncAfterServer(accTs,after){
  /* 첫 줄에서 hold++ — caller 가 await 전에 saveCloud 를 불러도 잠금이 먼저 잡힌다. */
  accServerHoldEnter();
  try{
   const want=Math.floor(Number(accTs)||0);
   let ready=false;
-  if(want>0){try{ready=await accWaitAccTs(want,8000)}catch(e){ready=false}}
-  if(ready){
-   try{if(typeof accSyncIfNewer==="function")await accSyncIfNewer()}catch(e){}
-  }else{
+  if(want>0){
+   try{accSeenBelow(want);await accSyncIfNewer();ready=accSeen!=null&&Number(accSeen)>=want}catch(e){ready=false}
+   if(!ready){
+    try{ready=await accWaitAccTs(want,8000)}catch(e){ready=false}
+    if(ready){try{accSeenBelow(want);await accSyncIfNewer()}catch(e){}}
+   }
+  }
+  if(!ready){
    /* 워터마크 미도달·구 서버(accTs 없음)·일시 오류: 예전처럼 한 번만 강제 sync */
    try{if(typeof accSeen!=="undefined")accSeen=0;if(typeof accSyncIfNewer==="function")await accSyncIfNewer()}catch(e){}
   }
@@ -386,7 +403,7 @@ function giftBoxMerge(dst,src){if(!dst||!src)return dst;
 function keepMerge(dst,src){if(!dst||!src||dst===src)return dst;try{
  const gone=Object.assign({},src.petGone||{},dst.petGone||{});dst.petGone=gone;
  const mergePetTr=(a,b)=>{const out=Object.assign({},a&&typeof a==="object"?a:{});if(!b||typeof b!=="object")return out;Object.keys(b).forEach(k=>{const s=b[k];if(!s||typeof s!=="object")return;if(!out[k]||!out[k].c)out[k]={c:Math.floor(Number(s.c)||0),r:Math.min(3,Math.max(1,Math.floor(Number(s.r)||1)))}});return out};
- const L=(Array.isArray(dst.pets)?dst.pets:[]).filter(q=>q&&!gone[q.id]);(Array.isArray(src.pets)?src.pets:[]).forEach(q=>{if(!q||gone[q.id])return;const i=L.findIndex(x=>x.id===q.id);if(i<0)L.push(q);else{const cur=L[i],tr=mergePetTr(cur.tr,q.tr);if((Number(q.xp)||0)>(Number(cur.xp)||0))L[i]=Object.assign({},cur,q,{tr,lm:Math.max(Number(cur.lm)||0,Number(q.lm)||0)||cur.lm});else L[i]=Object.assign({},cur,{tr,lm:Math.max(Number(cur.lm)||0,Number(q.lm)||0)||cur.lm})}});dst.pets=L;
+ const L=petsFix(dst).filter(q=>q&&!gone[q.id]);petsFix(src).forEach(q=>{if(!q||gone[q.id])return;const i=L.findIndex(x=>x.id===q.id);if(i<0)L.push(q);else{const cur=L[i],tr=mergePetTr(cur.tr,q.tr);if((Number(q.xp)||0)>(Number(cur.xp)||0))L[i]=Object.assign({},cur,q,{tr,lm:Math.max(Number(cur.lm)||0,Number(q.lm)||0)||cur.lm});else L[i]=Object.assign({},cur,{tr,lm:Math.max(Number(cur.lm)||0,Number(q.lm)||0)||cur.lm})}});dst.pets=L;
  if(!dst.pet||!L.some(q=>q.id===dst.pet))dst.pet=(L.find(q=>q.id===src.pet)||L[0]||{}).id||null;
  /* egg: DB(dst) 권위. eggDone 은 max. t0<=eggDone 이면 부화 완료 → 품는 칸 삭제.
     로컬(src) 옛 egg 를 서버 빈 칸에 되살리지 않는다(두 번 부화·흔들림 UI 원인). */
@@ -550,12 +567,13 @@ function saveCloud(now){
     savePending=false;saveBusy=false;clearPend();wakeSave(true)};
    /* 회귀가 이 탭보다 새로우면 이번 저장(옛 PATCH/set)을 버리고 서버본만 맞춘다. */
    try{if(await rstAbortStaleSave())return finishNoWrite()}catch(e){}
+   try{if(petsKeep()&&typeof drawPets==="function")drawPets()}catch(e){}
    const sent=JSON.parse(JSON.stringify(C)),stamp=JSON.stringify(sent);
    /* C 가 stamp 이후 바뀌었으면(납품 apiAccountWrite 등) accBase 를 옛 stamp 로 되돌리지 않는다. */
    const done=()=>{accReady=true;saveSoft=0;
     if(saveAgain||JSON.stringify(C)!==stamp){savePending=true;saveAgain=false;return go()}
     accBase=JSON.parse(stamp);savePending=false;saveBusy=false;clearPend();wakeSave(true)};
-   const fail=async e=>{const c=String(e&&e.message||e);
+   const fail=async e=>{const c=String(e&&e.message||e);saveLastCode=c;
     if((c==="401"||c==="403"||/^40[13]\b/.test(c))&&await saveRescue()){saveWarn("");done();return}
     /* 네트워크·응답 지연은 배너 전에 SAVE_SOFT_MAX 번 조용히 재시도. soft 중에는 saveWait 를 풀지 않는다. */
     const soft=saveCause(c);if((soft.id==="timeout"||soft.id==="offline")&&saveSoft<SAVE_SOFT_MAX){saveSoft++;saveBusy=false;savePending=true;clearTimeout(saveRetryT);saveRetryT=setTimeout(()=>{saveAgain=true;saveCloud(true)},3000);return}
@@ -623,7 +641,7 @@ async function enterGame(){UID=AUTH.uid;AUTH.jc=AUTH.jc||lget("mgr_jc_"+UID)||""
  /* 이 브라우저에 기억된 비밀 코드가 지금 코드와 다르면(예전 코드) 버린다. 틀린 코드를 계속 보내면 첫 저장이 영원히 막힌다. */
  if(AUTH.jc){let ok=false;try{ok=await codeOk(AUTH.jc)}catch(e){ok=true}if(!ok){AUTH.jc="";try{localStorage.removeItem("mgr_jc_"+UID)}catch(e){}}}DB=fbdb(FBU);if(typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);LOCAL=false;let d=null;
  try{const s=await accDoc("accounts/"+UID).get();d=s.exists?s.data():null;accSeen=d?Number(d.ts)||null:null}catch(e){const c=String(e.message||e);throw new Error("서버에서 계정 정보를 읽지 못했다. "+(c==="401"||c==="403"?"데이터베이스 규칙에서 읽기가 막혀 있다. 규칙을 게시했는지 확인해야 한다.":c==="404"?"데이터베이스를 찾지 못했다. Firestore 데이터베이스를 만들었는지 확인해야 한다.":"서버에 접속하지 못했다. 주소와 인터넷 연결을 확인해야 한다.")+" (오류: "+c+")")}
- C=null;if(d&&d.c){C=d.c;accMark();accReady=true;
+ C=null;if(d&&d.c){C=d.c;accMark();petsFix(C);accReady=true;
   // 개인 회귀가 이 브라우저보다 새로우면, 회귀 전에 남긴 바뀐 칸은 붙이지 않는다.
   try{if(typeof rstFresh==="function")await rstFresh()}catch(e){}
   /* 서버 저장이 끝나기 전에 닫힌 바뀐 칸만 이어 붙인다.

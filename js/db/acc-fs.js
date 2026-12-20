@@ -3,7 +3,9 @@
    옛 RTDB 경로 accounts/{uid}/c/gd 처럼 불러도 된다.
    문서 전체(accounts/{uid})는 한 장을 읽고, 하위 칸(ts·c/n 등)은 필드 마스크로 그 칸만 받는다.
    같은 문서를 겹쳐 읽으면 진행 중인 요청을 나눠 쓴다. 전체 읽기와 마스크 읽기는 섞지 않는다.
-   영수증 pays 는 클라가 읽지 않는다. */
+   영수증 pays 는 클라가 읽지 않는다.
+   c.pets 는 배열이다. Firestore 는 c/pets/0/eq 처럼 배열 번호 경로를 받지 않는다.
+   사역마를 고칠 때는 c/pets 배열 전체를 PATCH 한다(apiAccountPetsSave → saveNow). */
 const ACC_FS_INFLIGHT={};
 function accFs(){
  if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);
@@ -86,6 +88,33 @@ async function accFsSet(path,data){
  try{return await fs.doc("accounts/"+x.uid).set(data&&typeof data==="object"?data:{})}
  catch(e){accFsThrow(e,data)}
 }
+/* c/pets/0 또는 pets/0 아래 칸. 배열 번호 경로는 Firestore 갱신이 거절되거나 pets 를 맵으로 바꾼다. */
+function accFsPetsIndexPath(key){
+ const s=String(key||"");
+ return /(^|\/)c\/pets\/\d+(\/|$)/.test(s)||/^pets\/\d+(\/|$)/.test(s);
+}
+/* 옛 RTDB 숫자 키 맵이 남아 있으면 배열로 맞춘다. 구멍은 null. */
+function accFsPetsArray(pets){
+ if(Array.isArray(pets))return pets.map(q=>q&&typeof q==="object"?JSON.parse(JSON.stringify(q)):null);
+ if(!pets||typeof pets!=="object")return[];
+ const idx=Object.keys(pets).filter(k=>/^\d+$/.test(k)).map(Number);
+ if(!idx.length)return[];
+ const max=Math.max.apply(null,idx),arr=[];
+ for(let i=0;i<=max;i++){
+  const q=pets[String(i)];
+  arr[i]=q&&typeof q==="object"?JSON.parse(JSON.stringify(q)):null;
+ }
+ return arr;
+}
+/* o.pets 를 배열로 맞춘다. 맵이면 들어 있는 사역마를 살려 배열로 바꾼다. 맵을 빈 배열로 버리지 않는다.
+   빈 배열로 바꾼 뒤 저장하면 c/pets 전체가 덮여 서버 사역마가 모두 사라진다.
+   이미 배열이면 그대로 돌려준다(화면이 잡고 있는 사역마 참조가 끊기지 않게). */
+function petsFix(o){
+ if(!o||typeof o!=="object")return[];
+ if(Array.isArray(o.pets))return o.pets;
+ o.pets=o.pets&&typeof o.pets==="object"?accFsPetsArray(o.pets).filter(q=>q&&typeof q==="object"):[];
+ return o.pets;
+}
 async function accFsPatch(path,data){
  const x=accFsParse(path);
  if(!x.uid)throw new Error("acc patch");
@@ -93,6 +122,7 @@ async function accFsPatch(path,data){
  const body={};
  Object.keys(data||{}).forEach(k=>{
   const key=x.rest?(k?x.rest+"/"+k:x.rest):k;
+  if(accFsPetsIndexPath(key))throw new Error("pets-array");
   body[key]=data[k];
  });
  accFsBust(x.uid);
@@ -114,22 +144,30 @@ async function accFsPeek(path){
  if(!x.rest)return doc;
  return doc?accFsWalk(doc,x.rest):null;
 }
-async function accFsListMap(){
+/* 운영자 전용. accounts 전체를 300개씩 질의해 fields 칸만 받는다(예: ["c.n","c.fr"]).
+   문서마다 읽기 1회, 요청은 300개당 1번. 한 장이라도 실패하면 던진다(일부 목록으로 판단하지 않게).
+   돌려주는 값: [{id, d}] — d 는 받은 칸만 든 객체(칸이 없으면 {}). */
+async function accFsScan(fields){
  const fs=accFs();if(!fs)throw new Error("FS");
- const bag={};let cursor=null;
+ const out=[];let cursor=null;
  for(;;){
-  let q=fs.collection("accounts").select(["ts"]).by("__name__","ASC").limit(300);
+  let q=fs.collection("accounts").select(fields&&fields.length?fields:["ts"]).by("__name__","ASC").limit(300);
   if(cursor)q=q.after([cursor]);
   let sn;
   try{sn=await q.grab()}catch(e){accFsThrow(e)}
   const docs=sn&&sn.docs||[];
   if(!docs.length)break;
-  docs.forEach(d=>{if(d&&d.id)bag[d.id]=true});
+  docs.forEach(d=>{if(d&&d.id)out.push({id:d.id,d:d.data()||{}})});
   if(docs.length<300)break;
   const last=docs[docs.length-1].id;
   if(!last||last===cursor)break;
   cursor=last;
  }
+ return out;
+}
+async function accFsListMap(){
+ const bag={};
+ (await accFsScan(["ts"])).forEach(r=>{bag[r.id]=true});
  return bag;
 }
 async function accIds(){return Object.keys(await accFsListMap())}

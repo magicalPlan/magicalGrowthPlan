@@ -651,9 +651,10 @@ function createRosterMirrorPetsWatch(getDatabase) {
     let together = "";
     let row = null;
     try {
+      const root = accRef(db, "accounts/" + uid);
       const [petSn, rowSn] = await Promise.all([
-        accRef(db, "accounts/" + uid + "/c/pet").get(),
-        accRef(db, "accounts/" + uid + "/c/pets/" + idx).get()
+        root.child("c/pet").get(),
+        root.child("c/pets/" + idx).get()
       ]);
       together = String(petSn.exists() ? petSn.val() || "" : "");
       row = rowSn.exists() ? rowSn.val() : null;

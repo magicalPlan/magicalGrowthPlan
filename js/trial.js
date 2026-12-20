@@ -5,12 +5,12 @@
    12시간보다 짧게 남은 사람은 그 시간을 유지한다. C.tr12 가 있으면 이미 맞춘 것이므로 다시 건드리지 않는다.
    표시 없이 매번 예전 24시간으로 계산하면, 새로 시작한 시험도 마을을 열 때마다 12시간으로 늘어난다. */
 /* C.rcp = renew_contract_pendulum(왕명의 펜듈럼).
-   · 가방 사용(js/bag/bag.js): S등급 + 속성 TRIAL_ATTR_MAX(3) 미만. 세 개 이상이면 사용 불가.
+   · 가방 사용(js/bag/bag.js): S등급 + 속성 TRIAL_ATTR_MAX(6) 미만. 여섯 개 이상이면 사용 불가.
    · can 예외: 등급·레벨·토벌·쿨 무시(타락만 막음).
    · 수명: 성공·실패(탈락·타락)에서 끄고, 나가기·시작 전에는 유지.
    · 성공 보상: 새 속성 확률 TRIAL_ATTR_P(.15), 왕명의 펜듈럼이면 TRIAL_ATTR_P_RCP(.5).
      계약의 가호면 +0.10(%p). 뽑는 방식(없는 속성 균등)은 동일.
-     보유 속성이 TRIAL_ATTR_MAX(3) 이상이면 속성 획득 로직을 타지 않는다. 획득에 실패해도 전투력은 오르지 않는다. */
+     보유 속성이 TRIAL_ATTR_MAX(6) 이상이면 속성 획득 로직을 타지 않는다. 획득에 실패해도 전투력은 오르지 않는다. */
 const TRIAL_CD_OLD=24*3600000;
 function trClamp () {
    if (!C || C.tr12) return;
@@ -33,7 +33,7 @@ const trLeft = () => {
 
 const trCdTxt = () => Math.round(TRIAL_CD/3600000) + "시간";
 const trLeftTxt=()=>{const h=Math.ceil(trLeft()/3600000);return h>=24?Math.floor(h/24)+"일"+(h%24?" "+h%24+"시간":""):h+"시간"};
-const trPend=()=>!!(C&&C.rcp)&&((Array.isArray(C.a)?C.a:[]).length<(typeof TRIAL_ATTR_MAX==="number"?TRIAL_ATTR_MAX:3));
+const trPend=()=>!!(C&&C.rcp)&&((Array.isArray(C.a)?C.a:[]).length<(typeof TRIAL_ATTR_MAX==="number"?TRIAL_ATTR_MAX:6));
 // 재계약 시험 도전 조건: 등급이 오를수록 필요한 레벨과 토벌 횟수가 늘어난다. 숫자만 고치면 바뀐다.
 const need=()=>({lv:Math.max(1,6+4*gi()),cl:Math.max(1,3+2*gi())});
 /* 타락만 막는다. C.rcp 이면 최고 등급·레벨·토벌·쿨을 넘긴다. */
@@ -119,9 +119,9 @@ $("#tg").onclick=()=>{if(T.end)return;trStart();const v=VL[C.v],last=T.f+1===T.n
  else if(T.f>=T.n){titleState();C.stats.trialWins=(C.stats.trialWins||0)+1;const old=C.g,gMax=typeof giMax==="function"?giMax():GL.length-1,atMax=gi()>=gMax,pend=!!C.rcp;
 
    /* 등급은 S(gMax)까지만. 그 이상 시험 성공은 속성 보상만(gi×8 은 더 안 오름). */
-  if(!atMax)C.g=GL[Math.min(gi()+1,gMax)];C.cl=0;if(pend)C.rcp=0;let r="";const attrN=(Array.isArray(C.a)?C.a:[]).length,attrMax=typeof TRIAL_ATTR_MAX==="number"?TRIAL_ATTR_MAX:3,miss=attrN>=attrMax?[]:AT.filter(a=>!C.a.includes(a[0]));
+  if(!atMax)C.g=GL[Math.min(gi()+1,gMax)];C.cl=0;if(pend)C.rcp=0;let r="";const attrN=(Array.isArray(C.a)?C.a:[]).length,attrMax=typeof TRIAL_ATTR_MAX==="number"?TRIAL_ATTR_MAX:6,miss=attrN>=attrMax?[]:AT.filter(a=>!C.a.includes(a[0]));
   /* 새 속성: 기본 15%(펜듈럼 50%). 계약의 가호 +10%p. 없는 속성 중 균등.
-     보유 속성이 TRIAL_ATTR_MAX(3) 이상이면 획득 판정을 건너뛴다. 실패해도 전투력은 오르지 않는다. */
+     보유 속성이 TRIAL_ATTR_MAX(6) 이상이면 획득 판정을 건너뛴다. 실패해도 전투력은 오르지 않는다. */
   let attrP=pend?(typeof TRIAL_ATTR_P_RCP==="number"?TRIAL_ATTR_P_RCP:.5):(typeof TRIAL_ATTR_P==="number"?TRIAL_ATTR_P:.15);
   if(traitIs(C,"pactbless"))attrP=Math.min(1,attrP+(traitFx(C).trialAttrP||.1));
   if(attrN<attrMax&&miss.length&&Math.random()<attrP){const mx=miss[R(miss.length)],a=mx[0];C.a.push(a);try{if(typeof dexSkAttr==="function"&&dexSkAttr(a))note("dex","도감에 새 마법이 기록되었다: "+((typeof SK!=="undefined"&&SK[a])?SK[a].nm:a))}catch(e){}r="새로운 속성 '"+a+"'을 손에 넣었다! ("+mx[2]+")"+(pend?" (왕명의 펜듈럼)":"")}

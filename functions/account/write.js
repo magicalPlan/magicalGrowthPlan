@@ -340,9 +340,10 @@ async function addClueTally(db, uid, n) {
   if (!n) return;
   const season = clpAt(Date.now());
   if (!season) return;
-  const nameSnap = await accRef(db, "accounts/" + uid + "/c/n").get();
+  const root = accRef(db, "accounts/" + uid);
+  const nameSnap = await root.child("c/n").get();
   const nm = String(nameSnap.val() || "").slice(0, 20);
-  const meSnap = await accRef(db, "accounts/" + uid + "/c/clp/n").get();
+  const meSnap = await root.child("c/clp/n").get();
   const meN = Math.max(0, Number(meSnap.val()) || 0);
   const primary = db.ref("tally/clue/" + season.id);
   await primary.update({n: ServerValue.increment(n)});

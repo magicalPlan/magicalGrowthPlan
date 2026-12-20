@@ -107,7 +107,11 @@ function petTrAsk(q){
  }).catch(()=>{toast("특성 요청에 실패했다. 연결을 확인하고 다시 눌러 보자.")}).finally(()=>{petTrAskBusy[id]=0});
 }
 /* 변광석(가방): 굴림 때 돌 1개 소모 → confirm(적용) → 취소 시 재확인(돌 미복구).
-   첫 받기(pettr)와 달리 변경은 클라 PATCH. 확률표는 PET_TR_RATE 와 동일. */
+   첫 받기(pettr)와 달리 변경은 클라가 저장한다. 확률표는 PET_TR_RATE 와 동일.
+   Firestore c.pets 는 배열이라 pets/{i}/tr/{lv} 잎 경로를 쓰지 않는다.
+   apiAccountPetsSave 가 C.pets 의 특성을 id 로 고친 뒤 c/pets 배열 전체를 저장한다.
+   저장 중 로딩 문구: 사역마에게 새로운 기술을 가르치는 중...
+   실패하면 오류 코드·문구를 알린다. 화면의 특성은 남고, 저장은 saveCloud 가 다시 시도한다. */
 let petTrStoneOn=null,petTrStonePick=null;
 function petTrStoneSlotLine(slot){if(!slot)return "-";return typeof petTrTxt==="function"?petTrTxt(slot.c,slot.r):("코드 "+slot.c)}
 function petTrStonePets(lv){return (C.pets||[]).filter(q=>{if(!q||!PETS[q.sp])return false;const tr=petTrMap(q);return !!tr[String(lv)]})}
@@ -148,19 +152,33 @@ function petTrStoneRerollAsk(q,itemId){
  const old=petTrMap(q)[String(lv)];if(!old)return bag("이 단계 특성이 없다.");
  if(((C.inv&&C.inv[itemId])||0)<1)return bag("변광석이 없다.");
  const neu=petTrRollNew(q,lv);if(!neu)return bag("바꿀 수 있는 특성이 남지 않았다.");
- const i=(C.pets||[]).findIndex(x=>x&&x.id===q.id);if(i<0)return;
+ if(!(C.pets||[]).some(x=>x&&x.id===q.id))return;
  C.inv=C.inv||{};C.inv[itemId]=(C.inv[itemId]||0)-1;if(C.inv[itemId]<1)delete C.inv[itemId];
  const invFields={};invFields["inv/"+itemId]=C.inv[itemId]||0;
  if(typeof apiAccountWrite==="function")apiAccountWrite(invFields).catch(()=>{try{save()}catch(e){}});else save();
  if(typeof bag==="function")bag();
- const ask=()=>{
+ const ask=async()=>{
   if(confirm(q.nm+"의 새로운 가능성이 떠올랐다.\n"+petTrStoneSlotLine(old)+" → "+petTrStoneSlotLine(neu)+"\n바꾸시겠습니까?")){
-   q.tr=q.tr&&typeof q.tr==="object"?q.tr:{};q.tr[String(lv)]={c:neu.c,r:neu.r};
-   const fields={};fields["pets/"+i+"/tr/"+lv]={c:neu.c,r:neu.r};
    const line=petTrStoneSlotLine(neu);
-   note("quest",q.nm+"의 "+lv+"단계 특성: "+line+" (변광석)");
-   if(typeof apiAccountWrite==="function")apiAccountWrite(fields).catch(()=>{try{save()}catch(e){}});else save();
-   toast(q.nm+" · "+lv+"단계 → "+line);
+   const petId=q.id,slot=String(lv),trait={c:neu.c,r:neu.r};
+   /* 돌은 굴림 때 이미 빠졌다. 실패해도 돌은 돌아오지 않는다. */
+   try{if(typeof loadingShow==="function")loadingShow("사역마에게 새로운 기술을 가르치는 중...")}catch(e){}
+   let r;
+   try{
+    if(typeof apiAccountPetsSave!=="function")throw new Error("pets");
+    r=await apiAccountPetsSave(pets=>{
+     const p=(pets||[]).find(x=>x&&x.id===petId);
+     if(!p)throw new Error("pet");
+     p.tr=p.tr&&typeof p.tr==="object"?p.tr:{};
+     p.tr[slot]=trait;
+     return pets;
+    });
+   }catch(e){r={ok:false,code:String(e&&e.message||e||"?"),msg:""}}
+   finally{try{if(typeof loadingHide==="function")loadingHide()}catch(e){}}
+   if(r&&r.ok){
+    note("quest",q.nm+"의 "+lv+"단계 특성: "+line+" (변광석)");
+    toast(q.nm+" · "+lv+"단계 → "+line);
+   }else toast("특성을 저장하지 못했다."+(typeof apiSaveFailTxt==="function"?apiSaveFailTxt(r):""));
    petTrStoneOn=null;petTrStonePick=null;
    if(typeof drawPets==="function"&&$("#v-growth")&&!$("#v-growth").hidden)drawPets();
    if(typeof bag==="function")bag();

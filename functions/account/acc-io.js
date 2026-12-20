@@ -162,7 +162,30 @@ async function fsDeletePays(uid, kind) {
   }
 }
 
-async function readValue(uid, rest) {
+/* accRef 하나(= 한 번의 처리) 안에서는 계정 문서를 한 번만 읽는다.
+   Firestore 는 칸 하나를 물어도 문서 1회 읽기로 센다. child().get() 마다 읽으면 칸 수만큼 요금이 나간다.
+   같은 accRef 로 쓰면(update·set·transaction, 영수증 포함) 담아 둔 문서를 버리고 다음 get 은 새로 읽는다.
+   락 transaction 뒤의 재확인(trip still·other 등)이 최신 값을 보는 것은 이 규칙 때문이다.
+   돌려주는 값은 복사본이다. 호출 쪽이 고쳐도 담아 둔 문서는 바뀌지 않는다. */
+function readAccountCached(cache, uid) {
+  if (!cache) return fsReadAccount(uid);
+  if (!cache.p) {
+    const p = fsReadAccount(uid);
+    cache.p = p;
+    p.catch(() => { if (cache.p === p) cache.p = null; });
+  }
+  return cache.p;
+}
+async function dropAfter(cache, work) {
+  if (cache) cache.p = null;
+  try {
+    return await work();
+  } finally {
+    if (cache) cache.p = null;
+  }
+}
+
+async function readValue(uid, rest, cache) {
   if (isPayPath(rest)) {
     const p = splitPath(rest);
     if (p.length === 1) {
@@ -176,9 +199,9 @@ async function readValue(uid, rest) {
     }
     return fsReadPay(uid, p[0], p[1]);
   }
-  const acc = await fsReadAccount(uid);
+  const acc = await readAccountCached(cache, uid);
   if (!acc) return null;
-  return getAt(acc, rest);
+  return clone(getAt(acc, rest));
 }
 
 function splitPatch(patch, prefix) {
@@ -314,18 +337,18 @@ async function runFsTransaction(uid, rest, fn) {
 
 function accRef(_db, absPath) {
   const parsed = parseAbs(absPath);
-  return makeRef(parsed.uid, parsed.rest);
+  return makeRef(parsed.uid, parsed.rest, {p: null});
 }
 
-function makeRef(uid, rest) {
+function makeRef(uid, rest, cache) {
   rest = rest || "";
   return {
     child(sub) {
       const next = rest ? (rest + "/" + String(sub || "").replace(/^\/+|\/+$/g, "")) : String(sub || "").replace(/^\/+|\/+$/g, "");
-      return makeRef(uid, next);
+      return makeRef(uid, next, cache);
     },
     async get() {
-      return snapOf(await readValue(uid, rest));
+      return snapOf(await readValue(uid, rest, cache));
     },
     async update(patch) {
       patch = patch || {};
@@ -333,13 +356,13 @@ function makeRef(uid, rest) {
       Object.keys(patch).forEach(k => {
         full[k] = patch[k];
       });
-      await writeFsPatch(uid, full, rest);
+      await dropAfter(cache, () => writeFsPatch(uid, full, rest));
     },
     async set(val) {
-      await writeFsSet(uid, rest, val);
+      await dropAfter(cache, () => writeFsSet(uid, rest, val));
     },
     async transaction(fn) {
-      return runFsTransaction(uid, rest, fn);
+      return dropAfter(cache, () => runFsTransaction(uid, rest, fn));
     }
   };
 }

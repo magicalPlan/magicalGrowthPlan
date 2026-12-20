@@ -16,7 +16,7 @@ function pexAlert(msg){const x=String(msg||"보내지 못했다.");try{if(typeof
 function pexRuns(){if(!C||!C.pex||typeof C.pex!=="object")return[];return Object.keys(C.pex).map(id=>{const r=C.pex[id];if(!r||typeof r!=="object")return null;const row=typeof PEXM!=="undefined"&&PEXM[r.k];if(!row)return null;return{id,petId:String(r.petId||""),k:String(r.k||""),t0:Number(r.t0)||0,t1:Number(r.t1)||0,sd:String(r.sd||""),nt:r.nt?1:0,row}}).filter(x=>x&&x.petId&&x.t1>x.t0)}
 function pexAwaySet(){const s=new Set();pexRuns().forEach(r=>s.add(r.petId));return s}
 function pexAway(q){return!!(q&&pexAwaySet().has(q.id))}
-function pexPetOf(id){return(C&&Array.isArray(C.pets)?C.pets:[]).find(q=>q&&q.id===id)||null}
+function pexPetOf(id){return(C?petsFix(C):[]).find(q=>q&&q.id===id)||null}
 function pexLootCell(cell){if(!cell||typeof cell!=="object")return"";if(cell.g)return"골드 "+cell.g;const id=cell.id,n=Math.max(1,Math.floor(Number(cell.n)||1));let nm=id;try{if(typeof matNm==="function")nm=matNm(id);else{const it=typeof ITM!=="undefined"&&ITM.find(t=>t[0]===id);const m=typeof MAT!=="undefined"&&MAT.find(t=>t[0]===id);nm=(it&&it[1])||(m&&m[1])||id}}catch(e){}return nm+(n>1?" ×"+n:"")}
 /* 맵 칸용 짧은 보상. 기본·조각·특별(+50%)만. */
 function pexLootLite(L){if(!L)return"";const a=[pexLootCell(L[3]),pexLootCell(L[6]),pexLootCell(L[7])].filter(Boolean);const bonus=pexLootCell(L[8]);if(bonus)a.push(bonus+"(50%)");return a.join(" · ")}

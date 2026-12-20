@@ -67,7 +67,7 @@ function corePay(r, uid, seedKey, now, boost) {
   /* 펫 mat: 공방 MAT_DROP 후보만. 납품 d_* / PROD_MAT_DROP 제외. 클라 matGain 과 맞춤. */
   try {
     const c = c0;
-    const pets = Array.isArray(c.pets) ? c.pets : [];
+    const pets = Array.isArray(c.pets) ? c.pets : (c.pets && typeof c.pets === "object" ? Object.values(c.pets) : []);
     const q = pets.find(p => p && p.id === c.pet) || null;
     /* 종·특성·장비 희귀 mat. c 넘겨야 peqEff 반영. */
     const matP = q && typeof acc.petEff === "function" ? acc.petEff(q, "mat", c)
