@@ -351,10 +351,21 @@ async function rstCheck(boot){if(!C||!XON())return;const R=await rstLoad(),one=a
  setTimeout(()=>alertBox(isOne?"🌑 개인 회귀":"🌑 새 시즌",rstAlertMsg(isOne)),900)}
 /* 회귀는 서버에서 캐릭터를 통째로 바꾼 뒤, 로그인·공지 화면의 rstCheck 로만 맞춘다.
    마을에 머무는 동안 rr 실시간 연결은 두지 않는다. */
+/* 게시판(FS board·board_c + Storage 사진)은 서버 boardWipe 가 지운다. 남의 사진은 클라 규칙으로 못 지운다. */
+async function boardWipeCall(){const url=typeof FB_BOARD_WIPE_URL==="string"&&FB_BOARD_WIPE_URL;if(!url)throw new Error("BOARD_WIPE_URL");
+ if(!AUTH.tok)throw new Error("auth");
+ const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+AUTH.tok},body:"{}"});
+ let j=null;try{j=await r.json()}catch(e){j=null}
+ if(!r.ok&&r.status!==207)throw new Error((j&&j.why)||String(r.status));
+ return j||{}}
 // 서버의 공용 데이터 지우기. 프로필 사진(Storage·Firestore pics)과 시계 맞추기(wboss/clk)는 남긴다.
 async function rstWipe(){const done=[],fail=[];
  const del=async(p,label)=>{try{await DB.doc(p).delete();done.push(label)}catch(e){fail.push(label+" ("+String(e&&e.message||e)+")")}};
- for(const [p,l] of [["chat","단체·마을 채팅과 게시판"],["board","게시판 댓글"],["ntin","알림 벨"],["dm","1:1 채팅"],["dmn","1:1 새 메시지 표시"],["fmsg","친구 신청·소식"],["res","공명 요청"],["ginbox","받은 선물함"],["guard","마을 경쟁 개인"],["guardt","마을 경쟁 합계"],["vfac","마을 시설 단계"],["vfactop","마을 시설 기여 순위"],["tally/wf","희망의 등대 합계"],["tally/dr","재해 진압 합계"],["tally/seed","등대·시설 시드 자물쇠"],["score","시설·등대·재해 기여 카드"],["raid","타락 레이드"],["raidhit","타락 레이드 기록"],["event_minigame/flanders","플랜더스 밑그림 랭킹·합계"]])await del(p,l);
+ try{const j=await boardWipeCall(),n="글 "+(Number(j.posts)||0)+"·댓글 "+(Number(j.cmts)||0)+"·사진 "+(Number(j.imgs)||0);
+  if(j.ok)done.push("게시판 ("+n+")");else fail.push("게시판 ("+n+" 지움, 실패: "+(j.fail||[]).join("·")+")")}
+ catch(e){fail.push("게시판 ("+String(e&&e.message||e)+")")}
+ try{if(typeof bdResetPage==="function"){BD=[];bdResetPage();bdOpen=null}}catch(e){}
+ for(const [p,l] of [["chat","단체·마을 채팅"],["ntin","알림 벨"],["dm","1:1 채팅"],["dmn","1:1 새 메시지 표시"],["fmsg","친구 신청·소식"],["res","공명 요청"],["ginbox","받은 선물함"],["guard","마을 경쟁 개인"],["guardt","마을 경쟁 합계"],["vfac","마을 시설 단계"],["vfactop","마을 시설 기여 순위"],["tally/wf","희망의 등대 합계"],["tally/dr","재해 진압 합계"],["tally/seed","등대·시설 시드 자물쇠"],["score","시설·등대·재해 기여 카드"],["raid","타락 레이드"],["raidhit","타락 레이드 기록"],["event_minigame/flanders","플랜더스 밑그림 랭킹·합계"]])await del(p,l);
  try{if(typeof WFD==="object"){WFD={sum:0,v:{},top:[]}}if(typeof FACD==="object")FACD={};if(typeof facSrv==="object")facSrv={};if(typeof facFly==="object")facFly={};if(typeof vfacReady==="object")vfacReady={};if(typeof DRP==="object"){for(const k of Object.keys(DRP))delete DRP[k]}if(typeof scoreSig!=="undefined")scoreSig="";if(typeof facAt!=="undefined")facAt=0}catch(e){}
  /* 1:1 방 목록은 rooms/xd{uid}. 대련은 xa(신청)·xb(대련)·xr(구인 게시판, 키 정확히 xr). 출정(xm·xv·xr{묶음}_{번호})은 남긴다. */
  try{const r=await fetch(FBU.replace(/\/+$/,"")+"/rooms.json?shallow=true"+(AUTH.tok?"&auth="+encodeURIComponent(AUTH.tok):""));if(!r.ok)throw new Error(r.status);

@@ -33,6 +33,7 @@ const {
 } = require("./roster-mirror");
 const {createAccountRst} = require("./account-rst");
 const {createBoardCmtNotify} = require("./board/cmt");
+const {createBoardWipe} = require("./board/wipe");
 const {createResNtin} = require("./res-ntin");
 const {createGiftNtin} = require("./gift-ntin");
 const {createDmNtin} = require("./dm-ntin");
@@ -111,6 +112,9 @@ exports.calmineGo = createCalmineGo(getDatabase);
 
 /* 게시판 댓글: board/c/{id} 생성 → ntin/{받는이}/{id}. 클라는 ntin live→note. */
 exports.boardCmtNotify = createBoardCmtNotify(getDatabase);
+
+/* 시즌 초기화: 운영자 POST Bearer → FS board·board_c + Storage board/ 사진 전부 삭제. */
+exports.boardWipe = createBoardWipe();
 
 /* 공명 요청: res/{to}/{from} → ntin. 수락·거절 벨은 fmsgFriend(rok|rno). */
 exports.resNtin = createResNtin(getDatabase);

@@ -47,6 +47,8 @@
    const FB_FU_FORCE_URL="https://asia-southeast1-magical-growth.cloudfunctions.net/fuForceReset";
    /* 회귀: 계정당 되돌림+명부 한 흐름 (운영자). js/notice.js accountRstCall. */
    const FB_ACCOUNT_RST_URL="https://asia-southeast1-magical-growth.cloudfunctions.net/accountRst";
+   /* 시즌 초기화 게시판 삭제 (운영자). js/notice.js boardWipeCall. FS board·board_c + Storage board/ 사진. */
+   const FB_BOARD_WIPE_URL="https://asia-southeast1-magical-growth.cloudfunctions.net/boardWipe";
    /* POLL_FAST 는 서버와 연결(EventSource)을 연다. 채팅·대련처럼 바로 반영되어야 하는 곳만 쓴다.
       정기 출정 참가 자리(rooms/xm)는 매지컬 마치 목록이 펼쳐져 보일 때만 자리별 live() 로 지킨다. 거절되면 POLL_FAST 묻기로 받고, 목록을 접거나 화면을 벗어나면 끊는다.
       타락 명단(raid)은 마을에서 30초 묻기(RAID_POLL_MS, ETag). 포탈·단서 합계는 POLL_HUB 묻기(ETag).
