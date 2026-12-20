@@ -5,6 +5,8 @@
 
 /* 프로필 사진 본선: Storage pics/{uid}/hi|md + Firestore pics/{uid}.
    계정 C.img · players.im 은 https URL 만(data URL 금지·용량). 옛 wboss/pic* 는 읽기 fallback.
+   TODO(2026-12-21 삭제): RTDB wboss/pic·picm 읽기 fallback 과 업로드·삭제 때의 RTDB 칸 비우기.
+   캐시·옛 탭이 빠지면 midPic·bigPic 의 DB.doc("wboss/pic*") 분기와 clearPicsSelf·commitImgToStorage 의 RTDB 삭제를 걷어낸다.
    PICM/PICC 는 URL과 ts. 본인은 C.img(hi URL) 우선. */
 const PICC={},PICM={},PICMT={},PICCT={};
 let picOpenUid=null;

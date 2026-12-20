@@ -5,7 +5,9 @@
       · 계정/이름 없으면 FS players·who 삭제 + RTDB duel/roster 삭제.
       · on/la/dm/im 은 클라·휴면 경로가 유지(미러는 g·lv·a·t·pet·pw 등).
    2) RTDB watch 는 이관 전 경로다. 계정 본선이 FS 이면 이 트리거는 계정 쓰기를 보지 못한다.
-      · lv,g,a,t,pet 개별 경로. 카드 슬라이스+동반 펫 1행만 읽음.
+      TODO(2026-12-21 삭제): rosterMirrorWatch·WatchG/A/T/Pet·PetsWatch·CreateWatch 와
+      RTDB_WATCH·RTDB accounts/{uid}/c 트리거. 캐시·옛 탭이 빠지면 이 분기와 배포 목록을 걷어낸다.
+      · lv,g,a,t,pet 개별 경로. 카드·전투력 칸(사역마·장비·오늘 보정·등대)을 읽음.
       · rosterMirrorPetsWatch: 동반 펫 레벨 문턱 → FS pet·pw.
       · rosterMirrorCreateWatch: c 최초 생성.
       · n·v·ti 는 클라 pubSync/whoPut.
@@ -20,13 +22,17 @@ const {onValueWritten, onValueCreated} = require("firebase-functions/v2/database
 const {getAuth} = require("firebase-admin/auth");
 const {traitIs, traitFx} = require("./account/char-traits");
 const {accRef} = require("./account/acc-io");
+const {petCur, petEff, todayStr, wfPack, wfLvFrom} = require("./account/boost");
 
 /* accounts/c 이관 중 true. false 로 바꾸면 미러 재개. */
+/* TODO(2026-12-21 삭제): RTDB accounts watch 가 죽은 뒤의 일시 중지.
+   캐시·옛 탭이 빠지면 RTDB watch 를 지우고, 미러는 FS 계정 기준으로만 재개한다. */
 const ROSTER_MIRROR_PAUSE = true;
 
-/* 목록 신원·레벨에 필요한 c 직하위만. pets 는 별도 트리거.
-   rn·b·wp·wl·dz·n·ti·v·gd·inv 등은 경로에 없음 → 호출 자체 없음(pw 는 클라 보정). */
+/* RTDB 개별 경로 Watch 가 반응하는 c 직하위. 카드 슬라이스는 MIRROR_CARD_SLICE.
+   전투력은 mirrorPw 가 클라 pw() 와 같은 식으로 센다. */
 const MIRROR_FIELDS = ["lv", "g", "a", "t", "pet"];
+/* TODO(2026-12-21 삭제): RTDB accounts/{uid}/c watch 전용. FS 계정 본선에서는 호출되지 않는다. */
 const RTDB_WATCH = {
   instance: "magical-growth-default-rtdb",
   region: "asia-southeast1",
@@ -72,45 +78,69 @@ function asAttrs(raw) {
   return [];
 }
 
-/* 목록용 슬림 전투력. 정밀값은 본인 접속 pubSync 가 보정. */
+/* 클라 js/common/formula.js pw() 와 같은 전투력.
+   평탄: 10 + 대기만성 + 등급×8 + 레벨×3 + b + 무기·강화·오늘 wtmp + 오늘 pwtmp
+         + 불 6 + 힘의 각인×4 + 등대 5단계 WF_PW + 사역마 petEff(pw).
+   비율: petEff(pwp) + 천재 + 폭주 + 어둠. 한 번만 곱하고 반올림.
+   사역마 단계는 petEffLv(최대 10). 특성·장비는 boost.petEff.
+   날짜는 서버 KST todayStr. 등대는 _wfLv(합계가 있으면 실시간, 없으면 c.wfl). */
+const WF_PW = 10;
+const DARK_PW_PCT = 0.05;
+const RN_MAX = 5;
 function mirrorPw(c) {
   if (!c || typeof c !== "object") return 0;
-  const lv = Math.max(1, Number(c.lv) || 1);
-  /* 등급 전투력은 S(GL 마지막) 칸까지. 시험 반복으로도 S 이상 gi×8 은 안 오른다. */
-  const gi = Math.min(Math.max(0, GL.indexOf(String(c.g || "E"))), Math.max(0, GL.length - 1));
-  const b = Math.max(0, Number(c.b) || 0);
-  const dz = Math.max(0, Number(c.dz) || 0);
-  /* 특성 평탄만. 천재·폭주 %는 아래 비율 곱. js/common/formula.js 와 맞춤. */
+  const body = Object.assign({}, c, {pets: asPets(c.pets), a: asAttrs(c.a)});
+  const day = todayStr();
+  const lv = body.lv || 1;
+  const giRaw = GL.indexOf(String(body.g || "E"));
+  const gi = giRaw < 0 ? 0 : Math.min(giRaw, Math.max(0, GL.length - 1));
+  const b = Number(body.b) || 0;
+  const dz = Number(body.dz) || 0;
   let tpw = 0;
-  if (traitIs(c, "latebloom")) tpw = lv < 100 ? -15 : Math.floor(lv / 5);
-  const wp = Number(c.wp);
+  if (traitIs(body, "latebloom")) tpw = lv < 100 ? -15 : Math.floor(lv / 5);
+  const wp = body.wp;
   let wpn = 0;
-  if (Number.isInteger(wp) && wp >= 0 && wp < WP_BASE.length) {
-    const wl = (c.wl && Number(c.wl["w" + wp])) || 0;
-    wpn = WP_BASE[wp] + Math.max(0, wl) * (wp === 0 ? 3 : 1);
+  if (wp >= 0 && WP_BASE[wp] != null) {
+    const wl = (body.wl && body.wl["w" + wp]) || 0;
+    const tmp = body.wtmp && body.wtmp.day === day ? (Number(body.wtmp.v) || 1) : 0;
+    wpn = WP_BASE[wp] + wl * (wp === 0 ? 3 : 1) + tmp;
   }
-  const attrs = asAttrs(c.a);
+  const candy = body.pwtmp && body.pwtmp.day === day ? Math.max(0, Number(body.pwtmp.v) || 0) : 0;
+  const attrs = body.a;
   const fire = attrs.indexOf("불") >= 0 ? 6 : 0;
-  const rnPow = c.rn ? Math.min(5, Math.max(0, Number(c.rn.pow) || 0)) : 0;
-  /* 사역마 전투력(종 평탄만. 사역마 pwp·특성 비율은 목록용이라 생략). */
-  let petPw = 0;
+  const rnPow = body.rn ? Math.min(RN_MAX, Math.max(0, Number(body.rn.pow) || 0)) : 0;
+  const wf = body._wfLv != null ? (Number(body._wfLv) || 0) : Math.max(0, Number(body.wfl) || 0);
+  const wfPw = wf >= 5 ? WF_PW : 0;
+  const q = petCur(body);
+  const petPw = petEff(q, "pw", body);
+  const flat = tpw + 10 + gi * 8 + lv * 3 + b + wpn + candy + fire + rnPow * 4 + wfPw + petPw;
+  const fx = traitFx(body);
+  let pct = petEff(q, "pwp", body);
+  if (traitIs(body, "genius")) pct += fx.pwPct || 0;
+  if (traitIs(body, "berserk") && dz >= (fx.pwPctDz || 60)) pct += fx.pwPct || 0;
+  if (attrs.indexOf("어둠") >= 0 && dz >= 50) pct += DARK_PW_PCT;
+  return pct ? Math.round(flat * (1 + pct)) : flat;
+}
+
+async function loadWfPack(db) {
+  if (!db) return null;
   try {
-    const q = petOf(c);
-    if (q) {
-      const L = petLvSlim(q);
-      const sp = String(q.sp || "");
-      if (sp === "fox" || sp === "dragon") petPw = 3 * L;
-      else if (sp === "hope") petPw = 2 * L;
-    }
-  } catch (e) { /* ignore */ }
-  const flat = tpw + 10 + gi * 8 + lv * 3 + b + wpn + fire + rnPow * 4 + petPw;
-  /* 천재·폭주·어둠(절망≥50 +5%). 클라 pw() 와 동일(사역마 pwp는 미러에서 안 더함). */
-  const fx = traitFx(c);
-  let pct = 0;
-  if (traitIs(c, "genius")) pct += fx.pwPct || 0;
-  if (traitIs(c, "berserk") && dz >= (fx.pwPctDz || 60)) pct += fx.pwPct || 0;
-  if (attrs.indexOf("어둠") >= 0 && dz >= 50) pct += 0.05;
-  return Math.max(0, pct ? Math.round(flat * (1 + pct)) : flat);
+    const sn = await db.ref("tally/wf").get();
+    return wfPack(sn.exists() ? sn.val() : null);
+  } catch (e) {
+    return null;
+  }
+}
+
+/* 전투력 입력 모양을 맞추고, 등대 단계를 _wfLv 에 심는다. */
+async function attachPwContext(db, c, pack) {
+  const body = Object.assign({}, c && typeof c === "object" ? c : {}, {
+    pets: asPets(c && c.pets),
+    a: asAttrs(c && c.a)
+  });
+  const wf = pack !== undefined ? pack : await loadWfPack(db);
+  body._wfLv = wfLvFrom(wf, body.wfl);
+  return body;
 }
 
 /* RTDB 배열이 객체로 굳은 경우도 맞춤. */
@@ -141,8 +171,9 @@ function mirrorDirtySig(c) {
   });
 }
 
-/* mirrorPw·petMirror 에 필요한 c 직하위만. 가방·골드·pets 전체 등은 제외. */
-const MIRROR_PW_FIELDS = ["lv", "g", "b", "dz", "t", "wp", "wl", "a", "rn"];
+/* mirrorPw·petMirror 에 필요한 c 직하위. 가방·골드·inv 는 제외.
+   pw() 와 같이 오늘 보정·사역마·장비·등대 기억 칸을 포함한다. */
+const MIRROR_PW_FIELDS = ["lv", "g", "b", "dz", "t", "wp", "wl", "a", "rn", "wtmp", "pwtmp", "wfl", "pet", "pets", "peq"];
 /* buildPlayers/buildWho 카드용. MIRROR_PW_FIELDS 와 합쳐 필드 Watch 슬라이스. */
 const MIRROR_CARD_FIELDS = ["n", "v", "ti", "cl", "rsv", "pet"];
 const MIRROR_CARD_SLICE = Array.from(new Set(MIRROR_PW_FIELDS.concat(MIRROR_CARD_FIELDS)));
@@ -176,16 +207,10 @@ async function findTogetherPetRow(db, uid, petId) {
   }
 }
 
-/* 필드 Watch용: 카드·전투력 칸 + 동반 펫 1행. inv·dex·fr·pets 전체 없음. */
+/* 필드 Watch용: 카드·전투력 칸 + 사역마·장비. inv·dex·fr 없음. */
 async function readMirrorCardSlice(db, uid) {
   const c = await readMirrorFields(db, uid, MIRROR_CARD_SLICE);
-  const together = String(c.pet || "");
-  let row = null;
-  if (together) row = await findTogetherPetRow(db, uid, together);
-  c.pet = together;
-  c.pets = row && typeof row === "object" ? [row] : [];
-  c.a = asAttrs(c.a);
-  return c;
+  return attachPwContext(db, c);
 }
 
 async function patchPlayersWho(_db, id, c, mode) {
@@ -216,7 +241,7 @@ async function applyRosterMirrorCard(db, uid) {
   return {ok: 1};
 }
 
-/* 동반 펫 레벨업: pet 요약 + 슬림 pw 만. c 전체·이름·마을 등은 안 건드림. */
+/* 동반 펫 레벨업: pet 요약 + pw() 와 같은 전투력. c 전체·이름·마을 등은 안 건드림. */
 async function applyRosterMirrorPetLevel(db, uid, together, row) {
   const id = okUid(uid);
   if (!id || !together || !row || typeof row !== "object") return {ok: 0, why: "uid"};
@@ -226,11 +251,11 @@ async function applyRosterMirrorPetLevel(db, uid, together, row) {
   } catch (e) {
     return {ok: 0, why: "read"};
   }
-  const c = Object.assign({}, slice, {
+  const c = await attachPwContext(db, Object.assign({}, slice, {
     pet: together,
     pets: [row],
     a: asAttrs(slice.a)
-  });
+  }));
   const pet = petMirror(c);
   const pw = mirrorPw(c);
   try {
@@ -256,7 +281,7 @@ async function applyRosterMirrorUid(db, uid) {
     return {ok: 0, why: "read"};
   }
   if (!c || typeof c !== "object" || !c.n) return {ok: 0, why: "empty"};
-  c = Object.assign({}, c, {pets: asPets(c.pets), a: asAttrs(c.a)});
+  c = await attachPwContext(db, c);
   try {
     await patchPlayersWho(db, id, c, "sync");
   } catch (e) {
@@ -453,6 +478,7 @@ function createRosterMirrorSync(getDatabase) {
       if (Object.keys(patch).length >= CHUNK) await flushNow();
     };
 
+    const wf = await loadWfPack(db);
     for (const id of ids) {
       let c = null;
       try {
@@ -477,6 +503,7 @@ function createRosterMirrorSync(getDatabase) {
           await flushIfBig();
           continue;
         }
+        c = await attachPwContext(db, c, wf);
         const pl = buildPlayers(c, mode, ts);
         const wh = buildWho(c, mode, pl);
         const {whoFsMerge, playersFsMerge} = require("./fs-meta");
@@ -542,6 +569,7 @@ function createRosterMirrorSync(getDatabase) {
  * @param {() => import("firebase-admin/database").Database} getDatabase
  * @param {string} field
  */
+/* TODO(2026-12-21 삭제): RTDB accounts/{uid}/c/{field} watch. FS 계정 쓰기에는 반응하지 않는다. */
 function createRosterMirrorFieldWatch(getDatabase, field) {
   return onValueWritten({
     ref: "/accounts/{uid}/c/" + field,
@@ -587,6 +615,7 @@ function createRosterMirrorWatches(getDatabase) {
  * early return 만으로도 과금이 쌓이므로 onValueCreated 를 쓴다.
  * @param {() => import("firebase-admin/database").Database} getDatabase
  */
+/* TODO(2026-12-21 삭제): RTDB accounts/{uid}/c 최초 생성 watch. FS 계정 생성에는 반응하지 않는다. */
 function createRosterMirrorCreateWatch(getDatabase) {
   return onValueCreated({
     ref: "/accounts/{uid}/c",
@@ -599,11 +628,12 @@ function createRosterMirrorCreateWatch(getDatabase) {
 }
 
 /**
- * accounts/{uid}/c/pets/{idx}/xp — 동반 펫 경험치만. 등록자란 pet 요약·슬림 pw 용.
+ * accounts/{uid}/c/pets/{idx}/xp — 동반 펫 경험치만. 등록자란 pet 요약·pw() 와 같은 전투력.
  * 레벨 문턱이 바뀔 때만 mirrorPw 슬라이스 읽고 pet·pw PATCH (c 전체 get 없음).
  * tr(특성)·다른 인덱스 펫은 이 경로가 아니거나 together 불일치로 즉시 return.
  * @param {() => import("firebase-admin/database").Database} getDatabase
  */
+/* TODO(2026-12-21 삭제): RTDB accounts/{uid}/c/pets/{idx}/xp watch. FS 계정 쓰기에는 반응하지 않는다. */
 function createRosterMirrorPetsWatch(getDatabase) {
   return onValueWritten({
     ref: "/accounts/{uid}/c/pets/{idx}/xp",
@@ -621,9 +651,10 @@ function createRosterMirrorPetsWatch(getDatabase) {
     let together = "";
     let row = null;
     try {
+      const root = accRef(db, "accounts/" + uid);
       const [petSn, rowSn] = await Promise.all([
-        accRef(db, "accounts/" + uid + "/c/pet").get(),
-        accRef(db, "accounts/" + uid + "/c/pets/" + idx).get()
+        root.child("c/pet").get(),
+        root.child("c/pets/" + idx).get()
       ]);
       together = String(petSn.exists() ? petSn.val() || "" : "");
       row = rowSn.exists() ? rowSn.val() : null;
@@ -633,7 +664,7 @@ function createRosterMirrorPetsWatch(getDatabase) {
     if (!together || !row || typeof row !== "object" || String(row.id || "") !== together) return;
     const row0 = Object.assign({}, row, {xp: Math.max(0, Number(before) || 0)});
     const row1 = Object.assign({}, row, {xp: Math.max(0, Number(after) || 0)});
-    /* 목록 pet.l·슬림 petPw 는 레벨 문턱만. xp만 오르고 레벨 같으면 미러 생략. */
+    /* 목록 pet.l·전투력은 레벨 문턱만. xp만 오르고 레벨 같으면 미러 생략. */
     if (petLvSlim(row0) === petLvSlim(row1)) return;
     await applyRosterMirrorPetLevel(db, uid, together, row1);
   });
@@ -653,6 +684,7 @@ module.exports = {
   readMirrorCardSlice,
   findTogetherPetRow,
   mirrorPw,
+  attachPwContext,
   buildPlayers,
   buildWho,
   collectUids,

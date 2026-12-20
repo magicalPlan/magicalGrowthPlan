@@ -13,7 +13,8 @@ const clpImgSrc=()=>{const f=CLP&&CLP.img?String(CLP.img).replace(/[^\w.-]/g,"")
 function clpImg(cls){const src=clpImgSrc();if(!src)return null;const i=document.createElement("img");i.src=src;i.alt="";i.width=32;i.height=32;i.decoding="async";i.className="clp-ic-img"+(cls?" "+cls:"");return i}
 function clpImgHtml(){const src=clpImgSrc();return src?'<img class="clp-ic-img inline" src="'+src+'" alt="" width="32" height="32" decoding="async">':(CLP&&CLP.ic||"")}
 const clpPath=()=>"tally/clue/"+CLP.id;
-/* COMPAT: 예전 우회로 칸. 이관(clpMigrateAlt)에만 읽고, 새로 쓰지 않는다. */
+/* COMPAT: 예전 우회로 칸. 이관(clpMigrateAlt)에만 읽고, 새로 쓰지 않는다.
+   TODO(2026-12-21 삭제): RTDB tally/dr/{CLP.id} 이관 분기. 잔여가 없으면 clpAlt·clpMigrateAlt 를 걷어낸다. */
 const clpAlt=()=>"tally/dr/"+CLP.id;
 
 /* 조각 발견. src: "x"(출정) · "lh"(장기 토벌) · "clue"(단서 탐색) · "eb"(이벤트 보스 토벌 보상). o: {ok: 성공, done: 끝까지 마쳤는지, hr: 시간}.

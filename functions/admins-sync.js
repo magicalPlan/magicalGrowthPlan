@@ -22,6 +22,7 @@ function asAdminMap(data) {
 /**
  * @param {() => import("firebase-admin/database").Database} [getDatabase]
  *   하위 호환용. RTDB 미러는 더 이상 쓰지 않음.
+ *   TODO(2026-12-21 삭제): getDatabase 인자. adminsSync 는 Firestore meta/admins 만 본다.
  */
 function createAdminsSync(getDatabase) {
   return onDocumentWritten({

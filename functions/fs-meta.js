@@ -25,6 +25,7 @@ function adminTruthy(v) {
  * 운영자 여부. Firestore meta/admins 만 본다.
  * @param {string} uid
  * @param {import("firebase-admin/database").Database} [_rtdb] 하위 호환(무시)
+ * TODO(2026-12-21 삭제): _rtdb 인자. 운영자 여부는 Firestore meta/admins 만 본다.
  */
 async function isAdminUid(uid, _rtdb) {
   if (!uid) return false;

@@ -4,7 +4,7 @@
    · 이름·설명·기본/특수 식은 여기(+서버 표). DB에는 bc·en·ss 코드·tint·ts 만.
    · 기본 스탯: a + b*en (en = 강화 단계). 단위 unit: "pct"|"pp"|"n".
    · 특수 스탯: +5 강화 시 1~16 코드 부여. 값 = base + slope*max(0,en-5).
-   · 착용: pets[i].eq = eqId. 부분 PATCH만 (c/peq/{id}/… · c/pets/{i}/eq). */
+   · 착용: pets[i].eq = eqId. peq 는 맵 잎 PATCH. pets 는 배열이라 장착 저장은 c/pets 전체 PATCH. */
 const PET_EQ_RARE = {1: "일반", 2: "희귀", 3: "전설"};
 /* 강화 상한(+10). 특수 스탯 해금은 +5. */
 const PET_EQ_EN_MAX = 10;

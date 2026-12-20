@@ -276,7 +276,8 @@ async function guardSyncRun(btn,msg){if(!ADM[UID]||!XON())return;
    alertBox("⚔ 마을 경쟁 합계 동기화",msg.textContent+"\n\n다시 눌러 보자.");btn.disabled=false;return}
   msg.style.color="var(--bad)";msg.textContent=c==="403"||c==="401"?"운영자만 마을 경쟁 합계 동기화를 쓸 수 있다.":c==="GUARD_SYNC_URL"?"서버 주소를 찾지 못했다. 함수 배포·캐시를 확인해 보자.":"동기화를 끝내지 못했다. 인터넷과 함수 배포를 확인하고 다시 시도해 보자."}
  btn.disabled=false}
-/* 시설 일일 이용 플래그 강제 해제 (운영자). flagIndex/fu(+옛 fudaily) → flags.flag·fu 비움 · ts 갱신. */
+/* 시설 일일 이용 플래그 강제 해제 (운영자). flagIndex/fu(+옛 fudaily) → flags.flag·fu 비움 · ts 갱신.
+   TODO(2026-12-21 삭제): 안내 문구의 옛 fudaily. 병행 읽기가 빠지면 flagIndex/fu 만 남긴다. */
 async function fuForceCall(){const url=typeof FB_FU_FORCE_URL==="string"&&FB_FU_FORCE_URL;if(!url)throw new Error("FU_FORCE_URL");
  if(!AUTH.tok)throw new Error("auth");
  const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+AUTH.tok},body:"{}"});
@@ -335,7 +336,7 @@ function rstClearTripUI(){
 async function rstTakeCloud(due){if(!C||!UID||!accFsReady())return false;
  try{const s=await accDoc("accounts/"+UID).get();const ch=s.exists&&s.data()&&s.data().c;if(!ch||typeof ch!=="object"||(Number(ch.rsv)||0)<due)return false;
   /* 회귀 수령: 장기·단서 강제 취소. 알 부화·재고는 0(옛 서버본에 남아 있어도). */
-  C=ch;C.lh=null;C.clue=null;C.lhGot={};C.clueGot={};
+  C=ch;petsFix(C);C.lh=null;C.clue=null;C.lhGot={};C.clueGot={};
   try{if(typeof eggRstAbort==="function")eggRstAbort(C);else{C.egg=null;C.eggs=0;C.eggsEv=0;C.eggsEv2=0}}catch(e){C.egg=null;C.eggs=0;C.eggsEv=0;C.eggsEv2=0}
   try{clearPend()}catch(e){}try{if(typeof accMark==="function")accMark()}catch(e){}try{keep("mgr_rr_"+UID,String(due))}catch(e){}
   try{if(typeof raidClear==="function")raidClear()}catch(e){}try{regPlayer()}catch(e){}rstClearTripUI();save();return true}catch(e){return false}}
@@ -437,21 +438,20 @@ function drawRst(){const box=$("#rstbox");if(!box)return;if(box.querySelector(".
    1) accounts 목록 → c/n 있는 것만 생존
    2) 생존 계정 fr·fq·fo 에서 유령 peer PATCH
    3) who/players/duel/roster 에만 남은 고아 UID 삭제 (계약직 명부 잔재) */
-/* 생존 = accounts/.../c/n 이 있음. 읽기 실패는 생존으로 본다(오삭제 방지).
-   목록은 Firestore accounts 컬렉션(운영자만 list). who/players 우회 목록은 쓰지 않는다. */
-async function frGhostAlive(){let keys=[];
- try{keys=await accIds()}catch(e){}
- keys=keys.filter(u=>/^[A-Za-z0-9]{8,128}$/.test(u));
- const alive={};const chunk=40;let unsure=0,named=0;
- for(let i=0;i<keys.length;i+=chunk){const part=keys.slice(i,i+chunk);
-  await Promise.all(part.map(async uid=>{
-   try{const s=await accDoc("accounts/"+uid+"/c/n").get();const n=s.exists?s.data():null;
-    if(n!=null&&n!==""){alive[uid]=1;named++}
-   }catch(e){alive[uid]=1;unsure++}}))}
- return{alive,unsure,scanned:keys.length,named,src:"accounts"}}
-async function frGhostFix(uid,alive){const body={},take=async(path,prefix)=>{const s=await accDoc("accounts/"+uid+"/c/"+path).get();const v=s.exists?s.data():null;if(!v||typeof v!=="object")return;
+/* 생존 = accounts/.../c/n 이 있음.
+   목록은 Firestore accounts 컬렉션(운영자만 list). who/players 우회 목록은 쓰지 않는다.
+   accounts 를 한 번 질의하며 c.n·c.fr·c.fq·c.fo 칸만 받는다. 계정마다 읽기 1회. 캐릭터 본문 전체는 받지 않는다.
+   질의가 실패하면 목록 없음(scanned 0)으로 돌려 정리를 멈춘다(오삭제 방지). */
+async function frGhostAlive(){let rows=[];
+ try{rows=await accFsScan(["c.n","c.fr","c.fq","c.fo"])}catch(e){rows=[]}
+ rows=rows.filter(r=>/^[A-Za-z0-9]{8,128}$/.test(r.id));
+ const alive={},fr={},keys=[];let named=0;
+ rows.forEach(r=>{const c=r.d&&r.d.c||{};keys.push(r.id);if(c.n!=null&&c.n!==""){alive[r.id]=1;named++;fr[r.id]={fr:c.fr,fq:c.fq,fo:c.fo}}});
+ return{alive,fr,keys,unsure:0,scanned:keys.length,named,src:"accounts"}}
+/* f = frGhostAlive 가 받아 둔 {fr,fq,fo}. 다시 읽지 않는다. */
+async function frGhostFix(uid,alive,f){const body={},take=prefix=>{const v=f&&f[prefix];if(!v||typeof v!=="object")return;
   Object.keys(v).forEach(p=>{if(p&&!alive[p])body["c/"+prefix+"/"+p]=null})};
- await take("fr","fr");await take("fq","fq");await take("fo","fo");
+ take("fr");take("fq");take("fo");
  const n=Object.keys(body).length;if(!n)return 0;
  body.ts=Date.now();body.sid="fr-ghost";
  await accDoc("accounts/"+uid).patch(body);
@@ -459,11 +459,14 @@ async function frGhostFix(uid,alive){const body={},take=async(path,prefix)=>{con
  return n}
 /* who·players·duel/roster 고아 + 빈 FS accounts 껍질 삭제. 키는 FS who + accounts.
    RTDB who/players 는 옛 잔재만 같이 지운다(클라 미러 쓰기는 중단됨).
-   RTDB accounts 는 클라 쓰기를 막았으므로 여기서 지우지 않는다. */
-async function frGhostRoster(alive){let whoK=[],accK=[];
+   RTDB accounts 는 클라 쓰기를 막았으므로 여기서 지우지 않는다.
+   TODO(2026-12-21 삭제): 아래 DB.doc("who")·DB.doc("players") RTDB 잔재 삭제.
+   캐시·옛 탭이 빠지면 FS who/players 삭제만 남긴다. */
+/* accKeys: frGhostAlive 가 받은 accounts id 목록. 있으면 accounts 를 다시 질의하지 않는다. */
+async function frGhostRoster(alive,accKeys){let whoK=[],accK=[];
  try{if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);
   if(FS&&typeof whoFsGrabAll==="function"){const sn=await whoFsGrabAll();(sn.docs||[]).forEach(d=>{if(d&&d.id)whoK.push(d.id)})}}catch(e){}
- try{accK=await accIds()}catch(e){}
+ if(Array.isArray(accKeys))accK=accKeys;else try{accK=await accIds()}catch(e){}
  const bag={};whoK.concat(accK).forEach(u=>{if(/^[A-Za-z0-9]{8,128}$/.test(u)&&!alive[u])bag[u]=1});
  const ids=Object.keys(bag);let gone=0,fail=0,at=0;
  async function worker(){for(;;){const i=at++;if(i>=ids.length)return;const uid=ids[i];
@@ -481,17 +484,17 @@ async function frGhostRun(btn,msg){if(!ADM[UID]||!XON()||!DB||!accFsReady())retu
  const t=prompt("탈퇴·삭제된 계정이 친구 목록·신청 칸·계약직 명부(who)에 남은 것을 지금 서버에서 지운다.\n이름이 있는 정상 계정은 지우지 않는다.\n캐릭터 본문은 받지 않는다.\n\n계속하려면 '정리'라고 입력해 줘.");
  if((t||"").trim()!=="정리"){msg.style.color="var(--mu)";msg.textContent="취소했다.";return}
  btn.disabled=true;msg.style.color="var(--mu)";msg.textContent="생존 계정을 모으는 중(이름 확인)…";
- let alive={},unsure=0,scanned=0,src="";
- try{const r=await frGhostAlive();alive=r.alive||{};unsure=r.unsure||0;scanned=r.scanned||0;src=r.src||""}catch(e){msg.style.color="var(--bad)";msg.textContent="등록자 목록을 읽지 못했다.";btn.disabled=false;return}
+ let alive={},frs={},accKeys=null,unsure=0,scanned=0,src="";
+ try{const r=await frGhostAlive();alive=r.alive||{};frs=r.fr||{};accKeys=r.keys||null;unsure=r.unsure||0;scanned=r.scanned||0;src=r.src||""}catch(e){msg.style.color="var(--bad)";msg.textContent="등록자 목록을 읽지 못했다.";btn.disabled=false;return}
  const ids=Object.keys(alive);
  if(!scanned){msg.style.color="var(--bad)";msg.textContent="accounts 목록을 읽지 못했다. 운영자만 accounts 목록 읽기가 열려 있는지 규칙을 게시한 뒤 다시 하자.";btn.disabled=false;return}
  if(!ids.length){msg.style.color="var(--bad)";msg.textContent="accounts "+scanned+"개 중 이름이 있는 계정을 확인하지 못했다. 정리하지 않았다.";btn.disabled=false;return}
  let at=0,cleared=0,touched=0,fail=0;const total=ids.length;
  async function worker(){for(;;){const i=at++;if(i>=total)return;const uid=ids[i];if(i%6===0)msg.textContent="유령 친구 정리 중... "+i+" / "+total+" (칸 "+cleared+", 실패 "+fail+")";
-  try{const n=await frGhostFix(uid,alive);cleared+=n;if(n)touched++}catch(e){fail++}}}
+  try{const n=await frGhostFix(uid,alive,frs[uid]);cleared+=n;if(n)touched++}catch(e){fail++}}}
  try{await Promise.all(Array.from({length:Math.min(6,total)},worker));
   msg.textContent="계약직 명부·공개 카드 고아를 지우는 중…";
-  const rost=await frGhostRoster(alive);
+  const rost=await frGhostRoster(alive,accKeys);
   msg.style.color="var(--mu)";msg.textContent="정리했다. 검사 "+total+"명 · 친구 칸 "+cleared+"개 · 명부 고아 "+rost.gone+"/"+rost.n+"개"+(fail||rost.fail?" · 실패 "+(fail+(rost.fail||0)):"")+".";
   alertBox("☍ 유령 친구·명부 정리","친구/신청: 검사 "+total+"명 · 손본 "+touched+"명 · 지운 칸 "+cleared+"개\n계약직 명부·카드: 고아 "+rost.n+"명 중 "+rost.gone+"명 삭제"+(unsure?"\n이름 읽기 실패(보존) "+unsure+"명":"")+(fail||rost.fail?"\n실패 "+(fail+(rost.fail||0))+"건":"")+"\n\n접속 중인 사람은 새로고침·재로그인 후 친구 목록이 맞춰진다. 계약직 명부는 다시 열어 보자.")}
  catch(e){msg.style.color="var(--bad)";msg.textContent="정리를 끝내지 못했다. 인터넷 연결을 확인하고 다시 시도해 보자."}

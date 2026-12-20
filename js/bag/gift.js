@@ -16,7 +16,7 @@ let ginList=[],ginIds="",ginReady=false,unGin=null,ginGen=0,ginMigBusy=false,gin
      · gift/{나}/{보낸이}/{0~3} · giftn · C.gsl(일일 한도) 송신 경로 → 이미 삭제됨.
      · ginPullGift / ginSlotId / giftSweep / C.gs = gift/·옛 c.rg 이관용.
      · ginMigrate = 계정 c.rg → ginbox 1회. ginboxV>=1 이면 no-op.
-   TODO(선물 LEGACY 제거): gift/·giftn 잔여·미이관 c.rg 가 없으면 아래를 한 번에 걷어낸다.
+   TODO(2026-12-21 삭제): gift/·giftn 잔여·미이관 c.rg 가 없으면 아래를 한 번에 걷어낸다.
      ginSlotId, ginMigId, ginMigrate, ginPullGift, giftSweep, C.gs·ginboxV·c.rg 의존,
      giftBoxMerge, applyGift 의 migrate/pull 호출, RTDB gift/·giftn 규칙.
      남길 것: ginWatch·ginApply·rgUse(ginbox)·ginNewId. (leave·시즌 wipe 는 ginbox 만)

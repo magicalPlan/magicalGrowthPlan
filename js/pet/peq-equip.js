@@ -1,6 +1,10 @@
 /* 사역마 장비 장착·해제.
    카드: 착용 상태 한 줄. more › 장비 관리하기 → dialog(6xn)·성능·장착.
-   PATCH: pets/{i}/eq 잎만. peq·pets 통째 덮어쓰기 금지. */
+   저장: Firestore c.pets 는 배열이라 pets/{i}/eq 잎 경로를 쓰지 않는다.
+   apiAccountPetsSave 가 C.pets 의 eq 를 id 로 고친 뒤 c/pets 배열 전체를 저장한다.
+   저장 중 로딩 문구: 사역마에게 장비를 입히는 중...
+   실패하면 오류 코드·문구를 알린다. 화면의 장착은 남고, 저장은 saveCloud 가 다시 시도한다. */
+let peqEqBusy = false;
 let petEqDlgPet = null, petEqDlgSel = null, petEqDlgFocus = null;
 /* mode: "equip"(사역마 장착) | "pick"(강화 등 선택만). pick 은 onPick(inst). */
 let petEqDlgMode = "equip", petEqDlgOnPick = null, petEqDlgTitle = "";
@@ -21,16 +25,42 @@ function peqListSorted() {
   list.sort((a, b) => (Number(b.ts) || 0) - (Number(a.ts) || 0));
   return list;
 }
-function peqWriteEqFields(fields) {
-  if (!fields || !Object.keys(fields).length) return;
-  if (typeof apiAccountWrite === "function") {
-    apiAccountWrite(fields).catch(() => { try { save(); } catch (e) {} });
-  } else {
-    try { save(); } catch (e) {}
+/* 이 장비를 입은 다른 사역마의 eq 를 비우고, 대상 사역마에 입힌다.
+   eqId 가 빈 문자열이면 대상만 벗긴다. 위치는 배열 번호가 아니라 id 로 찾는다. */
+function peqApplyEq(pets, petId, eqId) {
+  const id = String(petId || "");
+  const wear = String(eqId || "");
+  let hit = -1;
+  (pets || []).forEach((p, i) => {
+    if (!p || typeof p !== "object") return;
+    if (wear && String(p.eq || "") === wear && p.id !== id) delete p.eq;
+    if (p.id === id) hit = i;
+  });
+  if (hit < 0) throw new Error("pet");
+  if (wear) pets[hit].eq = wear;
+  else delete pets[hit].eq;
+  return pets;
+}
+/* 돌려주는 값: null(저장 중이라 무시) 또는 {ok, code, msg}. */
+async function peqSaveEq(petId, eqId) {
+  if (peqEqBusy) return null;
+  if (typeof apiAccountPetsSave !== "function") return { ok: false, code: "pets", msg: "" };
+  peqEqBusy = true;
+  try { if (typeof loadingShow === "function") loadingShow("사역마에게 장비를 입히는 중..."); } catch (e) {}
+  try {
+    return await apiAccountPetsSave(pets => peqApplyEq(pets, petId, eqId));
+  } catch (e) {
+    return { ok: false, code: String((e && e.message) || e || "?"), msg: "" };
+  } finally {
+    peqEqBusy = false;
+    try { if (typeof loadingHide === "function") loadingHide(); } catch (e) {}
   }
 }
-function peqEquip(q, eqId) {
-  if (!q || !C) return false;
+function peqSaveFail(r) {
+  toast("장비를 저장하지 못했다." + (typeof apiSaveFailTxt === "function" ? apiSaveFailTxt(r) : ""));
+}
+async function peqEquip(q, eqId) {
+  if (!q || !C || peqEqBusy) return false;
   const id = String(eqId || "");
   const inst = peqInst(id);
   if (!inst) { toast("장비를 찾을 수 없다."); return false; }
@@ -41,30 +71,23 @@ function peqEquip(q, eqId) {
   if (worn && worn.id !== q.id) {
     if (!confirm((worn.nm || "다른 사역마") + "이(가) 입고 있다.\n" + (q.nm || "사역마") + "에게 옮겨 입힐까?")) return false;
   }
-  const fields = {};
-  if (worn && worn.id !== q.id) {
-    const j = peqPetIndex(worn);
-    if (j >= 0) {
-      delete worn.eq;
-      fields["pets/" + j + "/eq"] = null;
-    }
-  }
-  q.eq = id;
-  fields["pets/" + i + "/eq"] = id;
-  peqWriteEqFields(fields);
+  const r = await peqSaveEq(q.id, id);
+  if (!r) return false;
+  if (!r.ok) { peqSaveFail(r); return true; }
   const nmEn = peqNmEn(inst);
   toast((q.nm || "사역마") + " · " + nmEn + " 장착");
   note("quest", (q.nm || "사역마") + "이(가) " + nmEn + "을(를) 장착했다.");
   return true;
 }
-function peqUnequip(q) {
-  if (!q || !C || !q.eq) return false;
+async function peqUnequip(q) {
+  if (!q || !C || !q.eq || peqEqBusy) return false;
   const i = peqPetIndex(q);
   if (i < 0) return false;
   const inst = peqInst(q.eq);
   const nmEn = inst ? peqNmEn(inst) : "장비";
-  delete q.eq;
-  peqWriteEqFields({ ["pets/" + i + "/eq"]: null });
+  const r = await peqSaveEq(q.id, "");
+  if (!r) return false;
+  if (!r.ok) { peqSaveFail(r); return true; }
   toast((q.nm || "사역마") + " · " + nmEn + " 해제");
   return true;
 }
@@ -216,10 +239,11 @@ function petEqDlgFillDetail(inst) {
     } else {
       btn.textContent = on ? "해제" : "장착";
       btn.className = "btn" + (on ? " g" : "");
-      btn.onclick = () => {
-        if (!petEqDlgPet || !inst) return;
-        const ok = on ? peqUnequip(petEqDlgPet) : peqEquip(petEqDlgPet, inst.id);
-        if (!ok) return;
+      btn.onclick = async () => {
+        if (!petEqDlgPet || !inst || peqEqBusy) return;
+        btn.disabled = true;
+        const ok = on ? await peqUnequip(petEqDlgPet) : await peqEquip(petEqDlgPet, inst.id);
+        if (!ok) { btn.disabled = false; return; }
         try { if (typeof drawBagEq === "function") drawBagEq(); } catch (e) {}
         if (typeof drawPets === "function" && $("#v-growth") && !$("#v-growth").hidden) drawPets();
         const fresh = (C.pets || []).find(x => x && petEqDlgPet && x.id === petEqDlgPet.id);

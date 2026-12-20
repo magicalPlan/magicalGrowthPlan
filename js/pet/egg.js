@@ -71,7 +71,7 @@ function petHatch(){const e=C.egg;if(!e||petHatchBusy||Date.now()<e.t1||(Number(
  /* 확정: eggDone·egg=null·pets. 재클릭은 busy, sync 옛 egg 는 eggDone 이 지운다.
     화면·알림은 즉시. 계정 PATCH 는 뒤에서 재시도(체감은 빠르게, 롤백 방지는 eggDone). */
  eggMarkDone(C,t0);C.egg=null;
- const q={id:"p"+Date.now().toString(36),sp,nm,xp:0,born:Date.now()};C.pets=Array.isArray(C.pets)?C.pets:[];C.pets.push(q);if(!C.pet)C.pet=q.id;titleState();C.stats.hatched=(C.stats.hatched||0)+1;if(PETS[sp][3]===3)C.stats.petLeg=1;if(PETS[sp][3]===4){if(kind===2)C.stats.petEv2=(C.stats.petEv2||0)+1;else C.stats.petEv=(C.stats.petEv||0)+1}C.petSeen=C.petSeen||{};C.petSeen[sp]=1;
+ const q={id:"p"+Date.now().toString(36),sp,nm,xp:0,born:Date.now()};petsFix(C).push(q);if(!C.pet)C.pet=q.id;titleState();C.stats.hatched=(C.stats.hatched||0)+1;if(PETS[sp][3]===3)C.stats.petLeg=1;if(PETS[sp][3]===4){if(kind===2)C.stats.petEv2=(C.stats.petEv2||0)+1;else C.stats.petEv=(C.stats.petEv||0)+1}C.petSeen=C.petSeen||{};C.petSeen[sp]=1;
  note("quest","알에서 "+P[1]+" '"+nm+"'이(가) 깨어났다!");
  checkTitles();
  alertBox(P[2]+" 부화!",(P[3]===4?"❄ 기간 한정 사역마 ❄\n":P[3]===3?"★ 전설의 사역마 ★\n":P[3]===2?"희귀한 사역마!\n":"")+"알에서 "+P[1]+" '"+nm+"'이(가) 깨어났다.\n\n"+P[4]+"\n\n함께하면: "+P[5](1)+" (친밀도 1단계)\n친밀도가 오를수록 효과가 커진다.");growth();

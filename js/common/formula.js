@@ -51,7 +51,7 @@ const matPAdj=()=>(typeof gunItm==="function"?-gunItm():0)+(typeof orbItm==="fun
       · 평탄이 100이면 어둠만 있을 때 105.
    매지컬 마치 참가 때 me().p 로 자리(xm)에 올리며, 서버는 이 값을 다시 계산하지 않는다.
    권장(적정) 전투력 식은 js/room.js·functions/sim/engine.js 의 recPw / battleT 다.
-   목록용 슬림식은 functions/roster-mirror.js mirrorPw 와 맞춘다. */
+   서버 공개 카드 전투력은 functions/roster-mirror.js mirrorPw 가 이 pw() 와 같은 식을 쓴다. */
 const DARK_PW_PCT=.05;
 const pw=(()=>{const base=()=>tpw()+10+gi()*8+(C.lv||1)*3+(C.b||0)+(C.wp>=0&&typeof WP!=="undefined"&&WP[C.wp]?WP[C.wp][3]+wup(C.wp)+(C.wtmp&&C.wtmp.day===today()?(Number(C.wtmp.v)||1):0):0)+pwCandyTmp()+(_attrs().includes("불")?6:0)+4*rnLv("pow")+(_wfLv()>=5&&typeof WF_PW==="number"?WF_PW:0)+_petEff("pw");return()=>{const b=base(),fx=traitFx(C);let pct=_petEff("pwp");if(traitIs(C,"genius"))pct+=fx.pwPct||0;if(traitIs(C,"berserk")&&(C.dz||0)>=(fx.pwPctDz||60))pct+=fx.pwPct||0;if(_attrs().includes("어둠")&&(C.dz||0)>=50)pct+=typeof DARK_PW_PCT==="number"?DARK_PW_PCT:.05;return pct?Math.round(b*(1+pct)):b}})();
 /* 허브 프로필용 임시·조건 평탄 증가량. 어둠·폭주 %는 pwExtraTxt 에 따로 적는다. */

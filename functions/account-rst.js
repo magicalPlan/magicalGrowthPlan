@@ -11,7 +11,7 @@ const {accRef, accFlushPatch, accDeleteKind} = require("./account/acc-io");
 
 const {onRequest} = require("firebase-functions/v2/https");
 const {getAuth} = require("firebase-admin/auth");
-const {buildPlayers, buildWho, collectUids, okUid} = require("./roster-mirror");
+const {buildPlayers, buildWho, collectUids, okUid, attachPwContext} = require("./roster-mirror");
 
 const AT_NAMES = ["불", "물", "바람", "땅", "빛", "어둠"];
 const RST_KEEP = [
@@ -148,8 +148,9 @@ async function rstOneAccount(db, uid, rstId) {
     await delQuiet(db, "score/" + uid);
   }
 
-  const pl = buildPlayers(ch, "rst", ts);
-  const wh = buildWho(ch, "rst", pl);
+  const ready = await attachPwContext(db, ch);
+  const pl = buildPlayers(ready, "rst", ts);
+  const wh = buildWho(ready, "rst", pl);
   try {
     const {whoFsMerge, playersFsMerge} = require("./fs-meta");
     await playersFsMerge(uid, pl);

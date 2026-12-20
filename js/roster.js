@@ -1,7 +1,9 @@
 /* 등록자 탭. main.js 다음에 불러야 한다. 등록된 마법사 카드, 검색, 정렬.
-   메뉴의 등록자 탭은 roster 를 그대로 부른다. 카드를 누르면 프로필이 열린다.
+   메뉴의 등록자 탭은 roster 를 그대로 부른다. 첫 화면 카드는 이름·사진·칭호·전투력·레벨만 그린다.
+   속성·등급·특성·마을·사역마 등 상세는 카드를 누르면 프로필(players/{uid} 전체)에서 연다.
    기본은 전투력 높은 순이다. 순서를 바꾸면 그 기준의 상위 20명부터 다시 받는다.
    아래로 내리면 같은 기준으로 다음 20명을 받는다. 주기적으로 다시 받지 않는다.
+   목록 쿼리는 players 투영(n·im·ts·ti·tn·lv·pw·dm)만 받는다.
    이름을 입력하면 apiRosterFind 가 Firestore who.nl 접두어(정확 일치 포함)·최대 20명만 쿼리한다.
    정렬별 목록은 약 45초 동안 메모리에 두어, 탭을 다시 열 때 바로 보여 준다.
    휴면(dm): 활성(RS)에서 빼고 RSD 에 모아, 목록을 다 받은 뒤 최하단 '화원'으로만 그린다.
@@ -45,17 +47,16 @@ async function rsLoad(){if(rsBusy||rsDone||!(typeof playersFs==="function"&&play
   if(added>0||got>0||rsDone)rsSnapSave();return added}
  catch(e){if(gen===rsGen)rsDone=true;return -1}finally{rsBusy=false}}
 function rsCard(p,dormant){const c=document.createElement("button");c.type="button";c.className="ros-card"+(p.u===UID?" me":"")+(dormant?" dm":"");c.onclick=()=>openProfile(p.u);
-  const top=elT("div","ros-top"),av=elT("div","ros-av");
+  const av=elT("div","ros-av");
   if(!dormant)try{if(typeof avNotePlayer==="function")avNotePlayer(p.u,p)}catch(e){}
   if(!dormant&&typeof p.im==="string"&&/^(data:image|https:)/.test(p.im)){const im=document.createElement("img");im.src=p.im;im.alt=String(p.n)+" 프로필 사진";im.loading="lazy";av.appendChild(im);hiAv(im,p.u,Number(p.ts)||0);av.classList.add("has");av.title="사진 크게 보기";av.onclick=e=>{e.stopPropagation();picOpen(p.u,p.im,String(p.n),Number(p.ts)||0)}}
   else av.textContent=String(p.n).slice(0,1);
-  top.append(av,elT("b","ros-g g"+p.g,p.g+"등급"));
-  c.append(top,elT("p","ros-n",cn(p.u,p.n)+(p.u===UID?" (나)":"")));
-  if(dormant)c.appendChild(elT("p","ros-hw","화원"));
-  else{const ti=tiName(p.ti,p.tn);if(ti)c.appendChild(elT("p","ros-ti","「"+ti+"」"))}
-  const at=elT("p","ros-at");String(p.a||"").split(" · ").filter(Boolean).forEach(a=>{const t=AT.find(x=>x[0]===a),sp=elT("span","ros-chip",a);if(t)sp.style.setProperty("--c",t[1]);at.appendChild(sp)});c.appendChild(at);
-  c.appendChild(elT("p","ros-meta",[p.t?"특성 "+p.t:"",VL[p.v]?VL[p.v].n:""].filter(Boolean).join(" · ")));
-  c.appendChild(elT("p","ros-meta","Lv "+(p.lv||1)+(p.pw?" · 전투력 "+p.pw:"")+( !dormant&&p.pet&&p.pet.s&&PETS[p.pet.s]?" · "+PETS[p.pet.s][2]+" "+(p.pet.n||PETS[p.pet.s][1]):"")));
+  const id=elT("div","ros-id"),line=elT("div","ros-line");
+  line.appendChild(elT("span","ros-n",cn(p.u,p.n)+(p.u===UID?" (나)":"")));
+  if(dormant)line.appendChild(elT("span","ros-hw","화원"));
+  else{const ti=tiName(p.ti,p.tn);if(ti)line.appendChild(elT("span","ros-ti","「"+ti+"」"))}
+  id.append(line,elT("p","ros-meta","Lv "+(p.lv||1)+" · 전투력 "+(Math.max(0,Number(p.pw)||0))));
+  c.append(av,id);
   return c}
 function rsDraw(){const box=$("#rsl");if(!box)return;const q=rsQ.trim(),L=rsList(),show=L.slice(0,rsShown),ord=rsS==="lv"?"레벨":"전투력";
  const activeN=q?L.filter(p=>!rsIsDm(p)).length:RS.length;

@@ -20,16 +20,19 @@ function apiAccountWrite(fields,inc){
  if(!AUTH.uid||LOCAL||!DB){
   try{localStorage.setItem("mgr",JSON.stringify(C))}catch(e){}
   return Promise.resolve()}
- const body={};
+ const body={};let petsIndex=false;
  Object.keys(fields).forEach(k=>{
   if(inc&&Object.prototype.hasOwnProperty.call(inc,k))return;
   /* 서버 권위 칸: 온라인 PATCH 에 실지 않는다. LOCAL 은 위 early-return 으로 로컬만.
      새 서버 플래그 추가 시 craftStripPatch·calmineStripPatch·applyPend·Firestore 규칙과 함께 여기도 제외. */
   if(k==="ncN"||k==="ncD"||k==="cmN"||k==="cmD")return;
+  /* pets 배열 번호 경로는 Firestore 가 받지 않는다. 사역마를 고칠 때는 apiAccountPetsSave. */
+  if(/^pets\/\d+(\/|$)/.test(k)){petsIndex=true;return}
   body["c/"+k]=fields[k]});
  Object.keys(inc||{}).forEach(k=>{
   if(k==="ncN"||k==="ncD"||k==="cmN"||k==="cmD")return;
   const d=Math.trunc(Number(inc[k])||0);if(d)body["c/"+k]=apiInc(d)});
+ if(petsIndex)return Promise.reject(new Error("pets-array"));
  if(!Object.keys(body).length)return Promise.resolve();
  if(Object.keys(fields).some(k=>k==="lv"||k==="ex"||k==="xv")||(inc&&(inc.lv!=null||inc.ex!=null||inc.xv!=null))){
   body["prog/lv"]=C.lv||1;body["prog/ex"]=C.ex||0;body["prog/xv"]=C.xv||2}
@@ -47,3 +50,33 @@ function apiAccountWrite(fields,inc){
     const parts=String(k).split("/");let o=C,a=accBase;
     for(let i=0;i<parts.length-1;i++){const p=parts[i];if(!a[p]||typeof a[p]!=="object")a[p]={};a=a[p];o=o&&o[p]}
     const last=parts[parts.length-1];a[last]=o?o[last]:a[last]})}catch(e){}})}
+/* 사역마 배열 저장. Firestore 는 pets/{i}/eq 같은 배열 번호 경로를 받지 않는다.
+   C.pets 를 먼저 고친 뒤 saveNow 가 accDiff 로 c/pets 배열 전체를 PATCH 한다.
+   돌려주는 값: {ok:true} 또는 {ok:false, code, msg}.
+   실패해도 C 의 변경은 남는다. 바뀐 칸은 pend 에 남고 saveCloud 가 다시 올린다.
+   saveNow 는 네트워크 재시도·서버 지급 대기 중에는 끝나지 않을 수 있어 PETS_SAVE_MS 로 끊는다. */
+const PETS_SAVE_MS=20000;
+async function apiAccountPetsSave(mutate){
+ if(!C||typeof mutate!=="function")return{ok:false,code:"pets",msg:""};
+ /* 옛 숫자 키 맵이면 배열로 바꿔 둔다. 맵이면 diff 가 c/pets/0/... 를 만들어 저장 전체가 거절된다. */
+ const next=mutate(petsFix(C),C);
+ if(!Array.isArray(next))return{ok:false,code:"pets",msg:""};
+ C.pets=next;
+ if(!AUTH.uid||LOCAL||!DB){
+  try{localStorage.setItem("mgr",JSON.stringify(C))}catch(e){}
+  return{ok:true};
+ }
+ let r=false;
+ try{if(typeof saveLastCode==="string")saveLastCode=""}catch(e){}
+ try{r=await Promise.race([saveNow(),new Promise(res=>setTimeout(()=>res("slow"),PETS_SAVE_MS))])}catch(e){r=false}
+ if(r===true)return{ok:true};
+ if(r==="slow")return{ok:false,code:"timeout",msg:"서버 응답이 늦다. 잠시 뒤 자동으로 다시 저장한다."};
+ const e=typeof lastSaveErr!=="undefined"&&lastSaveErr?lastSaveErr:{};
+ const code=(typeof saveLastCode==="string"&&saveLastCode)||(e.st?String(e.st):"")||"?";
+ return{ok:false,code,msg:String(e.msg||"")};
+}
+/* 저장 실패 알림 뒤에 붙이는 문구. 예: " (오류 403) Missing or insufficient permissions." */
+function apiSaveFailTxt(r){
+ if(!r)return"";
+ return" (오류 "+(r.code||"?")+")"+(r.msg?" "+String(r.msg).slice(0,80):"");
+}

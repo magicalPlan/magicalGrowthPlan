@@ -2,14 +2,15 @@
    · 본선: Firestore magical-growthplan
        accounts/{uid} = { c, ts, sid, prog, jc? }
        pays/{uid}/{kind}/{key} = { v }
-   · 클라가 FS 로 옮긴 뒤 ACC_RTDB_MIRROR=false. 읽기·쓰기 모두 FS 만 본다.
-     되돌릴 때만 true 로 두면 읽기는 RTDB, 쓰기는 RTDB+FS.
-   · 호출 모양은 옛 RTDB ref 와 같다. get/child/update/set/transaction. */
+   · 읽기·쓰기 모두 Firestore 만 본다. RTDB accounts 는 읽지도 쓰지도 않는다.
+   · 호출 모양은 옛 RTDB ref 와 같다. get/child/update/set/transaction.
+   · 보상과 영수증은 같은 Firestore 트랜잭션에 넣는다. */
 "use strict";
 
 const {fs} = require("../fs-meta");
 
-/* 클라 계정 저장이 Firestore 본선이면 false. */
+/* TODO(2026-12-21 삭제): ACC_RTDB_MIRROR 하위 호환 플래그. 계정 I/O 는 이미 Firestore 만 본다.
+   캐시·옛 탭이 빠지면 이 상수와 module.exports 의 ACC_RTDB_MIRROR 를 걷어낸다. */
 const ACC_RTDB_MIRROR = false;
 
 const PAY = {
@@ -161,45 +162,30 @@ async function fsDeletePays(uid, kind) {
   }
 }
 
-async function rtdbRead(db, uid, rest) {
-  const path = rest ? ("accounts/" + uid + "/" + rest) : ("accounts/" + uid);
-  const sn = await db.ref(path).get();
-  return sn.exists() ? sn.val() : null;
+/* accRef 하나(= 한 번의 처리) 안에서는 계정 문서를 한 번만 읽는다.
+   Firestore 는 칸 하나를 물어도 문서 1회 읽기로 센다. child().get() 마다 읽으면 칸 수만큼 요금이 나간다.
+   같은 accRef 로 쓰면(update·set·transaction, 영수증 포함) 담아 둔 문서를 버리고 다음 get 은 새로 읽는다.
+   락 transaction 뒤의 재확인(trip still·other 등)이 최신 값을 보는 것은 이 규칙 때문이다.
+   돌려주는 값은 복사본이다. 호출 쪽이 고쳐도 담아 둔 문서는 바뀌지 않는다. */
+function readAccountCached(cache, uid) {
+  if (!cache) return fsReadAccount(uid);
+  if (!cache.p) {
+    const p = fsReadAccount(uid);
+    cache.p = p;
+    p.catch(() => { if (cache.p === p) cache.p = null; });
+  }
+  return cache.p;
 }
-
-/* FS 문서가 아직 없으면 RTDB 본문을 심어, 이후 PATCH 가 빈 문서를 만들지 않게 한다. */
-async function ensureFsAccount(db, uid) {
-  const sn = await accDocRef(uid).get();
-  if (sn.exists) return;
-  if (!ACC_RTDB_MIRROR || !db) return;
-  const raw = await rtdbRead(db, uid, "");
-  if (!raw || typeof raw !== "object") return;
-  const body = {
-    c: raw.c && typeof raw.c === "object" ? raw.c : {},
-    ts: Number(raw.ts) || 0,
-    sid: raw.sid == null ? "" : String(raw.sid),
-    prog: raw.prog && typeof raw.prog === "object" ? raw.prog : {
-      lv: Number(raw.c && raw.c.lv) || 1,
-      ex: Number(raw.c && raw.c.ex) || 0,
-      xv: Number(raw.c && raw.c.xv) || 2
-    }
-  };
-  if (raw.jc != null && raw.jc !== "") body.jc = String(raw.jc);
-  await fsWriteAccount(uid, body);
-  const kinds = Object.keys(PAY);
-  for (const kind of kinds) {
-    const bag = raw[kind];
-    if (!bag || typeof bag !== "object") continue;
-    const keys = Object.keys(bag);
-    for (const key of keys) {
-      if (!key || key.indexOf("/") >= 0) continue;
-      await fsWritePay(uid, kind, key, bag[key] == null ? 1 : bag[key]);
-    }
+async function dropAfter(cache, work) {
+  if (cache) cache.p = null;
+  try {
+    return await work();
+  } finally {
+    if (cache) cache.p = null;
   }
 }
 
-async function readValue(db, uid, rest) {
-  if (ACC_RTDB_MIRROR) return rtdbRead(db, uid, rest);
+async function readValue(uid, rest, cache) {
   if (isPayPath(rest)) {
     const p = splitPath(rest);
     if (p.length === 1) {
@@ -213,48 +199,57 @@ async function readValue(db, uid, rest) {
     }
     return fsReadPay(uid, p[0], p[1]);
   }
-  const acc = await fsReadAccount(uid);
+  const acc = await readAccountCached(cache, uid);
   if (!acc) return null;
-  return getAt(acc, rest);
+  return clone(getAt(acc, rest));
 }
 
-async function writeFsPatch(db, uid, patch, prefix) {
-  await ensureFsAccount(db, uid);
+function splitPatch(patch, prefix) {
   const accPatch = {};
-  const payOps = [];
+  const paySets = [];
+  const payWipes = [];
   Object.keys(patch || {}).forEach(k => {
     const rest = prefix ? (k ? prefix + "/" + k : prefix) : k;
     const val = patch[k];
     if (isPayPath(rest)) {
       const p = splitPath(rest);
       if (p.length < 2) {
-        if (val === null) payOps.push({kind: p[0], wipe: true});
+        if (val === null) payWipes.push(p[0]);
         return;
       }
-      payOps.push({kind: p[0], key: p[1], val});
+      paySets.push({kind: p[0], key: p[1], val});
       return;
     }
     accPatch[k] = val;
   });
-
-  if (Object.keys(accPatch).length) {
-    await fs().runTransaction(async tx => {
-      const ref = accDocRef(uid);
-      const sn = await tx.get(ref);
-      let doc = sn.exists ? (sn.data() || {}) : {};
-      doc = applyPatch(doc, accPatch, prefix && !isPayPath(prefix) ? prefix : "");
-      if (!doc || typeof doc !== "object") doc = {};
-      tx.set(ref, doc);
-    });
-  }
-  for (const op of payOps) {
-    if (op.wipe) await fsDeletePays(uid, op.kind);
-    else await fsWritePay(uid, op.kind, op.key, op.val);
-  }
+  return {accPatch, paySets, payWipes};
 }
 
-async function writeFsSet(db, uid, rest, val) {
-  if (val !== null) await ensureFsAccount(db, uid);
+async function writeFsPatch(uid, patch, prefix) {
+  const {accPatch, paySets, payWipes} = splitPatch(patch, prefix);
+  const hasAcc = Object.keys(accPatch).length > 0;
+  if (hasAcc || paySets.length) {
+    await fs().runTransaction(async tx => {
+      const ref = accDocRef(uid);
+      const sn = hasAcc ? await tx.get(ref) : null;
+      const payRefs = paySets.map(op => payDocRef(uid, op.kind, op.key));
+      for (let i = 0; i < payRefs.length; i++) await tx.get(payRefs[i]);
+      if (hasAcc) {
+        let doc = sn && sn.exists ? (sn.data() || {}) : {};
+        doc = applyPatch(doc, accPatch, prefix && !isPayPath(prefix) ? prefix : "");
+        if (!doc || typeof doc !== "object") doc = {};
+        tx.set(ref, doc);
+      }
+      paySets.forEach((op, i) => {
+        if (op.val === null) tx.delete(payRefs[i]);
+        else tx.set(payRefs[i], {v: op.val == null ? 1 : op.val});
+      });
+    });
+  }
+  for (const kind of payWipes) await fsDeletePays(uid, kind);
+}
+
+async function writeFsSet(uid, rest, val) {
   if (!rest) {
     if (val === null) {
       await fsWriteAccount(uid, null);
@@ -292,8 +287,7 @@ async function writeFsSet(db, uid, rest, val) {
   });
 }
 
-async function runFsTransaction(db, uid, rest, fn) {
-  await ensureFsAccount(db, uid);
+async function runFsTransaction(uid, rest, fn) {
   if (isPayPath(rest)) {
     const p = splitPath(rest);
     const ref = payDocRef(uid, p[0], p[1]);
@@ -341,49 +335,34 @@ async function runFsTransaction(db, uid, rest, fn) {
   return {committed, snapshot: snapOf(nextVal)};
 }
 
-function accRef(db, absPath) {
+function accRef(_db, absPath) {
   const parsed = parseAbs(absPath);
-  return makeRef(db, parsed.uid, parsed.rest);
+  return makeRef(parsed.uid, parsed.rest, {p: null});
 }
 
-function makeRef(db, uid, rest) {
+function makeRef(uid, rest, cache) {
   rest = rest || "";
-  const rtdbPath = rest ? ("accounts/" + uid + "/" + rest) : ("accounts/" + uid);
   return {
     child(sub) {
       const next = rest ? (rest + "/" + String(sub || "").replace(/^\/+|\/+$/g, "")) : String(sub || "").replace(/^\/+|\/+$/g, "");
-      return makeRef(db, uid, next);
+      return makeRef(uid, next, cache);
     },
     async get() {
-      return snapOf(await readValue(db, uid, rest));
+      return snapOf(await readValue(uid, rest, cache));
     },
     async update(patch) {
       patch = patch || {};
-      if (ACC_RTDB_MIRROR) await db.ref(rtdbPath).update(patch);
       const full = {};
       Object.keys(patch).forEach(k => {
         full[k] = patch[k];
       });
-      await writeFsPatch(db, uid, full, rest);
+      await dropAfter(cache, () => writeFsPatch(uid, full, rest));
     },
     async set(val) {
-      if (ACC_RTDB_MIRROR) await db.ref(rtdbPath).set(val);
-      await writeFsSet(db, uid, rest, val);
+      await dropAfter(cache, () => writeFsSet(uid, rest, val));
     },
     async transaction(fn) {
-      if (ACC_RTDB_MIRROR) {
-        const tx = await db.ref(rtdbPath).transaction(fn);
-        if (tx && tx.committed) {
-          try {
-            const next = tx.snapshot && tx.snapshot.exists() ? tx.snapshot.val() : null;
-            await writeFsSet(db, uid, rest, next);
-          } catch (e) {
-            console.warn("acc-io FS tx mirror", uid, rest, e && e.message || e);
-          }
-        }
-        return tx;
-      }
-      return runFsTransaction(db, uid, rest, fn);
+      return dropAfter(cache, () => runFsTransaction(uid, rest, fn));
     }
   };
 }
@@ -407,10 +386,7 @@ async function accFlushPatch(db, patch) {
   if (Object.keys(rest).length) await db.ref().update(rest);
 }
 
-async function accDeleteKind(db, uid, kind) {
-  if (ACC_RTDB_MIRROR) {
-    try { await db.ref("accounts/" + uid + "/" + kind).set(null); } catch (e) { /* */ }
-  }
+async function accDeleteKind(_db, uid, kind) {
   await fsDeletePays(uid, kind);
 }
 
