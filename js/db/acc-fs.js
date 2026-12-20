@@ -1,7 +1,8 @@
 /* 계정 본문 Firestore 통로.
    accounts/{uid} = { c, ts, sid, prog, jc? }
-   옛 RTDB 경로 accounts/{uid}/c/gd 처럼 불러도 문서 한 장을 읽고 칸만 꺼낸다.
-   같은 문서를 겹쳐 읽으면 진행 중인 요청을 나눠 쓴다.
+   옛 RTDB 경로 accounts/{uid}/c/gd 처럼 불러도 된다.
+   문서 전체(accounts/{uid})는 한 장을 읽고, 하위 칸(ts·c/n 등)은 필드 마스크로 그 칸만 받는다.
+   같은 문서를 겹쳐 읽으면 진행 중인 요청을 나눠 쓴다. 전체 읽기와 마스크 읽기는 섞지 않는다.
    영수증 pays 는 클라가 읽지 않는다. */
 const ACC_FS_INFLIGHT={};
 function accFs(){
@@ -39,21 +40,33 @@ function accFsParse(path){
  if(p[0]!=="accounts")throw new Error("acc path");
  return{uid:p[1]||"",rest:p.slice(2).join("/")}
 }
-function accFsBust(uid){if(uid)delete ACC_FS_INFLIGHT[uid]}
-async function accFsReadDoc(uid){
+function accFsBust(uid){
+ if(!uid)return;
+ delete ACC_FS_INFLIGHT[uid];
+ Object.keys(ACC_FS_INFLIGHT).forEach(k=>{if(k.indexOf(uid+"\0")===0)delete ACC_FS_INFLIGHT[k]});
+}
+/* 하위 경로 → Firestore 마스크. "c/n" → "c.n". 문서 전체는 마스크 없음. */
+function accFsMask(rest){
+ const parts=String(rest||"").split("/").filter(Boolean);
+ return parts.length?parts.join("."):"";
+}
+function accFsInflightKey(uid,mask){return mask?uid+"\0"+mask:uid}
+async function accFsReadDoc(uid,mask){
  uid=String(uid||"");
+ mask=mask?String(mask):"";
  if(!uid)throw new Error("uid");
- if(ACC_FS_INFLIGHT[uid])return ACC_FS_INFLIGHT[uid];
+ const key=accFsInflightKey(uid,mask);
+ if(ACC_FS_INFLIGHT[key])return ACC_FS_INFLIGHT[key];
  const p=(async()=>{
   const fs=accFs();if(!fs)throw new Error("FS");
   try{
-   const sn=await fs.doc("accounts/"+uid).get();
+   const sn=await fs.doc("accounts/"+uid).get(mask?{mask:[mask]}:undefined);
    return sn.exists?sn.data():null;
   }catch(e){accFsThrow(e)}
  })();
- ACC_FS_INFLIGHT[uid]=p;
+ ACC_FS_INFLIGHT[key]=p;
  try{return await p}
- finally{if(ACC_FS_INFLIGHT[uid]===p)delete ACC_FS_INFLIGHT[uid]}
+ finally{if(ACC_FS_INFLIGHT[key]===p)delete ACC_FS_INFLIGHT[key]}
 }
 async function accFsGet(path){
  const x=accFsParse(path);
@@ -61,7 +74,7 @@ async function accFsGet(path){
   const bag=await accFsListMap();
   return accFsSnap("accounts",bag);
  }
- const doc=await accFsReadDoc(x.uid);
+ const doc=await accFsReadDoc(x.uid,accFsMask(x.rest));
  if(!x.rest)return accFsSnap(x.uid,doc);
  return accFsSnap(x.rest.split("/").pop(),doc?accFsWalk(doc,x.rest):null);
 }
@@ -97,7 +110,7 @@ async function accFsDelete(path){
 async function accFsPeek(path){
  const x=accFsParse(path);
  if(!x.uid)return accFsListMap();
- const doc=await accFsReadDoc(x.uid);
+ const doc=await accFsReadDoc(x.uid,accFsMask(x.rest));
  if(!x.rest)return doc;
  return doc?accFsWalk(doc,x.rest):null;
 }

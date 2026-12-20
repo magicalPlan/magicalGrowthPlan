@@ -231,6 +231,7 @@ async function accWaitAccTs(accTs,ms){
  accTs=Math.floor(Number(accTs)||0);ms=Math.max(0,Number(ms)||8000);
  if(!AUTH||!AUTH.uid||!accFsReady()||!(accTs>0))return false;
  const t0=Date.now(),path="accounts/"+AUTH.uid+"/ts";
+ /* ts 칸만 필드 마스크로 받는다. 계정 문서 전체는 받지 않는다. */
  while(Date.now()-t0<ms){
   try{const sn=await accDoc(path).get();const v=sn.exists?Number(sn.data())||0:0;if(v>=accTs)return true}catch(e){}
   await new Promise(r=>setTimeout(r,120))}

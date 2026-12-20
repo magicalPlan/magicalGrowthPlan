@@ -439,7 +439,8 @@ function drawRst(){const box=$("#rstbox");if(!box)return;if(box.querySelector(".
    2) 생존 계정 fr·fq·fo 에서 유령 peer PATCH
    3) who/players/duel/roster 에만 남은 고아 UID 삭제 (계약직 명부 잔재) */
 /* 생존 = accounts/.../c/n 이 있음. 읽기 실패는 생존으로 본다(오삭제 방지).
-   목록은 Firestore accounts 컬렉션(운영자만 list). who/players 우회 목록은 쓰지 않는다. */
+   목록은 Firestore accounts 컬렉션(운영자만 list). who/players 우회 목록은 쓰지 않는다.
+   이름 확인은 c.n 필드 마스크만 받는다. 캐릭터 본문 전체는 받지 않는다. */
 async function frGhostAlive(){let keys=[];
  try{keys=await accIds()}catch(e){}
  keys=keys.filter(u=>/^[A-Za-z0-9]{8,128}$/.test(u));
