@@ -228,6 +228,7 @@ async function applyMarchPay(db, uid, pay, grantKey, noteText, opts) {
   if (pay.egg > 0) { bump["c/eggs"] = ServerValue.increment(pay.egg); any = true; }
   if (pay.eggEv > 0) { bump["c/eggsEv"] = ServerValue.increment(pay.eggEv); any = true; }
   if (pay.eggEv2 > 0) { bump["c/eggsEv2"] = ServerValue.increment(pay.eggEv2); any = true; }
+  if (pay.eggEv3 > 0) { bump["c/eggsEv3"] = ServerValue.increment(pay.eggEv3); any = true; }
 
   /* 절망: 미저장 자연 회복을 먼저 반영한 뒤 pay.dz 를 더한다(절대값).
      탭 숨김 중 saveCloud 가 막혀 서버 절망만 높을 때, 옛 curDz+pay 로 100·타락 하던 구멍을 막는다.

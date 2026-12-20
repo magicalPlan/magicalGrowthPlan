@@ -114,7 +114,7 @@ function drawEboss(list){const box=$("#ebl");if(!box||!C)return;ebDay();const b=
   c.appendChild(elT("p","boss-info","토벌 보상: "+rwTxt(EBOSS.kill)+", "+ebDropTxt()+", 피해 1위는 마력석 +"+EBOSS.mvp+" 추가"));return}
  const now=Date.now(),seed=bossOf("d").id,pt=bpAt(seed,now),nx=bpAt(seed,ebNext(now)),pb=elT("div","bp-box");
  pb.append(elT("p","bp-now",pt.ic+" "+pt.nm),elT("p","bp-ds",pt.ds),elT("p","bp-next",hm(ebNext(now))+"까지 · 다음: "+nx.ic+" "+nx.nm));c.appendChild(pb);
- clearTimeout(ebTimer);ebTimer=setTimeout(()=>{if(!$("#v-ord").hidden)eboss()},ebNext(now)-now+800);
+ clearTimeout(ebTimer);ebTimer=setTimeout(()=>{if(!$("#v-ord").hidden){if(typeof ord==="function")ord();else eboss()}},ebNext(now)-now+800);
  const left=EBOSS.t-(C.eb.n||0),off=!!C.fall||C.dz>=90||left<=0||!!ebHit.busy;
  c.appendChild(elT("p","bp-left",C.fall?"타락 중에는 싸울 수 없다":C.dz>=90?"절망도가 너무 높아 싸울 수 없다":left<=0?"오늘 공격 횟수를 다 썼다":"대응을 골라 공격한다 · 오늘 "+left+"/"+EBOSS.t+"번 남음"));
  const row=elT("div","bp-acts");Object.keys(BA).forEach(a=>{const x=BA[a],bt=elT("button","btn"+(a==="str"?"":" g"),x.ic+" "+x.nm);bt.type="button";bt.disabled=off||!DB;bt.onclick=()=>ebHit(bt,a);row.appendChild(bt)});c.appendChild(row);

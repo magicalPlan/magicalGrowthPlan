@@ -184,7 +184,7 @@ function drawDoom () {
    시즌 wipe: 채팅·선물·마을·보스·타락·대련 방 등(계정 친구 목록 fr 은 남김). */
 let RST=null;
 /* lh·clue: KEEP에 넣지 않는다. 회귀 때 진행·완료 미수령도 강제 취소(보상 없음). lhGot·clueGot 도 함께 비움.
-   egg·eggs·eggsEv·eggsEv2: KEEP에 넣지 않는다. 회귀 때 부화·재고 전부 0.
+   egg·eggs·eggsEv·eggsEv2·eggsEv3: KEEP에 넣지 않는다. 회귀 때 부화·재고 전부 0.
    lv·ex·xv·gd·rp·dlv 는 KEEP에 넣지 않아 레벨 1·경험 0·골드 100·평판 0·납품 슬롯 재추첨으로 돌아간다. rstn 도 KEEP에 넣지 않는다(회귀마다 알림을 다시 띄우려고). */
 /* scf(시즌 제작 1회 기록)는 KEEP에 넣지 않는다. 회귀하면 다시 만들 수 있다. */
 /* duSeen·duNt·du·duD 는 KEEP에 넣지 않는다. 회귀하면 대련 신청 표시·진행·일일 보상 횟수가 비워진다. stats.duW/duL/duD 는 rstShape 에서 0으로 맞춘다. */
@@ -210,11 +210,11 @@ function rstAttrs(list){const a=(Array.isArray(list)?list:[]).filter(x=>typeof A
 function rstShape(src,id){const base=JSON.parse(JSON.stringify(src||{})),keep={};RST_KEEP.forEach(k=>{if(base[k]!==undefined)keep[k]=base[k]});
  keep.a=rstAttrs(keep.a);
  /* 장기 토벌·단서: 진행 중·완료 미수령도 강제 취소(보상 없음). 정산 중복 방지 칸도 비움. */
- delete keep.lh;delete keep.clue;delete keep.lhGot;delete keep.clueGot;delete keep.egg;delete keep.eggs;delete keep.eggsEv;delete keep.eggsEv2;
+ delete keep.lh;delete keep.clue;delete keep.lhGot;delete keep.clueGot;delete keep.egg;delete keep.eggs;delete keep.eggsEv;delete keep.eggsEv2;delete keep.eggsEv3;
  const next=Object.assign({lv:1,ex:0,xv:3,rp:0,cl:0,dz:0,b:0,gd:100,inv:{},wps:[],wp:-1,wl:{},titles:[],ti:""},keep,{rsv:id,nt:[],g:(typeof GL==="string"&&GL[0])||"E"});
  next.lh=null;next.clue=null;next.lhGot={};next.clueGot={};
  /* 알: 부화·재고 전부 0(환불 없음). */
- try{if(typeof eggRstAbort==="function")eggRstAbort(next);else{next.egg=null;next.eggs=0;next.eggsEv=0;next.eggsEv2=0}}catch(e){next.egg=null;next.eggs=0;next.eggsEv=0;next.eggsEv2=0}
+ try{if(typeof eggRstAbort==="function")eggRstAbort(next);else{next.egg=null;next.eggs=0;next.eggsEv=0;next.eggsEv2=0;next.eggsEv3=0}}catch(e){next.egg=null;next.eggs=0;next.eggsEv=0;next.eggsEv2=0;next.eggsEv3=0}
  /* 희망의 등대·마을 시설 개인 칸: 기여·기억 단계·일일 이용 비움(공용 tally/vfac 는 시즌 wipe). */
  next.wf=0;next.wfl=0;next.wfDone=null;next.wfu=null;next.fc={};next.facl={};next.fu=null;
  next.stats=Object.assign({},next.stats);next.stats.maxGold=Math.max(Number(next.stats.maxGold)||0,Number(next.gd)||0,100);
@@ -337,7 +337,7 @@ async function rstTakeCloud(due){if(!C||!UID||!accFsReady())return false;
  try{const s=await accDoc("accounts/"+UID).get();const ch=s.exists&&s.data()&&s.data().c;if(!ch||typeof ch!=="object"||(Number(ch.rsv)||0)<due)return false;
   /* 회귀 수령: 장기·단서 강제 취소. 알 부화·재고는 0(옛 서버본에 남아 있어도). */
   C=ch;petsFix(C);C.lh=null;C.clue=null;C.lhGot={};C.clueGot={};
-  try{if(typeof eggRstAbort==="function")eggRstAbort(C);else{C.egg=null;C.eggs=0;C.eggsEv=0;C.eggsEv2=0}}catch(e){C.egg=null;C.eggs=0;C.eggsEv=0;C.eggsEv2=0}
+  try{if(typeof eggRstAbort==="function")eggRstAbort(C);else{C.egg=null;C.eggs=0;C.eggsEv=0;C.eggsEv2=0;C.eggsEv3=0}}catch(e){C.egg=null;C.eggs=0;C.eggsEv=0;C.eggsEv2=0;C.eggsEv3=0}
   try{clearPend()}catch(e){}try{if(typeof accMark==="function")accMark()}catch(e){}try{keep("mgr_rr_"+UID,String(due))}catch(e){}
   try{if(typeof raidClear==="function")raidClear()}catch(e){}try{regPlayer()}catch(e){}rstClearTripUI();save();return true}catch(e){return false}}
 async function rstCheck(boot){if(!C||!XON())return;const R=await rstLoad(),one=await rstOneLoad(),rr=await rstRr();if(!C)return;
@@ -537,12 +537,13 @@ async function rstOne(btn,inp,msg){if(!ADM[UID]||!XON())return;const uid=String(
 /* ── 전체·개인 보상 지급 (운영자 전용) ──
    공지 탭 하단. 전체는 accounts 등록자 전원(휴면 제외), 개인은 UID 한 명. 접속 여부와 상관없이 서버 기록에 바로 더한다.
    골드·경험치·마력석·사역마 알·이벤트 알·가방 아이템·공방 재료·납품 재료·가공품을 고르고 개수를 정한다.
-   이벤트 알: shadyEvEgg()/eventLive() 로 현 시점 칸(eggsEv|eggsEv2). 시즌 밖이면 일반 알. 서버 통신 없음.
+   이벤트 알: shadyEvEgg()/eventLive() 로 현 시점 칸(eggsEv|eggsEv2|eggsEv3). 시즌 밖이면 일반 알. 서버 통신 없음.
    원격 지급: 캐릭터 통째 GET/PATCH 금지. 이름·(경험 시)ex·nt 만 읽고, 재화·가방은 increment 칸 PATCH. */
 function admGrantNum(v,max){const n=Math.floor(Number(v)||0);if(!isFinite(n)||n<=0)return 0;return Math.min(max||999999,n)}
 /* 상점 shadyEvEgg 와 동일. notice 가 merchant 보다 먼저 로드되므로 폴백을 둔다(Date.now·팩 표만, 통신 없음). */
 function admGrantEvEgg(){if(typeof shadyEvEgg==="function")return shadyEvEgg();
  const live=typeof eventLive==="function"?eventLive():null,inv=live&&live.egg&&live.egg.inv;
+ if(inv==="eggsEv3")return{inv:"eggsEv3",meta:typeof PET_EV3!=="undefined"?PET_EV3:null};
  if(inv==="eggsEv2")return{inv:"eggsEv2",meta:typeof PET_EV2!=="undefined"?PET_EV2:null};
  if(inv==="eggsEv")return{inv:"eggsEv",meta:typeof PET_EV!=="undefined"?PET_EV:null};
  return null}
@@ -561,6 +562,7 @@ function admGrantTxt(r){const a=[];if(r.g)a.push("골드 +"+r.g);if(r.ex)a.push(
  Object.entries(r.inv||{}).forEach(([id,n])=>{if(!(n>0))return;a.push(admGrantInvNm(id)+" +"+n)});
  return a.join(", ")||"없음"}
 function admGrantApplyEv(ch,n){n=n|0;if(!(n>0)||!ch)return;const e=admGrantEvEgg();
+ if(e&&e.inv==="eggsEv3"){ch.eggsEv3=(Number(ch.eggsEv3)||0)+n;return}
  if(e&&e.inv==="eggsEv2"){ch.eggsEv2=(Number(ch.eggsEv2)||0)+n;return}
  if(e&&e.inv==="eggsEv"){ch.eggsEv=(Number(ch.eggsEv)||0)+n;return}
  ch.eggs=(Number(ch.eggs)||0)+n}
@@ -580,7 +582,8 @@ function admGrantInc(n){return typeof apiInc==="function"?apiInc(n):{".sv":{"inc
 function admGrantPatchBody(r){const body={ts:Date.now(),sid:"admin-grant"};
  if(r.g)body["c/gd"]=admGrantInc(r.g);let eggs=r.eggs|0;
  if(r.eggsEv){const e=admGrantEvEgg();
-  if(e&&e.inv==="eggsEv2")body["c/eggsEv2"]=admGrantInc(r.eggsEv|0);
+  if(e&&e.inv==="eggsEv3")body["c/eggsEv3"]=admGrantInc(r.eggsEv|0);
+  else if(e&&e.inv==="eggsEv2")body["c/eggsEv2"]=admGrantInc(r.eggsEv|0);
   else if(e&&e.inv==="eggsEv")body["c/eggsEv"]=admGrantInc(r.eggsEv|0);
   else eggs+=(r.eggsEv|0)}
  if(eggs)body["c/eggs"]=admGrantInc(eggs);
@@ -667,7 +670,7 @@ function admGrantFields(gc){const evNm=admGrantEvNm(),evOn=!!admGrantEvEgg();
 function drawAdmGrant(box){const evNm=admGrantEvNm(),evOn=!!admGrantEvEgg();
  const all=rstFoldCard("🎁 전체 보상 지급 (운영자 전용)","grant_all","adm-grant",false);
  all.box.append(elT("p","hint","accounts 에 캐릭터가 있는 등록자에게 보상을 바로 더한다. 휴면(화원)은 제외한다. 접속 여부와 상관없다. 알림함에도 '운영자 보상'이 남는다."),
-  elT("p","hint","골드·경험치·마력석·사역마 알·"+(evOn?evNm:"시즌 알(기간 밖이면 일반 알)")+"·가방 아이템·공방 재료·납품 재료·가공품을 고르고 개수를 정한 뒤 지급한다. 시즌 알은 현 시점 eventLive 칸(eggsEv/eggsEv2)으로 들어간다."));
+  elT("p","hint","골드·경험치·마력석·사역마 알·"+(evOn?evNm:"시즌 알(기간 밖이면 일반 알)")+"·가방 아이템·공방 재료·납품 재료·가공품을 고르고 개수를 정한 뒤 지급한다. 시즌 알은 현 시점 eventLive 칸(eggsEv/eggsEv2/eggsEv3)으로 들어간다."));
  const getAll=admGrantFields(all.box);const gb=elT("button","btn","전체에게 지급"),gm=elT("p","msg","");gb.type="button";gb.style.marginTop="12px";gb.onclick=()=>admGrantRun(gb,gm,getAll);all.box.append(gb,gm);box.appendChild(all.c);
  const one=rstFoldCard("🎁 개인 보상 지급 (운영자 전용)","grant_one","adm-grant",false);
  one.box.append(elT("p","hint","UID 한 명의 캐릭터에만 보상을 더한다. 접속 중이 아니어도 서버 기록에 바로 반영된다. 보상 종류는 전체 지급과 같다."),

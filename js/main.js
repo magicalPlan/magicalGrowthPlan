@@ -215,7 +215,7 @@ async function rstAbortStaleSave(){if(!AUTH.uid||!C||!accFsReady())return false;
      장기·단서는 서버본에 남아 있어도 강제 취소(진행·완료 미수령 포함, 보상 없음).
      알 부화·재고는 0(옛 서버본에 남아 있어도). */
   if(ch&&typeof ch==="object"&&(Number(ch.rsv)||0)>=due){C=JSON.parse(JSON.stringify(ch));petsFix(C);C.lh=null;C.clue=null;C.lhGot={};C.clueGot={};try{lhNtClear()}catch(e){}try{if(typeof clueNtClear==="function")clueNtClear()}catch(e){}
-   try{if(typeof eggRstAbort==="function")eggRstAbort(C);else{C.egg=null;C.eggs=0;C.eggsEv=0;C.eggsEv2=0}}catch(e){C.egg=null;C.eggs=0;C.eggsEv=0;C.eggsEv2=0}
+   try{if(typeof eggRstAbort==="function")eggRstAbort(C);else{C.egg=null;C.eggs=0;C.eggsEv=0;C.eggsEv2=0;C.eggsEv3=0}}catch(e){C.egg=null;C.eggs=0;C.eggsEv=0;C.eggsEv2=0;C.eggsEv3=0}
    accSeen=Number(d.ts)||Date.now();accMark(C);accReady=true;
    try{keep("mgr_rr_"+AUTH.uid,String(due))}catch(e){}
    try{whoLastSent=null;if(typeof whoPut==="function")whoPut(true)}catch(e){}}
@@ -306,7 +306,7 @@ async function accSyncIfNewer(){if(!AUTH.uid||!C||!accFsReady()||accSeen==null)r
  /* 회귀: 장기 토벌·단서 강제 취소. pickTrip 으로 옛 탭 진행(완료 미수령 포함)을 되살리지 않는다.
     알: 부화·재고 전부 0(옛 탭·keepMerge 되살리기 금지). */
  if(rstNewer){C.lh=null;C.clue=null;C.lhGot={};C.clueGot={};
-  try{if(typeof eggRstAbort==="function")eggRstAbort(C);else{C.egg=null;C.eggs=0;C.eggsEv=0;C.eggsEv2=0}}catch(e){C.egg=null;C.eggs=0;C.eggsEv=0;C.eggsEv2=0}
+  try{if(typeof eggRstAbort==="function")eggRstAbort(C);else{C.egg=null;C.eggs=0;C.eggsEv=0;C.eggsEv2=0;C.eggsEv3=0}}catch(e){C.egg=null;C.eggs=0;C.eggsEv=0;C.eggsEv2=0;C.eggsEv3=0}
   try{lhNtClear()}catch(e){}try{if(typeof clueNtClear==="function")clueNtClear()}catch(e){}
   try{clearPend()}catch(e){}try{whoLastSent=null;if(typeof whoPut==="function")whoPut(true)}catch(e){}}
  else{
@@ -326,7 +326,7 @@ async function accSyncIfNewer(){if(!AUTH.uid||!C||!accFsReady()||accSeen==null)r
      서버 지급 이관 후 새 클라는 tripPay 로 여기 안 탐. 구클라·옛 탭 소진되면 claimed 블록 전체 삭제. */
   if(mine.inv&&typeof mine.inv==="object")C.inv=JSON.parse(JSON.stringify(mine.inv));
   if(mine.stats&&typeof mine.stats==="object")C.stats=Object.assign({},mine.stats);
-  if(mine.eggs!=null)C.eggs=mine.eggs;if(mine.eggsEv!=null)C.eggsEv=mine.eggsEv;if(mine.eggsEv2!=null)C.eggsEv2=mine.eggsEv2;
+  if(mine.eggs!=null)C.eggs=mine.eggs;if(mine.eggsEv!=null)C.eggsEv=mine.eggsEv;if(mine.eggsEv2!=null)C.eggsEv2=mine.eggsEv2;if(mine.eggsEv3!=null)C.eggsEv3=mine.eggsEv3;
   if(mine.eggDone!=null)C.eggDone=Math.max(Number(C.eggDone)||0,Number(mine.eggDone)||0)||undefined;
   if(mine.egg===null)C.egg=null;else if(mine.egg!==undefined)C.egg=mine.egg;
   try{if(typeof eggClearIfDone==="function")eggClearIfDone(C)}catch(e){}

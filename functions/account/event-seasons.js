@@ -19,7 +19,9 @@ const EVENT_SEASONS=[
  /* 눈의 여왕 — 2026-11-01 0:00 ~ 11-22 18:00 KST */
  {key:"snow",id:"clue-2026-11",from:Date.UTC(2026,9,31,15),to:Date.UTC(2026,10,22,9),eggInv:"eggsEv",drop:{x_ok:.35,x_fail:.1}},
  /* 플랜더스의 개 — 2026-11-22 18:00 ~ 12-20 18:00 KST */
- {key:"flanders",id:"clue-2026-flanders",from:Date.UTC(2026,10,22,9),to:Date.UTC(2026,11,20,9),eggInv:"eggsEv2",drop:{x_ok:.35,x_fail:.1}}
+ {key:"flanders",id:"clue-2026-flanders",from:Date.UTC(2026,10,22,9),to:Date.UTC(2026,11,20,9),eggInv:"eggsEv2",drop:{x_ok:.35,x_fail:.1}},
+ /* 호두까기 인형 — 2026-12-27 18:00 ~ 2027-01-24 18:00 KST */
+ {key:"nutcracker",id:"clue-2026-nutcracker",from:Date.UTC(2026,11,27,9),to:Date.UTC(2027,0,24,9),eggInv:"eggsEv3",drop:{x_ok:.35,x_fail:.1}}
 ];
 
 function clpAt(now) {
@@ -43,4 +45,5 @@ const CLP_SEASONS = EVENT_SEASONS.map(s => ({id: s.id, from: s.from, to: s.to, d
 const CLP = CLP_SEASONS[0];
 const PET_EV = eggWindow("eggsEv");
 const PET_EV2 = eggWindow("eggsEv2");
-module.exports = {EVENT_SEASONS, CLP_SEASONS, CLP, clpAt, eggWindow, PET_EV, PET_EV2};
+const PET_EV3 = eggWindow("eggsEv3");
+module.exports = {EVENT_SEASONS, CLP_SEASONS, CLP, clpAt, eggWindow, PET_EV, PET_EV2, PET_EV3};

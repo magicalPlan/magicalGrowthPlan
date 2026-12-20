@@ -79,7 +79,7 @@ function petLicense(){if(!C||(C.inv.license||0)<1)return;const cur=petCap();if(c
 function petBye(q){if(typeof pexAway==="function"&&pexAway(q)){toast("출정에서 돌아온 뒤에 보내 줄 수 있다.");return}const L=petLv(q),k=Math.max(0,Number(PET_BOND[L])||0);if(!confirm(q.nm+"을(를) 보내 줄까? 다시 돌아오지 않는다."+(k?"\n(유대의 증거 "+k+"개를 남기고 간다)":"")))return;C.pets=C.pets.filter(x=>x!==q);C.petGone=C.petGone||{};C.petGone[q.id]=1;if(C.pet===q.id)C.pet=(C.pets[0]||{}).id||null;
  if(k){C.inv=C.inv||{};C.inv.bond=(C.inv.bond||0)+k;try{dexAdd("it","bond")}catch(e){}note("quest",q.nm+"이(가) 유대의 증거 "+k+"개를 남기고 떠났다.")}
  save();regPlayer();growth(q.nm+"이(가) 몇 번이나 뒤를 돌아보다가 숲으로 돌아갔다."+(k?" 그 자리에 유대의 증거 "+k+"개가 남았다.":""))}
-function drawPets(){const box=$("#bgpt");if(!box||!C)return;try{if(typeof eggFix==="function"&&eggFix())save()}catch(e){}try{petEvMelt()}catch(e){}try{if(typeof petEv2Melt==="function")petEv2Melt()}catch(e){}box.innerHTML="";petsFix(C);const now=Date.now();C.petSeen=C.petSeen||{};C.pets.forEach(q=>{if(q&&PETS[q.sp])C.petSeen[q.sp]=1});
+function drawPets(){const box=$("#bgpt");if(!box||!C)return;try{if(typeof eggFix==="function"&&eggFix())save()}catch(e){}try{petEvMelt()}catch(e){}try{if(typeof petEv2Melt==="function")petEv2Melt()}catch(e){}try{if(typeof petEv3Melt==="function")petEv3Melt()}catch(e){}box.innerHTML="";petsFix(C);const now=Date.now();C.petSeen=C.petSeen||{};C.pets.forEach(q=>{if(q&&PETS[q.sp])C.petSeen[q.sp]=1});
  box.appendChild(elT("p","hint","곁을 지키는 작은 마수. '함께하기'로 정한 한 마리의 효과를 받는다. 쓰다듬고, 간식을 주고, 함께 출정할수록 친밀도가 올라 효과가 커진다.\n허나 그 역시 마수, 세 마리 이상 데리고 다니는 것은 권장하지 않는다."));
  box.appendChild(elT("p","hint pet-cap","데리고 있는 사역마 "+C.pets.length+" / "+petCap()+"마리"+(petCap()<petCapMax()?" · 공방의 '사역마 조련 허가증'으로 "+petCapMax()+"마리까지 늘릴 수 있다.":" (최대)")));
 
@@ -104,6 +104,11 @@ function drawPets(){const box=$("#bgpt");if(!box||!C)return;try{if(typeof eggFix
    elT("small","",(range?range+"에만 ":"")+"나온다. (판매 X)."+(petEv2On()?" (남은 기간 "+cdTxt(Math.max(0,PET_EV2.to-now))+")":"")),
    elT("small","","기간 한정 사역마의 이름과 성능은 깨어난 뒤에 도감에 적힌다."));
   const a=elT("div","pet-act"),b=elT("button","chip",PET_EV2.nm+" 품기");b.type="button";b.disabled=!(C.eggsEv2>0)||!!C.egg;b.title=C.egg?"지금 품고 있는 알이 깨어나야 품을 수 있다.":"";b.onclick=petIncubateEv2;a.appendChild(b);vb.appendChild(a);box.appendChild(vc)}
+ if(typeof PET_EV3!=="undefined"&&(petEv3On()||(C.eggsEv3||0)>0)){const vc=elT("div","card pet-card pet-ev"),vb=elT("div","pet-body"),range=typeof eventRangeTxt==="function"?eventRangeTxt(PET_EV3.from,PET_EV3.to):"";vc.append(elT("span","pet-ic",PET_EV3.ic),vb);
+  vb.append(elT("b","pet-r4",PET_EV3.nm+" "+(C.eggsEv3||0)+"개 · 기간 한정"),elT("small","",PET_EV3.ds),
+   elT("small","",(range?range+"에만 ":"")+"나온다. (판매 X)."+(petEv3On()?" (남은 기간 "+cdTxt(Math.max(0,PET_EV3.to-now))+")":"")),
+   elT("small","","기간 한정 사역마의 이름과 성능은 깨어난 뒤에 도감에 적힌다."));
+  const a=elT("div","pet-act"),b=elT("button","chip",PET_EV3.nm+" 품기");b.type="button";b.disabled=!(C.eggsEv3>0)||!!C.egg;b.title=C.egg?"지금 품고 있는 알이 깨어나야 품을 수 있다.":"";b.onclick=petIncubateEv3;a.appendChild(b);vb.appendChild(a);box.appendChild(vc)}
  if(!C.pets.length){box.appendChild(elT("p","hint","아직 사역마가 없다. 알을 품어 보자."));return}
  C.pets.forEach(q=>{const P=PETS[q.sp];if(!P)return;const L=petLv(q),eL=typeof petEffLv==="function"?petEffLv(q):L,effCap=typeof PET_EFF_LV==="number"?PET_EFF_LV:10,cap=petLvCap(q),on=C.pet===q.id,away=typeof pexAway==="function"&&pexAway(q),nx=L<cap?PET_LV[L]:null,c=elT("div","card pet-card"+(on?" on":"")),bd=elT("div","pet-body");c.append(elT("span","pet-ic",P[2]),bd);
   const hd=elT("div","pet-hd"),tit=elT("div","pet-hd-t");

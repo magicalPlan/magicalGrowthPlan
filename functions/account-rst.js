@@ -49,6 +49,7 @@ function rstShape(src, id) {
   delete keep.eggs;
   delete keep.eggsEv;
   delete keep.eggsEv2;
+  delete keep.eggsEv3;
   const next = Object.assign({
     lv: 1, ex: 0, xv: 3, rp: 0, cl: 0, dz: 0, b: 0, gd: 100,
     inv: {}, wps: [], wp: -1, wl: {}, titles: [], ti: ""
@@ -61,6 +62,7 @@ function rstShape(src, id) {
   next.eggs = 0;
   next.eggsEv = 0;
   next.eggsEv2 = 0;
+  next.eggsEv3 = 0;
   next.wf = 0;
   next.wfl = 0;
   next.wfDone = null;

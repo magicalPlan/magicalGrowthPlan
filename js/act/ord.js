@@ -46,9 +46,19 @@ function ordPaint(){
   }
  }
 }
+/* 이벤트 기간(eventLive · EVENT_FORCE 포함)이 아니면 장기 의뢰 대신 닫힘 문구.
+   떠나 있는 단서 탐색(C.clue)이 있으면 보상을 받을 수 있게 탐색 칸만 남긴다(.ord-trip). */
+const ORD_CLOSED_TXT="이 결계는 이제 닫혔다. 세상은 평화롭다. ...정말?";
+const ordOpen=()=>typeof eventLive==="function"&&!!eventLive();
+function ordClosed(){const v=$("#v-ord");if(!v)return;show("ord");
+ let box=v.querySelector(".ord-closed");if(!box){box=elT("div","card ord-closed");box.appendChild(elT("p","",ORD_CLOSED_TXT));v.insertBefore(box,v.firstChild)}
+ const trip=typeof clueOn==="function"&&clueOn();v.classList.add("ord-off");v.classList.toggle("ord-trip",trip);
+ if(trip&&typeof clueDraw==="function")clueDraw()}
 function ord(){
  /* 예전 캐시 HTML: #ord-kicker 없음 · 인트로 버튼 없음 → includeHeal 로 조각 다시 받음. */
  if(typeof includeHeal==="function"&&(!$("#ord-kicker")||!$("#ord-intro-play"))){includeHeal();return}
+ if(!ordOpen()){ordClosed();return}
+ const v=$("#v-ord");if(v)v.classList.remove("ord-off","ord-trip");
  ordPaint();eboss();ordTab()
 }
 function ordTab(p){const v=$("#v-ord");if(!v)return;try{if(p)localStorage.setItem("mgr_ordtab",p);else p=localStorage.getItem("mgr_ordtab")||"clp"}catch(e){p=p||"clp"}

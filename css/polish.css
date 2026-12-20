@@ -613,6 +613,14 @@ html[data-theme="light"] #v-ord .ord-intro-play:hover,html[data-theme="light"] #
  .clue-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (max-width:520px){.ord-hero{padding:14px 16px}.ord-title{font-size:1.25rem}.ord-lead{font-size:.86rem}}
 .ord-pane>.card,.ord-pane .card{margin:0}
+/* 기간 밖 닫힘 문구(ord.js ordClosed). .ord-trip 이면 떠나 있던 단서 탐색 칸만 남긴다. */
+#v-ord .ord-closed{margin:4px 0 14px;padding:36px 20px;text-align:center}
+#v-ord .ord-closed p{margin:0;color:var(--mu);font-size:1rem;line-height:1.8;letter-spacing:.02em}
+#v-ord:not(.ord-off) .ord-closed{display:none}
+#v-ord.ord-off .ord-hero,#v-ord.ord-off .ord-tabs,#v-ord.ord-off .ord-pane:not([data-p=clue]){display:none!important}
+#v-ord.ord-off .ord-pane[data-p=clue]{display:block!important}
+#v-ord.ord-off:not(.ord-trip) .ord-grid{display:none}
+#v-ord.ord-off .ord-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"clue"}
 .ord-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px}
 .ord-head h3{margin:0;font-size:1.05rem;color:#d8c79a}
 .ord-help{position:relative}

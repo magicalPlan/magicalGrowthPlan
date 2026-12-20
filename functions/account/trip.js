@@ -193,17 +193,22 @@ function gunEggOf(c) {
 function rollEggs(rand, c) {
   const luck = traitIs(c, "luck") ? (traitFx(c).eggP || 0) : 0;
   const p = Math.min(1, PET_DROP_LH + luck + gunEggOf(c));
-  const out = {egg: 0, eggEv: 0, eggEv2: 0, lines: []};
+  const out = {egg: 0, eggEv: 0, eggEv2: 0, eggEv3: 0, lines: []};
   if (rand() < p) { out.egg = 1; out.lines.push("🥚 사역마의 알을 주웠다!"); }
   const now = Date.now();
   const ev = eggWindow("eggsEv");
   const ev2 = eggWindow("eggsEv2");
+  const ev3 = eggWindow("eggsEv3");
   if (ev.to > now && now >= ev.from && rand() < p) {
     out.eggEv = 1;
     out.lines.push("이벤트 알을 주웠다!");
   }
   if (ev2.to > now && now >= ev2.from && rand() < p) {
     out.eggEv2 = 1;
+    out.lines.push("이벤트 알을 주웠다!");
+  }
+  if (ev3.to > now && now >= ev3.from && rand() < p) {
+    out.eggEv3 = 1;
     out.lines.push("이벤트 알을 주웠다!");
   }
   return out;
@@ -401,7 +406,7 @@ async function applyTripClaim(db, uid, kind, body) {
     const inv = rollLhMats(rand, village, hrFull, !!(done && ok), c);
     if (mm > 0) inv.mana = (inv.mana || 0) + mm;
 
-    const eggs = (done && ok) ? rollEggs(rand, c) : {egg: 0, eggEv: 0, eggEv2: 0, lines: []};
+    const eggs = (done && ok) ? rollEggs(rand, c) : {egg: 0, eggEv: 0, eggEv2: 0, eggEv3: 0, lines: []};
     let clp = 0;
     if (isLh) clp = rollClpLh(rand, done, ok, hrFull);
     else clp = rollClpClue(rand, done, ok, hrs, hrFull, row.clp);
@@ -446,6 +451,7 @@ async function applyTripClaim(db, uid, kind, body) {
     if (eggs.egg > 0) bump["c/eggs"] = ServerValue.increment(eggs.egg);
     if (eggs.eggEv > 0) bump["c/eggsEv"] = ServerValue.increment(eggs.eggEv);
     if (eggs.eggEv2 > 0) bump["c/eggsEv2"] = ServerValue.increment(eggs.eggEv2);
+    if (eggs.eggEv3 > 0) bump["c/eggsEv3"] = ServerValue.increment(eggs.eggEv3);
 
     if (done) {
       if (isLh) {

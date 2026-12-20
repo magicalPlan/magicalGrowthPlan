@@ -47,10 +47,10 @@ data/event/seasons.js          ← 사람이 고치는 유일한 일정 표
 
 | 필드 | 의미 |
 |------|------|
-| `key` | `"snow"` / `"flanders"` — `EVENT_PACKS`·`EVENT_FORCE`와 동일 |
+| `key` | `"snow"` / `"flanders"` / `"nutcracker"` — `EVENT_PACKS`·`EVENT_FORCE`와 동일 |
 | `id` | 단서 `piece.id` · `tally/clue/{id}` · `C.clp.id` |
 | `from` / `to` | 시즌 기간 (조각·알·표시 팩 공통) |
-| `eggInv` | `"eggsEv"` \| `"eggsEv2"` |
+| `eggInv` | `"eggsEv"` \| `"eggsEv2"` \| `"eggsEv3"` |
 | `drop` | `{ x_ok, x_fail }` — 출정 서버 단서 확률 (`CLP_FORM.drop`과 맞춤) |
 
 ---
@@ -67,7 +67,7 @@ eventLive(now)     → 드롭·획득 on/off (FORCE면 그 팩 live, 아니면 f
 
 - **날짜:** `seasons`에서 주입된 `from` ≤ `now` < `to`
 - **FORCE:** UI·클라 미리보기. 서버는 날짜만 (`event-seasons.js`)
-- 클라 on/off: `eventLive()` → `clpOn` / `petEvOn` / `petEv2On`
+- 클라 on/off: `eventLive()` → `clpOn` / `petEvOn` / `petEv2On` / `petEv3On`
 
 ---
 
@@ -94,7 +94,7 @@ eventLive(now)     → 드롭·획득 on/off (FORCE면 그 팩 live, 아니면 f
 - 보상·드롭 기본: `common.js` `CLP_FORM.ms` / `.drop`. 시즌만 보상을 바꾸려면 `clp:{ ms:[…], drop:{…} }` (goal은 `steps`가 채움).
 - 마일스톤 수령·합계 판정은 클라(`CLP`). 출정 서버 단서 **발견 확률** `x_ok`/`x_fail`만 `seasons.drop` (클라 `clp.drop`과 맞출 것).
 
-조립 전역: `EVENT`(활성 팩), `EVENT_ORD`, `EBOSS`, `CLP`, `CLUE`, `PET_EV`/`PET_EV2`, `STORY_LOCK`, …
+조립 전역: `EVENT`(활성 팩), `EVENT_ORD`, `EBOSS`, `CLP`, `CLUE`, `PET_EV`/`PET_EV2`/`PET_EV3`, `STORY_LOCK`, …
 출정 스키마 `models/event.js` 는 `EVENT_SHAPE`(구 `EVENT`) — 이름 충돌 금지.
 테마 CSS: `css/event/{key}.css` + `#v-ord[data-event]` — `ordPaint`가 `EVENT.key`를 심음. 레이아웃은 `css/polish.css`.
 
@@ -110,7 +110,8 @@ eventLive(now)     → 드롭·획득 on/off (FORCE면 그 팩 live, 아니면 f
 | [`scripts/pack-event-seasons.js`](../../scripts/pack-event-seasons.js) | predeploy 복사 |
 | [`functions/account/event-seasons.js`](../../functions/account/event-seasons.js) | 자동 생성 (직접 수정 금지) |
 | `functions/account/drops.js` | `require("./event-seasons")` · `rollClp` |
-| `functions/account/boost.js` | `PET_EV` / `PET_EV2` from event-seasons |
+| `functions/account/boost.js` | `PET_EV` / `PET_EV2` / `PET_EV3` from event-seasons |
+| `functions/account/trip-table.js` | 서버 단서 탐색 `CLUE_LOG` / `CLUE_EXTRA` — 시즌 바뀌면 `pack.js` clue 와 맞춤 |
 | `js/act/ord.js` · `js/event-boss/*` · `js/pet/egg.js` | 클라 로직 |
 | `css/event/{key}.css` | 장기 의뢰 시즌 테마 (`#v-ord[data-event]`) |
 | `data/story/lock.js` | `storyFlag` · `WORLD_STORY_OPEN` |
@@ -157,8 +158,9 @@ eventLive(now)     → 드롭·획득 on/off (FORCE면 그 팩 live, 아니면 f
 
 ## 9. 알 · 스토리
 
-- `eggInv` → `eggsEv`/`PET_EV` 또는 `eggsEv2`/`PET_EV2`. 기간 = 시즌 `from`/`to`
-- `petEvOn` / `petEv2On` ← `eventLive().egg.inv`
+- `eggInv` → `eggsEv`/`PET_EV`, `eggsEv2`/`PET_EV2`, `eggsEv3`/`PET_EV3`. 기간 = 시즌 `from`/`to`
+- `petEvOn` / `petEv2On` / `petEv3On` ← `eventLive().egg.inv`
+- 알 칸은 시즌마다 하나씩 쓴다(`eventEggOf`·서버 `eggWindow`가 inv 로 첫 시즌을 찾으므로 칸 재사용 불가). 새 칸을 만들 때는 `eggsEv3` 를 grep 해서 같은 자리에 추가
 - **장기 의뢰** `storyLock` vs **세계관** `WORLD_STORY_OPEN` — 별트랙 (HANDOFF 이전 §9와 동일)
 
 ---
@@ -169,3 +171,4 @@ eventLive(now)     → 드롭·획득 on/off (FORCE면 그 팩 live, 아니면 f
 |-----|------------|----------|--------|
 | `snow` | 2026-11-01 0:00 ~ 11-22 18:00 | `clue-2026-11` | `eggsEv` |
 | `flanders` | 2026-11-22 18:00 ~ 12-20 18:00 | `clue-2026-flanders` | `eggsEv2` |
+| `nutcracker` | 2026-12-27 18:00 ~ 2027-01-24 18:00 | `clue-2026-nutcracker` | `eggsEv3` |

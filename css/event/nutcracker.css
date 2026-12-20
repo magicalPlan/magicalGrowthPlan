@@ -1,0 +1,38 @@
+/* 호두까기 인형 — 장기 의뢰 테마. #v-ord[data-event="nutcracker"]
+   크리스마스 밤·진홍·금장식 톤. 레이아웃은 polish, 색·장식만 여기. */
+#v-ord[data-event="nutcracker"]{
+ --ord-accent:#e8c46a;
+ --ord-accent-deep:#9c2a32;
+ --ord-border:#c9a24a88;
+ --ord-border-soft:#c9a24a55;
+ --ord-glow:rgba(214,64,72,.2);
+ --ord-glow2:rgba(48,120,84,.16);
+ --ord-hero-bg:radial-gradient(120% 140% at 100% 0,var(--ord-glow),transparent 55%),radial-gradient(90% 120% at 0 100%,var(--ord-glow2),transparent 60%),linear-gradient(180deg,#1e1014,#120a0e);
+ --ord-hero-title:#f8ead0;
+ --ord-hero-mark:"🎄";
+ --ord-tab-on:linear-gradient(180deg,#2e161a,#1c0e12);
+ --ord-clp-c:#7a2a30;
+ --ord-clp-glow:rgba(232,196,106,.16);
+ --ord-clp-bar:linear-gradient(90deg,#9c2a32,#e8c46a);
+ --ord-clp-big:#f6e2b8;
+ --ord-clp-ic:radial-gradient(circle,#5a2228,#1c0e12);
+ --ord-boss-c:#2a5040;
+ --ord-boss-bar:linear-gradient(90deg,#1e4a36,#c9a24a);
+ --ord-clue-bg:linear-gradient(180deg,#14201a,#0e1612);
+ --ord-clue-on:#c9a24a;
+ --ord-clue-hr-fg:#f6e2b8;
+ --ord-clue-hr-bg:#1e4a36;
+ --ord-help-bg:#1a0e12;
+ --ord-light-accent:#9c2a32;
+ --ord-light-title:#4a1a1e;
+ --ord-light-border:#c9a24a;
+ --ord-light-hero-bg:linear-gradient(135deg,#fbefe6,#f4ead4);
+ --ord-light-tab-on:#f8e8dc;
+ --ord-light-clp-bg:linear-gradient(180deg,#fbefe6,#f4ead4);
+ --ord-light-clp-ic:#f8e8dc;
+ --ord-light-clue-bg:linear-gradient(180deg,#eaf3ec,#f7f1e6);
+ --ord-light-clue-border:#5a8a6e;
+ --ord-light-clue-on:#2a6a4a;
+ --ord-light-clue-hr-fg:#1e4a36;
+ --ord-light-clue-hr-bg:#d8ecdf
+}

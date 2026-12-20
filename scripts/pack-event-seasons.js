@@ -31,7 +31,8 @@ const CLP_SEASONS = EVENT_SEASONS.map(s => ({id: s.id, from: s.from, to: s.to, d
 const CLP = CLP_SEASONS[0];
 const PET_EV = eggWindow("eggsEv");
 const PET_EV2 = eggWindow("eggsEv2");
-module.exports = {EVENT_SEASONS, CLP_SEASONS, CLP, clpAt, eggWindow, PET_EV, PET_EV2};
+const PET_EV3 = eggWindow("eggsEv3");
+module.exports = {EVENT_SEASONS, CLP_SEASONS, CLP, clpAt, eggWindow, PET_EV, PET_EV2, PET_EV3};
 `;
 const destDir = path.join(root, "functions", "account");
 fs.mkdirSync(destDir, {recursive: true});

@@ -49,7 +49,7 @@ function shadyKey(reqId) {
 function liveEggInv(now) {
   const s = clpAt(now == null ? Date.now() : now);
   const inv = s && s.eggInv;
-  return inv === "eggsEv" || inv === "eggsEv2" ? inv : null;
+  return inv === "eggsEv" || inv === "eggsEv2" || inv === "eggsEv3" ? inv : null;
 }
 
 function readGd(val) {
@@ -87,7 +87,7 @@ function slimShow(show) {
 }
 
 function tallyShow(show, eggInv) {
-  let goldGain = 0, eggs = 0, eggsEv = 0, eggsEv2 = 0, mats = 0, t1 = 0, t4 = 0;
+  let goldGain = 0, eggs = 0, eggsEv = 0, eggsEv2 = 0, eggsEv3 = 0, mats = 0, t1 = 0, t4 = 0;
   const invInc = {};
   (show || []).forEach(r => {
     if (!r) return;
@@ -97,7 +97,8 @@ function tallyShow(show, eggInv) {
     if (r.k === "gd") { goldGain += n; return; }
     if (r.k === "eggs") { eggs += n; return; }
     if (r.k === "eggsEv") {
-      if (eggInv === "eggsEv2") eggsEv2 += n;
+      if (eggInv === "eggsEv3") eggsEv3 += n;
+      else if (eggInv === "eggsEv2") eggsEv2 += n;
       else if (eggInv === "eggsEv") eggsEv += n;
       else eggs += n;
       return;
@@ -108,7 +109,7 @@ function tallyShow(show, eggInv) {
       if (MAT_IDS[id]) mats += n;
     }
   });
-  return {goldGain, eggs, eggsEv, eggsEv2, mats, t1, t4, invInc};
+  return {goldGain, eggs, eggsEv, eggsEv2, eggsEv3, mats, t1, t4, invInc};
 }
 
 /* 1) shadypay 잠금  2) 골드 판단  3) 굴림  4) 골드·보상 한 update  5) 결과 */
@@ -157,6 +158,7 @@ async function applyShadyPull(db, uid, reqId) {
   if (pay.eggs) bump["c/eggs"] = ServerValue.increment(pay.eggs);
   if (pay.eggsEv) bump["c/eggsEv"] = ServerValue.increment(pay.eggsEv);
   if (pay.eggsEv2) bump["c/eggsEv2"] = ServerValue.increment(pay.eggsEv2);
+  if (pay.eggsEv3) bump["c/eggsEv3"] = ServerValue.increment(pay.eggsEv3);
   Object.keys(pay.invInc).forEach(id => {
     bump["c/inv/" + id] = ServerValue.increment(pay.invInc[id]);
   });

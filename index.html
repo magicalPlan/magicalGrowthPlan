@@ -35,13 +35,13 @@
             [hidden]{display:none!important}
         </style>
         <!-- APP_VER·includeCss·includeHtml. 배포 시 APP_VER 와 include.js ?v= 를 같이 올린다. -->
-        <script src="js/common/include.js?v=1.0.2.149"></script>
+        <script src="js/common/include.js?v=1.0.2.150"></script>
         <script>
             /* FOUC 방지는 style.css 한 장만 기다린다. (theme·polish·시즌은 병렬 로드, 화면은 막지 않음)
                ?v=파일버전.APP_VER. 나루 /css·/master/css 모두 routes 가 Location 에 ?v= 유지. */
             var _cssPaint=includeCss("css/style.css","1.0.0.167");
             includeCss("css/theme-light.css","1.0.0.15");    /* 라이트 모드. docs/theme.md */
-            includeCss("css/polish.css","1.0.0.148");    /* UI 다듬기: 이 한 줄을 지우면 예전 모습으로 돌아간다 */
+            includeCss("css/polish.css","1.0.0.149");    /* UI 다듬기: 이 한 줄을 지우면 예전 모습으로 돌아간다 */
             includeCss("css/common/info-sheet.css","1.0.0.4");    /* 공용 인포 시트. html/common/info-sheet/ */
             includeCss("css/common/item-dialog.css","1.0.0.9");    /* 공용 아이템 설명 dialog. html/common/item-dialog/ */
             includeCss("css/common/pet-eq-dialog.css","1.0.0.3");  /* 사역마 장비 관리 dialog. html/common/pet-eq-dialog/ */
@@ -49,6 +49,7 @@
             /* 장기 의뢰 시즌 테마. #v-ord[data-event] ← ordPaint · EVENT.key. HANDOFF.md */
             includeCss("css/event/snow.css","1.0.0.1");
             includeCss("css/event/flanders.css","1.0.0.1");
+            includeCss("css/event/nutcracker.css","1.0.0.1");
             includeCss("css/act/calmine.css","1.0.0.1");    /* 칼로웰 채굴 판. js/act/mini/calowell-mine.js 도 mount 때 로드 */
             cssPaintWhen([_cssPaint]);
         </script>
@@ -84,8 +85,8 @@
         <script src="data/craft.js?v=1.0.0.51"></script>    <!-- 공방 재료·PROD_MAT_DROP·밤하늘천 일일3. js/create/craft.js -->
         <script src="data/delivery.js?v=1.0.0.17"></script>    <!-- 납품 재료·가공품·의뢰 표. js/create/delivery.js -->
         <script src="data/event/common.js?v=1.0.0.3"></script>    <!-- 장기 의뢰 공통 양식. 인수인계 data/event/HANDOFF.md -->
-        <script src="data/event/seasons.js?v=1.0.0.3"></script>    <!-- 시즌 일정 단일 출처. pack.js · functions predeploy -->
-        <script src="data/event/pack.js?v=1.0.0.15"></script>    <!-- 이벤트 테마 번들·FORCE·clp 덮어쓰기. HANDOFF.md · EVENT 전역(출정 models EVENT_SHAPE 와 구분) -->
+        <script src="data/event/seasons.js?v=1.0.0.4"></script>    <!-- 시즌 일정 단일 출처. pack.js · functions predeploy -->
+        <script src="data/event/pack.js?v=1.0.0.16"></script>    <!-- 이벤트 테마 번들·FORCE·clp 덮어쓰기. HANDOFF.md · EVENT 전역(출정 models EVENT_SHAPE 와 구분) -->
         <script src="js/common/base.js?v=1.0.0.31"></script>
         <script src="js/common/loading.js?v=1.0.0.5"></script>    <!-- 공용 로딩 오버레이. css/common/loading.css · loading.gif -->
         <script src="js/common/time.js?v=1.0.0.3"></script>
@@ -100,7 +101,7 @@
         <script src="js/db/acc-fs.js?v=1.0.0.6"></script>    <!-- 계정 본문 accounts/{uid}. 하위 칸은 필드 마스크로 읽는다. pets 배열은 통째 PATCH. petsFix: 맵은 배열로 살린다 -->
         <script src="js/db/storage.js?v=1.0.0.3"></script>    <!-- Storage 프로필·게시판 사진 -->
         <script src="js/db/players.js?v=1.0.0.46"></script>
-        <script src="js/main.js?v=1.0.0.238"></script>
+        <script src="js/main.js?v=1.0.0.239"></script>
         <script src="js/ui/nav.js?v=1.0.0.7"></script>    <!-- show·navSync. main 다음(거의 모든 화면이 의존) -->
         <script src="js/ui/route.js?v=1.0.0.12"></script>    <!-- hash · 나루 /master/ · 로컬 /. nav 다음 · special 이전 -->
         <script src="js/profile/pic.js?v=1.0.0.3"></script>    <!-- 사진 캐시·midPic/bigPic/pubPic·clearPicsSelf·Storage. main 다음 · pub/profile 이전 -->
@@ -115,11 +116,11 @@
         <script src="js/bag/bag.js?v=1.0.0.6"></script>    <!-- 가방·arm/useItem. weapon.js 다음 · 받은선물·사역마장비 접기 -->
         <script src="js/bag/gift.js?v=1.0.0.1"></script>    <!-- 받은 선물함 ginbox·rgUse·보내기. bag.js 다음 -->
         <script src="js/corruption.js?v=1.0.0.39"></script>
-        <script src="js/room.js?v=1.0.0.53"></script>
-        <script src="js/notice.js?v=1.0.0.95"></script>
+        <script src="js/room.js?v=1.0.0.54"></script>
+        <script src="js/notice.js?v=1.0.0.96"></script>
         <script src="js/board.js?v=1.0.0.11"></script>
         <script src="js/duel.js?v=1.0.0.6"></script>    <!-- 실전 하위 대련. html/duel/arena.html · 이벤트 점수/보상 서버 -->
-        <script src="js/act/ord.js?v=1.0.0.29"></script>    <!-- 실전 하위 장기 의뢰. html/act/ord.html · data-event 테마 -->
+        <script src="js/act/ord.js?v=1.0.0.30"></script>    <!-- 실전 하위 장기 의뢰. html/act/ord.html · data-event 테마 -->
         <script src="data/act/special-list.js?v=1.0.0.11"></script>    <!-- 특별 의뢰 목록. js/act/special.js -->
         <script src="data/act/calmine.js?v=1.0.0.4"></script>    <!-- 칼로웰 채굴 일일·판 상수. js/act/calmine.js -->
         <script src="js/act/calmine.js?v=1.0.0.2"></script>    <!-- 칼로웰 채굴 cmN strip·claim. special 다음 -->
@@ -129,9 +130,9 @@
         <script src="js/dex.js?v=1.0.0.57"></script>
         <script src="js/common/formula-battle.js?v=1.0.0.2"></script>
         <script src="js/boss.js?v=1.0.0.29"></script>
-        <script src="js/event-boss/boss.js?v=1.0.0.43"></script>    <!-- 장기 의뢰 이벤트 보스. data/event/ · html/act/ord.html -->
-        <script src="js/event-boss/clue.js?v=1.0.0.39"></script>    <!-- 단서 탐색. go·take→Functions. data/event/ -->
-        <script src="js/event-boss/piece.js?v=1.0.0.54"></script>    <!-- 장기 의뢰 단서 조각. data/event/ · data/story/ -->
+        <script src="js/event-boss/boss.js?v=1.0.0.44"></script>    <!-- 장기 의뢰 이벤트 보스. data/event/ · html/act/ord.html -->
+        <script src="js/event-boss/clue.js?v=1.0.0.41"></script>    <!-- 단서 탐색. go·take→Functions. data/event/ -->
+        <script src="js/event-boss/piece.js?v=1.0.0.55"></script>    <!-- 장기 의뢰 단서 조각. data/event/ · data/story/ -->
         <script src="js/march.js?v=1.0.0.89"></script>
         <script src="js/db/store.js?v=1.0.0.3"></script>
         <script src="js/db/account.js?v=1.0.0.9"></script>    <!-- 계정 부분 저장. 사역마 배열은 apiAccountPetsSave -->
@@ -148,7 +149,7 @@
         <script src="js/town/wave.js?v=1.0.0.41"></script>
         <script src="js/shop.js?v=1.0.0.40"></script>
         <script src="data/npc/shady.js?v=1.0.0.1"></script>    <!-- 수상한 상인 대사. js/shop/merchant.js -->
-        <script src="js/shop/merchant.js?v=1.0.0.19"></script>    <!-- 수상한 상인(가챠). 굴림은 Functions shadyPull. html/shop/shop.html #shdbox -->
+        <script src="js/shop/merchant.js?v=1.0.0.20"></script>    <!-- 수상한 상인(가챠). 굴림은 Functions shadyPull. html/shop/shop.html #shdbox -->
         <script src="js/alarm/toast.js?v=1.0.0.3"></script>
         <script src="js/alarm/inbox.js?v=1.0.0.32"></script>
         <script src="js/create.js?v=1.0.0.39"></script>    <!-- 캐릭터 제작. html/create/create.html -->
@@ -156,8 +157,8 @@
         <script src="js/create/delivery.js?v=1.0.0.34"></script>    <!-- 납품 카드·가공 제작·납품 완료. craft.js 다음. -->
         <script src="js/pet/effect.js?v=1.0.0.34"></script>
         <script src="js/pet/trait.js?v=1.0.0.12"></script>    <!-- 사역마 특성 요청·합산. 변광석은 c/pets 배열 저장 -->
-        <script src="js/pet/egg.js?v=1.0.0.44"></script>
-        <script src="js/pet/care.js?v=1.0.0.56"></script>
+        <script src="js/pet/egg.js?v=1.0.0.45"></script>
+        <script src="js/pet/care.js?v=1.0.0.57"></script>
         <script src="js/growth/growth.js?v=1.0.0.12"></script>    <!-- 마을 하위 성장 기록. html/growth/growth.html -->
         <script src="js/growth/shop.js?v=1.0.0.10"></script>    <!-- 성장 기록 › 무인 상점. 분해 drawPeqDismantle -->
         <script src="js/growth/peq-craft.js?v=1.0.0.9"></script>    <!-- 사역마 장비 제작·가방 목록·itemDialog. data/pet-eq.js -->
