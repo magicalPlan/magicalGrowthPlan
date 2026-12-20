@@ -1,0 +1,10 @@
+/* 협회. 마을 시설 카드(.gd-card) · 가입 화면(#v-guild). js/guild/guild.js */
+.gd-card{margin-top:10px}
+.gd-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.gd-top b{color:var(--hi)}
+.gd-goal{margin:8px 0;padding:8px 10px;border-left:3px solid var(--hi);border-radius:6px;background:rgba(255,255,255,.04)}
+.gd-goal small{display:block;color:var(--mu);font-size:.75rem}
+.gd-goal p{margin:2px 0 0}
+.gd-list{display:flex;flex-direction:column;gap:10px;margin:10px 0}
+.gd-item.on{border-color:var(--hi)}
+html[data-theme="light"] .gd-goal{background:rgba(0,0,0,.03)}

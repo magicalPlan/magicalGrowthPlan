@@ -45,6 +45,7 @@ html[data-theme="light"] #nav .nav-sub button[aria-pressed=true]{color:color-mix
 #nav .nav-sub[data-for=town]>button,#nav .nav-sub[data-for=town]>.nav-col,#nav .nav-sub[data-for=chat]>button,#nav .nav-sub[data-for=chat]>.nav-col{flex:1 1 0;min-width:0;max-width:none}
 #nav .nav-col{display:flex;flex-direction:column;align-items:stretch;gap:2px;min-width:0}
 #nav .nav-col>button{position:relative;flex:0 0 auto;width:100%;min-width:0;padding:9px 6px;overflow:visible}
+#nav .nav-col.nav-vc>button{flex:1 1 auto}
 @media (max-width:600px){#nav .nav-sub[data-for=town]>button,#nav .nav-sub[data-for=town]>.nav-col,#nav .nav-sub[data-for=chat]>button,#nav .nav-sub[data-for=chat]>.nav-col{flex:1 1 0}#nav .nav-col>button{padding:8px 2px;font-size:.72rem}}
 /* 「네로의 작업실」: 넓을 땐 한 줄, 좁으면 br 로 두 줄.
    style.css 의 #nav .nav-col>button{white-space:nowrap} 보다 구체 선택자로 이긴다. */

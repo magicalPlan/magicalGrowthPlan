@@ -35,13 +35,13 @@
             [hidden]{display:none!important}
         </style>
         <!-- APP_VER·includeCss·includeHtml. 배포 시 APP_VER 와 include.js ?v= 를 같이 올린다. -->
-        <script src="js/common/include.js?v=1.0.2.150"></script>
+        <script src="js/common/include.js?v=1.0.2.152"></script>
         <script>
             /* FOUC 방지는 style.css 한 장만 기다린다. (theme·polish·시즌은 병렬 로드, 화면은 막지 않음)
                ?v=파일버전.APP_VER. 나루 /css·/master/css 모두 routes 가 Location 에 ?v= 유지. */
-            var _cssPaint=includeCss("css/style.css","1.0.0.167");
+            var _cssPaint=includeCss("css/style.css","1.0.0.168");
             includeCss("css/theme-light.css","1.0.0.15");    /* 라이트 모드. docs/theme.md */
-            includeCss("css/polish.css","1.0.0.149");    /* UI 다듬기: 이 한 줄을 지우면 예전 모습으로 돌아간다 */
+            includeCss("css/polish.css","1.0.0.150");    /* UI 다듬기: 이 한 줄을 지우면 예전 모습으로 돌아간다 */
             includeCss("css/common/info-sheet.css","1.0.0.4");    /* 공용 인포 시트. html/common/info-sheet/ */
             includeCss("css/common/item-dialog.css","1.0.0.9");    /* 공용 아이템 설명 dialog. html/common/item-dialog/ */
             includeCss("css/common/pet-eq-dialog.css","1.0.0.3");  /* 사역마 장비 관리 dialog. html/common/pet-eq-dialog/ */
@@ -51,6 +51,7 @@
             includeCss("css/event/flanders.css","1.0.0.1");
             includeCss("css/event/nutcracker.css","1.0.0.1");
             includeCss("css/act/calmine.css","1.0.0.1");    /* 칼로웰 채굴 판. js/act/mini/calowell-mine.js 도 mount 때 로드 */
+            includeCss("css/guild/guild.css","1.0.0.1");    /* 협회 카드·가입 화면. html/guild/ */
             cssPaintWhen([_cssPaint]);
         </script>
     </head>
@@ -102,7 +103,7 @@
         <script src="js/db/storage.js?v=1.0.0.3"></script>    <!-- Storage 프로필·게시판 사진 -->
         <script src="js/db/players.js?v=1.0.0.46"></script>
         <script src="js/main.js?v=1.0.0.239"></script>
-        <script src="js/ui/nav.js?v=1.0.0.7"></script>    <!-- show·navSync. main 다음(거의 모든 화면이 의존) -->
+        <script src="js/ui/nav.js?v=1.0.0.8"></script>    <!-- show·navSync. main 다음(거의 모든 화면이 의존) -->
         <script src="js/ui/route.js?v=1.0.0.12"></script>    <!-- hash · 나루 /master/ · 로컬 /. nav 다음 · special 이전 -->
         <script src="js/profile/pic.js?v=1.0.0.3"></script>    <!-- 사진 캐시·midPic/bigPic/pubPic·clearPicsSelf·Storage. main 다음 · pub/profile 이전 -->
         <script src="js/roster/pub.js?v=1.0.0.8"></script>    <!-- 공개 카드·players/who(FS)·regPlayer. pic.js 다음 · roster.js UI와 짝 -->
@@ -137,15 +138,17 @@
         <script src="js/db/store.js?v=1.0.0.3"></script>
         <script src="js/db/account.js?v=1.0.0.9"></script>    <!-- 계정 부분 저장. 사역마 배열은 apiAccountPetsSave -->
         <script src="js/flags/flags.js?v=1.0.0.2"></script>    <!-- C.flags(flag·story_flag). 시설 일일도 flag/{facKey}. VN·lock 과 분리 -->
-        <script src="js/db/chat.js?v=1.0.0.7"></script>
+        <script src="js/db/chat.js?v=1.0.0.8"></script>
         <script src="js/db/village.js?v=1.0.0.51"></script>
-        <script src="js/chat.js?v=1.0.0.37"></script>
+        <script src="js/chat.js?v=1.0.0.38"></script>
         <script src="js/friends/resonance.js?v=1.0.0.5"></script>
         <script src="js/roster.js?v=1.0.0.48"></script>
         <script src="js/town/portal.js?v=1.0.0.10"></script>
         <script src="js/town/guard.js?v=1.0.0.3"></script>    <!-- 마을 경쟁. guard 쓰기 · guardt 는 Functions -->
         <script src="js/town/disaster.js?v=1.0.0.24"></script>
-        <script src="js/town/facility.js?v=1.0.0.67"></script>
+        <script src="js/town/facility.js?v=1.0.0.68"></script>
+        <script src="data/guild/list.js?v=1.0.0.1"></script>    <!-- 협회 목록. js/guild/guild.js -->
+        <script src="js/guild/guild.js?v=1.0.0.1"></script>    <!-- 마을 시설 › 협회 카드·가입 화면. html/guild/guild.html -->
         <script src="js/town/wave.js?v=1.0.0.41"></script>
         <script src="js/shop.js?v=1.0.0.40"></script>
         <script src="data/npc/shady.js?v=1.0.0.1"></script>    <!-- 수상한 상인 대사. js/shop/merchant.js -->
