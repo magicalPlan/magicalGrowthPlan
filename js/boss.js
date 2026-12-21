@@ -177,7 +177,7 @@ async function hitBoss (k, bt, act) {
       committed = true;
       C.wb[k] = Math.max(Number(C.wb[k]) || 0, prevN + 1);
       
-      if (dexAdd("bs", b.def[0])) note("dex","도감에 새 보스가 기록되었다: "+b.def[0]);C.wbp=keepIds(C.wbp,b.id);C.gd=(C.gd||0)+cfg.hit;titleState();C.stats.bossHits=(C.stats.bossHits||0)+1;if(good)C.stats.bossRead=(C.stats.bossRead||0)+1;guardAdd(3);const mt=matGain(["boss"]);const dz=ef[2]?0:cfg.dz+ef[1];if(dz)gain(0,dz);else save();checkTitles();
+      if (dexAdd("bs", b.def[0])) note("dex","도감에 새 보스가 기록되었다: "+b.def[0]);C.wbp=keepIds(C.wbp,b.id);if(typeof hmAdd==="function")hmAdd("boss");/* [임시] 하모시온 집계 · 보스 레이드 타격 · 2026-12-28 삭제 (js/crystal/harmotion.js) */C.gd=(C.gd||0)+cfg.hit;titleState();C.stats.bossHits=(C.stats.bossHits||0)+1;if(good)C.stats.bossRead=(C.stats.bossRead||0)+1;guardAdd(3);const mt=matGain(["boss"]);const dz=ef[2]?0:cfg.dz+ef[1];if(dz)gain(0,dz);else save();checkTitles();
       
       const say=good?(act==="def"?" 반격을 막고 되받아쳤다!":act==="weak"?" 모인 마력을 꿰뚫었다! 약점 적중!":" 빈틈에 강타가 꽂혔다!"):act==="str"&&pt.id==="charge"?" 돌진에 반격당했다!":act==="weak"?" 약점을 찾지 못했다.":act==="def"?" 조심스럽게 싸웠다.":"";
       
@@ -247,7 +247,7 @@ async function hitBossFast(k, b, cfg, m, pt, ef, good, act) {
   if(st==="unknown"){m.style.color="var(--bad)";m.textContent=bossWhy(e);return"keep"}}
  try{await bossMetaAdd(id,hp0,d,!mineRec.u)}catch(e){const prev=bossSnap[id]||{hp0,sum,n:0};bossSnap[id]={hp0,sum:(Number(prev.sum)||0)+d,n:(Number(prev.n)||0)+(!mineRec.u?1:0),x:prev.x||rec.x||0}}
  /* 횟수(C.wb[k])는 hitBoss 진입 때 이미 +1. 여기서 또 올리면 sync 전에 두 칸이 나간다. */
- if(dexAdd("bs",b.def[0]))note("dex","도감에 새 보스가 기록되었다: "+b.def[0]);C.wbp=keepIds(C.wbp,b.id);C.gd=(C.gd||0)+cfg.hit;titleState();C.stats.bossHits=(C.stats.bossHits||0)+1;if(good)C.stats.bossRead=(C.stats.bossRead||0)+1;guardAdd(3);const mt=matGain(["boss"]);const dz=ef[2]?0:cfg.dz+ef[1];try{if(dz)gain(0,dz);else save()}catch(e){}checkTitles();
+ if(dexAdd("bs",b.def[0]))note("dex","도감에 새 보스가 기록되었다: "+b.def[0]);C.wbp=keepIds(C.wbp,b.id);if(typeof hmAdd==="function")hmAdd("boss");/* [임시] 하모시온 집계 · 보스 레이드 타격 · 2026-12-28 삭제 (js/crystal/harmotion.js) */C.gd=(C.gd||0)+cfg.hit;titleState();C.stats.bossHits=(C.stats.bossHits||0)+1;if(good)C.stats.bossRead=(C.stats.bossRead||0)+1;guardAdd(3);const mt=matGain(["boss"]);const dz=ef[2]?0:cfg.dz+ef[1];try{if(dz)gain(0,dz);else save()}catch(e){}checkTitles();
  const say=good?(act==="def"?" 반격을 막고 되받아쳤다!":act==="weak"?" 모인 마력을 꿰뚫었다! 약점 적중!":" 빈틈에 강타가 꽂혔다!"):act==="str"&&pt.id==="charge"?" 돌진에 반격당했다!":act==="weak"?" 약점을 찾지 못했다.":act==="def"?" 조심스럽게 싸웠다.":"";
  m.style.color="var(--mu)";m.textContent=BA[act].ic+" "+BA[act].nm+" → "+pt.ic+" "+pt.nm+":"+say+" "+b.def[0]+"에게 "+d+"의 피해"+(weak?" (약점 속성!)":"")+". 골드 +"+cfg.hit+", 절망도 +"+dz+"."+(mt?" "+mt+".":"")+(sum+d>=hp0?" 보스를 쓰러뜨렸다! 처치 보상을 받자.":"");
  drawBoss(k,b,bossMinePatch(bossLast[k]||[],rec));return true}

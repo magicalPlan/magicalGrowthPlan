@@ -3,7 +3,7 @@
    발견: room settle(x) · 서버 trip(lh/clue) · boss ebGrant(eb) → clpGain. 클라 clueClaim 은 가산 금지.
    C.clp={id,n,got}. tally/clue/{CLP.id}. clpOn ← eventLive() (날짜 또는 EVENT_FORCE).
    합계 쓰기: n=apiInc PATCH, top=하위 transaction(서버 addClueTally 동일).
-   마일스톤 evEgg → 활성 팩 egg.inv (eggsEv / eggsEv2).
+   마일스톤 evEgg → 활성 팩 egg.inv (eggsEv / eggsEv2 / eggsEv3).
    TODO(다음 이벤트): tally/dr/{지난 id} 잔여 삭제 후 clpAlt·clpMigrateAlt 제거. */
 let CLPN=0,CLPTOP=[],clpBusy=false,clpAt=0,clpMigBusy=false,clpMigDone=false;
 const clpOn=()=>typeof eventLive==="function"?!!eventLive():(Date.now()>=CLP.from&&Date.now()<CLP.to);
@@ -58,13 +58,14 @@ async function clpLoad(){if(!DB||clpBusy)return;clpBusy=true;try{await clpMigrat
   if(v){const n=Math.max(Number(v.n)||0,Number(v.pts)||0);if(n>=CLPN){CLPN=n;if(Array.isArray(v.top))CLPTOP=v.top}}clpAt=Date.now()}catch(e){}finally{clpBusy=false}
  if($("#v-ord")&&!$("#v-ord").hidden)clpDraw(true)}
 
+function clpEvEggMeta(inv){if(inv==="eggsEv3")return typeof PET_EV3!=="undefined"?PET_EV3:null;if(inv==="eggsEv2")return typeof PET_EV2!=="undefined"?PET_EV2:null;return typeof PET_EV!=="undefined"?PET_EV:null}
 // 단계 보상 받기: 합계가 그 단계에 닿았고, 조각을 1개 이상 찾았고, 아직 안 받았을 때만.
 function clpClaim(i){const me=clpMine(),s=CLP.ms[i];if(!s||me.got[i]||me.n<1||CLPN<Math.ceil(CLP.goal*s[0]))return;const r=s[1],bits=[];
  C.inv=C.inv||{};if(r.g){C.gd=(C.gd||0)+r.g;bits.push("골드 +"+r.g)}if(r.m){C.inv.mana=(C.inv.mana||0)+r.m;bits.push("마력석 +"+r.m)}
  Object.entries(r.it||{}).forEach(([id,k])=>{C.inv[id]=(C.inv[id]||0)+k;try{dexAdd("it",id)}catch(e){}const x=ITM.find(t=>t[0]===id);bits.push((x?x[1]:id)+" +"+k)});
  Object.entries(r.mat||{}).forEach(([id,k])=>{C.inv[id]=(C.inv[id]||0)+k;bits.push((typeof cfName==="function"?cfName(id):id)+" +"+k)});
  if(r.evEgg){const live=typeof eventLive==="function"?eventLive():null,egg=(live&&live.egg)||(typeof EVENT!=="undefined"&&EVENT&&EVENT.egg)||null;
-  const inv=egg&&egg.inv==="eggsEv2"?"eggsEv2":"eggsEv",E=inv==="eggsEv2"?(typeof PET_EV2!=="undefined"?PET_EV2:null):(typeof PET_EV!=="undefined"?PET_EV:null);
+  const inv=egg&&(egg.inv==="eggsEv2"||egg.inv==="eggsEv3")?egg.inv:"eggsEv",E=clpEvEggMeta(inv);
   C[inv]=(C[inv]||0)+r.evEgg;bits.push((E?E.ic+" "+E.nm:"이벤트 알")+" +"+r.evEgg)}
  me.got[i]=1;titleState();if(s[0]>=1)C.stats.clpGoal=1;C.stats.maxGold=Math.max(C.stats.maxGold||0,C.gd||0);
  note("quest",CLP.nm+" '"+s[2]+"' 보상: "+bits.join(", "));save();checkTitles();toast(CLP.ic+" '"+s[2]+"' 보상을 받았다!");clpDraw(true)}
@@ -72,7 +73,7 @@ function clpClaim(i){const me=clpMine(),s=CLP.ms[i];if(!s||me.got[i]||me.n<1||CL
 function clpRwTxt(r){const b=[];if(r.g)b.push("골드 "+r.g);if(r.m)b.push("마력석 "+r.m);
  Object.entries(r.it||{}).forEach(([id,k])=>{const x=ITM.find(t=>t[0]===id);b.push((x?x[1]:id)+" "+k)});
  Object.entries(r.mat||{}).forEach(([id,k])=>b.push((typeof cfName==="function"?cfName(id):id)+" "+k));
- if(r.evEgg){const egg=typeof EVENT!=="undefined"&&EVENT&&EVENT.egg,E=egg&&egg.inv==="eggsEv2"?(typeof PET_EV2!=="undefined"?PET_EV2:null):(typeof PET_EV!=="undefined"?PET_EV:null);b.push((E?E.nm:"이벤트 알")+" "+r.evEgg)}return b.join(", ")}
+ if(r.evEgg){const egg=typeof EVENT!=="undefined"&&EVENT&&EVENT.egg,E=clpEvEggMeta(egg&&egg.inv);b.push((E?E.nm:"이벤트 알")+" "+r.evEgg)}return b.join(", ")}
 
 /* 잠긴 이야기. 합계(n)가 되면 행을 그리고, storyFlag(합계+날짜+밑그림 mg)가 true 일 때만 '스토리 보기'로 연다.
    날짜·밑그림만 남았으면 잠금 안내. 글은 STORY_INDEX_URL→chapters/*.json, 합계는 CLPN·MGN.

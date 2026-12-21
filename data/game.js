@@ -47,6 +47,8 @@
    const FB_FU_FORCE_URL="https://asia-southeast1-magical-growth.cloudfunctions.net/fuForceReset";
    /* 회귀: 계정당 되돌림+명부 한 흐름 (운영자). js/notice.js accountRstCall. */
    const FB_ACCOUNT_RST_URL="https://asia-southeast1-magical-growth.cloudfunctions.net/accountRst";
+   /* 시즌 초기화 게시판 삭제 (운영자). js/notice.js boardWipeCall. FS board·board_c + Storage board/ 사진. */
+   const FB_BOARD_WIPE_URL="https://asia-southeast1-magical-growth.cloudfunctions.net/boardWipe";
    /* POLL_FAST 는 서버와 연결(EventSource)을 연다. 채팅·대련처럼 바로 반영되어야 하는 곳만 쓴다.
       정기 출정 참가 자리(rooms/xm)는 매지컬 마치 목록이 펼쳐져 보일 때만 자리별 live() 로 지킨다. 거절되면 POLL_FAST 묻기로 받고, 목록을 접거나 화면을 벗어나면 끊는다.
       타락 명단(raid)은 마을에서 30초 묻기(RAID_POLL_MS, ETag). 포탈·단서 합계는 POLL_HUB 묻기(ETag).
@@ -239,7 +241,7 @@
         · 경제: gd/ex/cl/prog · 재료·단서 · 절망(dz)
         · fx: mm/gi/tc/rb/wa/wp/dh
         · 소모: 부적·깃발·지도·출정 스킬(arm 해제·sk.used)
-        · 펫: 친밀도 XP · 알(eggs/eggsEv/eggsEv2) · 수집가(재료)·까마귀·고독 마력석
+        · 펫: 친밀도 XP · 알(eggs/eggsEv/eggsEv2/eggsEv3) · 수집가(재료)·까마귀·고독 마력석
       산식·배율·확률은 functions/account/boost.js (클라 settle 과 맞춤). 숫자를 고치면 Functions 배포.
       클라는 pay 가 있으면 위 칸은 올리지 않고 문구·통계·칭호·UI 만 settle. (배포: 신클라 먼저 → Functions.)
       선택지 투표는 rooms/xv{출정}_c{번호}/{나}에 기록하고, 마감 시각까지 들어온 표만 센다. */
@@ -587,10 +589,11 @@
 
 
    /* 운명의 재계약: 아주 어려운 조건을 모두 채우면, 계약을 다시 맺어 특성을 '무작위로' 바꿀 수 있다.
-      지금 특성을 뺀 모든 특성 중 하나가 같은 확률로 나온다(좋지 않은 특성이 나올 수도 있다). 되돌릴 수 없다.
-      조건: 고독한 출정 성공 RT_SOLO회 이상, 토벌 성공 RT_CL회 이상, 마력석 RT_MANA개, 골드 RT_GOLD, 절망도 RT_DZMAX 이하, 지난 재계약에서 RT_CD(7일) 경과, 타락하지 않음.
+      지금 특성을 뺀 모든 특성 중 하나가 같은 확률로 나온다(좋지 않은 특성이 나올 수도 있다).
+      마지막에 지금 특성과 새 특성 중 하나를 고른다. 대가·쿨타임은 고르기 전에 쓰이므로 취소해도 기회는 사라진다(js/growth/growth.js rtPick).
+      조건: 고독한 출정 성공 RT_SOLO회 이상, 토벌 성공 RT_CL회 이상, 마력석 RT_MANA개, 골드 RT_GOLD, 절망도 RT_DZMAX 이하, 지난 재계약에서 RT_CD(4일) 경과, 타락하지 않음.
       대가: 의식이 끝나면 절망도가 RT_DZ 오른다. 숫자만 고치면 바뀐다. */
-   const RT_SOLO=5,RT_CL=100,RT_MANA=15,RT_GOLD=2000,RT_DZMAX=30,RT_DZ=40,RT_CD=7*86400000;
+   const RT_SOLO=5,RT_CL=100,RT_MANA=15,RT_GOLD=2000,RT_DZMAX=30,RT_DZ=40,RT_CD=4*86400000;
 
 
    /* 몬스터 웨이브: 매일 정해진 시각(한국 시각 WV_HOURS)에 30분 동안 열리는 공동 방어전.

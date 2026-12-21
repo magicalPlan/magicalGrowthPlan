@@ -31,6 +31,8 @@ function clueLines(res){const lines=Array.isArray(res&&res.lines)?res.lines.slic
  return lines}
 
 function clueDraw(){const box=$("#clue");if(!box||!C)return;if(typeof ordMarks==="function")setTimeout(ordMarks,0);if(C.clue&&!clueOf(C.clue.k))C.clue=null;box.innerHTML="";const now=Date.now();
+ /* 기간 밖(ord.js ordClosed): 떠나 있던 탐색 보상만 받게 하고 새로 떠나는 목록은 그리지 않는다. */
+ if(typeof ordOpen==="function"&&!ordOpen()&&!clueOn()){const v=$("#v-ord");if(v)v.classList.remove("ord-trip");return}
  if(clueOn()){const h=C.clue,L=clueOf(h.k),done=now>=h.t1,w=elT("div","dq clue-on"+(done?" got":"")),cp=elT("div","dq-copy"),bar=elT("div","bar"),f=elT("i");
   f.style.width=Math.min(100,(now-h.t0)/Math.max(1,h.t1-h.t0)*100)+"%";bar.appendChild(f);
   cp.append(elT("b","","🔍 "+L.nm+(done?" · 귀환!":" · 탐색 중")),elT("small","",done?"탐색을 마치고 돌아왔다. 보상을 받자.":"남은 시간 "+cdTxt(h.t1-now)+" · 성공 확률 약 "+Math.round(lhChance(h.pw,L.pw||1)*100)+"%"),bar);
@@ -43,7 +45,7 @@ function clueDraw(){const box=$("#clue");if(!box||!C)return;if(typeof ordMarks==
   const top=elT("div","clue-top");top.append(elT("b","",L.nm),elT("span","clue-hr",typeof tripWaitTxt==="function"?tripWaitTxt(L.hr):L.hr+"시간"));w.append(top,elT("p","clue-ds",L.ds));
   const chips=elT("div","clue-chips"),chip=(t,cls)=>chips.appendChild(elT("span","clue-chip"+(cls?" "+cls:""),t));
   chip("성공 "+Math.round(c*100)+"%",c<.4?"bad":c>=.7?"good":"");chip("권장 "+(L.pw||0));chip("💰 "+lhEst(L.g,L.hr,st));chip("✨ "+lhEst(L.ex,L.hr,st));if(L.m)chip("💎 "+L.m+"+");chip("절망 +"+L.dz,"dz");
-  if(typeof CLP!=="undefined"&&typeof clpOn==="function"&&clpOn()&&L.clp){const sp=elT("span","clue-chip clp");if(typeof clpImg==="function")sp.appendChild(clpImg());sp.appendChild(document.createTextNode(" "+L.clp));chips.appendChild(sp)}w.appendChild(chips);
+  if(typeof CLP!=="undefined"&&typeof clpOn==="function"&&clpOn()&&L.clp){const sp=elT("span","clue-chip clp"),im=typeof clpImg==="function"?clpImg():null;if(im)sp.appendChild(im);else sp.appendChild(document.createTextNode(CLP.ic||""));sp.appendChild(document.createTextNode(" "+L.clp));chips.appendChild(sp)}w.appendChild(chips);
   const b=elT("button","btn g clue-go","출발");b.type="button";b.disabled=!!C.fall||(typeof lhOn==="function"&&lhOn())||!!(C.mj&&Date.now()<C.mj.T0)||clueBusy;b.onclick=()=>clueStart(L.id);w.appendChild(b);grid.appendChild(w)});box.appendChild(grid)}
 async function clueStart(id){const L=clueOf(id);if(!L||clueOn()||clueBusy)return;
  if(C.fall){toast(clueWhy.fall);return}
@@ -88,6 +90,7 @@ async function clueClaim(early){const h=C.clue,L=h&&clueOf(h.k);if(!L||clueBusy)
    clueSyncBg(()=>{try{clueDraw()}catch(e){}},accTs);return}
   if(!res.ok){toast(clueWhy[res.why]||clueWhy.err);clueSyncBg(()=>{try{clueDraw()}catch(e){}},accTs);return}
   /* 서버가 지급·clue 제거. 클라 가산 금지. */
+  if(!res.early&&typeof hmAdd==="function")hmAdd("clue"); /* [임시] 하모시온 집계 · 단서 탐색 완료 · 2026-12-28 삭제 (js/crystal/harmotion.js) */
   clueNtClear();if(typeof tripNtMark==="function")tripNtMark("clue",h.sd||res.sd);
   try{C.clueGot=C.clueGot||{};C.clueGot[String(h.sd||res.sd||"")]=1}catch(e){}
   C.clue=null;

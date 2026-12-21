@@ -37,7 +37,10 @@
             <button type="button" data-ch="g" aria-pressed="false">광장</button>
             <button type="button" data-ch="h" aria-pressed="false">화원</button>
         </div>
-        <button type="button" data-ct="v" aria-pressed="false">마을 채팅</button>
+        <div class="nav-col nav-vc">
+            <button type="button" data-ct="v" aria-pressed="false">마을 채팅</button>
+            <button type="button" data-ct="gd" aria-pressed="false" hidden>협회 채팅</button>
+        </div>
         <button type="button" data-ct="d" aria-pressed="false">1:1 채팅</button>
     </div>
     <div class="nav-sub" data-for="board" hidden>
@@ -96,6 +99,8 @@
 <h2>마을 시설</h2><p class="hint">골드와 마력석을 기부해 우리 마을의 시설을 함께 짓는다. 마을 주민 모두의 기여가 모여 단계가 오르면, 그 마을 주민 전체가 효과를 받는다. 시설은 사라지지 않고 계속 쌓인다.</p>
 <div id="fl3"></div><p class="msg" id="fm2" role="alert"></p><button class="btn g" id="fb3" type="button">돌아가기</button>
 </div>
+<script>includeHtml("html/guild/guild.html")</script>
+<script>includeHtml("html/crystal/crystal.html")</script>
 <script>includeHtml("html/board/board.html")</script>
 <script>includeHtml("html/wave/wave.html")</script>
 <script>includeHtml("html/duel/arena.html")</script>

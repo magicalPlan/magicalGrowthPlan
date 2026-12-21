@@ -1,0 +1,20 @@
+<!-- 협회 가입. 마을 시설 › 희망의 등대와 마을 시설 사이 협회 카드에서 들어온다.
+     목록 데이터: data/guild/list.js
+     그리기·가입: js/guild/guild.js · 모양: css/guild/guild.css -->
+<div id="v-guild" hidden>
+<h2>협회</h2>
+<p class="hint">이 멸망을 막고자 머무를 곳. 공동의 목표를 가지고 함께한다.</p>
+<div class="gd-list" id="gd-list"></div>
+<p class="msg" id="gd-msg" role="alert"></p>
+<button class="btn g" id="gd-back" type="button">돌아가기</button>
+</div>
+
+<!-- 협회 둘러보기 dialog. 대사를 한 글자씩 띄운 뒤 하모시온 화면(html/crystal/crystal.html)으로 보낸다. js/guild/guild.js guildDlg -->
+<div id="gd-dlg" class="ovl gd-dlg-ovl" role="dialog" aria-modal="true" aria-label="협회 둘러보기" hidden>
+<div class="card gd-dlg">
+<p class="hint gd-dlg-lead">지금은 아직 들어갈 수 없는 것 같다.</p>
+<div class="gd-dlg-txt" id="gd-dlg-txt" aria-live="polite" title="눌러서 넘기기"></div>
+<button class="btn gd-dlg-go" id="gd-dlg-go" type="button" hidden>감정의 빛이 모인다...</button>
+<button class="btn g" id="gd-dlg-x" type="button">닫기</button>
+</div>
+</div>

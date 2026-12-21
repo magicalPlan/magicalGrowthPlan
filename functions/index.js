@@ -21,6 +21,7 @@ const {createCraftGo} = require("./craft");
 const {createLhStart, createClueStart, createLhClaim, createClueClaim} = require("./trip");
 const {createFacGo} = require("./fac");
 const {createWfLightGo} = require("./wf-light");
+const {createGuildGo} = require("./guild");
 const {createPeqDm} = require("./peq-dm");
 const {createMgFlandersSubmit} = require("./mg-flanders");
 const {createCalmineGo} = require("./calmine");
@@ -33,6 +34,7 @@ const {
 } = require("./roster-mirror");
 const {createAccountRst} = require("./account-rst");
 const {createBoardCmtNotify} = require("./board/cmt");
+const {createBoardWipe} = require("./board/wipe");
 const {createResNtin} = require("./res-ntin");
 const {createGiftNtin} = require("./gift-ntin");
 const {createDmNtin} = require("./dm-ntin");
@@ -100,6 +102,9 @@ exports.facGo = createFacGo(getDatabase);
 /* 희망의 등대 · 등대의 빛: wflight/go → 절망↓·마력석·wfu. 클라 지급 금지. */
 exports.wfLightGo = createWfLightGo(getDatabase);
 
+/* 협회 가입: guild/go → c.guild · meta/guilds 인원 수 · guildm 명부를 한 트랜잭션으로. 클라 c/guild 쓰기 금지. */
+exports.guildGo = createGuildGo(getDatabase);
+
 /* 사역마 장비 분해: peqdm/go → 서버 삭제·착용 해제·밤하늘천 굴림. */
 exports.peqDm = createPeqDm(getDatabase);
 
@@ -111,6 +116,9 @@ exports.calmineGo = createCalmineGo(getDatabase);
 
 /* 게시판 댓글: board/c/{id} 생성 → ntin/{받는이}/{id}. 클라는 ntin live→note. */
 exports.boardCmtNotify = createBoardCmtNotify(getDatabase);
+
+/* 시즌 초기화: 운영자 POST Bearer → FS board·board_c + Storage board/ 사진 전부 삭제. */
+exports.boardWipe = createBoardWipe();
 
 /* 공명 요청: res/{to}/{from} → ntin. 수락·거절 벨은 fmsgFriend(rok|rno). */
 exports.resNtin = createResNtin(getDatabase);

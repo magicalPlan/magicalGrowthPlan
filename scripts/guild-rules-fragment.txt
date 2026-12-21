@@ -1,0 +1,41 @@
+/* 협회 가입 규칙 조각. Admin SDK(Functions guildGo)는 규칙을 무시한다.
+   흐름: 클라 guild/go/{uid}/{reqId}={g,ts} → guildGo → Firestore 트랜잭션
+         accounts/{uid}.c.guild · meta/guilds.{g}+1 · guildm/{g}/u/{uid}
+   클라 strip: js/guild/guild.js guildStripPatch (c/guild 는 PATCH 에 싣지 않는다)
+
+   1) RTDB (database.rules.json, rules 바로 아래) */
+"guild": {
+  "go": {
+    ".read": false,
+    "$uid": {
+      ".read": "auth != null && auth.uid === $uid",
+      "$reqId": {
+        ".write": "auth != null && auth.uid === $uid && (!data.exists() || auth.token.admin === true)",
+        ".validate": "!newData.exists() || (!newData.hasChild('done') && newData.hasChildren(['g', 'ts']) && newData.child('g').isString() && newData.child('g').val().length > 0 && newData.child('g').val().length <= 20 && newData.child('ts').isNumber())"
+      }
+    }
+  }
+},
+/* 협회 회원 표시(guildGo 만 씀)와 협회 채팅. 채팅은 chat/ 밖에 둔다. chat/ 은 위에서 전체 읽기를 허용해 하위에서 막을 수 없다. */
+"gmem": { ".read": false, ".write": false },
+"gchat": {
+  "$gid": {
+    ".read": "auth != null && (root.child('gmem').child($gid).child(auth.uid).exists() || auth.token.admin === true)",
+    "$id": {
+      ".write": "auth != null && ((!data.exists() && root.child('gmem').child($gid).child(auth.uid).exists()) || auth.token.admin === true)",
+      ".validate": "!newData.exists() || (newData.hasChildren(['u', 'n', 'x', 'ts']) && (newData.child('u').val() === auth.uid || auth.token.admin === true) && newData.child('x').isString() && newData.child('x').val().length > 0 && newData.child('x').val().length <= 200 && newData.child('n').isString() && newData.child('n').val().length <= 20 && newData.child('ts').isNumber())"
+    }
+  }
+},
+
+/* 2) Firestore (firestore.rules, match /databases/{database}/documents 안) */
+    match /meta/guilds {
+      allow read: if isAuth();
+      allow write: if false;
+    }
+    match /guildm/{gid}/u/{uid} {
+      allow read: if isAuth();
+      allow write: if false;
+    }
+
+/* 3) Firestore accounts: scripts/firestore-accounts-rules-fragment.txt 의 accountServerKeys 에 'guild' 포함. */

@@ -15,7 +15,7 @@ const {buildPlayers, buildWho, collectUids, okUid, attachPwContext} = require(".
 
 const AT_NAMES = ["불", "물", "바람", "땅", "빛", "어둠"];
 const RST_KEEP = [
-  "n", "v", "a", "t", "img", "pf", "rel", "picSig", "titles", "ti", "dex", "stats",
+  "n", "v", "a", "t", "img", "pf", "pth", "rel", "picSig", "titles", "ti", "dex", "stats",
   "pets", "pet", "petSeen", "petGone", "petMax", "peq",
   "fr", "fq", "fo", "fs", "flags", "cmp", "founder", "origin", "rescued", "tut", "healOff",
   "ntcl", "doom", "rst", "born", "last",
@@ -49,6 +49,7 @@ function rstShape(src, id) {
   delete keep.eggs;
   delete keep.eggsEv;
   delete keep.eggsEv2;
+  delete keep.eggsEv3;
   const next = Object.assign({
     lv: 1, ex: 0, xv: 3, rp: 0, cl: 0, dz: 0, b: 0, gd: 100,
     inv: {}, wps: [], wp: -1, wl: {}, titles: [], ti: ""
@@ -61,6 +62,7 @@ function rstShape(src, id) {
   next.eggs = 0;
   next.eggsEv = 0;
   next.eggsEv2 = 0;
+  next.eggsEv3 = 0;
   next.wf = 0;
   next.wfl = 0;
   next.wfDone = null;

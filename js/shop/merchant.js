@@ -15,10 +15,11 @@ const SHADY_POOL=[
 let shadyBusy=false,shadyBuilt=false;
 /* 가챠 대기 중 클라 PATCH 가 서버 차감·지급(골드·알·가방·통계)을 덮지 않게 한다. */
 function shadyStripPatch(body){if(!body||!shadyBusy)return body;Object.keys(body).forEach(k=>{
- if(k==="c/gd"||k==="c/eggs"||k==="c/eggsEv"||k==="c/eggsEv2"||k==="shadypay"||k.indexOf("shadypay/")===0
+ if(k==="c/gd"||k==="c/eggs"||k==="c/eggsEv"||k==="c/eggsEv2"||k==="c/eggsEv3"||k==="shadypay"||k.indexOf("shadypay/")===0
   ||k.indexOf("c/inv/")===0||k==="c/stats"||k.indexOf("c/stats/")===0)delete body[k]});return body}
 const shadyWhy={gold:"골드가 부족하다. 10회 열기에 "+SHADY_COST+"골드가 필요하다.",acc:"계정을 찾지 못했다.",bad:"요청이 올바르지 않다.",dup:"이미 처리된 요청이다.",err:"서버에서 상자를 열지 못했다."};
 function shadyEvEgg(){const live=typeof eventLive==="function"?eventLive():null,inv=live&&live.egg&&live.egg.inv;
+ if(inv==="eggsEv3")return{inv:"eggsEv3",meta:typeof PET_EV3!=="undefined"?PET_EV3:null};
  if(inv==="eggsEv2")return{inv:"eggsEv2",meta:typeof PET_EV2!=="undefined"?PET_EV2:null};
  if(inv==="eggsEv")return{inv:"eggsEv",meta:typeof PET_EV!=="undefined"?PET_EV:null};
  return null}

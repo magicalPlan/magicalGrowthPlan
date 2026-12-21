@@ -1,0 +1,32 @@
+/* 협회. 마을 시설 카드(.gd-card) · 가입 화면(#v-guild). js/guild/guild.js */
+.gd-card{margin-top:10px}
+.gd-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.gd-top b{color:var(--hi)}
+.gd-n{color:var(--mu);font-size:.8rem;white-space:nowrap}
+/* 공동 목표: 하모시온 원석(css/crystal)과 같은 호박·하늘·흰빛. 테두리는 border-box 그라데이션, 빛줄기는 ::before. */
+.gd-goal{--gd-a:#f3d27a;--gd-b:#8fc3e8;--gd-c:#f4f1ea;position:relative;overflow:hidden;margin:10px 0;padding:12px 14px 13px;border:1px solid transparent;border-radius:12px;
+ background:linear-gradient(160deg,rgba(243,210,122,.13),rgba(143,195,232,.09) 55%,rgba(244,241,234,.06)) padding-box,linear-gradient(var(--pn),var(--pn)) padding-box,linear-gradient(135deg,var(--gd-a),var(--gd-b) 45%,var(--gd-c) 70%,#e3a04c) border-box;
+ box-shadow:0 0 18px rgba(143,195,232,.14),0 0 6px rgba(243,210,122,.12),inset 0 1px 0 rgba(255,255,255,.14)}
+.gd-goal::before{content:"";position:absolute;inset:-40% -60%;pointer-events:none;background:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.13) 48%,rgba(255,255,255,.04) 52%,transparent 58%);transform:translateX(-35%);animation:gd-shine 7s ease-in-out infinite}
+.gd-goal::after{content:"";position:absolute;top:0;right:0;width:46px;height:46px;pointer-events:none;clip-path:polygon(100% 0,100% 100%,0 0);background:linear-gradient(225deg,rgba(255,255,255,.12),rgba(143,195,232,.06) 60%,transparent)}
+.gd-goal>*{position:relative;z-index:1}
+.gd-goal small{display:flex;align-items:center;gap:7px;font-size:.72rem;font-weight:700;letter-spacing:.22em;color:var(--gd-a)}
+.gd-goal small::before{content:"";flex:0 0 auto;width:9px;height:12px;clip-path:polygon(50% 0,100% 34%,50% 100%,0 34%);background:linear-gradient(160deg,var(--gd-a),var(--gd-b) 60%,var(--gd-c));filter:drop-shadow(0 0 4px rgba(243,210,122,.6))}
+.gd-goal p{margin:6px 0 0;font-family:"Gowun Batang",serif;font-size:.98rem;line-height:1.65;letter-spacing:.02em;word-break:keep-all;color:var(--ink);text-shadow:0 0 12px rgba(143,195,232,.25)}
+@keyframes gd-shine{0%,55%{transform:translateX(-35%)}85%,100%{transform:translateX(35%)}}
+@media (prefers-reduced-motion:reduce){.gd-goal::before{animation:none;opacity:.5}}
+html[data-theme="light"] .gd-goal{--gd-a:#b0852a;--gd-b:#4f8fbf;--gd-c:#c9c2b4;box-shadow:0 2px 14px rgba(79,143,191,.14),inset 0 1px 0 rgba(255,255,255,.8)}
+html[data-theme="light"] .gd-goal::before{background:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.7) 48%,rgba(255,255,255,.2) 52%,transparent 58%)}
+html[data-theme="light"] .gd-goal p{text-shadow:none}
+.gd-list{display:flex;flex-direction:column;gap:10px;margin:10px 0}
+.gd-item.on{border-color:var(--hi)}
+.gd-card .gd-cr{margin-top:8px;border-color:#c9a64a;color:#f3d27a;background:radial-gradient(circle at 50% 0,rgba(243,210,122,.16),transparent 75%),var(--pn)}
+html[data-theme="light"] .gd-card .gd-cr{color:#8a6a1f}
+/* 협회 둘러보기 dialog */
+.gd-dlg-ovl{background:#000d;z-index:65}
+.gd-dlg{max-width:440px;width:100%;text-align:center}
+.gd-dlg-lead{margin:0 0 6px}
+.gd-dlg-txt{min-height:9.5em;margin:8px 0 14px;cursor:pointer}
+.gd-dlg-line{margin:0 0 12px;font-family:"Gowun Batang",serif;line-height:1.75;word-break:keep-all}
+.gd-dlg-go{animation:gd-dlg-in .8s ease-out}
+@keyframes gd-dlg-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}

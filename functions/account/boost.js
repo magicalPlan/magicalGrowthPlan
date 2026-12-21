@@ -138,7 +138,7 @@ function armedCharm(c) {
 const PET_XP_RUN = 1;
 const PET_DROP_X = .02;
 /* 이벤트 알 창. data/event/seasons.js → event-seasons.js (predeploy). HANDOFF.md §8. */
-const {PET_EV, PET_EV2} = require("./event-seasons");
+const {PET_EV, PET_EV2, PET_EV3} = require("./event-seasons");
 const {pickMat} = require("./drops");
 const SOLO_RW_MP = .5;
 /* 수집가: 출정 성공 시 이 확률로 MAT_DROP 풀에서 재료 1개(마력석 아님). */
@@ -152,6 +152,10 @@ function petEvOn(now) {
 function petEv2On(now) {
   const t = now == null ? Date.now() : now;
   return t >= PET_EV2.from && t < PET_EV2.to;
+}
+function petEv3On(now) {
+  const t = now == null ? Date.now() : now;
+  return t >= PET_EV3.from && t < PET_EV3.to;
 }
 
 /* 클라 today() 와 같은 날짜 문자열. 서버는 KST(+9) 기준. */
@@ -275,7 +279,7 @@ function marchSide(r, seat, c, boost, rand, now) {
     dh = Math.round(Number(fx.dh) || 0);
     dz += woundDz(gainDzMod(dh, seat, c, boost));
   }
-  let petXp = 0, egg = 0, eggEv = 0, eggEv2 = 0, collector = "", crow = 0, soloM = 0;
+  let petXp = 0, egg = 0, eggEv = 0, eggEv2 = 0, eggEv3 = 0, collector = "", crow = 0, soloM = 0;
   if (r && r.ok) {
     if (petCur(c)) petXp = PET_XP_RUN;
     /* 수집가: 재료 id 문자열. xpay 가 inv 에 1개 넣고, 클라는 안내만. */
@@ -295,12 +299,13 @@ function marchSide(r, seat, c, boost, rand, now) {
     if (roll() < eggP) egg = 1;
     if (petEvOn(now) && roll() < eggP) eggEv = 1;
     if (petEv2On(now) && roll() < eggP) eggEv2 = 1;
+    if (petEv3On(now) && roll() < eggP) eggEv3 = 1;
   }
   return {
     dz, mm, gi, tc, charm: charm ? 1 : 0,
     rb, wa, wp: wpOn, wpn, dh, gAdd, exAdd,
     flag, map, sk: msk, skNm: msk.map(id => SK_NM[id]),
-    petXp, egg, eggEv, eggEv2, collector, crow, soloM
+    petXp, egg, eggEv, eggEv2, eggEv3, collector, crow, soloM
   };
 }
 
@@ -536,7 +541,7 @@ async function resolveMarchStartDz(db, uid, curDz, seatDz, now, cache, cHint) {
 module.exports = {
   FAC_LV, WF_LV, WF_SHARE, WF_EXP, WF_GOLD, WF_CALM, WAND_EX, SCY_DZ, GUN_EGG, GUN_ITM, SHIELD_DZ, ORB_ITM, ORB_EX, PET_LV, PET_LV_DEF, PET_LV_HARD, PET_EFF_LV, PET_XP_RUN, PET_DROP_X, PET_XP_CAP,
   DIS_GOAL, VL_DZ, WP_PILE, SK_NM, SOLO_RW_MP, COLLECTOR_P, HEAL_MS, HEAL_DZ,
-  facLvOf, facLvFromRec, petLv, petLvCap, petXpCap, petEffLv, petCur, petEff, petEffSp, armedCharm, armedItem, hasAttr, todayStr, wpPile, gainDzMod, gainExMod, petEvOn, petEv2On,
+  facLvOf, facLvFromRec, petLv, petLvCap, petXpCap, petEffLv, petCur, petEff, petEffSp, armedCharm, armedItem, hasAttr, todayStr, wpPile, gainDzMod, gainExMod, petEvOn, petEv2On, petEv3On,
   disSlot, disInfo, disLive, disMine, wfLvOf, wfPack, wfLvFrom, rnLv, dzFloorOf, healAmtOf, applyPendingHeal, resolveMarchStartDz,
   marchMuls, marchSide, loadMarchBoost, ensureShared, loadFacKeys
 };

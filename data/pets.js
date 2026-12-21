@@ -24,15 +24,15 @@ const PETS={rabbit:["rabbit","별토끼","🐇",1,"귀에 별가루가 묻은 �
  blackcat:["blackcat","검은 고양이","🐈‍⬛",2,"검은 고양이. 평범하다. …정말? 당신 보는 기색이 당신의 눈빛을 꼭 닮았다.",L=>"출정 시 "+3*L+"% 확률로 공방 재료 1개"],
  dragon:["dragon","새벽의 용","🐉",3,"밤이 끝나는 순간에만 모습을 드러낸다는 작은 용. 전설 속 존재다.",L=>"전투력 +"+3*L+", 출정 골드 +"+3*L+"%, 장기 토벌 성공 확률 +"+2*L+"%p"],
  hope:["hope","희망의 정령","✨",3,"절망 속에서도 꺼지지 않는 작은 빛. 전설 속에서나 들리던 존재다.",L=>"전투력 +"+2*L+", 출정 경험치·골드 +"+2*L+"%, 오르는 절망도 -"+2*L+"%"],
- // 기간 한정(희귀도 4): 이벤트 알에서만. PET_EV.ids / PET_EV2.ids 로 풀을 가른다(서로 섞이지 않음).
+ // 기간 한정(희귀도 4): 이벤트 알에서만. PET_EV.ids / PET_EV2.ids / PET_EV3.ids 로 풀을 가른다(서로 섞이지 않음).
  reindeer:["reindeer","북극광 순록","🦌",4,"서리 드래곤이 잠든 얼음 궁전까지 소녀를 태우고 달렸다는 순록. 뿔 끝에 오로라가 걸려 있다. 아무리 먼 길도 지치지 않는다.",L=>"장기 토벌 성공 확률 +"+2*L+"%p, 장기 토벌에서 시간마다 "+10*L+"% 확률로 공방 재료 1개 더"],
  mirror:["mirror","거울파편 요정","🪞",4,"서리 드래곤의 비늘 거울에서 떨어져 나온 조각이 요정이 되었다. 비친 것의 약점을 날카롭게 드러낸다.",L=>"보스 레이드 공격 피해 +"+4*L+"%"],
  rose:["rose","얼음장미 정령","🌹",4,"얼어붙은 마음을 녹였다는 장미의 정령. 꽃잎은 차갑지만 향기는 따뜻하다.",L=>"타락 레이드 피해 +"+5*L+"%, 공명이 이루어질 때 내 절망도 추가 -"+L],
  /* 플랜더스 · 금이 간 알(PET_EV2.ids) */
  magicalhound:["magicalhound","매지컬 하운드","🐺",4,"태어나지 않았어야 할 마수. 당신의 마력을 받아 태어났다. 뿜는 불꽃이 당신의 마력과 같은 색이다.",L=>"몬스터 웨이브 공격 피해 +"+4*L+"%"],
  olberssnake:["olberssnake","올베르스네이크","🐍",4,"몸에 우주를 담은 뱀. 주인은 제대로 인식한다.",L=>"침식(절망도) 60 이상일 때 전투력 +"+1*L+"%"]};
-/* 기간 한정 이벤트 알(PET_EV · PET_EV2)은 data/event/pack.js EVENT_PACKS[].egg 에서 조립.
-   inv eggsEv→PET_EV, eggsEv2→PET_EV2. 활성 eventLive / petEvOn·petEv2On. 인수인계: data/event/HANDOFF.md §8 */
+/* 기간 한정 이벤트 알(PET_EV · PET_EV2 · PET_EV3)은 data/event/pack.js EVENT_PACKS[].egg 에서 조립.
+   inv eggsEv→PET_EV, eggsEv2→PET_EV2, eggsEv3→PET_EV3. 활성 eventLive / petEvOn·petEv2On·petEv3On. 인수인계: data/event/HANDOFF.md §8 */
 
 /* PET_LV: 단계 문턱. 다음 칸까지 +10×(칸번호+2) → 0,20,50,90,140,200,… 기본 상한 PET_LV_DEF, 밀크로 PET_LV_HARD까지.
    통조림·특식 친밀도는 PET_CAN_XP / PET_FEAST_XP. 간식 횟수는 q.fd(골드 간식과 공유). */

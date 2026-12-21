@@ -1,4 +1,4 @@
-/* 채팅. main.js 다음에 불러야 한다. 광장·화원, 마을 채팅, 1:1 대화, 운영자 열람, 새 메시지 알림.
+/* 채팅. main.js 다음에 불러야 한다. 광장·화원, 마을 채팅, 협회 채팅(가입자만, js/guild/guild.js guildMine), 1:1 대화, 운영자 열람, 새 메시지 알림.
    마을 탭은 chat 을, 프로필과 친구 목록은 goDM 과 openDM 을, 알림함은 goDM 을 그대로 부른다. */
 let admT={},admK=null;
 function admUI(){const b=document.querySelector("#ct [data-t=a]");const on=!!ADM[UID];if(b)b.hidden=!on;const bar=$("#ct");if(bar)bar.hidden=!on;try{drawNotice()}catch(e){}try{drawDoom()}catch(e){}}
@@ -172,7 +172,7 @@ function avPaint(av,im){if(!im)return;const cur=av.querySelector("img");if(cur){
  const i=document.createElement("img");i.src=im;i.alt="";i.loading="lazy";av.textContent="";av.appendChild(i);av.classList.add("has")}
 function avSet(av,u){if(!u)return true;if(AVC[u]==null)return false;avPaint(av,AVC[u]);return true}
 /* 지금 탭에서 보이는 말풍선 아바타만. 숨은 광장/화원/마을 패널은 세지 않는다. */
-function avVisibleNodes(){const root=ct==="g"?(gCh==="h"?$("#hl"):$("#gl")):ct==="v"?$("#vcl"):ct==="d"?$("#dl"):ct==="a"?$("#alg"):null;
+function avVisibleNodes(){const root=ct==="g"?(gCh==="h"?$("#hl"):$("#gl")):ct==="v"?$("#vcl"):ct==="gd"?$("#gdcl"):ct==="d"?$("#dl"):ct==="a"?$("#alg"):null;
  if(!root||root.hidden)return[];return[...root.querySelectorAll(".cm-av[data-u]")]}
 function avApply(){avVisibleNodes().forEach(a=>avSet(a,a.dataset.u))}
 function avLoadSoon(){if(avSched!=null)return;const run=()=>{avSched=null;avLoad()};if(typeof requestIdleCallback==="function")avSched=requestIdleCallback(run,{timeout:400});else avSched=requestAnimationFrame(()=>{avSched=setTimeout(run,0)})}
@@ -214,9 +214,9 @@ function setGCh(ch,force){ch=ch==="h"?"h":"g";if(!force&&gCh===ch&&ct==="g"&&cha
   else unC=apiWatchGlobal(ms=>{chatCache.g=ms;paint($("#gl"),ms,"g")},()=>cmsg("광장 채팅을 불러오지 못했다."));
   avLoadSoon()}
  if(typeof navSync==="function")navSync("chat",false)}
-function setT(t,fresh){const enterDm=t==="d"&&(!!fresh||ct!=="d"||!!peer),enterAdm=t==="a"&&(!!fresh||ct!=="a");ct=t;if(chatHoldT){clearTimeout(chatHoldT);chatHoldT=null}if(t!=="a")admGen++
+function setT(t,fresh){if(t==="gd"&&!(typeof guildMine==="function"&&guildMine()))t="v";const enterDm=t==="d"&&(!!fresh||ct!=="d"||!!peer),enterAdm=t==="a"&&(!!fresh||ct!=="a");ct=t;if(chatHoldT){clearTimeout(chatHoldT);chatHoldT=null}if(t!=="a")admGen++
  document.querySelectorAll("#ct button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===t?"true":"false"));
- $("#cg").hidden=t!=="g";$("#cvl").hidden=t!=="v";$("#cd").hidden=t!=="d";$("#ca").hidden=t!=="a";if(typeof navSync==="function")navSync("chat",false)
+ $("#cg").hidden=t!=="g";$("#cvl").hidden=t!=="v";$("#cgd").hidden=t!=="gd";$("#cd").hidden=t!=="d";$("#ca").hidden=t!=="a";if(typeof navSync==="function")navSync("chat",false)
  if(t==="g")setGCh(gCh,true);
  else if(t==="v"){const key="v"+C.v,el=$("#vcl");
   vcNew=false;vcMark();$("#cvh").textContent=VL[C.v].n+" 주민끼리 나누는 채팅이다. 다른 마을 주민에게는 보이지 않는다.";C.vcSeen=srvNow();save();updNav();
@@ -224,6 +224,15 @@ function setT(t,fresh){const enterDm=t==="d"&&(!!fresh||ct!=="d"||!!peer),enterA
   else{chatPaintCached(el,key);if(unC){try{unC()}catch(e){}}unC=null;chatLiveKey=key;
    // 마을 채팅: 광장과 같은 저장 공간을 쓰되 이름이 "c_{마을}_"로 시작한다. 내 마을의 대화만 불러온다.
    unC=apiWatchVillage(C.v,ms=>{chatCache[key]=ms;paint($("#vcl"),ms,key);C.vcSeen=srvNow()},()=>cmsg("마을 채팅을 불러오지 못했다."));
+   avLoadSoon()}}
+ else if(t==="gd"){const g=guildMine(),key="gd"+g.id,el=$("#gdcl");
+  $("#cgdh").textContent=g.nm+" 회원끼리 나누는 채팅이다. 다른 협회 회원에게는 보이지 않는다.";
+  if(chatLiveKey===key&&unC){avLoadSoon()}
+  else{chatPaintCached(el,key);if(unC){try{unC()}catch(e){}}unC=null;chatLiveKey=key;
+   unC=apiWatchGuild(g.id,ms=>{chatCache[key]=ms;paint($("#gdcl"),ms,key)},()=>{
+    /* 권한(gmem)이 아직 없으면 한 번만 서버에 맞춰 달라고 한 뒤 다시 연다. */
+    if(typeof guildMemFix==="function"&&guildMemFix(()=>{if(ct==="gd"&&!$("#v-chat").hidden){chatLiveClear();setT("gd")}}))return;
+    cmsg("협회 채팅을 불러오지 못했다.")});
    avLoadSoon()}}
  else{chatLiveDefer();
   if(t==="a"){if(enterAdm)watchAdm();else drawAdm()}else{dmMenu(false);peer=null;dmOpenGen++;$("#dt").hidden=true;$("#cpick").hidden=false;$("#pl2").dataset.sig="\u0001";
@@ -306,11 +315,11 @@ let SKEW=0,skewOk=false;const srvNow=()=>Date.now()+SKEW;
 const clockSync=()=>apiClockSync();
 // 엔터가 두 번 들어가면 같은 글이 한 번 더 서버로 갔다. 보낸 뒤 2초 안에는 다시 보내지 않고, 칸도 바로 비운다.
 const SEND_GAP=2000;
-function send(){const box=$("#ci"),x=box.value.trim();if(!x)return;if(Date.now()-lastSend<SEND_GAP){cmsg("잠시 뒤에 다시 보낼 수 있다.");return}if(ct==="d"&&!peer)return cmsg("대화 상대를 먼저 골라야 한다.");
+function send(){const box=$("#ci"),x=box.value.trim();if(!x)return;if(Date.now()-lastSend<SEND_GAP){cmsg("잠시 뒤에 다시 보낼 수 있다.");return}if(ct==="d"&&!peer)return cmsg("대화 상대를 먼저 골라야 한다.");const gd=ct==="gd"&&typeof guildMine==="function"?guildMine():null;if(ct==="gd"&&!gd)return cmsg("협회에 가입해야 협회 채팅을 쓸 수 있다.");
  lastSend=Date.now();box.value="";$("#cm2").textContent="";clockSync();
- /* 광장 g_…, 화원 h_…, 마을 c_{마을}_…. 게시판(bp_/bx_/…)과 키 구간을 나눠 목록 쿼리가 섞이지 않게 한다. 1:1(dm)은 접두 없음. */
- const id=(ct==="d"?"":ct==="v"?"c_"+C.v+"_":ct==="g"&&gCh==="h"?"h_":"g_")+srvNow().toString(36)+Math.random().toString(36).slice(2,6),d={u:UID,n:C.n,x:x,ts:{".sv":"timestamp"}};if(ct==="v")d.vc=C.v;if(tiName(C.ti))d.t=tiName(C.ti);const to=ct==="d"?peer:null;if(to)d.k=[UID,to].sort().join("_");
- apiPostMessage(ct==="d"?"dm":"chat",id,d).then(()=>{const fields={};if(to){const tk=dmKey(UID,to),msg={_id:id,u:UID,n:C.n,x,ts:srvNow(),k:tk};if(d.t)msg.t=d.t;dmTouch(to,msg.ts);if(C.dml&&C.dml[to])fields["dml/"+to]=C.dml[to];apiDmBell(to,x);if(peer===to&&$("#dt")&&!$("#dt").hidden){const el=$("#dl"),base=el.dataset.th===tk?el._ms||[]:[];paint(el,dmDedupe(base.concat([msg])),tk);if(el&&el._ms)dmCachePut(tk,el._ms)}}titleState();fields["stats/chats"]=(C.stats.chats||0)+1;apiAccountWrite(fields).catch(()=>{})}).catch(e=>{if(!box.value.trim())box.value=x;const c=String(e&&e.message||e);cmsg(c==="401"||c==="403"?"메시지를 보내지 못했다. 서버 규칙에서 쓰기가 막혀 있다. (오류 "+c+")":"메시지를 보내지 못했다. 인터넷 연결을 확인하고 다시 보내 보자. (오류 "+c+")")})}
+ /* 광장 g_…, 화원 h_…, 마을 c_{마을}_…. 게시판(bp_/bx_/…)과 키 구간을 나눠 목록 쿼리가 섞이지 않게 한다. 1:1(dm)·협회(gchat/{협회})는 접두 없음. */
+ const id=(ct==="d"||gd?"":ct==="v"?"c_"+C.v+"_":ct==="g"&&gCh==="h"?"h_":"g_")+srvNow().toString(36)+Math.random().toString(36).slice(2,6),d={u:UID,n:C.n,x:x,ts:{".sv":"timestamp"}};if(ct==="v")d.vc=C.v;if(tiName(C.ti))d.t=tiName(C.ti);const to=ct==="d"?peer:null;if(to)d.k=[UID,to].sort().join("_");
+ apiPostMessage(ct==="d"?"dm":gd?"gchat/"+gd.id:"chat",id,d).then(()=>{const fields={};if(to){const tk=dmKey(UID,to),msg={_id:id,u:UID,n:C.n,x,ts:srvNow(),k:tk};if(d.t)msg.t=d.t;dmTouch(to,msg.ts);if(C.dml&&C.dml[to])fields["dml/"+to]=C.dml[to];apiDmBell(to,x);if(peer===to&&$("#dt")&&!$("#dt").hidden){const el=$("#dl"),base=el.dataset.th===tk?el._ms||[]:[];paint(el,dmDedupe(base.concat([msg])),tk);if(el&&el._ms)dmCachePut(tk,el._ms)}}titleState();fields["stats/chats"]=(C.stats.chats||0)+1;apiAccountWrite(fields).catch(()=>{})}).catch(e=>{if(!box.value.trim())box.value=x;const c=String(e&&e.message||e);cmsg(c==="401"||c==="403"?"메시지를 보내지 못했다. 서버 규칙에서 쓰기가 막혀 있다. (오류 "+c+")":"메시지를 보내지 못했다. 인터넷 연결을 확인하고 다시 보내 보자. (오류 "+c+")")})}
 // 목록으로 돌아가면 상대와 받은 시각만 다시 한 번 받는다. 본문은 받지 않는다.
 $("#pchg").onclick=()=>{dmMenu(false);dmOpenGen++;peer=null;$("#dt").hidden=true;$("#cpick").hidden=false;sync();dmList()};
 // 엔터와 보내기 버튼 모두 폼 제출로 처리한다. 휴대폰 한글 키보드에서도 엔터가 확실히 먹는다.

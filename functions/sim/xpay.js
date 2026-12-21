@@ -11,6 +11,23 @@
 const acc = require("../account");
 const {traitIs, traitFx} = require("../account/char-traits");
 
+/* ── [임시 · 2026-12-28 삭제] 하모시온 집계 · 매지컬 마치 완료 ──────────────────
+   클라 js/crystal/harmotion.js 와 같은 칸(tally/clue/harmotion-2612)·같은 기간(KST 12-21 00:00 ~ 12-27 17:00).
+   n(전체 합계)과 march(매지컬 마치 항목)를 한 번의 update 로 같이 올린다.
+   참가자 지급 영수증에 ok:1 이 찍힌 직후에만 +1 → 재시도(applyMarchPay 가 영수증으로 true)에서도 두 번 세지 않는다.
+   누가 올렸는지는 남기지 않는다. 실패해도 지급에는 영향 없다.
+   삭제할 때: 이 블록, grantMarchCore 안의 hmAddMarch 호출 두 줄, 아래 require 를 지운 뒤 Functions 재배포. */
+const {ServerValue} = require("firebase-admin/database");
+const HM_FROM = Date.UTC(2026, 11, 20, 15);
+const HM_TO = Date.UTC(2026, 11, 27, 8);
+async function hmAddMarch(db, now) {
+  if (now < HM_FROM || now >= HM_TO) return;
+  try {
+    await db.ref("tally/clue/harmotion-2612").update({n: ServerValue.increment(1), march: ServerValue.increment(1)});
+  } catch (e) { /* 집계 실패는 무시 */ }
+}
+/* ── [임시] 하모시온 끝 ─────────────────────────────────────────────────────── */
+
 const SOLO_M = 1, SOLO_RW_G = 40;
 const PARTY_M = [0, .6, .7, .8, .87, .93, .97, 1];
 const VL_X = {A: 1.15, B: 1, C: 1, D: 1.3};
@@ -128,6 +145,7 @@ function corePay(r, uid, seedKey, now, boost) {
     egg: side.egg || 0,
     eggEv: side.eggEv || 0,
     eggEv2: side.eggEv2 || 0,
+    eggEv3: side.eggEv3 || 0,
     collector: side.collector || 0,
     crow: side.crow || 0,
     soloM: side.soloM || 0
@@ -138,7 +156,7 @@ function payHas(amt) {
   if (!amt) return false;
   if (amt.g > 0 || amt.ex > 0 || amt.cl > 0 || amt.clp > 0) return true;
   if (amt.dz || amt.tc || amt.charm || amt.rb || amt.wa || amt.wp || amt.dh) return true;
-  if (amt.flag || amt.map || amt.petXp || amt.egg || amt.eggEv || amt.eggEv2) return true;
+  if (amt.flag || amt.map || amt.petXp || amt.egg || amt.eggEv || amt.eggEv2 || amt.eggEv3) return true;
   if (amt.sk && amt.sk.length) return true;
   return !!(amt.inv && Object.keys(amt.inv).some(k => amt.inv[k] > 0));
 }
@@ -192,11 +210,15 @@ async function grantMarchCore(db, s, i, doc) {
       }));
       if (!applied) { await payRef.set(null); continue; }
       await payRef.update({ok: 1});
+      await hmAddMarch(db, now); /* [임시] 하모시온 집계 · 2026-12-28 삭제 */
     } catch (e) {
       if (!applied) {
         try { await payRef.set(null); } catch (e2) { /* ignore */ }
       } else {
-        try { await payRef.update({ok: 1}); } catch (e2) { /* 다음 step 재시도 */ }
+        try {
+          await payRef.update({ok: 1});
+          await hmAddMarch(db, now); /* [임시] 하모시온 집계 · 2026-12-28 삭제 */
+        } catch (e2) { /* 다음 step 재시도 */ }
       }
     }
   }

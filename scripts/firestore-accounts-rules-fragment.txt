@@ -64,7 +64,7 @@
 /* 아래 함수는 match 블록 밖, isAdmin() 근처에 둔다. */
 
     function accountServerKeys() {
-      return ['ncN', 'ncD', 'cmN', 'cmD', 'fu', 'wfu', 'pex', 'lh', 'clue'];
+      return ['ncN', 'ncD', 'cmN', 'cmD', 'fu', 'wfu', 'pex', 'lh', 'clue', 'guild'];
     }
     function accountFacFlagKeys() {
       return ['spring', 'forge', 'drill', 'tower', 'market', 'chapel', 'library', 'workshop'];
