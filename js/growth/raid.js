@@ -102,6 +102,7 @@ async function pexClaim(run,early){
   const accTs=res?Math.floor(Number(res.accTs)||0):0;
   if(!res||!res.ok){pexSyncBg(null,accTs);pexAlert(pexWhy[(res&&res.why)||"err"]||"보상을 받지 못했다.");return}
   /* 서버가 이미 지급·pex 제거. 클라 가산 금지. done 요약으로 팝업 먼저, sync 는 백그라운드. */
+  if(res.why!=="dup"&&!res.early&&typeof hmAdd==="function")hmAdd("pex"); /* [임시] 하모시온 집계 · 사역마 출정 완료 · 2026-12-28 삭제 (js/crystal/harmotion.js) */
   if(C.pex&&C.pex[run.id])delete C.pex[run.id];
   pexShowRw(res);
   pexSyncBg(()=>{

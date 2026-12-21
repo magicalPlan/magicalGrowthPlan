@@ -90,6 +90,7 @@ async function clueClaim(early){const h=C.clue,L=h&&clueOf(h.k);if(!L||clueBusy)
    clueSyncBg(()=>{try{clueDraw()}catch(e){}},accTs);return}
   if(!res.ok){toast(clueWhy[res.why]||clueWhy.err);clueSyncBg(()=>{try{clueDraw()}catch(e){}},accTs);return}
   /* 서버가 지급·clue 제거. 클라 가산 금지. */
+  if(!res.early&&typeof hmAdd==="function")hmAdd("clue"); /* [임시] 하모시온 집계 · 단서 탐색 완료 · 2026-12-28 삭제 (js/crystal/harmotion.js) */
   clueNtClear();if(typeof tripNtMark==="function")tripNtMark("clue",h.sd||res.sd);
   try{C.clueGot=C.clueGot||{};C.clueGot[String(h.sd||res.sd||"")]=1}catch(e){}
   C.clue=null;

@@ -72,7 +72,9 @@ async function wvAttack(){const {cur:w}=wvAt(Date.now()),m=$("#wvm"),now=Date.no
   C.wva=Math.max(Number(C.wva)||0,now);
   if(fire)useSk("fire");C.wvj=keepIds(C.wvj,w.id);C.gd=(C.gd||0)+WV_HIT;titleState();C.stats.waveHits=(C.stats.waveHits||0)+1;save();
   const i=WVL.findIndex(v=>v.u===UID);const rec={u:UID,n:nmOf(),d:(Number(mine.d)||0)+d,p:pw(),c:(Number(mine.c)||0)+1,ts:now,t0,b0};if(i>=0)WVL[i]=rec;else WVL.push(rec);
-  const st2=wvState(wvSum());m.style.color="var(--mu)";m.textContent=st2.cur+"웨이브 「"+WV_NAMES[st2.cur-1]+"」에 "+d+"의 피해"+(fire?" (홍련의 일격!)":"")+"! (골드 +"+WV_HIT+")"+(st2.cleared>st.cleared?" "+st2.cleared+"웨이브를 막아 냈다!":"")}
+  const st2=wvState(wvSum());
+  if(st2.cleared>st.cleared&&typeof hmAdd==="function")hmAdd("wave",st2.cleared-st.cleared); /* [임시] 하모시온 집계 · 몬스터 웨이브 클리어 · 2026-12-28 삭제 (js/crystal/harmotion.js) */
+  m.style.color="var(--mu)";m.textContent=st2.cur+"웨이브 「"+WV_NAMES[st2.cur-1]+"」에 "+d+"의 피해"+(fire?" (홍련의 일격!)":"")+"! (골드 +"+WV_HIT+")"+(st2.cleared>st.cleared?" "+st2.cleared+"웨이브를 막아 냈다!":"")}
  finally{if(holdCd)C.wva=Math.max(Number(C.wva)||0,now);wvAtkBusy=false;wvDraw()}}
 // 끝난 웨이브의 보상: 참가자 모두 막아 낸 웨이브 수만큼, 피해 1위는 마력석 2개 추가.
 async function wvClaim(){if(!C||!XON())return;const {cur:w}=wvAt(Date.now());if(!w||Date.now()<w.T1||!(C.wvj&&C.wvj[w.id])||(C.wvc&&C.wvc[w.id]))return;

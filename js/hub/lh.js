@@ -78,6 +78,7 @@ async function lhClaim(early){const h=C.lh,L=h&&lhOf(h.k);if(!L||lhBusy)return;c
    lhSyncBg(()=>{try{hubLH()}catch(e){}},accTs);return}
   if(!res.ok){toast(lhWhy[res.why]||lhWhy.err);lhSyncBg(()=>{try{hubLH()}catch(e){}},accTs);return}
   /* 서버가 지급·lh 제거. 클라 가산 금지. */
+  if(!res.early&&typeof hmAdd==="function")hmAdd("lh"); /* [임시] 하모시온 집계 · 장기 토벌 완료 · 2026-12-28 삭제 (js/crystal/harmotion.js) */
   lhNtClear();if(typeof tripNtMark==="function")tripNtMark("lh",h.sd||res.sd);
   try{C.lhGot=C.lhGot||{};C.lhGot[String(h.sd||res.sd||"")]=1}catch(e){}
   C.lh=null;

@@ -1,0 +1,16 @@
+/* 하모시온 화면(#v-crystal). js/crystal/crystal.js */
+.cr-head{text-align:center;padding:22px 16px}
+.cr-kicker{margin:0;color:var(--mu);font-size:.78rem;letter-spacing:.2em}
+.cr-head h2{margin:6px 0 16px;font-family:"Gowun Batang",serif;letter-spacing:.06em}
+/* 빛 번짐은 바깥(wrap)에 둔다. clip-path 가 안쪽 filter 를 같이 잘라 내기 때문. */
+.cr-gem-wrap{width:84px;height:104px;margin:0 auto 16px;filter:drop-shadow(0 0 14px rgba(243,210,122,.5)) drop-shadow(0 0 22px rgba(143,195,232,.35))}
+.cr-gem{width:100%;height:100%;clip-path:polygon(50% 0,90% 24%,82% 80%,50% 100%,16% 82%,8% 28%);background:linear-gradient(155deg,#f6d38a 0%,#e3a04c 32%,#8fc3e8 64%,#f4f1ea 100%);animation:cr-glow 3.6s ease-in-out infinite}
+@keyframes cr-glow{0%,100%{opacity:.82;transform:scale(1)}50%{opacity:1;transform:scale(1.04)}}
+@media (prefers-reduced-motion:reduce){.cr-gem{animation:none}}
+.cr-count{margin:4px 0;font-weight:700;font-size:1.05rem}
+.cr-report{margin-top:12px}
+.cr-report h3{margin:18px 0 6px;font-size:.95rem;color:var(--hi)}
+.cr-report p{margin:0 0 8px;line-height:1.7}
+.cr-report ul{margin:0;padding-left:18px;line-height:1.7}
+.cr-report li{margin-bottom:8px}
+.cr-report li b{display:block}

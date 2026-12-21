@@ -430,6 +430,7 @@ function dlvSubmit(q){
    const inc={};if(gd)inc.gd=gd;if(rpGot)inc.rp=rpGot;
    return dlvWrite(fields,Object.keys(inc).length?inc:null).then(()=>{
     dlvBusy=false;
+    if(typeof hmAdd==="function")hmAdd("dlv"); /* [임시] 하모시온 집계 · 납품 완료 · 2026-12-28 삭제 (js/crystal/harmotion.js) */
     const bits=[];
     if(gd)bits.push("골드 +"+gd);
     if(rpGot)bits.push("평판 +"+rpGot);
