@@ -87,12 +87,34 @@ function drawRetrait(){const box=$("#bgrt");if(!box||!C)return;box.innerHTML="";
  c.append(elT("p","hint","계약의 원천 앞에서 계약을 처음부터 다시 맺는다. 지금 특성 「"+C.t+"」은(는) 사라지고, 다른 특성 하나가 무작위로 새겨진다. 좋은 특성이 나온다는 보장은 없고, 되돌릴 수 없다. 의식이 끝나면 절망도가 "+RT_DZ+" 오른다."));
  const ul=elT("ul","pm-req");r.L.forEach(([ok,t])=>ul.appendChild(elT("li",ok?"ok":"",(ok?"✓ ":"· ")+t)));c.appendChild(ul);
  const b=elT("button","btn"+(r.ok?"":" g"),r.ok?"운명의 재계약을 맺는다":"조건을 모두 채워야 한다");b.type="button";b.disabled=!r.ok;b.onclick=retrait;c.appendChild(b);box.appendChild(c)}
-function retrait(){const r=rtReq();if(!r.ok)return;
- if(!confirm("정말 운명의 재계약을 맺을까?\n\n· 지금 특성 「"+C.t+"」은(는) 사라진다\n· 새 특성은 무작위다 (좋지 않은 특성이 나올 수도 있다)\n· 되돌릴 수 없다\n· 마력석 "+RT_MANA+"개, 골드 "+RT_GOLD+"를 쓰고 절망도가 "+RT_DZ+" 오른다"))return;
- const old=C.t,pool=TR.filter(t=>t!==old),nt=pool[Math.floor(Math.random()*pool.length)];
- C.inv.mana-=RT_MANA;C.gd-=RT_GOLD;C.t=nt;C.rtT=Date.now();titleState();C.stats.traitChanges=(C.stats.traitChanges||0)+1;
- note("quest","운명의 재계약: 특성이 「"+old+"」에서 「"+nt+"」(으)로 바뀌었다.");gain(0,RT_DZ);save();regPlayer();checkTitles();
- alertBox("✦ 운명의 재계약","계약의 원천이 빛을 삼키고, 오래된 계약의 문양이 부서졌다.\n그리고 새로운 문양이 살갗 위로 떠올랐다.\n\n「"+old+"」 → 「"+nt+"」\n"+(TD[nt]||"")+"\n\n대가로 절망도가 "+RT_DZ+" 올랐다.");if(typeof pact==="function")pact();else growth()}
+/* 대가·쿨타임을 먼저 쓰고 저장한 뒤 rtPick 으로 고르게 한다. 고르는 중에 닫거나 새로고침해도 기회는 쓰인 채 지금 특성이 남는다. */
+let rtBusy=false;
+async function retrait(){const r=rtReq();if(!r.ok||rtBusy)return;
+ if(!confirm("정말 운명의 재계약을 맺을까?\n\n· 새 특성은 무작위다 (좋지 않은 특성이 나올 수도 있다)\n· 마지막에 지금 특성 「"+C.t+"」과(와) 새 특성 중 하나를 고른다\n· 무엇을 고르든(취소해도) 이번 기회와 대가는 돌아오지 않는다\n· 마력석 "+RT_MANA+"개, 골드 "+RT_GOLD+"를 쓰고 절망도가 "+RT_DZ+" 오른다"))return;
+ rtBusy=true;
+ try{
+  const old=C.t,pool=TR.filter(t=>t!==old),nt=pool[Math.floor(Math.random()*pool.length)];
+  C.inv.mana-=RT_MANA;C.gd-=RT_GOLD;C.rtT=Date.now();gain(0,RT_DZ);save();regPlayer();
+  const pick=await rtPick(old,nt);
+  if(pick==="new"){
+   C.t=nt;titleState();C.stats.traitChanges=(C.stats.traitChanges||0)+1;
+   note("quest","운명의 재계약: 특성이 「"+old+"」에서 「"+nt+"」(으)로 바뀌었다.");save();regPlayer();checkTitles();
+   alertBox("✦ 운명의 재계약","오래된 계약의 문양이 부서지고, 새로운 문양이 살갗 위에 새겨졌다.\n\n「"+old+"」 → 「"+nt+"」\n"+(TD[nt]||"")+"\n\n대가로 절망도가 "+RT_DZ+" 올랐다.")}
+  else{
+   note("quest","운명의 재계약: 새 특성 「"+nt+"」 대신 「"+old+"」을(를) 지켰다.");save();
+   alertBox("✦ 운명의 재계약","새로운 문양 「"+nt+"」은(는) 빛 속으로 흩어졌다.\n오래된 계약 「"+old+"」이(가) 그대로 남았다.\n\n대가로 절망도가 "+RT_DZ+" 올랐다.")}
+ }finally{rtBusy=false}
+ if(typeof pact==="function")pact();else growth()}
+/* 마지막 선택. "new" | "old" | null(취소·Esc). 취소는 지키기와 같다. dialog 가 없으면 confirm 으로 대신한다. */
+function rtPick(old,nt){const o=$("#rt-pick"),bo=$("#rt-pick-old"),bn=$("#rt-pick-new"),bx=$("#rt-pick-no");
+ if(!o||!bo||!bn||!bx)return Promise.resolve(confirm("새 특성 「"+nt+"」(으)로 바꿀까?\n"+(TD[nt]||"")+"\n\n취소하면 지금 특성 「"+old+"」이(가) 남는다. 어느 쪽이든 이번 재계약 기회는 이미 쓰였다.")?"new":"old");
+ const fill=(b,t,d)=>{b.innerHTML="";b.append(elT("b","",t),elT("small","",d||""))};
+ fill(bo,"「"+old+"」을(를) 지킨다",TD[old]);fill(bn,"「"+nt+"」(으)로 바꾼다",TD[nt]);
+ return new Promise(res=>{
+  const esc=e=>{if(e.key==="Escape")done(null)},
+   done=v=>{o.hidden=true;bo.onclick=bn.onclick=bx.onclick=null;document.removeEventListener("keydown",esc);res(v)};
+  bo.onclick=()=>done("old");bn.onclick=()=>done("new");bx.onclick=()=>done(null);
+  document.addEventListener("keydown",esc);o.hidden=false;bn.focus()})}
 (()=>{try{
  const s=localStorage.getItem("mgr_grtab");
  if(s==="pet"||s==="shop"||s==="empty")grTab=s;
