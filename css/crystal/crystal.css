@@ -8,6 +8,17 @@
 @keyframes cr-glow{0%,100%{opacity:.82;transform:scale(1)}50%{opacity:1;transform:scale(1.04)}}
 @media (prefers-reduced-motion:reduce){.cr-gem{animation:none}}
 .cr-count{margin:4px 0;font-weight:700;font-size:1.05rem}
+/* 개수 보상 표(#cr-rw). 달성한 줄(.on)은 원석과 같은 호박빛. */
+.cr-rw{margin-top:12px}
+.cr-rw h2{margin:0 0 4px}
+.cr-rw-list{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.cr-rw-list li{display:flex;gap:12px;align-items:baseline;padding:9px 12px;border:1px solid var(--ln);border-radius:10px}
+.cr-rw-list b{flex:0 0 6.2em;font-variant-numeric:tabular-nums;color:var(--mu)}
+.cr-rw-list span{flex:1;line-height:1.55;word-break:keep-all}
+.cr-rw-list li.on{border-color:#c9a64a;background:linear-gradient(160deg,rgba(243,210,122,.12),rgba(143,195,232,.06))}
+.cr-rw-list li.on b{color:#f3d27a}
+html[data-theme="light"] .cr-rw-list li.on b{color:#8a6a1f}
+.cr-rw-next{margin:10px 0 0;text-align:right;color:var(--mu);font-size:.85rem}
 .cr-report{margin-top:12px}
 .cr-report h3{margin:18px 0 6px;font-size:.95rem;color:var(--hi)}
 .cr-report p{margin:0 0 8px;line-height:1.7}

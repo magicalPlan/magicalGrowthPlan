@@ -35,7 +35,7 @@
             [hidden]{display:none!important}
         </style>
         <!-- APP_VER·includeCss·includeHtml. 배포 시 APP_VER 와 include.js ?v= 를 같이 올린다. -->
-        <script src="js/common/include.js?v=1.0.2.153"></script>
+        <script src="js/common/include.js?v=1.0.2.154"></script>
         <script>
             /* FOUC 방지는 style.css 한 장만 기다린다. (theme·polish·시즌은 병렬 로드, 화면은 막지 않음)
                ?v=파일버전.APP_VER. 나루 /css·/master/css 모두 routes 가 Location 에 ?v= 유지. */
@@ -52,7 +52,7 @@
             includeCss("css/event/nutcracker.css","1.0.0.1");
             includeCss("css/act/calmine.css","1.0.0.1");    /* 칼로웰 채굴 판. js/act/mini/calowell-mine.js 도 mount 때 로드 */
             includeCss("css/guild/guild.css","1.0.0.5");    /* 협회 카드·가입 화면. html/guild/ */
-            includeCss("css/crystal/crystal.css","1.0.0.1");    /* 하모시온 화면. html/crystal/ */
+            includeCss("css/crystal/crystal.css","1.0.0.2");    /* 하모시온 화면. html/crystal/ */
             cssPaintWhen([_cssPaint]);
         </script>
     </head>
@@ -150,7 +150,8 @@
         <script src="js/town/facility.js?v=1.0.0.68"></script>
         <script src="data/guild/list.js?v=1.0.0.2"></script>    <!-- 협회 목록. js/guild/guild.js -->
         <script src="js/guild/guild.js?v=1.0.0.6"></script>    <!-- 마을 시설 › 협회 카드·가입 화면·둘러보기 dialog. html/guild/guild.html -->
-        <script src="js/crystal/crystal.js?v=1.0.0.1"></script>    <!-- 하모시온 화면. html/crystal/crystal.html -->
+        <script src="data/crystal/rewards.js?v=1.0.0.1"></script>    <!-- 하모시온 개수 보상(다음 회귀 때 지급). js/crystal/crystal.js -->
+        <script src="js/crystal/crystal.js?v=1.0.0.2"></script>    <!-- 하모시온 화면. html/crystal/crystal.html -->
         <script src="js/crystal/harmotion.js?v=1.0.0.2"></script>    <!-- [임시 · 2026-12-28 삭제] 하모시온 집계 hmAdd·hmRead -->
         <script src="js/town/wave.js?v=1.0.0.42"></script>
         <script src="js/shop.js?v=1.0.0.40"></script>
