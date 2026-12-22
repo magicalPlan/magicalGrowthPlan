@@ -8,7 +8,7 @@ let pfU=null,pfOpenAt=0;
 /* 프로필 카드 테마. base=첫 속성 색, ruin=멸망 직전(파편).
    다이얼로그에서 «이 테마로» 누르면 바로 C.pth 저장·허브 반영.
    PF_THEME_FORCE: null/""=개인 C.pth. "ruin"|"base"=전원 표시만 고정(DB·C.pth는 안 덮음). 이벤트 끝나면 "" 로. */
-const PF_THEME_FORCE="ruin";
+const PF_THEME_FORCE=null;
 let pfThEdit="base";
 function pfThemeId(v){return String(v||"")==="ruin"?"ruin":"base"}
 function pfThemeForced(){const f=String(PF_THEME_FORCE||"");return f==="ruin"||f==="base"?f:""}
