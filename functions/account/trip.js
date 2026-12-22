@@ -2,11 +2,11 @@
    · 출발: lh/go|{clue}/go/{uid}/{reqId} = { k, ts } → c/lh|c/clue 스탬프
      자기 칸 transaction + 상대 칸 재확인(lh↔clue 동시 출발 레이스 방지).
    · 정산: lh/take|clue/take/{uid}/{reqId} = { early?, ts }
-   · 멱등: accounts/{uid}/lhpay|{cluepay}/{sd} transaction(craft/fac 와 동일).
-     지급 update 실패 시 unlock 해 재시도 가능. 성공 후 영수증 유지.
+   · 멱등: 영수증 pays/{uid}/lhpay|cluepay/{sd} 확인 · 진행 칸 확인 · 지급 · 진행 칸 삭제 · 영수증 기록을
+     Firestore 트랜잭션 한 번(accPayTxn)에 쓴다. 실패하면 아무것도 안 써져 그대로 재시도할 수 있다.
    · 클라는 c/lh·c/clue·보상 가산 금지. done → accTs sync. */
 "use strict";
-const {accRef, accFlushPatch, accDeleteKind} = require("./acc-io");
+const {accRef, accPayTxn} = require("./acc-io");
 
 const {ServerValue} = require("firebase-admin/database");
 const {accountExists, addClueTally, applyFallIfNeeded} = require("./write");
@@ -30,6 +30,14 @@ const WP_BASE = [8, 6, 10, 8, 6, 8, 8];
 
 function tripSeed() {
   return String(Math.floor(Math.random() * 1e9));
+}
+/* 정산 가능한 진행 칸인지. 시드·코스가 없는 조각은 진행 중으로 치지 않는다. */
+function tripRunOk(isLh, v) {
+  if (!v || typeof v !== "object") return false;
+  const k = String(v.k || "");
+  const t0 = Number(v.t0) || 0;
+  const t1 = Number(v.t1) || 0;
+  return !!(k && String(v.sd || "") && t1 > t0 && (isLh ? LHM[k] : CLUEM[k]));
 }
 function tripDurMs(hr, c) {
   const mul = traitIs(c, "focus") ? (traitFx(c).tripMul || 0.95) : 1;
@@ -85,8 +93,8 @@ async function applyTripStart(db, uid, kind, body) {
   if (c.fall) return {ok: 0, why: "fall"};
   const mj = c.mj && typeof c.mj === "object" ? c.mj : null;
   if (mj && Date.now() < (Number(mj.T0) || 0)) return {ok: 0, why: "mj"};
-  if (c[isLh ? "lh" : "clue"] && typeof c[isLh ? "lh" : "clue"] === "object") return {ok: 0, why: "busy"};
-  if (c[isLh ? "clue" : "lh"] && typeof c[isLh ? "clue" : "lh"] === "object") return {ok: 0, why: "other"};
+  if (tripRunOk(isLh, c[isLh ? "lh" : "clue"])) return {ok: 0, why: "busy"};
+  if (tripRunOk(!isLh, c[isLh ? "clue" : "lh"])) return {ok: 0, why: "other"};
 
   const hrFull = isLh ? Number(row[2]) || 0 : Number(row.hr) || 0;
   if (!(hrFull > 0)) return {ok: 0, why: "bad"};
@@ -100,14 +108,14 @@ async function applyTripStart(db, uid, kind, body) {
   /* 자기 칸 transaction 으로 busy 원자 확보. 상대 칸(lh↔clue)은 확보 후 재확인,
      겹치면 방금 쓴 시드만 되돌린다(다기기 동시 출발 → 둘 다 남는 레이스 방지). */
   const slot = await root.child(tripPath).transaction(cur => {
-    if (cur && typeof cur === "object") return;
+    if (tripRunOk(isLh, cur)) return;
     return run;
   });
   if (!slot.committed) return {ok: 0, why: "busy"};
 
   try {
     const other = (await root.child(otherPath).get()).val();
-    if (other && typeof other === "object") {
+    if (tripRunOk(!isLh, other)) {
       await root.child(tripPath).transaction(cur => {
         if (cur && typeof cur === "object" && String(cur.sd || "") === sd) return null;
         return;
@@ -331,16 +339,23 @@ async function applyTripClaim(db, uid, kind, body) {
   const root = accRef(db, "accounts/" + uid);
   const raw = (await root.child(tripPath).get()).val();
   if (!raw || typeof raw !== "object") return {ok: 0, why: "gone"};
+  /* 정산할 수 없는 조각(시드·코스 없음, 표에서 빠진 코스)은 남겨 두면 출발·정산이 영영 막히므로 지운다. */
+  if (!tripRunOk(isLh, raw)) {
+    const at = Date.now();
+    try {
+      await root.child(tripPath).transaction(cur =>
+        (cur && typeof cur === "object" && !tripRunOk(isLh, cur)) ? null : undefined);
+      await root.update({ts: at, sid});
+    } catch (e) { return {ok: 0, why: "err"}; }
+    return {ok: 0, why: "gone", accTs: at};
+  }
 
-  const k = String(raw.k || "");
-  const sd = String(raw.sd || "");
+  const k = String(raw.k);
+  const sd = String(raw.sd);
   const t0 = Number(raw.t0) || 0;
   const t1 = Number(raw.t1) || 0;
   const pwv = Math.max(0, Number(raw.pw) || 0);
-  if (!k || !sd || !(t1 > t0)) return {ok: 0, why: "bad"};
-
   const row = isLh ? LHM[k] : CLUEM[k];
-  if (!row) return {ok: 0, why: "bad"};
 
   const now = Date.now();
   const done = now >= t1;
@@ -348,31 +363,6 @@ async function applyTripClaim(db, uid, kind, body) {
   if (!done && !wantEarly) return {ok: 0, why: "wait"};
   const early = !done;
 
-  /* craft/fac 와 동일: *pay/{sd} transaction 이 첫 정산만 통과. 동시 take 이중 지급 방지. */
-  const lock = await root.child(payPath + "/" + sd).transaction(v => {
-    if (v != null && v !== 0) return;
-    return 1;
-  });
-  if (!lock.committed) {
-    await root.update({[tripPath]: null, ts: now, sid}).catch(() => {});
-    return {ok: 1, why: "dup", early: early ? 1 : 0, accTs: now};
-  }
-  const unlock = async () => {
-    try { await root.child(payPath + "/" + sd).set(null); } catch (e) { /* */ }
-  };
-
-  /* 락 직후 진행 칸이 사라졌거나 시드가 바뀌면 지급하지 않는다(다른 요청이 이미 처리). */
-  try {
-    const still = (await root.child(tripPath).get()).val();
-    if (!still || typeof still !== "object" || String(still.sd || "") !== sd) {
-      return {ok: 1, why: "dup", early: early ? 1 : 0, accTs: now};
-    }
-  } catch (e) {
-    await unlock();
-    return {ok: 0, why: "err"};
-  }
-
-  let granted = false;
   try {
     const c = await loadCharSlice(root);
     const peLh = petEff(petCur(c), "lh", c) || 0;
@@ -463,41 +453,57 @@ async function applyTripClaim(db, uid, kind, body) {
       }
     }
 
-    if (clp > 0) {
-      const season = clpAt(now);
-      if (season) {
-        const curId = c.clp && c.clp.id;
-        if (curId !== season.id) bump["c/clp"] = {id: season.id, n: clp, got: {}};
-        else bump["c/clp/n"] = ServerValue.increment(clp);
+    const season = clp > 0 ? clpAt(now) : null;
+
+    /* 영수증·진행 칸을 트랜잭션 안에서 다시 보고 판단한다(경합 시 재실행되므로 doc·pay 만 사용).
+       영수증(또는 lhGot/clueGot)이 있으면 이미 지급된 출정: 칸만 지운다. */
+    const r = await accPayTxn(uid, payPath, sd, (doc, pay) => {
+      const dc = doc && doc.c && typeof doc.c === "object" ? doc.c : {};
+      const cur = dc[isLh ? "lh" : "clue"];
+      const same = !!(cur && typeof cur === "object" && String(cur.sd || "") === sd);
+      const gotOne = !!(dc[gotMap] && typeof dc[gotMap] === "object" && dc[gotMap][sd]);
+      if ((pay != null && pay !== 0) || gotOne) {
+        return {st: "dup", patch: same ? {[tripPath]: null, ts: now, sid} : null};
       }
-    }
+      if (!same) return {st: "dup"};
 
-    if (nextDz > baseDz) {
-      const stDz = Math.max(0, Number((await root.child("c/stats/maxDespair").get()).val()) || 0);
-      if (nextDz > stDz) bump["c/stats/maxDespair"] = nextDz;
-    }
-
-    await root.update(bump);
-    granted = true;
-
-    if (ex > 0) {
-      const exSnap = await root.child("c/ex").get();
-      const exNow = Math.max(0, Number(exSnap.val()) || 0);
-      const lv = lvOf(exNow);
-      await root.update({"c/lv": lv, "prog/lv": lv, "prog/ex": exNow, ts: Date.now(), sid});
-    }
+      const patch = Object.assign({}, bump);
+      let dzv = nextDz;
+      /* 계산 뒤 절망·회복 기준이 바뀌었으면(그사이 저장) 지금 값에 이번 가산분만 더한다. */
+      if ((Number(dc.dz) || 0) !== (Number(c.dz) || 0) || (Number(dc.dzT) || 0) !== (Number(c.dzT) || 0)) {
+        dzv = Math.max(0, Math.min(100, (Number(dc.dz) || 0) + dz));
+        delete patch["c/dzT"];
+      }
+      patch["c/dz"] = dzv;
+      const st0 = dc.stats && typeof dc.stats === "object" ? dc.stats : {};
+      if (dz > 0 && dzv > (Number(st0.maxDespair) || 0)) patch["c/stats/maxDespair"] = dzv;
+      if (ex > 0) {
+        const exNow = Math.max(0, Number(dc.ex) || 0) + ex;
+        const lv = lvOf(exNow);
+        patch["c/lv"] = lv;
+        patch["prog/lv"] = lv;
+        patch["prog/ex"] = exNow;
+      }
+      if (season) {
+        const cc = dc.clp && typeof dc.clp === "object" ? dc.clp : null;
+        let meN = clp;
+        if (!cc || cc.id !== season.id) patch["c/clp"] = {id: season.id, n: clp, got: {}};
+        else {
+          patch["c/clp/n"] = ServerValue.increment(clp);
+          meN = (Number(cc.n) || 0) + clp;
+        }
+        if (meN > (Number(st0.clpN) || 0)) patch["c/stats/clpN"] = meN;
+      }
+      return {st: "ok", dz: dzv, patch};
+    });
+    if (!r || r.st !== "ok") return {ok: 1, why: "dup", early: early ? 1 : 0, accTs: now};
 
     try {
-      if (nextDz >= 100) await applyFallIfNeeded(db, uid);
+      if (r.dz >= 100) await applyFallIfNeeded(db, uid);
     } catch (e) { /* */ }
 
-    if (clp > 0) {
-      try {
-        const meN = Math.max(0, Number((await root.child("c/clp/n").get()).val()) || 0);
-        const stN = Math.max(0, Number((await root.child("c/stats/clpN").get()).val()) || 0);
-        if (meN > stN) await root.update({"c/stats/clpN": meN, ts: Date.now(), sid});
-        await addClueTally(db, uid, clp);
-      } catch (e) { /* */ }
+    if (season) {
+      try { await addClueTally(db, uid, clp); } catch (e) { /* */ }
     }
 
     const head = early ? (isLh ? "중간에 철수했다." : "중간에 돌아왔다.")
@@ -529,7 +535,6 @@ async function applyTripClaim(db, uid, kind, body) {
       accTs: now
     };
   } catch (e) {
-    if (!granted) await unlock();
     return {ok: 0, why: "err"};
   }
 }

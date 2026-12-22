@@ -63,10 +63,9 @@ function setAt(obj, rest, val) {
   let cur = obj;
   for (let i = 0; i < parts.length - 1; i++) {
     const k = parts[i];
-    const next = parts[i + 1];
-    if (cur[k] == null || typeof cur[k] !== "object") {
-      cur[k] = /^\d+$/.test(next) ? [] : {};
-    }
+    /* 숫자 키(시드 sd·레벨 등)여도 새 칸은 맵으로 만든다. 배열로 만들면 c/lhGot/123456789 가
+       길이 1억짜리 구멍 배열이 되어 Firestore 가 쓰기 전체를 거절한다. 이미 배열인 칸은 그대로 쓴다. */
+    if (cur[k] == null || typeof cur[k] !== "object") cur[k] = {};
     cur = cur[k];
   }
   const last = parts[parts.length - 1];
@@ -331,6 +330,35 @@ async function runFsTransaction(uid, rest, fn) {
   return {committed, snapshot: snapOf(nextVal)};
 }
 
+/* 영수증 하나를 조건으로 계정 지급을 Firestore 트랜잭션 한 번에 쓴다.
+   decide(doc, pay): 계정 문서 복사본(없으면 null)·영수증 값(없으면 null)을 보고 {patch?, ...} 를 돌려준다.
+   patch 가 있으면 계정 칸과 영수증 칸(예: lhpay/{sd})을 같은 트랜잭션에 쓰고, 없으면 아무것도 쓰지 않는다.
+   경합하면 decide 가 다시 불리므로 doc·pay 만 보고 결정해야 한다(바깥 상태 변경 금지).
+   돌려주는 값: 커밋된 시도의 decide 결과. */
+async function accPayTxn(uid, kind, key, decide) {
+  let out = null;
+  await fs().runTransaction(async tx => {
+    const ref = accDocRef(uid);
+    const pref = payDocRef(uid, kind, key);
+    const sn = await tx.get(ref);
+    const psn = await tx.get(pref);
+    const doc = sn.exists ? (sn.data() || {}) : null;
+    const pd = psn.exists ? (psn.data() || {}) : null;
+    const pay = pd ? (pd.v === undefined ? 1 : pd.v) : null;
+    out = decide(doc ? clone(doc) : null, pay) || null;
+    const patch = out && out.patch;
+    if (!patch) return;
+    const {accPatch, paySets} = splitPatch(patch, "");
+    if (Object.keys(accPatch).length) tx.set(ref, applyPatch(doc || {}, accPatch, "") || {});
+    paySets.forEach(op => {
+      const r = payDocRef(uid, op.kind, op.key);
+      if (op.val === null) tx.delete(r);
+      else tx.set(r, {v: op.val == null ? 1 : op.val});
+    });
+  });
+  return out;
+}
+
 function accRef(_db, absPath) {
   const parsed = parseAbs(absPath);
   return makeRef(parsed.uid, parsed.rest, {p: null});
@@ -428,6 +456,7 @@ async function accDeleteKind(_db, uid, kind) {
 module.exports = {
   PAY,
   accRef,
+  accPayTxn,
   accFlushPatch,
   accBatch,
   accDeleteKind,
