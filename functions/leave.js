@@ -28,8 +28,6 @@ async function delPath(db, path) {
   try {
     if (String(path || "").indexOf("accounts/") === 0 && String(path).split("/").length === 2) {
       await accRef(db, path).set(null);
-      /* TODO(2026-12-21 삭제): 탈퇴는 FS accounts 만 지운다. RTDB accounts/{uid} 잔본은 남아 있다.
-         캐시·옛 탭이 빠지면 RTDB accounts 잔본을 비우고 이 안내를 걷어낸다. */
       return true;
     }
     await db.ref(path).set(null);
@@ -143,9 +141,6 @@ async function wipeAccount(db, uid, opt) {
 
   const simple = [
     ["accounts/" + uid, "accounts"],
-    /* TODO(2026-12-21 삭제): RTDB players·who 잔재. 본선은 FS players/who. 캐시·옛 탭이 빠지면 이 두 줄을 걷어낸다. */
-    ["players/" + uid, "players"],
-    ["who/" + uid, "who"],
     ["duel/roster/" + uid, "duel/roster"],
     ["duel/q/" + uid, "duel/q"],
     ["duel/claim/" + uid, "duel/claim"],

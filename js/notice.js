@@ -467,11 +467,7 @@ async function frGhostFix(uid,alive,f){const body={},take=prefix=>{const v=f&&f[
  await accDoc("accounts/"+uid).patch(body);
  if(uid===UID&&C){Object.keys(body).forEach(k=>{const m=String(k).match(/^c\/(fr|fq|fo)\/(.+)$/);if(!m)return;C[m[1]]=C[m[1]]||{};delete C[m[1]][m[2]]});try{updNav()}catch(e){}try{save()}catch(e){}}
  return n}
-/* who·players·duel/roster 고아 + 빈 FS accounts 껍질 삭제. 키는 FS who + accounts.
-   RTDB who/players 는 옛 잔재만 같이 지운다(클라 미러 쓰기는 중단됨).
-   RTDB accounts 는 클라 쓰기를 막았으므로 여기서 지우지 않는다.
-   TODO(2026-12-21 삭제): 아래 DB.doc("who")·DB.doc("players") RTDB 잔재 삭제.
-   캐시·옛 탭이 빠지면 FS who/players 삭제만 남긴다. */
+/* FS who·players·RTDB duel/roster 고아 + 빈 FS accounts 껍질 삭제. 키는 FS who + accounts. */
 /* accKeys: frGhostAlive 가 받은 accounts id 목록. 있으면 accounts 를 다시 질의하지 않는다. */
 async function frGhostRoster(alive,accKeys){let whoK=[],accK=[];
  try{if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);
@@ -481,8 +477,7 @@ async function frGhostRoster(alive,accKeys){let whoK=[],accK=[];
  const ids=Object.keys(bag);let gone=0,fail=0,at=0;
  async function worker(){for(;;){const i=at++;if(i>=ids.length)return;const uid=ids[i];
   try{
-   const jobs=[DB.doc("duel/roster/"+uid).delete(),accDoc("accounts/"+uid).delete(),
-    DB.doc("who/"+uid).delete(),DB.doc("players/"+uid).delete()];
+   const jobs=[DB.doc("duel/roster/"+uid).delete(),accDoc("accounts/"+uid).delete()];
    try{if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);
     if(FS){jobs.push(FS.doc("who/"+uid).delete());jobs.push(FS.doc("players/"+uid).delete())}}catch(e2){}
    await Promise.allSettled(jobs);gone++
