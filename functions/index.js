@@ -26,12 +26,7 @@ const {createPeqDm} = require("./peq-dm");
 const {createMgFlandersSubmit} = require("./mg-flanders");
 const {createCalmineGo} = require("./calmine");
 const {createAccountLeave} = require("./leave");
-const {
-  createRosterMirrorSync,
-  createRosterMirrorWatches,
-  createRosterMirrorPetsWatch,
-  createRosterMirrorCreateWatch
-} = require("./roster-mirror");
+const {createRosterMirrorSync} = require("./roster-mirror");
 const {createAccountRst} = require("./account-rst");
 const {createBoardCmtNotify} = require("./board/cmt");
 const {createBoardWipe} = require("./board/wipe");
@@ -54,12 +49,6 @@ exports.accountLeave = createAccountLeave(getDatabase);
 
 /* 등록자 미러: 운영자 POST Bearer → accounts/c 기준 FS players·who 강제 맞춤. */
 exports.rosterMirrorSync = createRosterMirrorSync(getDatabase);
-/* 등록자 미러 자동: g·lv·a·t·pet 개별 경로 + 동반 펫 xp + c 최초 생성 → FS. n·v·ti 는 클라. */
-/* TODO(2026-12-21 삭제): RTDB accounts/{uid}/c/{lv,g,a,t,pet} watch. 계정 본선이 FS 이면 이 트리거는 계정 쓰기를 보지 못한다. */
-Object.assign(exports, createRosterMirrorWatches(getDatabase));
-/* TODO(2026-12-21 삭제): RTDB accounts/{uid}/c watch. 계정 본선이 FS 이면 이 트리거는 계정 쓰기를 보지 못한다. */
-exports.rosterMirrorPetsWatch = createRosterMirrorPetsWatch(getDatabase);
-exports.rosterMirrorCreateWatch = createRosterMirrorCreateWatch(getDatabase);
 
 /* 회귀: 운영자 POST Bearer → 계정당 accounts 되돌림 + 그 UID players/who 한 흐름. */
 exports.accountRst = createAccountRst(getDatabase);
@@ -132,7 +121,7 @@ exports.dmNtin = createDmNtin(getDatabase);
 /* 공지 벨: 클라가 FS tip 1문서 + C.nts(5분 폴링). 옛 noticeDocNtin→ntin/_pub 폐기. */
 
 /* Firestore meta/admins → Auth admin 클레임(+ 옛 RTDB admins 잔재 비움). */
-exports.adminsSync = createAdminsSync(getDatabase);
+exports.adminsSync = createAdminsSync();
 
 /* 마을 경쟁: guard 쓰기 → guardt 증분. 운영자 POST guardSync.
    일일 00:00 KST(guardt·납품·밤하늘천·시설·등대·채굴 리셋 + 보스 hp0 시드)는 rfReset.

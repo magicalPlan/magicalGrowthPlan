@@ -19,12 +19,7 @@ function asAdminMap(data) {
   return out;
 }
 
-/**
- * @param {() => import("firebase-admin/database").Database} [getDatabase]
- *   하위 호환용. RTDB 미러는 더 이상 쓰지 않음.
- *   TODO(2026-12-21 삭제): getDatabase 인자. adminsSync 는 Firestore meta/admins 만 본다.
- */
-function createAdminsSync(getDatabase) {
+function createAdminsSync() {
   return onDocumentWritten({
     document: "meta/admins",
     database: FS_DB,
@@ -34,13 +29,6 @@ function createAdminsSync(getDatabase) {
   }, async event => {
     const before = asAdminMap(event.data.before.exists ? event.data.before.data() : null);
     const after = asAdminMap(event.data.after.exists ? event.data.after.data() : null);
-
-    /* 옛 RTDB admins 미러 잔재 제거(한 번이라도 meta/admins 가 바뀌면 비움). */
-    if (typeof getDatabase === "function") {
-      try {
-        await getDatabase().ref("admins").set(null);
-      } catch (e) { /* */ }
-    }
 
     const auth = getAuth();
     const uids = new Set([...Object.keys(before), ...Object.keys(after)]);

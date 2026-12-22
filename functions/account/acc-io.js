@@ -9,10 +9,6 @@
 
 const {fs} = require("../fs-meta");
 
-/* TODO(2026-12-21 삭제): ACC_RTDB_MIRROR 하위 호환 플래그. 계정 I/O 는 이미 Firestore 만 본다.
-   캐시·옛 탭이 빠지면 이 상수와 module.exports 의 ACC_RTDB_MIRROR 를 걷어낸다. */
-const ACC_RTDB_MIRROR = false;
-
 const PAY = {
   xpay: 1, pexpay: 1, lhpay: 1, cluepay: 1, craftpay: 1,
   shadypay: 1, peqdmpay: 1, facpay: 1, wflightpay: 1, calminepay: 1
@@ -430,7 +426,6 @@ async function accDeleteKind(_db, uid, kind) {
 }
 
 module.exports = {
-  ACC_RTDB_MIRROR,
   PAY,
   accRef,
   accFlushPatch,

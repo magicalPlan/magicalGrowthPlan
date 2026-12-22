@@ -4,41 +4,23 @@
       · accounts/{uid}/c 를 읽어 FS players·who merge.
       · 계정/이름 없으면 FS players·who 삭제 + RTDB duel/roster 삭제.
       · on/la/dm/im 은 클라·휴면 경로가 유지(미러는 g·lv·a·t·pet·pw 등).
-   2) RTDB watch 는 이관 전 경로다. 계정 본선이 FS 이면 이 트리거는 계정 쓰기를 보지 못한다.
-      TODO(2026-12-21 삭제): rosterMirrorWatch·WatchG/A/T/Pet·PetsWatch·CreateWatch 와
-      RTDB_WATCH·RTDB accounts/{uid}/c 트리거. 캐시·옛 탭이 빠지면 이 분기와 배포 목록을 걷어낸다.
-      · lv,g,a,t,pet 개별 경로. 카드·전투력 칸(사역마·장비·오늘 보정·등대)을 읽음.
-      · rosterMirrorPetsWatch: 동반 펫 레벨 문턱 → FS pet·pw.
-      · rosterMirrorCreateWatch: c 최초 생성.
-      · n·v·ti 는 클라 pubSync/whoPut.
-   accounts/c 이관: ROSTER_MIRROR_PAUSE=true → sync·watch 전부 no-op.
+   2) 자동 미러 없음. 옛 RTDB accounts 감시(rosterMirrorWatch·WatchG/A/T/Pet·PetsWatch·CreateWatch)는
+      계정 본선이 Firestore 로 옮겨 반응하지 않게 되어 지웠다. 콘솔에서도 삭제한다.
+   accounts/c 이관: ROSTER_MIRROR_PAUSE=true → sync no-op.
    계정 읽기는 Firestore accounts. RTDB accounts 는 보지 않는다.
    클라 ROSTER_PUB_PAUSE 와 같이 켠다. 이관 후 false 로 되돌리고 재배포.
-   배포: firebase deploy --only functions:rosterMirrorSync,functions:rosterMirrorWatch,functions:rosterMirrorWatchG,functions:rosterMirrorWatchA,functions:rosterMirrorWatchT,functions:rosterMirrorWatchPet,functions:rosterMirrorPetsWatch,functions:rosterMirrorCreateWatch */
+   배포: firebase deploy --only functions:rosterMirrorSync */
 "use strict";
 
 const {onRequest} = require("firebase-functions/v2/https");
-const {onValueWritten, onValueCreated} = require("firebase-functions/v2/database");
 const {getAuth} = require("firebase-admin/auth");
 const {traitIs, traitFx} = require("./account/char-traits");
 const {accRef} = require("./account/acc-io");
 const {petCur, petEff, todayStr, wfPack, wfLvFrom} = require("./account/boost");
 
-/* accounts/c 이관 중 true. false 로 바꾸면 미러 재개. */
-/* TODO(2026-12-21 삭제): RTDB accounts watch 가 죽은 뒤의 일시 중지.
-   캐시·옛 탭이 빠지면 RTDB watch 를 지우고, 미러는 FS 계정 기준으로만 재개한다. */
+/* accounts/c 이관 중 true. false 로 바꾸면 수동 sync 재개.
+   서버 몫 칸(g·lv·a·t·pet)을 평소에 누가 채울지 정한 뒤 클라 ROSTER_PUB_PAUSE 와 같이 푼다. */
 const ROSTER_MIRROR_PAUSE = true;
-
-/* RTDB 개별 경로 Watch 가 반응하는 c 직하위. 카드 슬라이스는 MIRROR_CARD_SLICE.
-   전투력은 mirrorPw 가 클라 pw() 와 같은 식으로 센다. */
-const MIRROR_FIELDS = ["lv", "g", "a", "t", "pet"];
-/* TODO(2026-12-21 삭제): RTDB accounts/{uid}/c watch 전용. FS 계정 본선에서는 호출되지 않는다. */
-const RTDB_WATCH = {
-  instance: "magical-growth-default-rtdb",
-  region: "asia-southeast1",
-  timeoutSeconds: 30,
-  memory: "256MiB"
-};
 
 const CHUNK = 80;
 const UID_RE = /^[A-Za-z0-9]{8,128}$/;
@@ -171,48 +153,6 @@ function mirrorDirtySig(c) {
   });
 }
 
-/* mirrorPw·petMirror 에 필요한 c 직하위. 가방·골드·inv 는 제외.
-   pw() 와 같이 오늘 보정·사역마·장비·등대 기억 칸을 포함한다. */
-const MIRROR_PW_FIELDS = ["lv", "g", "b", "dz", "t", "wp", "wl", "a", "rn", "wtmp", "pwtmp", "wfl", "pet", "pets", "peq"];
-/* buildPlayers/buildWho 카드용. MIRROR_PW_FIELDS 와 합쳐 필드 Watch 슬라이스. */
-const MIRROR_CARD_FIELDS = ["n", "v", "ti", "cl", "rsv", "pet"];
-const MIRROR_CARD_SLICE = Array.from(new Set(MIRROR_PW_FIELDS.concat(MIRROR_CARD_FIELDS)));
-
-async function readMirrorFields(db, uid, fields) {
-  const list = fields || [];
-  const sn = await accRef(db, "accounts/" + uid + "/c").get();
-  const src = sn.exists() ? sn.val() : null;
-  const c = {};
-  if (!src || typeof src !== "object") return c;
-  list.forEach(f => {
-    if (Object.prototype.hasOwnProperty.call(src, f) && src[f] !== undefined) c[f] = src[f];
-  });
-  return c;
-}
-
-async function readMirrorPwSlice(db, uid) {
-  return readMirrorFields(db, uid, MIRROR_PW_FIELDS);
-}
-
-/* 동반 펫 1행만. Firestore accounts/{uid}.c.pets 에서 id 로 찾는다. */
-async function findTogetherPetRow(db, uid, petId) {
-  const want = String(petId || "");
-  if (!want) return null;
-  try {
-    const sn = await accRef(db, "accounts/" + uid + "/c/pets").get();
-    if (!sn.exists()) return null;
-    return asPets(sn.val()).find(q => q && String(q.id || "") === want) || null;
-  } catch (e) {
-    return null;
-  }
-}
-
-/* 필드 Watch용: 카드·전투력 칸 + 사역마·장비. inv·dex·fr 없음. */
-async function readMirrorCardSlice(db, uid) {
-  const c = await readMirrorFields(db, uid, MIRROR_CARD_SLICE);
-  return attachPwContext(db, c);
-}
-
 async function patchPlayersWho(_db, id, c, mode) {
   const ts = Date.now();
   const pl = buildPlayers(c, mode || "sync", ts);
@@ -222,54 +162,7 @@ async function patchPlayersWho(_db, id, c, mode) {
   await whoFsMerge(id, wh);
 }
 
-/* 필드 Watch: 카드 슬라이스만 읽어 FS players/who merge. */
-async function applyRosterMirrorCard(db, uid) {
-  const id = okUid(uid);
-  if (!id) return {ok: 0, why: "uid"};
-  let c = null;
-  try {
-    c = await readMirrorCardSlice(db, id);
-  } catch (e) {
-    return {ok: 0, why: "read"};
-  }
-  if (!c || typeof c !== "object" || !c.n) return {ok: 0, why: "empty"};
-  try {
-    await patchPlayersWho(db, id, c, "sync");
-  } catch (e) {
-    return {ok: 0, why: "write"};
-  }
-  return {ok: 1};
-}
-
-/* 동반 펫 레벨업: pet 요약 + pw() 와 같은 전투력. c 전체·이름·마을 등은 안 건드림. */
-async function applyRosterMirrorPetLevel(db, uid, together, row) {
-  const id = okUid(uid);
-  if (!id || !together || !row || typeof row !== "object") return {ok: 0, why: "uid"};
-  let slice = null;
-  try {
-    slice = await readMirrorPwSlice(db, id);
-  } catch (e) {
-    return {ok: 0, why: "read"};
-  }
-  const c = await attachPwContext(db, Object.assign({}, slice, {
-    pet: together,
-    pets: [row],
-    a: asAttrs(slice.a)
-  }));
-  const pet = petMirror(c);
-  const pw = mirrorPw(c);
-  try {
-    const {whoFsMerge, playersFsMerge} = require("./fs-meta");
-    await playersFsMerge(id, {pet, pw});
-    await whoFsMerge(id, {pw});
-  } catch (e) {
-    return {ok: 0, why: "write"};
-  }
-  return {ok: 1};
-}
-
-/* 한 UID 미러 갱신(수동 sync·최초 생성). on/la/dm/im 은 경로 PATCH 로 건드리지 않음.
-   평시 필드 Watch 는 applyRosterMirrorCard(부분 읽기) 를 쓴다. */
+/* 한 UID 미러 갱신. on/la/dm/im 은 경로 PATCH 로 건드리지 않음. */
 async function applyRosterMirrorUid(db, uid) {
   const id = okUid(uid);
   if (!id) return {ok: 0, why: "uid"};
@@ -563,134 +456,13 @@ function createRosterMirrorSync(getDatabase) {
   });
 }
 
-/**
- * accounts/{uid}/c/{field} 개별 경로. 와일드카드가 아니라 골드·절망도·가방 PATCH 로는 호출되지 않는다.
- * c 전체가 아니라 카드 슬라이스만 읽어 players/who 를 맞춘다.
- * @param {() => import("firebase-admin/database").Database} getDatabase
- * @param {string} field
- */
-/* TODO(2026-12-21 삭제): RTDB accounts/{uid}/c/{field} watch. FS 계정 쓰기에는 반응하지 않는다. */
-function createRosterMirrorFieldWatch(getDatabase, field) {
-  return onValueWritten({
-    ref: "/accounts/{uid}/c/" + field,
-    ...RTDB_WATCH
-  }, async event => {
-    if (ROSTER_MIRROR_PAUSE) return;
-    const before = event.data.before.exists() ? event.data.before.val() : null;
-    const after = event.data.after.exists() ? event.data.after.val() : null;
-    if (JSON.stringify(before) === JSON.stringify(after)) return;
-    await applyRosterMirrorCard(getDatabase(), event.params.uid);
-  });
-}
-
-/**
- * 하위 호환 export 이름: rosterMirrorWatch = c/lv (출정 정산 등 가장 경로).
- * @param {() => import("firebase-admin/database").Database} getDatabase
- */
-function createRosterMirrorWatch(getDatabase) {
-  return createRosterMirrorFieldWatch(getDatabase, "lv");
-}
-
-/**
- * lv 외 전투력 입력 칸. index 에서 Object.assign 으로 exports 에 붙인다.
- * @param {() => import("firebase-admin/database").Database} getDatabase
- */
-function createRosterMirrorWatches(getDatabase) {
-  const names = {
-    lv: "rosterMirrorWatch",
-    g: "rosterMirrorWatchG",
-    a: "rosterMirrorWatchA",
-    t: "rosterMirrorWatchT",
-    pet: "rosterMirrorWatchPet"
-  };
-  const out = {};
-  MIRROR_FIELDS.forEach(f => {
-    out[names[f] || ("rosterMirrorWatch_" + f)] = createRosterMirrorFieldWatch(getDatabase, f);
-  });
-  return out;
-}
-
-/**
- * accounts/{uid}/c 최초 생성만. onValueWritten(c) 는 자식(gd·dz·inv) 변경에도 호출되어
- * early return 만으로도 과금이 쌓이므로 onValueCreated 를 쓴다.
- * @param {() => import("firebase-admin/database").Database} getDatabase
- */
-/* TODO(2026-12-21 삭제): RTDB accounts/{uid}/c 최초 생성 watch. FS 계정 생성에는 반응하지 않는다. */
-function createRosterMirrorCreateWatch(getDatabase) {
-  return onValueCreated({
-    ref: "/accounts/{uid}/c",
-    ...RTDB_WATCH
-  }, async event => {
-    if (ROSTER_MIRROR_PAUSE) return;
-    if (!event.data.exists()) return;
-    await applyRosterMirrorUid(getDatabase(), event.params.uid);
-  });
-}
-
-/**
- * accounts/{uid}/c/pets/{idx}/xp — 동반 펫 경험치만. 등록자란 pet 요약·pw() 와 같은 전투력.
- * 레벨 문턱이 바뀔 때만 mirrorPw 슬라이스 읽고 pet·pw PATCH (c 전체 get 없음).
- * tr(특성)·다른 인덱스 펫은 이 경로가 아니거나 together 불일치로 즉시 return.
- * @param {() => import("firebase-admin/database").Database} getDatabase
- */
-/* TODO(2026-12-21 삭제): RTDB accounts/{uid}/c/pets/{idx}/xp watch. FS 계정 쓰기에는 반응하지 않는다. */
-function createRosterMirrorPetsWatch(getDatabase) {
-  return onValueWritten({
-    ref: "/accounts/{uid}/c/pets/{idx}/xp",
-    ...RTDB_WATCH
-  }, async event => {
-    if (ROSTER_MIRROR_PAUSE) return;
-    const uid = okUid(event.params.uid);
-    if (!uid) return;
-    const before = event.data.before.exists() ? event.data.before.val() : null;
-    const after = event.data.after.exists() ? event.data.after.val() : null;
-    if (JSON.stringify(before) === JSON.stringify(after)) return;
-    const idx = String(event.params.idx || "");
-    if (!idx) return;
-    const db = getDatabase();
-    let together = "";
-    let row = null;
-    try {
-      const root = accRef(db, "accounts/" + uid);
-      const [petSn, rowSn] = await Promise.all([
-        root.child("c/pet").get(),
-        root.child("c/pets/" + idx).get()
-      ]);
-      together = String(petSn.exists() ? petSn.val() || "" : "");
-      row = rowSn.exists() ? rowSn.val() : null;
-    } catch (e) {
-      return;
-    }
-    if (!together || !row || typeof row !== "object" || String(row.id || "") !== together) return;
-    const row0 = Object.assign({}, row, {xp: Math.max(0, Number(before) || 0)});
-    const row1 = Object.assign({}, row, {xp: Math.max(0, Number(after) || 0)});
-    /* 목록 pet.l·전투력은 레벨 문턱만. xp만 오르고 레벨 같으면 미러 생략. */
-    if (petLvSlim(row0) === petLvSlim(row1)) return;
-    await applyRosterMirrorPetLevel(db, uid, together, row1);
-  });
-}
-
 module.exports = {
   createRosterMirrorSync,
-  createRosterMirrorWatch,
-  createRosterMirrorWatches,
-  createRosterMirrorFieldWatch,
-  createRosterMirrorPetsWatch,
-  createRosterMirrorCreateWatch,
   applyRosterMirrorUid,
-  applyRosterMirrorCard,
-  applyRosterMirrorPetLevel,
-  readMirrorPwSlice,
-  readMirrorCardSlice,
-  findTogetherPetRow,
   mirrorPw,
   attachPwContext,
   buildPlayers,
   buildWho,
   collectUids,
-  okUid,
-  MIRROR_FIELDS,
-  MIRROR_PW_FIELDS,
-  MIRROR_CARD_FIELDS,
-  MIRROR_CARD_SLICE
+  okUid
 };

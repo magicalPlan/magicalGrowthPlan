@@ -276,8 +276,7 @@ async function guardSyncRun(btn,msg){if(!ADM[UID]||!XON())return;
    alertBox("⚔ 마을 경쟁 합계 동기화",msg.textContent+"\n\n다시 눌러 보자.");btn.disabled=false;return}
   msg.style.color="var(--bad)";msg.textContent=c==="403"||c==="401"?"운영자만 마을 경쟁 합계 동기화를 쓸 수 있다.":c==="GUARD_SYNC_URL"?"서버 주소를 찾지 못했다. 함수 배포·캐시를 확인해 보자.":"동기화를 끝내지 못했다. 인터넷과 함수 배포를 확인하고 다시 시도해 보자."}
  btn.disabled=false}
-/* 시설 일일 이용 플래그 강제 해제 (운영자). flagIndex/fu(+옛 fudaily) → flags.flag·fu 비움 · ts 갱신.
-   TODO(2026-12-21 삭제): 안내 문구의 옛 fudaily. 병행 읽기가 빠지면 flagIndex/fu 만 남긴다. */
+/* 시설 일일 이용 플래그 강제 해제 (운영자). flagIndex/fu → flags.flag·fu 비움 · ts 갱신. */
 async function fuForceCall(){const url=typeof FB_FU_FORCE_URL==="string"&&FB_FU_FORCE_URL;if(!url)throw new Error("FU_FORCE_URL");
  if(!AUTH.tok)throw new Error("auth");
  const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+AUTH.tok},body:"{}"});

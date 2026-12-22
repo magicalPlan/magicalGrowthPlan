@@ -2,7 +2,6 @@ const {accBatch} = require("./account/acc-io");
 /* 마을 시설 일일 이용 플래그 리셋.
    · 저장: accounts/{uid}/c/flags/flag/{facKey}=1  (spring·forge·… · d/u 없음)
    · 인덱스: flagIndex/fu/{ymd}/{uid}/{facKey}=1 (이용 성공 시 서버가 기록)
-     TODO(2026-12-21 삭제): 옛 fudaily 병행 비움 — 옛 칸이 비면 legacy GET/patch·규칙 제거.
    · 자정: 오늘이 아닌 날짜 칸만 읽어 해당 flag 키를 null · 인덱스 삭제.
      옛 c/fu({d,u}) 도 같이 비운다. 계정 ts·sid 를 올려 클라 accSync 가 로컬 플래그를 지움.
    · tally/fu/day 로 같은 날 재실행 no-op.
@@ -13,7 +12,7 @@ const {accBatch} = require("./account/acc-io");
 const {onRequest} = require("firebase-functions/v2/https");
 const {getAuth} = require("firebase-admin/auth");
 const {ymdKst} = require("./dlv-rf");
-const {KIND, flagIndexPath, flagIndexRef, legacyRef, LEGACY_ROOT} = require("./flag-index");
+const {KIND, flagIndexPath, flagIndexRef} = require("./flag-index");
 
 /* data/game.js FAC_KEY 와 동일. 리셋·검증에 쓴다. */
 const FAC_FLAG_KEYS = {
@@ -21,7 +20,7 @@ const FAC_FLAG_KEYS = {
   market: 1, chapel: 1, library: 1, workshop: 1
 };
 
-/* rootPath: "flagIndex/fu" 또는 "fudaily". 종류 단위 GET 만. */
+/* rootPath: "flagIndex/fu". 종류 단위 GET 만. */
 function collectFromSnap(snap, rootPath, today, allDays, now, patch, bumped) {
   let flags = 0;
   if (!snap || !snap.exists()) return flags;
@@ -60,12 +59,6 @@ async function resetFromIndex(db, today, opts, batch) {
   let flags = 0;
   const primary = await flagIndexRef(db, KIND.fu).get();
   flags += collectFromSnap(primary, flagIndexPath(KIND.fu), today, allDays, now, patch, bumped);
-  /* TODO(2026-12-21 삭제): 옛 fudaily 병행 — 비면 이 블록 제거. */
-  const leg = legacyRef(db, KIND.fu);
-  if (leg) {
-    const old = await leg.get();
-    flags += collectFromSnap(old, LEGACY_ROOT.fu, today, allDays, now, patch, bumped);
-  }
   batch.add(patch);
   return {flags, users: Object.keys(bumped).length};
 }
@@ -90,7 +83,7 @@ async function runFuDailyReset(db, opts) {
 }
 
 /* POST /fuForceReset  Authorization: Bearer <idToken> (admins 만)
-   body 무시. flagIndex/fu(+옛 fudaily) 전 날짜 플래그 해제 + tally/fu/day=오늘. */
+   body 무시. flagIndex/fu 전 날짜 플래그 해제 + tally/fu/day=오늘. */
 function createFuForceReset(getDatabase) {
   return onRequest({
     region: "asia-southeast1",
