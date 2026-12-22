@@ -3,7 +3,7 @@
    CSS 는 includeCss(경로, 파일버전) — 실제 URL 은 경로?v=파일버전.APP_VER.
    나루: /css|/js 및 /master/css|/master/js → _naru/routes 가 R2 Location 에 ?v= 유지(cache:0).
    routes.json 에서 /master/css 등을 exclude 하면 플랫폼 302가 ?v= 를 버려 캐시가 안 갈린다. */
-var APP_VER="1.0.2.156";
+var APP_VER="1.0.2.157";
 
 /* 자산 루트 — 인수인계.
    나루(*.naru.pub): MGR_BASE="" → /js·/css… (routes → R2?v=).
