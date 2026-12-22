@@ -146,14 +146,16 @@ function pinLog(el,y){const b=el.style.scrollBehavior;el.style.scrollBehavior="a
    기호 바로 안쪽이 공백이면 서식이 아니다. 2*3*4 처럼 숫자 사이의 * 는 그대로 둔다. ~~ 와 * 는 서로 안에 겹쳐 쓸 수 있다.
    서버가 본문 길이를 막지 않으므로, 아주 긴 글은 해석을 건너뛰고 글자 그대로 둔다. */
 const CHAT_FMT=/\*\*\*([^\s*](?:[^*]*?[^\s*])?)\*\*\*|\*\*([^\s*](?:[^*]*?[^\s*])?)\*\*|\*([^\s*](?:[^*]*?[^\s*])?)\*|~~([^\s~](?:[\s\S]*?[^\s~])?)~~/g,CHAT_FMT_MAX=2000;
-function chatFmt(s){s=String(s==null?"":s);if(s.length>CHAT_FMT_MAX)return s?[s]:[];const out=[];let txt="",i=0;
+/* keep 이면 기호(mk)도 남긴다. 입력칸은 원문 글자를 그대로 보여야 하므로 keep 으로 그린다. */
+function chatFmt(s,keep){s=String(s==null?"":s);if(s.length>CHAT_FMT_MAX)return s?[s]:[];const out=[];let txt="",i=0;
  while(i<s.length){CHAT_FMT.lastIndex=i;const m=CHAT_FMT.exec(s);if(!m){txt+=s.slice(i);break}const st=m.index,en=st+m[0].length;txt+=s.slice(i,st);
   if(m[3]!=null&&/\d/.test(s[st-1]||"")&&/\d/.test(s[en]||"")){txt+="*";i=st+1;continue}
-  if(txt){out.push(txt);txt=""}out.push({tag:m[1]!=null?"bi":m[2]!=null?"b":m[3]!=null?"i":"s",kids:chatFmt(m[1]||m[2]||m[3]||m[4])});i=en}
+  if(txt){out.push(txt);txt=""}const tag=m[1]!=null?"bi":m[2]!=null?"b":m[3]!=null?"i":"s";
+  out.push({tag,mk:keep?{bi:"***",b:"**",i:"*",s:"~~"}[tag]:"",kids:chatFmt(m[1]||m[2]||m[3]||m[4],keep)});i=en}
  if(txt)out.push(txt);return out}
-function chatFmtPut(el,s){const put=(to,ns)=>ns.forEach(n=>{if(typeof n==="string"){to.appendChild(document.createTextNode(n));return}
+function chatFmtPut(el,s,keep){const put=(to,ns)=>ns.forEach(n=>{if(typeof n==="string"){to.appendChild(document.createTextNode(n));return}
   let box,inner;if(n.tag==="bi"){box=document.createElement("strong");inner=box.appendChild(document.createElement("em"))}else inner=box=document.createElement(n.tag==="b"?"strong":n.tag==="i"?"em":"del");
-  put(inner,n.kids);to.appendChild(box)});put(el,chatFmt(s));return el}
+  put(inner,n.kids);if(n.mk)to.appendChild(document.createTextNode(n.mk));to.appendChild(box);if(n.mk)to.appendChild(document.createTextNode(n.mk))});put(el,chatFmt(s,keep));return el}
 function chatFmtStrip(s){const flat=ns=>ns.map(n=>typeof n==="string"?n:flat(n.kids)).join("");return flat(chatFmt(s))}
 function paint(el,ms,th,pinTop){th=th==null?"":String(th);ms=ms.filter(m=>m&&!m.bt);const same=el.dataset.th===th,nearB=el.scrollHeight-el.scrollTop-el.clientHeight<40,top=el.scrollTop,prevLast=Number(el.dataset.last||0),oldH=pinTop?el.scrollHeight:0,oldT=pinTop?el.scrollTop:0;
  ms.sort((a,b)=>(Number(a.ts)||0)-(Number(b.ts)||0));el._ms=ms;const last=ms.length?Number(ms[ms.length-1].ts)||0:0;el.dataset.th=th;el.dataset.last=last;
@@ -333,15 +335,42 @@ let SKEW=0,skewOk=false;const srvNow=()=>Date.now()+SKEW;
 const clockSync=()=>apiClockSync();
 // 엔터가 두 번 들어가면 같은 글이 한 번 더 서버로 갔다. 보낸 뒤 2초 안에는 다시 보내지 않고, 칸도 바로 비운다.
 const SEND_GAP=2000;
-function send(){const box=$("#ci"),x=box.value.trim();if(!x)return;if(Date.now()-lastSend<SEND_GAP){cmsg("잠시 뒤에 다시 보낼 수 있다.");return}if(ct==="d"&&!peer)return cmsg("대화 상대를 먼저 골라야 한다.");const gd=ct==="gd"&&typeof guildMine==="function"?guildMine():null;if(ct==="gd"&&!gd)return cmsg("협회에 가입해야 협회 채팅을 쓸 수 있다.");
- lastSend=Date.now();box.value="";$("#cm2").textContent="";clockSync();
+function send(){const x=ciVal().trim();if(!x)return;if(Date.now()-lastSend<SEND_GAP){cmsg("잠시 뒤에 다시 보낼 수 있다.");return}if(ct==="d"&&!peer)return cmsg("대화 상대를 먼저 골라야 한다.");const gd=ct==="gd"&&typeof guildMine==="function"?guildMine():null;if(ct==="gd"&&!gd)return cmsg("협회에 가입해야 협회 채팅을 쓸 수 있다.");
+ lastSend=Date.now();ciSet("");$("#cm2").textContent="";clockSync();
  /* 광장 g_…, 화원 h_…, 마을 c_{마을}_…. 게시판(bp_/bx_/…)과 키 구간을 나눠 목록 쿼리가 섞이지 않게 한다. 1:1(dm)·협회(gchat/{협회})는 접두 없음. */
  const id=(ct==="d"||gd?"":ct==="v"?"c_"+C.v+"_":ct==="g"&&gCh==="h"?"h_":"g_")+srvNow().toString(36)+Math.random().toString(36).slice(2,6),d={u:UID,n:C.n,x:x,ts:{".sv":"timestamp"}};if(ct==="v")d.vc=C.v;if(tiName(C.ti))d.t=tiName(C.ti);const to=ct==="d"?peer:null;if(to)d.k=[UID,to].sort().join("_");
- apiPostMessage(ct==="d"?"dm":gd?"gchat/"+gd.id:"chat",id,d).then(()=>{const fields={};if(to){const tk=dmKey(UID,to),msg={_id:id,u:UID,n:C.n,x,ts:srvNow(),k:tk};if(d.t)msg.t=d.t;dmTouch(to,msg.ts);if(C.dml&&C.dml[to])fields["dml/"+to]=C.dml[to];apiDmBell(to,chatFmtStrip(x));if(peer===to&&$("#dt")&&!$("#dt").hidden){const el=$("#dl"),base=el.dataset.th===tk?el._ms||[]:[];paint(el,dmDedupe(base.concat([msg])),tk);if(el&&el._ms)dmCachePut(tk,el._ms)}}titleState();fields["stats/chats"]=(C.stats.chats||0)+1;apiAccountWrite(fields).catch(()=>{})}).catch(e=>{if(!box.value.trim())box.value=x;const c=String(e&&e.message||e);cmsg(c==="401"||c==="403"?"메시지를 보내지 못했다. 서버 규칙에서 쓰기가 막혀 있다. (오류 "+c+")":"메시지를 보내지 못했다. 인터넷 연결을 확인하고 다시 보내 보자. (오류 "+c+")")})}
+ apiPostMessage(ct==="d"?"dm":gd?"gchat/"+gd.id:"chat",id,d).then(()=>{const fields={};if(to){const tk=dmKey(UID,to),msg={_id:id,u:UID,n:C.n,x,ts:srvNow(),k:tk};if(d.t)msg.t=d.t;dmTouch(to,msg.ts);if(C.dml&&C.dml[to])fields["dml/"+to]=C.dml[to];apiDmBell(to,chatFmtStrip(x));if(peer===to&&$("#dt")&&!$("#dt").hidden){const el=$("#dl"),base=el.dataset.th===tk?el._ms||[]:[];paint(el,dmDedupe(base.concat([msg])),tk);if(el&&el._ms)dmCachePut(tk,el._ms)}}titleState();fields["stats/chats"]=(C.stats.chats||0)+1;apiAccountWrite(fields).catch(()=>{})}).catch(e=>{if(!ciVal().trim())ciSet(x);const c=String(e&&e.message||e);cmsg(c==="401"||c==="403"?"메시지를 보내지 못했다. 서버 규칙에서 쓰기가 막혀 있다. (오류 "+c+")":"메시지를 보내지 못했다. 인터넷 연결을 확인하고 다시 보내 보자. (오류 "+c+")")})}
 // 목록으로 돌아가면 상대와 받은 시각만 다시 한 번 받는다. 본문은 받지 않는다.
 $("#pchg").onclick=()=>{dmMenu(false);dmOpenGen++;peer=null;$("#dt").hidden=true;$("#cpick").hidden=false;sync();dmList()};
-// 엔터와 보내기 버튼 모두 폼 제출로 처리한다. 휴대폰 한글 키보드에서도 엔터가 확실히 먹는다.
+// 보내기 버튼은 폼 제출로, 엔터는 아래 입력칸 처리에서 send() 를 부른다.
 $("#cin").onsubmit=e=>{e.preventDefault();send()};
+/* 입력칸(#ci): contenteditable 편집기. 글자는 기호째 원문 그대로 두고, 서식 구간만 굵게·기울임으로 보인다.
+   한글 조합 중에 칸을 다시 그리거나 비우면 조합 글자가 깨지거나 되살아나므로, 다시 그리기와 엔터 전송은 조합이 끝난 뒤에 한다.
+   길이는 예전 maxlength 와 같은 UTF-16 200자. 붙여 넣기·끌어 놓기는 글자만 받는다. */
+const CI_MAX=200;let ciComp=false,ciSendLater=false;
+function ciVal(){const el=$("#ci");return el?String(el.textContent||"").replace(/[\r\n]+/g," ").replace(/\u00a0/g," "):""}
+function ciSelLen(el){const s=getSelection();return s&&s.rangeCount&&el.contains(s.getRangeAt(0).commonAncestorContainer)?s.toString().length:0}
+function ciCaret(el){const s=getSelection();if(!s||!s.rangeCount)return -1;const r=s.getRangeAt(0);if(!el.contains(r.endContainer))return -1;const p=document.createRange();p.selectNodeContents(el);p.setEnd(r.endContainer,r.endOffset);return p.toString().length}
+function ciCaretSet(el,n){const s=getSelection(),r=document.createRange(),w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let t;
+ while((t=w.nextNode())){if(n<=t.length){r.setStart(t,n);r.collapse(true);s.removeAllRanges();s.addRange(r);return}n-=t.length}
+ r.selectNodeContents(el);r.collapse(false);s.removeAllRanges();s.addRange(r)}
+function ciSet(v){const el=$("#ci");if(!el)return;el.replaceChildren();if(v)chatFmtPut(el,String(v).slice(0,CI_MAX),true)}
+function ciDraw(){const el=$("#ci");if(!el||ciComp)return;let v=ciVal();if(v.length>CI_MAX)v=v.slice(0,CI_MAX);
+ if(!/[*~]/.test(v)&&[...el.childNodes].every(n=>n.nodeType===3)&&el.textContent===v)return;
+ const at=document.activeElement===el?ciCaret(el):-1;ciSet(v);if(at>=0)ciCaretSet(el,Math.min(at,v.length))}
+function ciSend(){if(ciComp){ciSendLater=true;return}send()}
+{const el=$("#ci");if(el){if(el.contentEditable!=="plaintext-only")el.contentEditable="true";
+ el.addEventListener("compositionstart",()=>{ciComp=true});
+ el.addEventListener("compositionend",()=>{ciComp=false;ciDraw();if(ciSendLater){ciSendLater=false;setTimeout(send,0)}});
+ el.addEventListener("input",e=>{if(!e.isComposing&&!ciComp)ciDraw()});
+ el.addEventListener("keydown",e=>{if(e.key!=="Enter")return;if(e.isComposing||ciComp){ciSendLater=true;return}e.preventDefault();send()});
+ el.addEventListener("beforeinput",e=>{const t=e.inputType||"";
+  if(t==="insertParagraph"||t==="insertLineBreak"){e.preventDefault();ciSend();return}
+  if(t.indexOf("format")===0||t==="insertFromDrop"){e.preventDefault();return}
+  if(t==="insertText"&&e.data&&e.data.length>CI_MAX-ciVal().length+ciSelLen(el))e.preventDefault()});
+ el.addEventListener("paste",e=>{e.preventDefault();const t=String(e.clipboardData&&e.clipboardData.getData("text/plain")||"").replace(/[\r\n]+/g," "),room=CI_MAX-ciVal().length+ciSelLen(el);
+  if(t&&room>0)document.execCommand("insertText",false,t.slice(0,room))});
+ el.addEventListener("drop",e=>e.preventDefault())}}
 
 /* 1:1 벨: dmn 쓰기는 그대로, 알림은 dmNtin → ntin live → dmHear.
    C.dms = 보낸 사람별로 마지막으로 확인한 시각, C.dmu = 아직 안 읽은 사람, C.dmn = 보낸 사람 이름.

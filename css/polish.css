@@ -209,7 +209,13 @@ body:has(#v-chat:not([hidden])) main{max-width:780px}
  body:has(#v-chat:not([hidden])):has(#ct:not([hidden])) #alg{height:calc(100dvh - 262px)}
 }
 #cin{margin-top:0!important;padding:10px;gap:8px;border:1px solid var(--ln);border-top:0;border-radius:0 0 16px 16px;background:var(--pn3)}
-#cin input{border-radius:999px;padding:11px 16px;background:var(--pn2)}
+#cin{align-items:flex-end}
+#ci{min-width:0;box-sizing:border-box;padding:11px 16px;border:1px solid var(--ln);border-radius:24px;background:var(--pn2);color:var(--ink);line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;max-height:calc(4.5em + 24px);overflow-y:auto;cursor:text;transition:border-color .15s,box-shadow .15s}
+#ci:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-soft)}
+#ci:empty::before{content:attr(aria-placeholder);color:var(--mu);opacity:.7;pointer-events:none}
+#ci em{font-style:italic}
+#ci strong{font-weight:700}
+#ci del{text-decoration:none;color:inherit}
 #cin .btn{border-radius:999px;padding:11px 20px}
 #cin[hidden]+.msg{margin-top:0}
 /* 입력칸이 없는 화면(운영자·상대 고르기)에서는 대화창 아래도 둥글게 */
