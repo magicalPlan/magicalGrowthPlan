@@ -225,6 +225,7 @@ async function doCraft(rid){const r=RCP.find(x=>x[0]===rid);if(!r||!C||craftGoBu
  const path="craft/go/"+AUTH.uid+"/"+reqId;
  let doneMsg="",failMsg="",accTs=0;
  try{
+  try{if(typeof loadingShow==="function")loadingShow("뚝딱뚝딱 물건을 만드는 중...")}catch(e){}
   await DB.doc(path).set({rid:r[0],k,ts:Date.now()});
   const res=await craftWait(path,25000);
   if(!res||!res.done){craftRestore(snap);failMsg="서버 응답이 늦다. 잠시 뒤 다시 시도해 보자.";return}
@@ -238,6 +239,7 @@ async function doCraft(rid){const r=RCP.find(x=>x[0]===rid);if(!r||!C||craftGoBu
   doneMsg="🔨 "+cfName(r[1])+" "+out+"개를 만들었다."+(extra?" (C마을의 솜씨로 "+extra+"개 더!)":"")+(doje?" (도제: "+doje+"개 더!)":"")+(g?" (골드 "+g+")":"")+(res.season?" (시즌 1회)":"");
  }catch(e){craftRestore(snap);failMsg=craftWhy.err}
  finally{
+  try{if(typeof loadingHide==="function")loadingHide()}catch(e){}
   craftGoBusy=false;
   try{
    if(doneMsg)craft(doneMsg);
