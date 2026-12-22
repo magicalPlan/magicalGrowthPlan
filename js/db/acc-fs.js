@@ -53,22 +53,32 @@ function accFsMask(rest){
  return parts.length?parts.join("."):"";
 }
 function accFsInflightKey(uid,mask){return mask?uid+"\0"+mask:uid}
+/* mask: "c.n" 한 칸 또는 ["ts","sid"] 여러 칸. */
 async function accFsReadDoc(uid,mask){
  uid=String(uid||"");
- mask=mask?String(mask):"";
+ const fields=(Array.isArray(mask)?mask:[mask]).map(m=>m?String(m):"").filter(Boolean);
+ mask=fields.join(",");
  if(!uid)throw new Error("uid");
  const key=accFsInflightKey(uid,mask);
  if(ACC_FS_INFLIGHT[key])return ACC_FS_INFLIGHT[key];
  const p=(async()=>{
   const fs=accFs();if(!fs)throw new Error("FS");
   try{
-   const sn=await fs.doc("accounts/"+uid).get(mask?{mask:[mask]}:undefined);
+   const sn=await fs.doc("accounts/"+uid).get(fields.length?{mask:fields}:undefined);
    return sn.exists?sn.data():null;
   }catch(e){accFsThrow(e)}
  })();
  ACC_FS_INFLIGHT[key]=p;
  try{return await p}
  finally{if(ACC_FS_INFLIGHT[key]===p)delete ACC_FS_INFLIGHT[key]}
+}
+/* 저장·동기화 전 확인용 머리 칸. 읽기 횟수는 1회로 같지만 계정 본문(c 전체)은 내려받지 않는다.
+   돌려주는 값: {ts, sid, rsv} 또는 문서가 없으면 null. */
+const ACC_HEAD_MASK=["ts","sid","c.rsv"];
+async function accFsHead(uid){
+ const d=await accFsReadDoc(uid,ACC_HEAD_MASK);
+ if(!d)return null;
+ return{ts:Number(d.ts)||0,sid:d.sid!=null?d.sid:"",rsv:Number(d.c&&d.c.rsv)||0}
 }
 async function accFsGet(path){
  const x=accFsParse(path);

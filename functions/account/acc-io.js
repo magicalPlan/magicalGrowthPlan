@@ -367,6 +367,11 @@ function makeRef(uid, rest, cache) {
   };
 }
 
+/* 계정 쓰기는 uid 마다 트랜잭션 1회(읽기 1 + 쓰기 1). 서로 다른 문서라 FLUSH_PAR 개씩 동시에 돈다.
+   계정 쓰기에 실패한 uid 가 경로에 들어 있는 RTDB 칸(인덱스 삭제 등)은 쓰지 않고 남긴다. 다음 실행이 그 uid 만 다시 처리한다.
+   실패가 있으면 나머지를 다 처리한 뒤 첫 오류를 던진다. */
+const FLUSH_PAR = 8;
+const REST_CHUNK = 400;
 async function accFlushPatch(db, patch) {
   const rest = {};
   const byUid = {};
@@ -380,10 +385,44 @@ async function accFlushPatch(db, patch) {
     }
   });
   const uids = Object.keys(byUid);
-  for (const uid of uids) {
-    await accRef(db, "accounts/" + uid).update(byUid[uid]);
+  const failed = new Set();
+  let firstErr = null;
+  let next = 0;
+  async function worker() {
+    while (next < uids.length) {
+      const uid = uids[next++];
+      try {
+        await accRef(db, "accounts/" + uid).update(byUid[uid]);
+      } catch (e) {
+        failed.add(uid);
+        if (!firstErr) firstErr = e;
+      }
+    }
   }
-  if (Object.keys(rest).length) await db.ref().update(rest);
+  await Promise.all(Array.from({length: Math.min(FLUSH_PAR, uids.length)}, worker));
+  const keys = Object.keys(rest).filter(k => !failed.size || !splitPath(k).some(s => failed.has(s)));
+  for (let i = 0; i < keys.length; i += REST_CHUNK) {
+    const part = {};
+    keys.slice(i, i + REST_CHUNK).forEach(k => { part[k] = rest[k]; });
+    await db.ref().update(part);
+  }
+  if (firstErr) throw firstErr;
+}
+
+/* 자정 일일 작업 여러 개의 패치를 모아 한 번에 쓴다.
+   같은 사람이 시설·채굴·납품 등 여러 작업에 걸려도 계정 문서는 트랜잭션 1회로 끝난다.
+   after(fn): 계정·인덱스 쓰기가 모두 성공한 뒤 부를 일(tally 날짜 기록 등). 실패하면 부르지 않는다. */
+function accBatch() {
+  const patch = {};
+  const afters = [];
+  return {
+    add(p) { Object.assign(patch, p || {}); },
+    after(fn) { if (typeof fn === "function") afters.push(fn); },
+    async flush(db) {
+      if (Object.keys(patch).length) await accFlushPatch(db, patch);
+      for (const fn of afters) await fn();
+    }
+  };
 }
 
 async function accDeleteKind(_db, uid, kind) {
@@ -395,6 +434,7 @@ module.exports = {
   PAY,
   accRef,
   accFlushPatch,
+  accBatch,
   accDeleteKind,
   applyPatch,
   applyOne,

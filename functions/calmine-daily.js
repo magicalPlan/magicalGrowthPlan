@@ -1,4 +1,4 @@
-const {accRef, accFlushPatch, accDeleteKind} = require("./account/acc-io");
+const {accBatch} = require("./account/acc-io");
 /* 칼로웰 채굴 아르바이트 일일 통과 횟수 리셋.
    · 계정: c/cmN(오늘 통과 횟수) · c/cmD(날짜 ymd KST)
      → 서버만 씀(applyCalminePass 증가 · 여기 리셋). 클라·클라이언트 SDK 쓰기 금지.
@@ -10,18 +10,8 @@ const {accRef, accFlushPatch, accDeleteKind} = require("./account/acc-io");
    · 스케줄: functions/rf-reset.js · rfReset → runCalmineDailyReset.
    · RTDB 규칙: scripts/calmine-rules-fragment.txt
      (accounts/$uid/c/cmN·cmD · flagIndex/calmine 모두 ".write": false) */
-const CHUNK = 80;
 const {ymdKst} = require("./dlv-rf");
 const {KIND, flagIndexPath, flagIndexRef, legacyRef, LEGACY_ROOT} = require("./flag-index");
-
-async function flushPatch(db, patch) {
-  const keys = Object.keys(patch);
-  for (let i = 0; i < keys.length; i += CHUNK) {
-    const part = {};
-    keys.slice(i, i + CHUNK).forEach(k => { part[k] = patch[k]; });
-    await accFlushPatch(db, part);
-  }
-}
 
 function collectFromSnap(snap, rootPath, today, patch) {
   let n = 0;
@@ -41,24 +31,28 @@ function collectFromSnap(snap, rootPath, today, patch) {
   return n;
 }
 
-async function resetFromIndex(db, today) {
+async function resetFromIndex(db, today, batch) {
   const patch = {};
   let n = 0;
   n += collectFromSnap(await flagIndexRef(db, KIND.calmine).get(), flagIndexPath(KIND.calmine), today, patch);
   /* TODO(2026-12-21 삭제): 옛 cmdaily 병행 — 비면 이 줄 제거. */
   const leg = legacyRef(db, KIND.calmine);
   if (leg) n += collectFromSnap(await leg.get(), LEGACY_ROOT.calmine, today, patch);
-  if (Object.keys(patch).length) await flushPatch(db, patch);
+  batch.add(patch);
   return n;
 }
 
-async function runCalmineDailyReset(db) {
+/* opts.batch: rfReset 이 넘기는 공용 묶음(acc-io accBatch). 없으면 여기서 바로 쓴다. */
+async function runCalmineDailyReset(db, opts) {
   const now = Date.now();
   const day = ymdKst(now);
   const done = String((await db.ref("tally/calmine/day").get()).val() || "");
   if (done === day) return 0;
-  const n = await resetFromIndex(db, day);
-  await db.ref("tally/calmine/day").set(day);
+  const own = !(opts && opts.batch);
+  const batch = own ? accBatch() : opts.batch;
+  const n = await resetFromIndex(db, day, batch);
+  batch.after(() => db.ref("tally/calmine/day").set(day));
+  if (own) await batch.flush(db);
   return n;
 }
 
