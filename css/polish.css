@@ -5,9 +5,9 @@
    색은 아래 변수로만 쓰므로 블랙/화이트 모드 모두에 맞는다.
    ───────────────────────────────────────────────────────────── */
 :root{--gold:#b89b5e;--gold-hi:#e6d9b5;--gold-soft:#b89b5e33;--pn2:#120f20;--pn3:#1d1730;--shadow:0 8px 24px #00000055;--r:12px;
- --chat-bg:#1c1830;--chat-bar:#221c38;--chat-in:#2a2442;--chat-in-bd:#6e6688;--chat-focus:#2f2850;--chat-focus-bd:#9a90b4;--chat-focus-ring:#9a90b44d}
+ --chat-bg:#120f20;--chat-bar:#1d1730;--chat-in:#241e38;--chat-in-bd:#3a2f4f;--chat-focus:#2a2440;--chat-focus-bd:#9a90b4;--chat-focus-ring:#9a90b44d}
 html[data-theme="light"]{--gold:#9a7a36;--gold-hi:#5a4a26;--gold-soft:#9a7a3626;--pn2:#fbf7ef;--pn3:#f3ece0;--shadow:0 6px 18px #3a2c1814;
- --chat-bg:#e6deec;--chat-bar:#ddd4e6;--chat-in:#d4cadf;--chat-in-bd:#9a90ae;--chat-focus:#cbc0d8;--chat-focus-bd:#6f6584;--chat-focus-ring:#6f658440}
+ --chat-bg:#fbf7ef;--chat-bar:#efe6d8;--chat-in:#fffdf8;--chat-in-bd:#d6cbe0;--chat-focus:#f4eef8;--chat-focus-bd:#8a7e9c;--chat-focus-ring:#8a7e9c33}
 
 /* 1. 머리말: 로그인 뒤(메뉴가 보일 때)에는 작게 줄여 본문이 바로 보이게 */
 body:has(#nav:not([hidden])) main{padding-top:14px}
@@ -187,7 +187,7 @@ body:has(#v-chat:not([hidden])) main{max-width:780px}
 
 /* 대화창: 화면 높이에 맞춰 크게, 은은한 배경 */
 #gl,#hl,#vcl,#dl,#alg{height:clamp(320px,calc(100dvh - 380px),680px);min-height:0;max-height:none!important;padding:16px 14px 10px;border:1px solid var(--chat-in-bd)!important;border-left:1px solid var(--chat-in-bd)!important;border-radius:16px 16px 0 0;
- background:radial-gradient(120% 60% at 50% 0%,color-mix(in srgb,var(--glow) 16%,transparent),transparent 70%),var(--chat-bg)!important;display:flex;flex-direction:column;gap:2px}
+ background:var(--chat-bg)!important;display:flex;flex-direction:column;gap:2px}
 #dl,#alg{height:clamp(300px,calc(100dvh - 440px),620px)}
 #gl,#hl{height:clamp(300px,calc(100dvh - 420px),660px)}
 
