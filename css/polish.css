@@ -4,8 +4,10 @@
    index.html에서 이 파일을 불러오는 한 줄을 지우면 예전 모습으로 돌아간다.
    색은 아래 변수로만 쓰므로 블랙/화이트 모드 모두에 맞는다.
    ───────────────────────────────────────────────────────────── */
-:root{--gold:#b89b5e;--gold-hi:#e6d9b5;--gold-soft:#b89b5e33;--pn2:#120f20;--pn3:#1d1730;--shadow:0 8px 24px #00000055;--r:12px}
-html[data-theme="light"]{--gold:#9a7a36;--gold-hi:#5a4a26;--gold-soft:#9a7a3626;--pn2:#fbf7ef;--pn3:#f3ece0;--shadow:0 6px 18px #3a2c1814}
+:root{--gold:#b89b5e;--gold-hi:#e6d9b5;--gold-soft:#b89b5e33;--pn2:#120f20;--pn3:#1d1730;--shadow:0 8px 24px #00000055;--r:12px;
+ --chat-bg:#1c1830;--chat-bar:#221c38;--chat-in:#2a2442;--chat-in-bd:#6e6688;--chat-focus:#2f2850;--chat-focus-bd:#9a90b4;--chat-focus-ring:#9a90b44d}
+html[data-theme="light"]{--gold:#9a7a36;--gold-hi:#5a4a26;--gold-soft:#9a7a3626;--pn2:#fbf7ef;--pn3:#f3ece0;--shadow:0 6px 18px #3a2c1814;
+ --chat-bg:#e6deec;--chat-bar:#ddd4e6;--chat-in:#d4cadf;--chat-in-bd:#9a90ae;--chat-focus:#cbc0d8;--chat-focus-bd:#6f6584;--chat-focus-ring:#6f658440}
 
 /* 1. 머리말: 로그인 뒤(메뉴가 보일 때)에는 작게 줄여 본문이 바로 보이게 */
 body:has(#nav:not([hidden])) main{padding-top:14px}
@@ -184,8 +186,8 @@ body:has(#v-chat:not([hidden])) main{max-width:780px}
 #cg[data-ch=g] #hl,#cg[data-ch=h] #gl,#cg[data-ch=g] #hl-nb,#cg[data-ch=h] #gl-nb{display:none!important}
 
 /* 대화창: 화면 높이에 맞춰 크게, 은은한 배경 */
-#gl,#hl,#vcl,#dl,#alg{height:clamp(320px,calc(100dvh - 380px),680px);min-height:0;max-height:none!important;padding:16px 14px 10px;border:1px solid var(--ln)!important;border-left:1px solid var(--ln)!important;border-radius:16px 16px 0 0;
- background:radial-gradient(120% 60% at 50% 0%,color-mix(in srgb,var(--glow) 10%,transparent),transparent 70%),var(--pn2)!important;display:flex;flex-direction:column;gap:2px}
+#gl,#hl,#vcl,#dl,#alg{height:clamp(320px,calc(100dvh - 380px),680px);min-height:0;max-height:none!important;padding:16px 14px 10px;border:1px solid var(--chat-in-bd)!important;border-left:1px solid var(--chat-in-bd)!important;border-radius:16px 16px 0 0;
+ background:radial-gradient(120% 60% at 50% 0%,color-mix(in srgb,var(--glow) 16%,transparent),transparent 70%),var(--chat-bg)!important;display:flex;flex-direction:column;gap:2px}
 #dl,#alg{height:clamp(300px,calc(100dvh - 440px),620px)}
 #gl,#hl{height:clamp(300px,calc(100dvh - 420px),660px)}
 
@@ -208,10 +210,10 @@ body:has(#v-chat:not([hidden])) main{max-width:780px}
  body:has(#v-chat:not([hidden])):has(#ct:not([hidden])) #dl,
  body:has(#v-chat:not([hidden])):has(#ct:not([hidden])) #alg{height:calc(100dvh - 262px)}
 }
-#cin{margin-top:0!important;padding:10px;gap:8px;border:1px solid var(--ln);border-top:0;border-radius:0 0 16px 16px;background:var(--pn3)}
+#cin{margin-top:0!important;padding:10px;gap:8px;border:1px solid var(--chat-in-bd);border-top:0;border-radius:0 0 16px 16px;background:var(--chat-bar)}
 #cin{align-items:flex-end}
-#ci{min-width:0;box-sizing:border-box;padding:11px 16px;border:1px solid var(--ln);border-radius:24px;background:var(--pn2);color:var(--ink);line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;max-height:calc(4.5em + 24px);overflow-y:auto;cursor:text;transition:border-color .15s,box-shadow .15s}
-#ci:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-soft)}
+#ci{min-width:0;box-sizing:border-box;padding:11px 16px;border:1px solid var(--chat-in-bd);border-radius:24px;background:var(--chat-in);color:var(--ink);line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;max-height:calc(4.5em + 24px);overflow-y:auto;cursor:text;transition:border-color .15s,box-shadow .15s,background .15s}
+#ci:focus,#ci:focus-visible{outline:none;background:var(--chat-focus);border-color:var(--chat-focus-bd);box-shadow:0 0 0 3px var(--chat-focus-ring)}
 #ci:empty::before{content:attr(aria-placeholder);color:var(--mu);opacity:.7;pointer-events:none}
 #ci em{font-style:italic}
 #ci strong{font-weight:700}
