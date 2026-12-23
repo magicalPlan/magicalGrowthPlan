@@ -23,7 +23,7 @@ function pfThemeForceSync(){const f=pfThemeForced();
 function pfThemeCommit(){if(!C||pfThemeForced())return;const th=pfThemeId(pfThEdit);const same=pfThemeId(C.pth)===th;C.pth=th;pfThEdit=th;
  try{if(typeof pfThemeApply==="function"){pfThemeApply($("#hc"),C.pth,C.a);if(pfU===UID)pfThemeApply($("#pfo .profile-modal"),C.pth,C.a)}}catch(e){}
  if(!same){try{save()}catch(e){}try{if(typeof regPlayer==="function")regPlayer()}catch(e){}}
- pfThemeDlg(false);const m=$("#pfe");if(m){m.style.color="var(--mu)";m.textContent=th==="ruin"?"테마를 멸망 직전으로 바꿨다.":"테마를 기본 색으로 바꿨다."}}
+ pfThemeDlg(false);const m=$("#pfe");if(m){m.style.color="var(--mu)";m.textContent=th==="ruin"?"테마를 멸망 직전으로 바꿨다.":"테마를 기본으로 바꿨다."}}
 function pfThemeDlg(open){const o=$("#pftho");if(!o)return;if(open){if(pfThemeForced()){const m=$("#pfe");if(m){m.style.color="var(--mu)";m.textContent="지금은 전원 «멸망 직전»으로 고정되어 있다."}return}pfThemeDraw(C&&C.pth!=null?C.pth:pfThEdit);const sw=o.querySelector("[data-pth=base] .pf-th-swatch");if(sw)sw.style.setProperty("--c",pfThemeAttrColor(C&&C.a));o.hidden=false;const f=o.querySelector("[data-pth][aria-selected=true]")||$("#pf-th-ok");if(f)f.focus({preventScroll:true})}else o.hidden=true}
 {$("#pf-th-btn")&&($("#pf-th-btn").onclick=()=>{try{pfMoreSet(false)}catch(e){}pfThemeDlg(true)});
  $("#pf-th-x")&&($("#pf-th-x").onclick=()=>pfThemeDlg(false));
