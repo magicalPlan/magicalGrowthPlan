@@ -35,13 +35,13 @@
             [hidden]{display:none!important}
         </style>
         <!-- APP_VER·includeCss·includeHtml. 배포 시 APP_VER 와 include.js ?v= 를 같이 올린다. -->
-        <script src="js/common/include.js?v=1.0.2.161"></script>
+        <script src="js/common/include.js?v=1.0.2.163"></script>
         <script>
             /* FOUC 방지는 style.css 한 장만 기다린다. (theme·polish·시즌은 병렬 로드, 화면은 막지 않음)
                ?v=파일버전.APP_VER. 나루 /css·/master/css 모두 routes 가 Location 에 ?v= 유지. */
             var _cssPaint=includeCss("css/style.css","1.0.0.169");
             includeCss("css/theme-light.css","1.0.0.15");    /* 라이트 모드. docs/theme.md */
-            includeCss("css/polish.css","1.0.0.153");    /* UI 다듬기: 이 한 줄을 지우면 예전 모습으로 돌아간다 */
+            includeCss("css/polish.css","1.0.0.155");    /* UI 다듬기: 이 한 줄을 지우면 예전 모습으로 돌아간다 */
             includeCss("css/common/info-sheet.css","1.0.0.4");    /* 공용 인포 시트. html/common/info-sheet/ */
             includeCss("css/common/item-dialog.css","1.0.0.9");    /* 공용 아이템 설명 dialog. html/common/item-dialog/ */
             includeCss("css/common/pet-eq-dialog.css","1.0.0.3");  /* 사역마 장비 관리 dialog. html/common/pet-eq-dialog/ */
