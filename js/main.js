@@ -204,11 +204,18 @@ function pickTrip(local,remote,got){
  return(Number(L.t0)||0)>=(Number(R.t0)||0)?L:R}
 function tripClaimed(local,remote,got){return!(local&&typeof local==="object")&&!!(remote&&typeof remote==="object")&&!!(got&&got[String(remote.sd||"")])}
 /* 서버 회귀 번호(c.rsv · FS rr/{uid})가 이 탭보다 크면, 회귀 전 캐릭터로 PATCH/set 하지 말고 서버본을 받는다.
-   ts 레이스로 accSync 를 놓친 옛 탭이 레벨·골드·가방만 되돌리는 것을 막는다. */
-async function rstDueRemote(){if(!AUTH.uid||!accFsReady())return 0;let due=0;
- try{const sn=await accDoc("accounts/"+AUTH.uid+"/c/rsv").get();if(sn.exists)due=Math.max(due,Number(sn.data())||0)}catch(e){}
- try{if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);
-  if(FS){const sn=await FS.doc("rr/"+AUTH.uid).get();if(sn.exists)due=Math.max(due,Number((sn.data()||{}).id)||0)}}catch(e){}
+   ts 레이스로 accSync 를 놓친 옛 탭이 레벨·골드·가방만 되돌리는 것을 막는다.
+   c.rsv: accSyncIfNewer 가 방금(RST_RSV_FRESH 안) 읽은 값을 다시 쓴다. 저장 1회에 같은 칸을 또 읽지 않는다.
+   rr/{uid}: 운영자 개인 회귀 때만 바뀐다. 서버가 c.rsv 를 먼저 쓰고 rr 을 나중에 쓰므로 RST_RR_TTL 동안 담아 둔다. */
+const RST_RSV_FRESH=5000,RST_RR_TTL=300000;
+let accRsvSeen={u:"",v:0,at:0},rrSeen={u:"",v:0,at:0};
+function accRsvNote(v){if(AUTH.uid)accRsvSeen={u:AUTH.uid,v:Math.max(0,Number(v)||0),at:Date.now()}}
+async function rstDueRemote(){if(!AUTH.uid||!accFsReady())return 0;let due=0;const uid=AUTH.uid,now=Date.now();
+ if(accRsvSeen.u===uid&&now-accRsvSeen.at<RST_RSV_FRESH)due=accRsvSeen.v;
+ else try{const sn=await accDoc("accounts/"+uid+"/c/rsv").get();accRsvNote(sn.exists?sn.data():0);due=Math.max(due,Number(sn.exists?sn.data():0)||0)}catch(e){}
+ if(rrSeen.u===uid&&now-rrSeen.at<RST_RR_TTL)due=Math.max(due,rrSeen.v);
+ else try{if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);
+  if(FS){const sn=await FS.doc("rr/"+uid).get();const v=sn.exists?Number((sn.data()||{}).id)||0:0;rrSeen={u:uid,v,at:now};due=Math.max(due,v)}}catch(e){}
  return due}
 async function rstAbortStaleSave(){if(!AUTH.uid||!C||!accFsReady())return false;const due=await rstDueRemote();if(!(due>(Number(C.rsv)||0)))return false;
  try{clearPend()}catch(e){}
@@ -258,10 +265,10 @@ async function accSyncAfterServer(accTs,after){
   const want=Math.floor(Number(accTs)||0);
   let ready=false;
   if(want>0){
-   try{accSeenBelow(want);await accSyncIfNewer();ready=accSeen!=null&&Number(accSeen)>=want}catch(e){ready=false}
+   try{accSeenBelow(want);await accSyncIfNewer(true);ready=accSeen!=null&&Number(accSeen)>=want}catch(e){ready=false}
    if(!ready){
     try{ready=await accWaitAccTs(want,8000)}catch(e){ready=false}
-    if(ready){try{accSeenBelow(want);await accSyncIfNewer()}catch(e){}}
+    if(ready){try{accSeenBelow(want);await accSyncIfNewer(true)}catch(e){}}
    }
   }
   if(!ready){
@@ -284,14 +291,22 @@ async function accSyncAfterServer(accTs,after){
    이미 정산한 장기/단서(claimed)는 보상 직후 수치(dz·dzT·gd·ex…)를 통째로 이 탭 값을 쓴다(타락 시 제외).
    토스트: 다른 탭의 MY_SID 일 때만. 서버 sid·이 탭 MY_SID·sid 없음은 생략
    (서버 지급 직후 이 탭 PATCH 가 sid 를 덮거나, sync 중 자기 쓰기가 끼면 오탐이 났다). */
-async function accSyncIfNewer(){if(!AUTH.uid||!C||!accFsReady()||accSeen==null)return false;
- /* Firestore 는 계정 문서 한 장이 읽기 단위다. ts 가 더 새면 같은 문서의 c·sid 를 쓴다.
+/* 동기화 확인 시각. accSyncIfStale 이 짧은 간격의 반복 확인을 건너뛸 때 쓴다. */
+let accHeadAt=0;
+/* full=true: 서버 지급 직후처럼 ts 가 거의 확실히 새로운 경우. 머리 칸 확인 없이 본문을 바로 받는다.
+   accSeen<=0(강제 sync)도 같다. */
+async function accSyncIfNewer(full){if(!AUTH.uid||!C||!accFsReady()||accSeen==null)return false;
+ /* Firestore 는 문서 한 장이 읽기 단위지만, 내려받는 양은 고른 칸만큼이다.
+    평소에는 ts·sid·c.rsv 머리 칸만 받고, ts 가 더 새로울 때만 계정 본문 전체를 받는다.
     영수증 pays 는 이 문서에 없다. prog 는 village readProg 등 별도 경로. */
  let remoteTs=0,rem=null,sidRaw="";
  try{
-  const sn=await accDoc("accounts/"+AUTH.uid).get();
+  if(!full&&Number(accSeen)>0){const h=await accFsHead(AUTH.uid);accHeadAt=Date.now();
+   remoteTs=h?h.ts:0;accRsvNote(h?h.rsv:0);
+   if(!(remoteTs>Number(accSeen)))return false}
+  const sn=await accDoc("accounts/"+AUTH.uid).get();accHeadAt=Date.now();
   const d=sn.exists?sn.data():null;
-  remoteTs=d?Number(d.ts)||0:0;
+  remoteTs=d?Number(d.ts)||0:0;accRsvNote(d&&d.c?d.c.rsv:0);
   if(!(remoteTs>Number(accSeen)))return false;
   rem=d&&d.c;sidRaw=d&&d.sid!=null?d.sid:""}catch(e){return false}
  if(!rem||typeof rem!=="object"){accSeen=remoteTs;return false}
@@ -377,6 +392,8 @@ async function accSyncIfNewer(){if(!AUTH.uid||!C||!accFsReady()||accSeen==null)r
  /* dz=100 인데 fall 만 빠진 고아 상태(xpay·dDz·서버 fall 실패). 서버 rem.fall 분기는 위에서 처리. */
  try{if(typeof fallCheck==="function")fallCheck()}catch(e){}
  return true}
+/* 최근 ms 안에 이미 확인했으면 건너뛴다. 프로필 열기처럼 짧게 반복되는 화면용. */
+function accSyncIfStale(ms){if(Date.now()-accHeadAt<(Number(ms)||0))return Promise.resolve(false);return accSyncIfNewer()}
 /* 기록을 합칠 때 잃어버리면 안 되는 것(사역마, 칭호, 사역마 종 도감 petSeen, 수집 도감 dex)은 양쪽을 합친다.
    품고 있는 알(C.egg)은 서버(dst) 우선: 로컬 옛 egg 를 빈 서버에 넣지 않는다. 부화 워터마크 eggDone 은 max.
    예전에는 다른 창·기기의 기록이나 이 기기의 백업으로 바뀔 때, 그쪽에 없는 사역마가 통째로 사라졌다. 스스로 보낸 사역마(petGone)는 되살리지 않는다.
@@ -567,7 +584,8 @@ function saveCloud(now){
    const finishNoWrite=()=>{const st=JSON.stringify(C);accBase=JSON.parse(st);accReady=true;saveSoft=0;
     if(saveAgain||JSON.stringify(C)!==st){savePending=true;saveAgain=false;return go()}
     savePending=false;saveBusy=false;clearPend();wakeSave(true)};
-   /* 회귀가 이 탭보다 새로우면 이번 저장(옛 PATCH/set)을 버리고 서버본만 맞춘다. */
+   /* 회귀가 이 탭보다 새로우면 이번 저장(옛 PATCH/set)을 버리고 서버본만 맞춘다.
+      c.rsv 는 바로 위 accSyncIfNewer 가 받은 머리 칸을 쓴다. 여기서 PATCH 까지는 await 가 없어 다시 확인하지 않는다. */
    try{if(await rstAbortStaleSave())return finishNoWrite()}catch(e){}
    try{if(petsKeep()&&typeof drawPets==="function")drawPets()}catch(e){}
    const sent=JSON.parse(JSON.stringify(C)),stamp=JSON.stringify(sent);
@@ -589,8 +607,6 @@ function saveCloud(now){
    if(!Object.keys(body).length){done();return}
    body.ts=Date.now();body.sid=MY_SID;lastPut=body.ts;
    try{const slim={};Object.keys(body).forEach(k=>{if(k!=="ts"&&k!=="sid")slim[k]=body[k]});if(typeof pexStripPatch==="function")pexStripPatch(slim);if(typeof tripStripPatch==="function")tripStripPatch(slim);if(typeof shadyStripPatch==="function")shadyStripPatch(slim);if(typeof craftStripPatch==="function")craftStripPatch(slim);if(typeof calmineStripPatch==="function")calmineStripPatch(slim);if(typeof facStripPatch==="function")facStripPatch(slim);if(typeof dlvStripPatch==="function")dlvStripPatch(slim);if(typeof guildStripPatch==="function")guildStripPatch(slim);pendWrite(slim)}catch(e){}
-   /* PATCH 직전 한 번 더: sync~diff 사이에 회귀 set 이 들어오면 버린다. */
-   try{if(await rstAbortStaleSave())return finishNoWrite()}catch(e){}
    /* sync~PATCH 사이에 납품·시설 등 낙관 반영이 끼면 옛 body 를 보내지 않고 다시 diff. */
    if(JSON.stringify(C)!==stamp){savePending=true;saveAgain=false;return go()}
    if(typeof dlvWriting==="function"&&dlvWriting()){savePending=true;saveBusy=false;return}
@@ -642,7 +658,7 @@ function rescueBuild(p){const a=String(p.a||"").split(" · ").filter(x=>AT.some(
 async function enterGame(){UID=AUTH.uid;AUTH.jc=AUTH.jc||lget("mgr_jc_"+UID)||"";
  /* 이 브라우저에 기억된 비밀 코드가 지금 코드와 다르면(예전 코드) 버린다. 틀린 코드를 계속 보내면 첫 저장이 영원히 막힌다. */
  if(AUTH.jc){let ok=false;try{ok=await codeOk(AUTH.jc)}catch(e){ok=true}if(!ok){AUTH.jc="";try{localStorage.removeItem("mgr_jc_"+UID)}catch(e){}}}DB=fbdb(FBU);if(typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);LOCAL=false;let d=null;
- try{const s=await accDoc("accounts/"+UID).get();d=s.exists?s.data():null;accSeen=d?Number(d.ts)||null:null}catch(e){const c=String(e.message||e);throw new Error("서버에서 계정 정보를 읽지 못했다. "+(c==="401"||c==="403"?"데이터베이스 규칙에서 읽기가 막혀 있다. 규칙을 게시했는지 확인해야 한다.":c==="404"?"데이터베이스를 찾지 못했다. Firestore 데이터베이스를 만들었는지 확인해야 한다.":"서버에 접속하지 못했다. 주소와 인터넷 연결을 확인해야 한다.")+" (오류: "+c+")")}
+ try{const s=await accDoc("accounts/"+UID).get();d=s.exists?s.data():null;accSeen=d?Number(d.ts)||null:null;accHeadAt=Date.now();accRsvNote(d&&d.c?d.c.rsv:0)}catch(e){const c=String(e.message||e);throw new Error("서버에서 계정 정보를 읽지 못했다. "+(c==="401"||c==="403"?"데이터베이스 규칙에서 읽기가 막혀 있다. 규칙을 게시했는지 확인해야 한다.":c==="404"?"데이터베이스를 찾지 못했다. Firestore 데이터베이스를 만들었는지 확인해야 한다.":"서버에 접속하지 못했다. 주소와 인터넷 연결을 확인해야 한다.")+" (오류: "+c+")")}
  C=null;if(d&&d.c){C=d.c;accMark();petsFix(C);accReady=true;
   // 개인 회귀가 이 브라우저보다 새로우면, 회귀 전에 남긴 바뀐 칸은 붙이지 않는다.
   try{if(typeof rstFresh==="function")await rstFresh()}catch(e){}

@@ -276,8 +276,7 @@ async function guardSyncRun(btn,msg){if(!ADM[UID]||!XON())return;
    alertBox("⚔ 마을 경쟁 합계 동기화",msg.textContent+"\n\n다시 눌러 보자.");btn.disabled=false;return}
   msg.style.color="var(--bad)";msg.textContent=c==="403"||c==="401"?"운영자만 마을 경쟁 합계 동기화를 쓸 수 있다.":c==="GUARD_SYNC_URL"?"서버 주소를 찾지 못했다. 함수 배포·캐시를 확인해 보자.":"동기화를 끝내지 못했다. 인터넷과 함수 배포를 확인하고 다시 시도해 보자."}
  btn.disabled=false}
-/* 시설 일일 이용 플래그 강제 해제 (운영자). flagIndex/fu(+옛 fudaily) → flags.flag·fu 비움 · ts 갱신.
-   TODO(2026-12-21 삭제): 안내 문구의 옛 fudaily. 병행 읽기가 빠지면 flagIndex/fu 만 남긴다. */
+/* 시설 일일 이용 플래그 강제 해제 (운영자). flagIndex/fu → flags.flag·fu 비움 · ts 갱신. */
 async function fuForceCall(){const url=typeof FB_FU_FORCE_URL==="string"&&FB_FU_FORCE_URL;if(!url)throw new Error("FU_FORCE_URL");
  if(!AUTH.tok)throw new Error("auth");
  const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+AUTH.tok},body:"{}"});
@@ -468,11 +467,7 @@ async function frGhostFix(uid,alive,f){const body={},take=prefix=>{const v=f&&f[
  await accDoc("accounts/"+uid).patch(body);
  if(uid===UID&&C){Object.keys(body).forEach(k=>{const m=String(k).match(/^c\/(fr|fq|fo)\/(.+)$/);if(!m)return;C[m[1]]=C[m[1]]||{};delete C[m[1]][m[2]]});try{updNav()}catch(e){}try{save()}catch(e){}}
  return n}
-/* who·players·duel/roster 고아 + 빈 FS accounts 껍질 삭제. 키는 FS who + accounts.
-   RTDB who/players 는 옛 잔재만 같이 지운다(클라 미러 쓰기는 중단됨).
-   RTDB accounts 는 클라 쓰기를 막았으므로 여기서 지우지 않는다.
-   TODO(2026-12-21 삭제): 아래 DB.doc("who")·DB.doc("players") RTDB 잔재 삭제.
-   캐시·옛 탭이 빠지면 FS who/players 삭제만 남긴다. */
+/* FS who·players·RTDB duel/roster 고아 + 빈 FS accounts 껍질 삭제. 키는 FS who + accounts. */
 /* accKeys: frGhostAlive 가 받은 accounts id 목록. 있으면 accounts 를 다시 질의하지 않는다. */
 async function frGhostRoster(alive,accKeys){let whoK=[],accK=[];
  try{if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);
@@ -482,8 +477,7 @@ async function frGhostRoster(alive,accKeys){let whoK=[],accK=[];
  const ids=Object.keys(bag);let gone=0,fail=0,at=0;
  async function worker(){for(;;){const i=at++;if(i>=ids.length)return;const uid=ids[i];
   try{
-   const jobs=[DB.doc("duel/roster/"+uid).delete(),accDoc("accounts/"+uid).delete(),
-    DB.doc("who/"+uid).delete(),DB.doc("players/"+uid).delete()];
+   const jobs=[DB.doc("duel/roster/"+uid).delete(),accDoc("accounts/"+uid).delete()];
    try{if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);
     if(FS){jobs.push(FS.doc("who/"+uid).delete());jobs.push(FS.doc("players/"+uid).delete())}}catch(e2){}
    await Promise.allSettled(jobs);gone++

@@ -7,6 +7,9 @@
      5) runWfLightDailyReset — 등대의 빛 c/wfu=null (받은 사람만, KST)
      6) runCalmineDailyReset — 칼로웰 채굴 c/cmN=0 (통과한 사람만)
      7) runBossHpDailySeed — 오늘 오전·오후·이번 주 보스 wboss/_hp.hp0 시드
+   2~6 은 대상 목록만 읽어 accBatch 에 담고, 한꺼번에 쓴다.
+   같은 사람이 여러 작업에 걸려도 계정 문서는 트랜잭션 1회(읽기 1 + 쓰기 1)다.
+   tally 날짜는 쓰기가 모두 성공한 뒤에 기록한다.
    배포: firebase deploy --only functions:rfReset,functions:fuForceReset,functions:bossHitHp
    (옛 guardTallyReconcile · dlvRfDailyReset 은 콘솔에서 삭제.
     전원 시설 잠김 복구는 운영자 POST fuForceReset / 공지 탭 버튼.) */
@@ -18,6 +21,7 @@ const {runFuDailyReset} = require("./fu-daily");
 const {runWfLightDailyReset} = require("./wflight-daily");
 const {runCalmineDailyReset} = require("./calmine-daily");
 const {runBossHpDailySeed} = require("./boss/hp");
+const {accBatch} = require("./account/acc-io");
 
 function createRfReset(getDatabase) {
   return onSchedule({
@@ -29,12 +33,17 @@ function createRfReset(getDatabase) {
   }, async () => {
     const db = getDatabase();
     await runGuardTallyReconcile(db);
-    await runDlvRfDailyReset(db);
-    await runNclothDailyReset(db);
-    await runFuDailyReset(db);
-    await runWfLightDailyReset(db);
-    await runCalmineDailyReset(db);
-    await runBossHpDailySeed(db);
+    const batch = accBatch();
+    await runDlvRfDailyReset(db, {batch});
+    await runNclothDailyReset(db, {batch});
+    await runFuDailyReset(db, {batch});
+    await runWfLightDailyReset(db, {batch});
+    await runCalmineDailyReset(db, {batch});
+    try {
+      await batch.flush(db);
+    } finally {
+      await runBossHpDailySeed(db);
+    }
   });
 }
 

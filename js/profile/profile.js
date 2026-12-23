@@ -8,7 +8,7 @@ let pfU=null,pfOpenAt=0;
 /* 프로필 카드 테마. base=첫 속성 색, ruin=멸망 직전(파편).
    다이얼로그에서 «이 테마로» 누르면 바로 C.pth 저장·허브 반영.
    PF_THEME_FORCE: null/""=개인 C.pth. "ruin"|"base"=전원 표시만 고정(DB·C.pth는 안 덮음). 이벤트 끝나면 "" 로. */
-const PF_THEME_FORCE="ruin";
+const PF_THEME_FORCE=null;
 let pfThEdit="base";
 function pfThemeId(v){return String(v||"")==="ruin"?"ruin":"base"}
 function pfThemeForced(){const f=String(PF_THEME_FORCE||"");return f==="ruin"||f==="base"?f:""}
@@ -23,7 +23,7 @@ function pfThemeForceSync(){const f=pfThemeForced();
 function pfThemeCommit(){if(!C||pfThemeForced())return;const th=pfThemeId(pfThEdit);const same=pfThemeId(C.pth)===th;C.pth=th;pfThEdit=th;
  try{if(typeof pfThemeApply==="function"){pfThemeApply($("#hc"),C.pth,C.a);if(pfU===UID)pfThemeApply($("#pfo .profile-modal"),C.pth,C.a)}}catch(e){}
  if(!same){try{save()}catch(e){}try{if(typeof regPlayer==="function")regPlayer()}catch(e){}}
- pfThemeDlg(false);const m=$("#pfe");if(m){m.style.color="var(--mu)";m.textContent=th==="ruin"?"테마를 멸망 직전으로 바꿨다.":"테마를 기본 색으로 바꿨다."}}
+ pfThemeDlg(false);const m=$("#pfe");if(m){m.style.color="var(--mu)";m.textContent=th==="ruin"?"테마를 멸망 직전으로 바꿨다.":"테마를 기본으로 바꿨다."}}
 function pfThemeDlg(open){const o=$("#pftho");if(!o)return;if(open){if(pfThemeForced()){const m=$("#pfe");if(m){m.style.color="var(--mu)";m.textContent="지금은 전원 «멸망 직전»으로 고정되어 있다."}return}pfThemeDraw(C&&C.pth!=null?C.pth:pfThEdit);const sw=o.querySelector("[data-pth=base] .pf-th-swatch");if(sw)sw.style.setProperty("--c",pfThemeAttrColor(C&&C.a));o.hidden=false;const f=o.querySelector("[data-pth][aria-selected=true]")||$("#pf-th-ok");if(f)f.focus({preventScroll:true})}else o.hidden=true}
 {$("#pf-th-btn")&&($("#pf-th-btn").onclick=()=>{try{pfMoreSet(false)}catch(e){}pfThemeDlg(true)});
  $("#pf-th-x")&&($("#pf-th-x").onclick=()=>pfThemeDlg(false));
@@ -91,8 +91,9 @@ function openProfile(uid){if(!uid||typeof playersGet!=="function")return;pfU=uid
    ub.append(elT("small","","운영자 전용 · 계정 UID "),code,cp,bornL);b.appendChild(ub);
    accDoc("accounts/"+uid+"/c/born").get().then(s=>{if(pfU!==uid||!bornL.isConnected)return;
     const t=Number(s.exists?s.data():0);bornL.textContent=t>0?"운영자 전용 · 가입 "+admBornTxt(t):"운영자 전용 · 가입 일자 없음(옛 캐릭터일 수 있다)"}).catch(()=>{if(bornL.isConnected)bornL.textContent="운영자 전용 · 가입 일자를 읽지 못했다"})}
-  /* fmsgFriend 가 맞춘 accounts fr 을 반영한 뒤 친구 버튼을 그린다(친구 창을 안 열어도 됨). */
-  Promise.resolve(typeof accSyncIfNewer==="function"?accSyncIfNewer():null).catch(()=>{}).then(()=>{if(pfU!==uid)return;frBtn(uid,p.n);if(typeof relBtn==="function")relBtn(uid,p.n);const dmb=$("#pfdm");dmb.hidden=uid===UID||!AUTH.uid;dmb.onclick=()=>{$("#pfo").hidden=true;pfU=null;goDM(uid,p.n)}})},
+  /* fmsgFriend 가 맞춘 accounts fr 을 반영한 뒤 친구 버튼을 그린다(친구 창을 안 열어도 됨).
+     내 프로필은 친구 버튼이 없어 확인하지 않는다. 남의 프로필도 30초 안에 확인했으면 건너뛴다. */
+  Promise.resolve(uid!==UID&&typeof accSyncIfStale==="function"?accSyncIfStale(30000):null).catch(()=>{}).then(()=>{if(pfU!==uid)return;frBtn(uid,p.n);if(typeof relBtn==="function")relBtn(uid,p.n);const dmb=$("#pfdm");dmb.hidden=uid===UID||!AUTH.uid;dmb.onclick=()=>{$("#pfo").hidden=true;pfU=null;goDM(uid,p.n)}})},
   e=>{$("#pfb").textContent="프로필을 불러오지 못했다."})}
 $("#pfc").onclick=()=>{$("#pfo").hidden=true;pfU=null;pfOpenAt=0};
 $("#pfo").onclick=e=>{if(e.target!==$("#pfo"))return;if(Date.now()-pfOpenAt<PF_GUARD_MS)return;$("#pfc").click()};

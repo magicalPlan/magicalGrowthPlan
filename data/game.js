@@ -43,7 +43,7 @@
    const FB_ROSTER_MIRROR_URL="https://asia-southeast1-magical-growth.cloudfunctions.net/rosterMirrorSync";
    /* 마을 경쟁 합계 맞춤 (운영자). js/notice.js guardSyncCall. guard → guardt. */
    const FB_GUARD_SYNC_URL="https://asia-southeast1-magical-growth.cloudfunctions.net/guardSync";
-   /* 시설 일일 이용 플래그 강제 해제 (운영자). js/notice.js fuForceCall. flagIndex/fu(+옛 fudaily) 전 날짜. */
+   /* 시설 일일 이용 플래그 강제 해제 (운영자). js/notice.js fuForceCall. flagIndex/fu 전 날짜. */
    const FB_FU_FORCE_URL="https://asia-southeast1-magical-growth.cloudfunctions.net/fuForceReset";
    /* 회귀: 계정당 되돌림+명부 한 흐름 (운영자). js/notice.js accountRstCall. */
    const FB_ACCOUNT_RST_URL="https://asia-southeast1-magical-growth.cloudfunctions.net/accountRst";
@@ -164,7 +164,7 @@
       ["g3","달빛 편지","친구에게 선물하면, 친구가 원할 때 열어 절망도를 3 낮출 수 있다.",20],
       ["prism","속성의 프리즘","공방에서만 만들 수 있다. 가방에서 사용하면 지금 가진 속성(불·물·바람·땅·빛·어둠) 하나를 아직 없는 다른 속성으로 바꾼다. 되돌릴 수 없고, 사용하면 절망도가 10 오른다.",0],
       ["g4","꿈꾸는 오르골","공방에서만 만들 수 있는 선물. 태엽을 감으면 매지컬 랜드의 자장가가 흐른다. 친구에게 선물하면, 친구가 원할 때 열어 절망도를 25 낮추고 경험치를 30 얻는다.",0],
-      ["license","사역마 조련 허가증","가방에서 사용하면 데리고 있을 수 있는 사역마가 1마리 늘어난다(최대 9마리). 여왕의 허가는 시간에 구애되지 않는다.",0],
+      ["license","사역마 조련 허가증","가방에서 사용하면 데리고 있을 수 있는 사역마가 1마리 늘어난다(최대 12마리). 여왕의 허가는 시간에 구애되지 않는다.",0],
       ["vtown","마을 이동권","절망을 갈아 잉크를 만들고, 조각을 깎아 각오를 다진다. 지금 설 곳은 당신이 있을 곳이 아니다. 당신은 어디로든 갈 수 있다. 떠나자. 떠나서. 떠나서...",0],
       ["bond","유대의 증거","보내 준 사역마가 마지막으로 남기고 간 작은 증표. 함께한 시간이 길수록 많이 남긴다. 사역마 출정 기본 보상으로도 얻을 수 있다. 상점에서는 팔지 않는다.",0],
       ["milk","매지컬 밀크","마법의 힘을 담은 우유. 먹으면 정말로 키가 클지도 모른다. 단, 사람은 먹지 마시오. 가방에서 사역마에게 주면 그 사역마의 친밀도 상한이 1 오른다(최대 15).",0],
@@ -601,13 +601,13 @@
       30초에 한 번 공격할 수 있고, 공격할 때마다 골드를 조금 받는다. 30분이 끝나면 막아 낸 웨이브 수만큼 참가자 모두가 보상을 받는다.
       피해 기록은 보스 레이드와 같은 저장 공간(wboss/{웨이브}/{나})에 각자 자기 몫만 남긴다(서버 규칙 추가 불필요).
       평균 전투력 500 기준: 다섯 명이 꾸준히 싸우면 7~8웨이브, 열 명이면 10웨이브까지 노려 볼 만하다. 숫자만 고치면 바뀐다. */
-   const WV_HOURS=[13,21],WV_LEN=30*60000,WV_N=10,WV_HP=4000,WV_GROW=1.4,WV_CD=30000,WV_HIT=8;
+   const WV_HOURS=[13,21],WV_LEN=30*60000,WV_N=10,WV_HP=4000,WV_GROW=1.4,WV_CD=30000,WV_HIT=30;
 
 
    /* 웨이브 상향: 1웨이브 HP = 첫 공격 때 접속 중인 가장 강한 마법소녀의 전투력 × WV_K (최소 WV_HP). 정해진 값은 첫 공격 기록(b0)에 남아 그 웨이브가 끝날 때까지 모두에게 같다.
       전투력 9500인 사람이 30분 내내 혼자 싸우면 5웨이브 안팎, 10웨이브를 모두 막으려면 그런 사람 3~4명이 30분 내내 힘을 모아야 한다.
       (첫 공격이 이 방식 전 파일에서 들어온 웨이브는 예전 값 WV_HP를 그대로 쓴다.) 보상: 막은 웨이브당 골드 WV_RW.g·경험치 WV_RW.ex, WV_RW.mEvery웨이브마다 마력석 1, 피해 1위 마력석 WV_RW.mvp. */
-   const WV_K=8,WV_RW={g:30,ex:15,mEvery:2,mvp:3};
+   const WV_K=8,WV_RW={g:50,ex:15,mEvery:2,mvp:3};
    const WV_NAMES=["굶주린 그림자 떼","썩은 송곳니 무리","울부짖는 박쥐 떼","가시 덩굴 마수","돌가죽 멧돼지 떼","핏빛 늑대 무리","잿빛 거미 군단","뒤틀린 기사단","날개 달린 악몽","웨이브의 군주"];
 
 

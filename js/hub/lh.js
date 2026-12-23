@@ -41,6 +41,7 @@ async function lhStart(k){const L=lhOf(k);if(!L||lhOn()||lhBusy)return;
  const wait=typeof tripWaitTxt==="function"?tripWaitTxt(L[2]):L[2]+"시간";
  if(!confirm(L[1]+"("+wait+")을 떠날까? 떠나 있는 동안에는 정기 출정에 참가할 수 없다. 성공 확률 약 "+Math.round(lhChance(pw(),L[3])*100)+"%"))return;
  lhBusy=true;hubLH();
+ try{if(typeof loadingShow==="function")loadingShow("토벌을 준비하는 중...")}catch(e){}
  const reqId=lhReqId(),path="lh/go/"+AUTH.uid+"/"+reqId;
  try{
   await DB.doc(path).set({k,ts:Date.now()});
@@ -57,7 +58,7 @@ async function lhStart(k){const L=lhOf(k);if(!L||lhOn()||lhBusy)return;
   try{lhNtArm()}catch(e){}
   lhSyncBg(()=>{try{hubLH()}catch(e){};try{if(typeof titleState==="function")titleState()}catch(e){}},accTs);
  }catch(e){toast("출발 요청을 보내지 못했다. 연결을 확인한 뒤 다시 시도해 보자.")}
- finally{lhBusy=false;hubLH()}}
+ finally{try{if(typeof loadingHide==="function")loadingHide()}catch(e){}lhBusy=false;hubLH()}}
 
 /* 장기 토벌 정산(서버). early=철수. */
 async function lhClaim(early){const h=C.lh,L=h&&lhOf(h.k);if(!L||lhBusy)return;const now=Date.now(),done=now>=h.t1;if(!done&&!early)return;
@@ -65,7 +66,7 @@ async function lhClaim(early){const h=C.lh,L=h&&lhOf(h.k);if(!L||lhBusy)return;c
  if(!AUTH||!AUTH.uid||!DB||typeof XON==="function"&&!XON()){toast("온라인에서만 보상을 받을 수 있다.");return}
  try{natHeal()}catch(e){}
  lhBusy=true;hubLH();
- try{if(typeof loadingShow==="function")loadingShow("장기 출정에서 돌아오는 중...")}catch(e){}
+ try{if(typeof loadingShow==="function")loadingShow("토벌에서 얻은 것을 정리하는 중...")}catch(e){}
  const reqId=lhReqId(),path="lh/take/"+AUTH.uid+"/"+reqId;
  try{
   await DB.doc(path).set({early:early||!done?1:0,ts:Date.now()});

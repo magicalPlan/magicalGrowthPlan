@@ -9,10 +9,6 @@
 
 const {fs} = require("../fs-meta");
 
-/* TODO(2026-12-21 삭제): ACC_RTDB_MIRROR 하위 호환 플래그. 계정 I/O 는 이미 Firestore 만 본다.
-   캐시·옛 탭이 빠지면 이 상수와 module.exports 의 ACC_RTDB_MIRROR 를 걷어낸다. */
-const ACC_RTDB_MIRROR = false;
-
 const PAY = {
   xpay: 1, pexpay: 1, lhpay: 1, cluepay: 1, craftpay: 1,
   shadypay: 1, peqdmpay: 1, facpay: 1, wflightpay: 1, calminepay: 1
@@ -67,10 +63,9 @@ function setAt(obj, rest, val) {
   let cur = obj;
   for (let i = 0; i < parts.length - 1; i++) {
     const k = parts[i];
-    const next = parts[i + 1];
-    if (cur[k] == null || typeof cur[k] !== "object") {
-      cur[k] = /^\d+$/.test(next) ? [] : {};
-    }
+    /* 숫자 키(시드 sd·레벨 등)여도 새 칸은 맵으로 만든다. 배열로 만들면 c/lhGot/123456789 가
+       길이 1억짜리 구멍 배열이 되어 Firestore 가 쓰기 전체를 거절한다. 이미 배열인 칸은 그대로 쓴다. */
+    if (cur[k] == null || typeof cur[k] !== "object") cur[k] = {};
     cur = cur[k];
   }
   const last = parts[parts.length - 1];
@@ -335,6 +330,35 @@ async function runFsTransaction(uid, rest, fn) {
   return {committed, snapshot: snapOf(nextVal)};
 }
 
+/* 영수증 하나를 조건으로 계정 지급을 Firestore 트랜잭션 한 번에 쓴다.
+   decide(doc, pay): 계정 문서 복사본(없으면 null)·영수증 값(없으면 null)을 보고 {patch?, ...} 를 돌려준다.
+   patch 가 있으면 계정 칸과 영수증 칸(예: lhpay/{sd})을 같은 트랜잭션에 쓰고, 없으면 아무것도 쓰지 않는다.
+   경합하면 decide 가 다시 불리므로 doc·pay 만 보고 결정해야 한다(바깥 상태 변경 금지).
+   돌려주는 값: 커밋된 시도의 decide 결과. */
+async function accPayTxn(uid, kind, key, decide) {
+  let out = null;
+  await fs().runTransaction(async tx => {
+    const ref = accDocRef(uid);
+    const pref = payDocRef(uid, kind, key);
+    const sn = await tx.get(ref);
+    const psn = await tx.get(pref);
+    const doc = sn.exists ? (sn.data() || {}) : null;
+    const pd = psn.exists ? (psn.data() || {}) : null;
+    const pay = pd ? (pd.v === undefined ? 1 : pd.v) : null;
+    out = decide(doc ? clone(doc) : null, pay) || null;
+    const patch = out && out.patch;
+    if (!patch) return;
+    const {accPatch, paySets} = splitPatch(patch, "");
+    if (Object.keys(accPatch).length) tx.set(ref, applyPatch(doc || {}, accPatch, "") || {});
+    paySets.forEach(op => {
+      const r = payDocRef(uid, op.kind, op.key);
+      if (op.val === null) tx.delete(r);
+      else tx.set(r, {v: op.val == null ? 1 : op.val});
+    });
+  });
+  return out;
+}
+
 function accRef(_db, absPath) {
   const parsed = parseAbs(absPath);
   return makeRef(parsed.uid, parsed.rest, {p: null});
@@ -367,6 +391,11 @@ function makeRef(uid, rest, cache) {
   };
 }
 
+/* 계정 쓰기는 uid 마다 트랜잭션 1회(읽기 1 + 쓰기 1). 서로 다른 문서라 FLUSH_PAR 개씩 동시에 돈다.
+   계정 쓰기에 실패한 uid 가 경로에 들어 있는 RTDB 칸(인덱스 삭제 등)은 쓰지 않고 남긴다. 다음 실행이 그 uid 만 다시 처리한다.
+   실패가 있으면 나머지를 다 처리한 뒤 첫 오류를 던진다. */
+const FLUSH_PAR = 8;
+const REST_CHUNK = 400;
 async function accFlushPatch(db, patch) {
   const rest = {};
   const byUid = {};
@@ -380,10 +409,44 @@ async function accFlushPatch(db, patch) {
     }
   });
   const uids = Object.keys(byUid);
-  for (const uid of uids) {
-    await accRef(db, "accounts/" + uid).update(byUid[uid]);
+  const failed = new Set();
+  let firstErr = null;
+  let next = 0;
+  async function worker() {
+    while (next < uids.length) {
+      const uid = uids[next++];
+      try {
+        await accRef(db, "accounts/" + uid).update(byUid[uid]);
+      } catch (e) {
+        failed.add(uid);
+        if (!firstErr) firstErr = e;
+      }
+    }
   }
-  if (Object.keys(rest).length) await db.ref().update(rest);
+  await Promise.all(Array.from({length: Math.min(FLUSH_PAR, uids.length)}, worker));
+  const keys = Object.keys(rest).filter(k => !failed.size || !splitPath(k).some(s => failed.has(s)));
+  for (let i = 0; i < keys.length; i += REST_CHUNK) {
+    const part = {};
+    keys.slice(i, i + REST_CHUNK).forEach(k => { part[k] = rest[k]; });
+    await db.ref().update(part);
+  }
+  if (firstErr) throw firstErr;
+}
+
+/* 자정 일일 작업 여러 개의 패치를 모아 한 번에 쓴다.
+   같은 사람이 시설·채굴·납품 등 여러 작업에 걸려도 계정 문서는 트랜잭션 1회로 끝난다.
+   after(fn): 계정·인덱스 쓰기가 모두 성공한 뒤 부를 일(tally 날짜 기록 등). 실패하면 부르지 않는다. */
+function accBatch() {
+  const patch = {};
+  const afters = [];
+  return {
+    add(p) { Object.assign(patch, p || {}); },
+    after(fn) { if (typeof fn === "function") afters.push(fn); },
+    async flush(db) {
+      if (Object.keys(patch).length) await accFlushPatch(db, patch);
+      for (const fn of afters) await fn();
+    }
+  };
 }
 
 async function accDeleteKind(_db, uid, kind) {
@@ -391,10 +454,11 @@ async function accDeleteKind(_db, uid, kind) {
 }
 
 module.exports = {
-  ACC_RTDB_MIRROR,
   PAY,
   accRef,
+  accPayTxn,
   accFlushPatch,
+  accBatch,
   accDeleteKind,
   applyPatch,
   applyOne,
