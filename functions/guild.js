@@ -1,6 +1,7 @@
 /* 협회 가입 RTDB 트리거.
    · guild/go/{uid}/{reqId} = { g, ts }
    · 서버: account/guild-join.js applyGuildJoin (계정 c.guild · 인원 수 · 회원 명부)
+   · 가장 적은 협회보다 10명 이상 많은 협회는 why=gap 으로 가입을 막는다.
    · 이어서 RTDB gmem/{협회}/{uid}=1 (협회 채팅 gchat/{협회} 읽기·쓰기 권한)
    · done.accTs = 계정 ts. 클라는 워터마크 sync.
    · 배포: firebase deploy --only functions:guildGo

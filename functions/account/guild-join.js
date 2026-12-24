@@ -6,6 +6,8 @@
        guildm/{협회 id}/u/{uid} = { n, at }   (회원 명부)
    · 이미 소속: why=have, g=소속 협회. 그 협회 명부가 비어 있으면(옛 클라 기록) 명부·인원 수를 이때 채운다.
    · 모르는 협회: why=bad
+   · 인원 균형: 가입 직전 meta/guilds 를 읽는다. 가장 적은 협회보다 GUILD_GAP(10)명 이상 많은 협회는 why=gap.
+     그런 협회가 둘 이상이면 해당하는 협회를 모두 막는다. 판정은 이 트랜잭션 안에서만 한다.
    · 협회 채팅 권한 RTDB gmem/{g}/{uid} 는 트리거(functions/guild.js)가 ok·have 모두에서 다시 쓴다.
    · 클라 PATCH 로 c/guild 금지: Firestore accountServerKeys · js/guild/guild.js guildStripPatch */
 "use strict";
@@ -15,6 +17,21 @@ const {fs} = require("../fs-meta");
 
 /* data/guild/list.js GUILDS 의 id 와 같게 둔다. */
 const GUILD_IDS = ["magical", "boqian", "suwol", "teradrop", "obscuritas"];
+/* 가장 적은 협회보다 이만큼 이상 많으면 그 협회 가입을 막는다. */
+const GUILD_GAP = 10;
+
+function guildCountOf(cnt, id) {
+  return Math.max(0, Math.floor(Number(cnt && cnt[id]) || 0));
+}
+
+/* 신청한 협회가 최소 인원보다 GUILD_GAP 이상 많으면 true. */
+function guildJoinBlocked(cnt, gid) {
+  let min = guildCountOf(cnt, GUILD_IDS[0]);
+  for (let i = 1; i < GUILD_IDS.length; i++) {
+    min = Math.min(min, guildCountOf(cnt, GUILD_IDS[i]));
+  }
+  return guildCountOf(cnt, gid) - min >= GUILD_GAP;
+}
 
 async function applyGuildJoin(uid, gid) {
   uid = String(uid || "");
@@ -29,6 +46,7 @@ async function applyGuildJoin(uid, gid) {
 
   return db.runTransaction(async tx => {
     const sn = await tx.get(accRef);
+    const cntSn = await tx.get(cntRef);
     const doc = sn.exists ? (sn.data() || {}) : null;
     const c = doc && doc.c && typeof doc.c === "object" ? doc.c : null;
     if (!c) return {ok: 0, why: "acc"};
@@ -45,6 +63,9 @@ async function applyGuildJoin(uid, gid) {
       return {ok: 0, why: "have", g: have};
     }
 
+    const cnt = cntSn.exists ? (cntSn.data() || {}) : {};
+    if (guildJoinBlocked(cnt, gid)) return {ok: 0, why: "gap"};
+
     tx.update(accRef, {"c.guild": gid, ts: now, sid: "guild"});
     tx.set(cntRef, {[gid]: FieldValue.increment(1)}, {merge: true});
     tx.set(memOf(gid), {n, at: now});
@@ -52,4 +73,4 @@ async function applyGuildJoin(uid, gid) {
   });
 }
 
-module.exports = {applyGuildJoin, GUILD_IDS};
+module.exports = {applyGuildJoin, guildJoinBlocked, GUILD_IDS, GUILD_GAP};
