@@ -317,7 +317,21 @@ function dlvCardGo(card){
 /* 가로 스와이프는 CSS overflow-x + scroll-snap 네이티브에 맡긴다.
    (JS pointer capture 는 세로 페이지 스크롤·네이티브 가로 스크롤을 같이 막았다.) */
 
-/* 갱신 버튼(우측 상단). 클릭 → 골드 차감(50→100→150) + 이 칸 의뢰 교체 + 아이콘 회전. 하루 합산 3회. */
+/* 갱신 회전을 그 자리에서 멈춘다. 골드 부족 클릭에서만 부른다. */
+function dlvRfHalt(b,im){
+ if(!b||!im)return;
+ try{
+  const tr=getComputedStyle(im).transform;
+  im.style.transition="none";
+  im.style.transform=tr&&tr!=="none"?tr:"none";
+ }catch(e){
+  im.style.transition="none";
+  im.style.transform="none"
+ }
+ b.classList.remove("spin")
+}
+/* 갱신 버튼(우측 상단). 클릭 → 골드 차감(50→100→150) + 이 칸 의뢰 교체 + 아이콘 회전. 하루 합산 3회.
+   골드 부족은 그릴 때 미리 보지 않고, 클릭했을 때만 본다. 그때 표시를 붉게 하고 회전을 멈춘다. */
 function dlvRfBtn(q){
  const left=dlvRfLeft(),refreshG=dlvRefreshG(),maxed=!left;
  const b=elT("button","dlv-rf"+(maxed?" g":""));b.type="button";
@@ -334,11 +348,24 @@ function dlvRfBtn(q){
   if(b.classList.contains("spin")||dlvRfBusy||dlvBusy)return;
   if(dlvRfLeft()<=0){dlvMsg("오늘은 갱신을 모두 썼다. (하루 "+dlvRfMax()+"회)",1);return}
   const cost=dlvRefreshG();
-  if((Number(C&&C.gd)||0)<cost){dlvMsg(cost+"골드가 필요하다.",1);return}
+  b.classList.remove("lack");
+  im.style.transition="";
+  im.style.transform="";
   b.classList.add("spin");
-  const done=()=>{b.classList.remove("spin");im.removeEventListener("transitionend",done)};
+  let spinT=0;
+  const done=()=>{if(spinT){clearTimeout(spinT);spinT=0}b.classList.remove("spin");im.removeEventListener("transitionend",done)};
   im.addEventListener("transitionend",done);
-  setTimeout(done,700);
+  spinT=setTimeout(done,700);
+  /* 클릭 순간에만 골드 판정. 화면을 다시 그릴 때는 붉게 칠하지 않는다. */
+  if((Number(C&&C.gd)||0)<cost){
+   im.removeEventListener("transitionend",done);
+   if(spinT){clearTimeout(spinT);spinT=0}
+   dlvRfHalt(b,im);
+   b.classList.add("lack");
+   b.setAttribute("aria-label",cost+"골드가 필요하다");
+   dlvMsg(cost+"골드가 필요하다.",1);
+   return
+  }
   dlvRfDo(q).then(r=>{
    const leftN=dlvRfLeft();
    drawCraftDelivery("「"+(r.nm||"의뢰")+"」(으)로 바꿨다. "+r.cost+"골드"+(leftN?" (다음 "+dlvRefreshG()+"골드 · 남은 "+leftN+"회)":" (오늘 갱신 소진)"))

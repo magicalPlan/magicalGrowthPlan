@@ -35,13 +35,13 @@
             [hidden]{display:none!important}
         </style>
         <!-- APP_VER·includeCss·includeHtml. 배포 시 APP_VER 와 include.js ?v= 를 같이 올린다. -->
-        <script src="js/common/include.js?v=1.0.2.163"></script>
+        <script src="js/common/include.js?v=1.0.2.164"></script>
         <script>
             /* FOUC 방지는 style.css 한 장만 기다린다. (theme·polish·시즌은 병렬 로드, 화면은 막지 않음)
                ?v=파일버전.APP_VER. 나루 /css·/master/css 모두 routes 가 Location 에 ?v= 유지. */
             var _cssPaint=includeCss("css/style.css","1.0.0.169");
             includeCss("css/theme-light.css","1.0.0.15");    /* 라이트 모드. docs/theme.md */
-            includeCss("css/polish.css","1.0.0.155");    /* UI 다듬기: 이 한 줄을 지우면 예전 모습으로 돌아간다 */
+            includeCss("css/polish.css","1.0.0.156");    /* UI 다듬기: 이 한 줄을 지우면 예전 모습으로 돌아간다 */
             includeCss("css/common/info-sheet.css","1.0.0.4");    /* 공용 인포 시트. html/common/info-sheet/ */
             includeCss("css/common/item-dialog.css","1.0.0.9");    /* 공용 아이템 설명 dialog. html/common/item-dialog/ */
             includeCss("css/common/pet-eq-dialog.css","1.0.0.3");  /* 사역마 장비 관리 dialog. html/common/pet-eq-dialog/ */
@@ -161,7 +161,7 @@
         <script src="js/alarm/inbox.js?v=1.0.0.32"></script>
         <script src="js/create.js?v=1.0.0.39"></script>    <!-- 캐릭터 제작. html/create/create.html -->
         <script src="js/create/craft.js?v=1.0.0.66"></script>    <!-- 마을 하위 공방 제작. rollProdMats · 밤하늘천 일일 · cfName DLVM -->
-        <script src="js/create/delivery.js?v=1.0.0.35"></script>    <!-- 납품 카드·가공 제작·납품 완료. craft.js 다음. -->
+        <script src="js/create/delivery.js?v=1.0.0.36"></script>    <!-- 납품 카드·가공 제작·납품 완료. craft.js 다음. -->
         <script src="js/pet/effect.js?v=1.0.0.34"></script>
         <script src="js/pet/trait.js?v=1.0.0.12"></script>    <!-- 사역마 특성 요청·합산. 변광석은 c/pets 배열 저장 -->
         <script src="js/pet/egg.js?v=1.0.0.45"></script>

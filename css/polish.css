@@ -462,6 +462,10 @@ html[data-theme="light"] #v-wev .clp-story.wait{background:#e0d5c2;opacity:.9}
 .dlv-rf{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:2.75em;margin:0;padding:2px 4px;border:0;border-radius:8px;background:transparent;color:var(--mu);font:inherit;line-height:1.1;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .dlv-rf img{width:22px;height:22px;display:block;object-fit:contain;opacity:.78;filter:brightness(0) invert(1);transition:transform .55s ease}
 .dlv-rf.spin img{transform:rotate(360deg)}
+/* 골드 부족은 클릭했을 때만. 아이콘·골드 글자를 붉게 하고 회전을 멈춘 자리에 둔다. */
+.dlv-rf.lack{color:var(--bad)}
+.dlv-rf.lack img{opacity:1;filter:brightness(0) saturate(100%) invert(58%) sepia(42%) saturate(1800%) hue-rotate(314deg) brightness(1.08);transition:none}
+.dlv-rf.lack small{opacity:1}
 .dlv-rf small{display:block;font-size:.72rem;font-weight:500;opacity:.8;white-space:nowrap;letter-spacing:-.02em;text-align:center}
 .dlv-vil{flex:0 0 auto;margin:0;padding:0;border:0;border-radius:0;font-size:.78rem;font-weight:500;color:var(--mu);opacity:.72;white-space:nowrap}
 /* 제목 ↔ 대사 간격(~30dp). */
@@ -476,6 +480,8 @@ html[data-theme="light"] #v-wev .clp-story.wait{background:#e0d5c2;opacity:.9}
 html[data-theme="light"] .dlv-card{background:var(--pn)}
 html[data-theme="light"] .dlv-rf{color:var(--mu)}
 html[data-theme="light"] .dlv-rf img{filter:none;opacity:.7}
+html[data-theme="light"] .dlv-rf.lack{color:var(--bad)}
+html[data-theme="light"] .dlv-rf.lack img{filter:brightness(0) saturate(100%) invert(22%) sepia(72%) saturate(2400%) hue-rotate(328deg);opacity:1}
 html[data-theme="light"] .dlv-vil{color:var(--mu);opacity:.75}
 html[data-theme="light"] .dlv-need li{border-color:var(--ln)}
 html[data-theme="light"] .dlv-need li.ok{color:#2e7d3a;border-color:#2e7d3a66}
