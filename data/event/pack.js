@@ -178,7 +178,7 @@ const EVENT_PACKS={
    kicker:"🎄 기간 한정 장기 의뢰",
    title:"호두까기 인형",
    /* 제목 옆 ▶. chapters/nutcracker.json 의 shard id. */
-   introShard:"nutcracker-1",
+   introShard:"nutcracker-intro",
    lead:"무도회! 영원한 무도회! 무도회를 방해하는 적군을 무찔러라! ... ...아. 그게 우리인가?",
    clueHelp:"타르타로스의 힘으로 만들어진 쥐 병정들과 전투한다. 그 동안에는 장기 토벌과 정기 출정에 참가할 수 없다. 중간에 돌아가면 지난 시간만큼의 절반만 받는다. 단서 조각이 가장 많이 나오는 곳이다."
   },
@@ -234,10 +234,10 @@ const EVENT_PACKS={
   /* 단계 공통값 → storyLock.n · CLP 목표/단계 (eventBindSteps). 숫자 변경은 여기만. */
   steps:[5000,10000,15000,20000],
   storyLock:[
+   {id:"nutcracker-1"},
    {id:"nutcracker-2"},
    {id:"nutcracker-3"},
-   {id:"nutcracker-4"},
-   {id:"nutcracker-5"}
+   {id:"nutcracker-4"}
   ],
   titles:[
    ["pet_nutcracker","무도회의 손님","끝나지 않는 무도회에서, 태엽 달린 알에 생명을 불어넣었다.",c=>{const ids=typeof PET_EV3!=="undefined"&&Array.isArray(PET_EV3.ids)?PET_EV3.ids:[];return (c.stats&&c.stats.petEv3||0)>=1||(c.pets||[]).some(q=>q&&ids.indexOf(q.sp)>=0)}]

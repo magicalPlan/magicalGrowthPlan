@@ -20,6 +20,13 @@
       "file": "chapters/shady.json?v=2",
       "order": 3,
       "world": true
+    },
+    {
+      "id": "nutcracker",
+      "title": "호두까기 인형",
+      "file": "chapters/nutcracker.json?v=8",
+      "order": 4,
+      "world": true
     }
   ]
 }
