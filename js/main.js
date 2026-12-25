@@ -680,9 +680,9 @@ async function enterGame(){UID=AUTH.uid;AUTH.jc=AUTH.jc||lget("mgr_jc_"+UID)||""
  try{await rstCheck(true)}catch(e){}
  const frx=fullRestore();
  if(frx)save();
- else if(typeof pubLogin==="function")pubLogin();else pubRemember();
+ else if(typeof pubLogin==="function")pubLogin().then(()=>{if(C&&typeof pubLast!=="undefined"&&!pubLast&&typeof pubFall==="function")pubFall()});else pubRemember();
  /* 서버가 붙인 휴면(c/dm)이면 여기서 먼저 풀고 공개 사진을 복구한다. 허브 onlineOnce 가 la 를 이어서 맞춘다. */
- if(C){try{wakeDm()}catch(e){}pubFall()}
+ if(C){try{wakeDm()}catch(e){}}
  await boot();checkFounder();setTimeout(checkComp,1500);
  if(frx){regPlayer(true);setTimeout(()=>alertBox("🎁 기록 복구","오류로 사라졌던 '"+C.n+"'의 기록을 백업으로 되돌렸습니다.\n레벨 "+C.lv+" · 칭호 "+C.titles.length+"개 · 무기와 마력 각인까지 모두 돌아왔어요.\n점검 보상과 복구 보상은 잠시 뒤 따로 도착합니다.\n불편을 드려 죄송합니다."),800)}}
 /* 비밀 코드·로그인 화면·메일 연동·앱 기동: js/auth/login.js */

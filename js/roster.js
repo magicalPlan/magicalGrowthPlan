@@ -7,7 +7,7 @@
    레벨순은 lv 다음 pw 로 받는다. 페이지 커서도 그 순서를 따른다.
    이름을 입력하면 apiRosterFind 가 Firestore who.nl 접두어(정확 일치 포함)·최대 20명만 쿼리한다.
    정렬별 목록은 약 45초 동안 메모리에 두어, 탭을 다시 열 때 바로 보여 준다.
-   휴면(dm==1)은 활성 목록을 다 받은 뒤 따로 받아, 최하단 '화원'으로만 그린다.
+   휴면(dm==1)은 활성 목록을 다 받은 뒤 20명씩 따로 받아, 최하단 '화원'으로만 그린다.
    공개 사진은 스윕에서 하드 삭제되므로 카드에도 올리지 않는다(이니셜만). */
 const RS_PAGE=20,RS_TTL=45000;
 let RS=[],RSD=[],rsHits=[],rsQ="",rsS="pw",rsEdge=null,rsDone=false,rsBusy=false,rsGen=0,rsFindGen=0,rsFindBusy=false,rsFindErr=false,rsFindT=null,rsShown=RS_PAGE,rsBag={},rsDmEdge=null,rsDmDone=false,rsDmBusy=false;
@@ -46,13 +46,11 @@ async function rsLoad(){if(rsBusy||rsDone||!(typeof playersFs==="function"&&play
  catch(e){if(gen===rsGen)rsDone=true;return -1}finally{rsBusy=false}}
 async function rsLoadDm(){if(rsDmBusy||rsDmDone||!(typeof playersDmPage==="function"))return 0;const gen=rsGen;rsDmBusy=true;let added=0;
  try{
-  for(;;){
-   const sn=await playersDmPage(RS_PAGE,rsDmEdge&&rsDmEdge.id?rsDmEdge:null),raw=sn&&sn.docs||[];
-   if(gen!==rsGen)return 0;const seen={};RSD.forEach(p=>seen[p.u]=1);
-   raw.forEach(d=>{if(seen[d.id])return;const v=d.data()||{};if(!v.n)return;seen[d.id]=1;RSD.push(Object.assign({u:d.id},v));added++});
-   if(raw.length){const last=raw[raw.length-1],d=last.data()||{};rsDmEdge={v:Math.max(0,Number(d.pw)||0),id:last.id,n:1}}
-   if(raw.length<RS_PAGE){rsDmDone=true;break}
-  }
+  const sn=await playersDmPage(RS_PAGE,rsDmEdge&&rsDmEdge.id?rsDmEdge:null),raw=sn&&sn.docs||[];
+  if(gen!==rsGen)return 0;const seen={};RSD.forEach(p=>seen[p.u]=1);
+  raw.forEach(d=>{if(seen[d.id])return;const v=d.data()||{};if(!v.n)return;seen[d.id]=1;RSD.push(Object.assign({u:d.id},v));added++});
+  if(raw.length){const last=raw[raw.length-1],d=last.data()||{};rsDmEdge={v:Math.max(0,Number(d.pw)||0),id:last.id,n:1}}
+  if(raw.length<RS_PAGE)rsDmDone=true;
   rsSnapSave();return added}
  catch(e){if(gen===rsGen)rsDmDone=true;return -1}finally{rsDmBusy=false}}
 function rsCard(p,dormant){const c=document.createElement("button");c.type="button";c.className="ros-card"+(p.u===UID?" me":"")+(dormant?" dm":"");c.onclick=()=>openProfile(p.u);
@@ -75,7 +73,7 @@ function rsDraw(){const box=$("#rsl");if(!box)return;const q=rsQ.trim(),L=rsList
  else{show.forEach(p=>box.appendChild(rsCard(p,false)));
   if(rsDone&&RSD.length){box.appendChild(elT("p","ros-dm-h","화원 · 휴면 계정"));rsDmList().forEach(p=>box.appendChild(rsCard(p,true)))}}}
 function rsAtEnd(){if($("#v-roster").hidden)return false;const box=$("#rsl");if(!box)return false;return box.getBoundingClientRect().bottom<=innerHeight+160}
-async function rsMore(){if($("#v-roster").hidden||rsBusy||rsDmBusy)return;if(rsQ.trim()){if(rsShown<rsList().length){rsShown=Math.min(rsList().length,rsShown+RS_PAGE);rsDraw()}return}if(rsShown<rsList().length){rsShown=Math.min(rsList().length,rsShown+RS_PAGE);rsDraw();rsFill();return}if(!rsDone){const n=await rsLoad();if($("#v-roster").hidden)return;if(n>0)rsShown=Math.min(rsList().length,rsShown+RS_PAGE);rsDraw();rsFill();return}if(!rsDmDone){await rsLoadDm();if($("#v-roster").hidden)return;rsDraw()}}
+async function rsMore(){if($("#v-roster").hidden||rsBusy||rsDmBusy)return;if(rsQ.trim()){if(rsShown<rsList().length){rsShown=Math.min(rsList().length,rsShown+RS_PAGE);rsDraw()}return}if(rsShown<rsList().length){rsShown=Math.min(rsList().length,rsShown+RS_PAGE);rsDraw();rsFill();return}if(!rsDone){const n=await rsLoad();if($("#v-roster").hidden)return;if(n>0)rsShown=Math.min(rsList().length,rsShown+RS_PAGE);rsDraw();rsFill();return}if(!rsDmDone){await rsLoadDm();if($("#v-roster").hidden)return;rsDraw();rsFill()}}
 function rsFill(){if($("#v-roster").hidden||rsBusy||rsDmBusy||!rsAtEnd())return;if(rsQ.trim()){if(rsShown<rsList().length)rsMore();return}if(rsShown<rsList().length||!rsDone||!rsDmDone)rsMore()}
 async function roster(){show("roster");const box=$("#rsl");$("#rsq").value=rsQ;$("#rss").value=rsS;
  if(!XON()){RS=[];RSD=[];rsDone=true;rsDmDone=true;box.innerHTML="<p class='hint'>서버에 연결되어야 등록자 목록을 볼 수 있다.</p>";$("#rsh").textContent="";return}

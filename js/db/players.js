@@ -1,9 +1,8 @@
 /* 명부 who · 공개 카드 players — Firestore 전용.
    who: 사진 없음 · 이름 접두어 검색. players: 프로필·친구·등록자 pw/lv 목록(페이지)·전투력 1위.
-   등록자 첫 화면 목록은 dm==0 만, n·im·ts·ti·tn·lv·pw·dm 칸만 받는다. 레벨순은 lv 다음 pw. 휴면(dm==1)은 목록을 다 받은 뒤 따로 받는다. 상세는 클릭 때 players/{uid} 전체.
+   등록자 첫 화면 목록은 dm==0 만, n·im·ts·ti·tn·lv·pw·dm 칸만 받는다. 레벨순은 lv 다음 pw. 휴면(dm==1)은 활성 목록을 다 받은 뒤 20명씩 따로 받는다. 상세는 클릭 때 players/{uid} 전체.
    대련 검색·전적·이벤트 순위는 duel/roster(RTDB).
    회귀 마커는 카드와 별도: meta/rst · rstu/{uid} · rr/{uid} (js/notice.js · accountRst). */
-let PLC=null,PLT=0,PLP=null;
 const PL_TTL=300000;
 const WHO_PAGE=250;
 function whoFs(){if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);return FS}
@@ -36,9 +35,6 @@ async function whoFsGrabAll(){
  }
  return{docs}
 }
-function plAll(maxAge){if(PLC&&Date.now()-PLT<(maxAge==null?PL_TTL:maxAge))return Promise.resolve(PLC);if(PLP)return PLP;
- PLP=whoFsGrabAll().then(sn=>{PLC=sn;PLT=Date.now();PLP=null;return sn},e=>{PLP=null;throw e});
- return PLP}
 /* 휴면 who 문서만. 운영자 전체 보상이 활성 계정을 가릴 때 쓴다. */
 async function whoDmIds(){
  const fs=whoFs();if(!fs)throw new Error("FS");
@@ -112,4 +108,4 @@ function playersDmPage(limit,after){
  if(after&&after.id!=null)q=q.after([Math.max(0,Number(after.v)||0),after.id]);
  return q.grab()
 }
-function plClear(){PLC=null;PLT=0;DUC=null;DUT=0;TOPC=null;TOPT=0;TOPP=null}
+function plClear(){DUC=null;DUT=0;TOPC=null;TOPT=0;TOPP=null}

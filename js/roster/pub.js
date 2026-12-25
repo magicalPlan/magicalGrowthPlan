@@ -22,7 +22,7 @@ function pubSame(a,b){if(a==null||b==null)return a==null&&b==null;if(typeof a===
    읽기에 실패하면 기억하지 않는다. 다음 저장이 다시 맞춘다. */
 function pubLogin(){if(!pubReady())return Promise.resolve();if(pubLoginP)return pubLoginP;
  pubLoginP=(async()=>{
-  whoPut(true);
+  whoLoginSync();
   let cur=null,missing=false;
   try{const s=await playersGet(UID);if(s&&s.exists)cur=s.data()||{};else missing=true}catch(e){return}
   if(!pubReady())return;
@@ -51,13 +51,29 @@ function pubSync(){if(ROSTER_PUB_PAUSE||!pubReady())return;if(!pubLast){if(!pubL
  playersFsPatch(UID,patch).catch(()=>{if(pubLast===next)pubLast=prev});whoPut()}
 /* 사진 없는 명부(Firestore who). 이름 검색은 이 칸만 읽고, 프로필 사진은 players/{나}/im 만 따로 받는다.
    whoPut(): 일반 저장은 WHO_MS(3초) 모아 한 번. 본문(JSON)이 직전과 같으면 patch 생략.
-   whoPut(true): 로그인·타락·프로필·접속·회귀 직후만 즉시 flush.
+   whoPut(true): 타락·프로필·접속·회귀 직후만 즉시 flush. 로그인은 who 검색 칸을 읽어 다른 칸만 고친다.
    검색에 쓰는 n·nl·lv·ti·tn·pw 만 클라가 맞춘다. 휴면 dm 은 접속 해제와 휴면 스윕만 쓴다.
    la(휴면)는 Firestore activity/{uid} 만(actTouch). 허브 전투력·출정 자리 p 는 여기와 무관. */
 /* who 클라 칸.
    dm(0/1) 해제는 접속 시 whoClearDm(onlineOnce·wakeDm)만. 평소 whoFlush 에 dm 을 넣지 않는다.
    lv 는 이름 검색 카드가 who 에서 읽는다. */
-function whoClientBody(){const b=pubCard(),n=String(b.n||"").slice(0,20);return{n,nl:n.toLowerCase(),lv:Math.max(1,Number(b.lv)||1),ti:String(b.ti||"").slice(0,40),tn:String(b.tn||"").slice(0,40),pw:Math.max(0,Number(b.pw)||0),v:null,fl:null,dz:null,du:null,ev:null,db:null}}
+function whoClientBody(){const n=String(C&&C.n||"").slice(0,20);let power=0;try{power=typeof pw==="function"?pw():0}catch(e){power=0}
+ return{n,nl:n.toLowerCase(),lv:Math.max(1,Number(C&&C.lv)||1),ti:String(C&&C.ti||"").slice(0,40),tn:String(typeof tiName==="function"?tiName(C&&C.ti):"").slice(0,40),pw:Math.max(0,Number(power)||0)}}
+/* 로그인 때 who 검색 칸을 읽어, 다른 칸만 고친다. 같으면 쓰지 않는다.
+   옛 칸 정리는 이 브라우저에서 계정마다 한 번만 한다. */
+const WHO_LOGIN_SEL=["n","nl","lv","pw","ti","tn"];
+const WHO_OLD={v:null,fl:null,dz:null,du:null,ev:null,db:null,g:null,a:null,rv:null,on:null};
+function whoTrimOld(){if(!UID)return;const k="mgr_who_trim_"+UID;try{if(localStorage.getItem(k)==="1")return}catch(e){}
+ const fs=whoFsReady();if(!fs)return;
+ fs.doc("who/"+UID).patch(WHO_OLD).then(()=>{try{localStorage.setItem(k,"1")}catch(e){}},()=>{})}
+function whoLoginSync(){if(ROSTER_PUB_PAUSE||!C||!UID||!C.n)return;const fs=whoFsReady();if(!fs)return;
+ const b=whoClientBody(),s=JSON.stringify(b);whoLastSent=s;
+ fs.doc("who/"+UID).get({mask:WHO_LOGIN_SEL}).then(sn=>{
+  const cur=sn&&sn.exists?sn.data()||{}:{};
+  const patch={};WHO_LOGIN_SEL.forEach(k=>{if(!pubSame(b[k],cur[k]))patch[k]=b[k]});
+  if(!Object.keys(patch).length){whoTrimOld();return}
+  fs.doc("who/"+UID).patch(patch).then(()=>whoTrimOld(),()=>{if(whoLastSent===s)whoLastSent=null});
+ },()=>{if(whoLastSent===s)whoLastSent=null;whoPut(true)})}
 /* 휴면 표시 해제(dm:0). FS who. isDm 은 dm===1 만 본다. */
 function whoClearDm(){if(!UID)return;const fs=whoFsReady();if(fs)fs.doc("who/"+UID).patch({dm:0}).catch(()=>{})}
 /* 대련장 전용 슬림 명부. 이름·전적·대련중만. 이벤트 점수(ev)는 서버(duelDevScore)만 쓴다.
