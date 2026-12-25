@@ -423,6 +423,7 @@
    {id:"focus",ic:"🌀",nm:"마력 결집",ds:"마력이 몸 한 점으로 모여든다. 그곳이 바로 약점이다.",w:25,best:"weak"}];
    const BA={str:{ic:"⚔",nm:"강타"},def:{ic:"🛡",nm:"방어 태세"},weak:{ic:"✦",nm:"약점 노리기"}};
    const bpT={};
+   /* 타락에서 풀리면 절망도는 그 날 하한 + RECOVER_DZ. 숫자만 고치면 바뀐다. */
    const RECOVER_DZ=30,HIT_CD=120000,SELF_CD=300000,RAID_DZ=2;
 
 
