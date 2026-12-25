@@ -6,9 +6,9 @@
       · on/la/dm/im 은 클라·휴면 경로가 유지(미러는 g·lv·a·t·pet·pw 등).
    2) 자동 미러 없음. 옛 RTDB accounts 감시(rosterMirrorWatch·WatchG/A/T/Pet·PetsWatch·CreateWatch)는
       계정 본선이 Firestore 로 옮겨 반응하지 않게 되어 지웠다. 콘솔에서도 삭제한다.
-   accounts/c 이관: ROSTER_MIRROR_PAUSE=true → sync no-op.
    계정 읽기는 Firestore accounts. RTDB accounts 는 보지 않는다.
-   클라 ROSTER_PUB_PAUSE 와 같이 켠다. 이관 후 false 로 되돌리고 재배포.
+   평소 공개 카드는 클라가 저장 때 맞춘다. 이 함수는 운영자 강제 동기화다.
+   ROSTER_MIRROR_PAUSE=true 이면 sync no-op. 클라 ROSTER_PUB_PAUSE 와 같이 둔다.
    배포: firebase deploy --only functions:rosterMirrorSync */
 "use strict";
 
@@ -18,9 +18,8 @@ const {traitIs, traitFx} = require("./account/char-traits");
 const {accRef} = require("./account/acc-io");
 const {petCur, petEff, todayStr, wfPack, wfLvFrom} = require("./account/boost");
 
-/* accounts/c 이관 중 true. false 로 바꾸면 수동 sync 재개.
-   서버 몫 칸(g·lv·a·t·pet)을 평소에 누가 채울지 정한 뒤 클라 ROSTER_PUB_PAUSE 와 같이 푼다. */
-const ROSTER_MIRROR_PAUSE = true;
+/* true 이면 운영자 강제 동기화가 503. 평소 공개 카드는 클라가 쓴다. */
+const ROSTER_MIRROR_PAUSE = false;
 
 const CHUNK = 80;
 const UID_RE = /^[A-Za-z0-9]{8,128}$/;
@@ -217,7 +216,6 @@ function buildPlayers(c, mode, ts) {
     a: attrsTxt(c).slice(0, 80),
     v: String(c.v || "").slice(0, 24),
     lv: Math.max(1, Number(c.lv) || 1),
-    cl: Math.max(0, Number(c.cl) || 0),
     pw: mirrorPw(c),
     ti: String(c.ti || "").slice(0, 40),
     tn: "",
@@ -226,7 +224,6 @@ function buildPlayers(c, mode, ts) {
     ts
   };
   if (mode === "rst") {
-    body.cl = 0;
     body.dz = 0;
     body.wp = "없음";
     body.du = {w: 0, l: 0};
@@ -236,8 +233,6 @@ function buildPlayers(c, mode, ts) {
     body.ev = null;
     body.fc = null;
     body.wf = null;
-    body.ex = Math.max(0, Number(c.ex) || 0);
-    body.hf = c.healOff ? 1 : 0;
   }
   return body;
 }
