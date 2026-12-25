@@ -2,13 +2,11 @@
    화면은 html/duel/arena.html. 상위 메뉴는 실전(html/home/main.html). 옆의 장기 의뢰는 html/act/ord.html 과 js/act/ord.js 이다.
    마을 화면은 duWatch 를, 메뉴와 프로필은 arena, duChallenge 를, 주기 확인은 devClaim, duPoll 을 그대로 부른다. */
 let unDu=null,DUI=[],duVer={},duBusy=false;
-// 대련 중 표시: 대련을 시작하면 내 플레이어 기록에 시작 시각(db)을 남기고, 끝나면 0으로 지운다.
+// 대련 중 표시: 대련을 시작하면 대련 명부에 시작 시각(db)을 남기고, 끝나면 0으로 지운다.
 // 표시가 DU_BUSY(30분)보다 오래되면(창을 그냥 닫은 경우 등) 대련 중이 아닌 것으로 본다.
 const duOn=()=>!!(C&&C.du&&!C.du.fin),duBusyOf=p=>!!p&&Number(p.db)>0&&Date.now()-Number(p.db)<DU_BUSY;
-function duMark(){if(!AUTH.uid)return;const db=duOn()?(C.du.t0||Date.now()):0;
- if(typeof playersFsPatch==="function")playersFsPatch(UID,{db}).catch(()=>{});
- if(C&&typeof duRosterBody==="function"){const d=duRosterBody();d.db=db;DB.doc("duel/roster/"+UID).patch(d).catch(()=>{})}
- else DB.doc("duel/roster/"+UID+"/db").set(db).catch(()=>{})}
+function duMark(){if(!AUTH.uid)return;if(typeof duRosterFlush==="function")duRosterFlush();
+ else{const db=duOn()?(C.du.t0||Date.now()):0;DB.doc("duel/roster/"+UID+"/db").set(db).catch(()=>{})}}
 const duEl=()=>DU_SPS[(C&&C.a&&C.a[0])]?C.a[0]:"불";
 async function duHash(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 const duArr=v=>Array.isArray(v)?v:v&&typeof v==="object"?Object.keys(v).sort((a,b)=>a-b).map(k=>v[k]):[];

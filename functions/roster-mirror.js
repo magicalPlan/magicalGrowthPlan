@@ -239,26 +239,25 @@ function buildPlayers(c, mode, ts) {
 
 function buildWho(c, mode, playersBody) {
   const n = String(playersBody.n || "").slice(0, 20);
-  const body = {
+  /* 이름 검색이 읽는 칸만 남긴다. dm 은 휴면 경로가 유지한다. */
+  return {
     n,
     nl: n.toLowerCase(),
-    g: String(c.g || "").slice(0, 2),
-    a: String(playersBody.a || "").slice(0, 40),
-    v: String(c.v || "").slice(0, 24),
     lv: playersBody.lv,
     pw: playersBody.pw,
     ti: playersBody.ti,
     tn: playersBody.tn,
-    rv: playersBody.rv
+    g: FieldValue.delete(),
+    a: FieldValue.delete(),
+    v: FieldValue.delete(),
+    rv: FieldValue.delete(),
+    dz: FieldValue.delete(),
+    fl: FieldValue.delete(),
+    db: FieldValue.delete(),
+    du: FieldValue.delete(),
+    ev: FieldValue.delete(),
+    on: FieldValue.delete()
   };
-  if (mode === "rst") {
-    body.dz = 0;
-    body.fl = null;
-    body.db = null;
-    body.du = FieldValue.delete();
-    body.ev = FieldValue.delete();
-  }
-  return body;
 }
 
 async function collectUids(db, hint) {

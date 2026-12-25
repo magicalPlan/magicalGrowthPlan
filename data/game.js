@@ -39,7 +39,7 @@
    /* 회원 탈퇴 Cloud Function (asia-southeast1). js/setting/setting.js leaveAccount 가 호출. */
    const FB_LEAVE_URL="https://asia-southeast1-magical-growth.cloudfunctions.net/accountLeave";
    /* 등록자 미러 강제 맞춤 (운영자). js/notice.js rosterMirrorCall. 캐릭터는 안 바꿈.
-      평시: 등급·레벨·속성·특성·사역마·이름·마을·칭호·전투력은 저장할 때 클라 pubSync/whoPut(FS)가 맞춘다.
+      평시: 공개 카드는 저장할 때 클라 pubSync 가 맞춘다. 이름 명부 who 는 검색용 이름·레벨·칭호·전투력만 whoPut 이 맞춘다.
       rosterMirrorSync 는 어긋난 공개 카드·명부를 계정 기준으로 다시 쓸 때만 쓴다. */
    const FB_ROSTER_MIRROR_URL="https://asia-southeast1-magical-growth.cloudfunctions.net/rosterMirrorSync";
    /* 마을 경쟁 합계 맞춤 (운영자). js/notice.js guardSyncCall. guard → guardt. */
