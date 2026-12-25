@@ -3,7 +3,7 @@
       body(JSON): { mode?: "sync"|"rst", uids?: string[] }
       · accounts/{uid}/c 를 읽어 FS players·who merge.
       · 계정/이름 없으면 FS players·who 삭제 + RTDB duel/roster 삭제.
-      · on/la/dm/im 은 클라·휴면 경로가 유지(미러는 g·lv·a·t·pet·pw 등).
+      · dm/im 은 클라·휴면 경로가 유지한다. la 는 activity 에만 둔다. 미러는 g·lv·a·t·pet·pw 등을 계정 기준으로 다시 쓴다.
    2) 자동 미러 없음. 옛 RTDB accounts 감시(rosterMirrorWatch·WatchG/A/T/Pet·PetsWatch·CreateWatch)는
       계정 본선이 Firestore 로 옮겨 반응하지 않게 되어 지웠다. 콘솔에서도 삭제한다.
    계정 읽기는 Firestore accounts. RTDB accounts 는 보지 않는다.
@@ -17,6 +17,7 @@ const {getAuth} = require("firebase-admin/auth");
 const {traitIs, traitFx} = require("./account/char-traits");
 const {accRef} = require("./account/acc-io");
 const {petCur, petEff, todayStr, wfPack, wfLvFrom} = require("./account/boost");
+const {FieldValue} = require("firebase-admin/firestore");
 
 /* true 이면 운영자 강제 동기화가 503. 평소 공개 카드는 클라가 쓴다. */
 const ROSTER_MIRROR_PAUSE = false;
@@ -226,11 +227,11 @@ function buildPlayers(c, mode, ts) {
   if (mode === "rst") {
     body.dz = 0;
     body.wp = "없음";
-    body.du = {w: 0, l: 0};
+    body.du = FieldValue.delete();
     body.fl = null;
     body.db = null;
     body.dr = null;
-    body.ev = null;
+    body.ev = FieldValue.delete();
     body.wf = null;
   }
   return body;
@@ -254,7 +255,8 @@ function buildWho(c, mode, playersBody) {
     body.dz = 0;
     body.fl = null;
     body.db = null;
-    body.du = {w: 0, l: 0};
+    body.du = FieldValue.delete();
+    body.ev = FieldValue.delete();
   }
   return body;
 }

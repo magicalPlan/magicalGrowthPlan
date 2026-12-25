@@ -423,7 +423,7 @@ function drawRst(){const box=$("#rstbox");if(!box)return;if(box.querySelector(".
  const pb=elT("button","btn","이 사람만 회귀"),pm=elT("p","msg","");pb.type="button";pb.style.cssText="width:auto;margin:0;padding:9px 14px";pb.onclick=()=>rstOne(pb,inp,pm);row.append(inp,pb);one.box.append(row,pm);box.appendChild(one.c);
  const sync=rstFoldCard("📋 명부 강제 동기화 (운영자 전용)","roster","",false);
  sync.box.append(elT("p","hint","미러만 한다. 서버가 accounts 기준으로 등록자(players)·명부(who)를 다시 쓸 뿐, 캐릭터 본문·회귀는 하지 않는다. 평시에는 저장할 때 클라가 등급·레벨·속성·특성·사역마·이름·마을·칭호·전투력을 맞춘다. 이 버튼은 어긋난 전체를 강제할 때 쓴다."),
-  elT("p","hint","이름·등급·특성·속성·레벨·전투력·칭호·사역마 요약을 맞춘다. 접속·휴면·사진(on/dm/im)·activity.la 는 건드리지 않는다."));
+  elT("p","hint","이름·등급·특성·속성·레벨·전투력·칭호·사역마 요약을 맞춘다. 휴면·사진(dm/im)·activity.la 는 건드리지 않는다."));
  const sb=elT("button","btn","명부 강제 동기화"),sm=elT("p","msg","");sb.type="button";sb.onclick=()=>rosterForceRun(sb,sm);sync.box.append(sb,sm);box.appendChild(sync.c);
  const gsync=rstFoldCard("⚔ 마을 경쟁 합계 동기화 (운영자 전용)","guard","",false);
  gsync.box.append(elT("p","hint","개인 점수(guard/{주}/{마을}/{uid})를 읽어 허브용 합계(guardt/{주}/{마을}={tot,n})를 덮어쓴다. 규칙에 guardt 가 빠진 뒤·합계가 어긋났을 때 쓴다."),
@@ -579,9 +579,11 @@ async function admGrantIds(){let ids=[];
  try{ids=await accIds()}catch(e){}
  return ids.filter(u=>/^[A-Za-z0-9]{8,128}$/.test(u))}
 /* 전체 보상용. who.dm=1(휴면·화원)은 빼고, accounts 본문은 받지 않는다.
+   휴면 UID 는 who 에서 dm==1 인 문서만 받는다.
    시즌 회귀(rstRun)는 admGrantIds 전체(휴면 포함)를 쓴다. */
-async function admGrantActiveIds(){const ids=await admGrantIds();let dm={};
- try{const sn=typeof plAll==="function"?await plAll(0):null;(sn&&sn.docs||[]).forEach(d=>{const p=d.data()||{};if(Number(p.dm)===1)dm[d.id]=1})}catch(e){}
+async function admGrantActiveIds(){const ids=await admGrantIds();const dm={};
+ const gone=typeof whoDmIds==="function"?await whoDmIds():[];
+ (gone||[]).forEach(u=>{if(u)dm[u]=1});
  return ids.filter(u=>!dm[u])}
 async function admGrantSave(uid,r){if(uid===UID&&C){admGrantOnChar(C,r);try{if(typeof titleState==="function")titleState()}catch(e){}try{save();await saveCloud(true)}catch(e){throw e||new Error("save")}return "self"}
  /* 존재만 확인(이름 칸). 본문 전체는 받지 않는다. */

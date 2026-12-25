@@ -681,7 +681,7 @@ async function enterGame(){UID=AUTH.uid;AUTH.jc=AUTH.jc||lget("mgr_jc_"+UID)||""
  const frx=fullRestore();
  if(frx)save();
  else if(typeof pubLogin==="function")pubLogin();else pubRemember();
- /* 서버가 붙인 휴면(c/dm)이면 여기서 먼저 풀고 공개 사진을 복구한다. 허브 onlineOnce 가 la·on 을 이어서 맞춘다. */
+ /* 서버가 붙인 휴면(c/dm)이면 여기서 먼저 풀고 공개 사진을 복구한다. 허브 onlineOnce 가 la 를 이어서 맞춘다. */
  if(C){try{wakeDm()}catch(e){}pubFall()}
  await boot();checkFounder();setTimeout(checkComp,1500);
  if(frx){regPlayer(true);setTimeout(()=>alertBox("🎁 기록 복구","오류로 사라졌던 '"+C.n+"'의 기록을 백업으로 되돌렸습니다.\n레벨 "+C.lv+" · 칭호 "+C.titles.length+"개 · 무기와 마력 각인까지 모두 돌아왔어요.\n점검 보상과 복구 보상은 잠시 뒤 따로 도착합니다.\n불편을 드려 죄송합니다."),800)}}
@@ -807,10 +807,8 @@ let alertAfter=null;
 function alertBox(t,x,after){alertAfter=typeof after==="function"?after:null;$("#alt").textContent=t;$("#alx").textContent=x;$("#alo").hidden=false;$("#alc").focus({preventScroll:true})}
 $("#alc").onclick=()=>{$("#alo").hidden=true;const cb=alertAfter;alertAfter=null;if(typeof cb==="function")try{cb()}catch(e){}};
 setInterval(()=>{if(C&&!$("#v-hub").hidden){hubGuard(typeof hgFail!=="undefined"&&hgFail);hubBoss()}},30000);
-let ONL=[],onAt=0,laAt=0,onOnce=false;
-const isOn=p=>!!p&&Number(p.on)>Date.now()-ON_WIN;
+let laAt=0,onOnce=false;
 const isDm=p=>!!p&&Number(p.dm)===1;
-function onlineStamp(){if(!onAt)onAt=Date.now();return onAt}
 /* la: 이번 탭 마지막 활동. Firestore activity/{uid} 본선(휴면 스윕). */
 function ensureLa(){if(!laAt)laAt=Date.now();return laAt}
 function fsAct(){if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);return FS}
@@ -824,13 +822,13 @@ function dmRepubPic(){if(!C||!C.img||!UID||!DB||LOCAL||typeof XON!=="function"||
  try{regPlayer(true)}catch(e){}}
 /* 휴면(dm===1)이면 풀고 activity.la 를 지금으로. accounts c/dm 은 save diff 로 0. 공개 사진 재업로드. */
 function wakeDm(){if(!C||Number(C.dm)!==1)return false;C.dm=0;laAt=Date.now();try{save()}catch(e){}
- if(UID&&!LOCAL&&typeof XON==="function"&&XON()){if(typeof playersFsPatch==="function")playersFsPatch(UID,{dm:0});if(typeof whoClearDm==="function")whoClearDm()}
+ if(UID&&!LOCAL&&typeof XON==="function"&&XON()){if(typeof playersFsPatch==="function")playersFsPatch(UID,{dm:0}).catch(()=>{});if(typeof whoClearDm==="function")whoClearDm()}
  try{actTouch()}catch(e){}try{whoLastSent=null;whoPut(true)}catch(e){}dmRepubPic();return true}
-/* 허브 첫 진입: on(보스 산정)·activity.la·dm 해제, 필요 시 공개 사진 복구. */
-function onlineOnce(){if(onOnce||!AUTH.uid||!C||LOCAL||!XON())return;onOnce=true;laAt=Date.now();const on=onlineStamp();
+/* 허브 첫 진입: activity.la·dm 해제, 필요 시 공개 사진 복구. */
+function onlineOnce(){if(onOnce||!AUTH.uid||!C||LOCAL||!XON())return;onOnce=true;laAt=Date.now();
  const woke=Number(C.dm)===1;if(woke){C.dm=0;try{save()}catch(e){}}
  /* players/who dm 은 시즌 회귀 등으로 C.dm 만 빠진 뒤에도 남을 수 있어, 접속 때 항상 0 으로 둔다. FS players·who 만. */
- if(typeof playersFsPatch==="function")playersFsPatch(UID,{on,dm:0});
+ if(typeof playersFsPatch==="function")playersFsPatch(UID,{dm:0}).catch(()=>{});
  if(typeof whoClearDm==="function")whoClearDm();try{actTouch()}catch(e){}whoPut(true);if(woke)dmRepubPic();
  /* 계정에 남은 data URL 원본 → Storage URL 로 치환(용량). */
  try{if(C&&imgIsData(C.img))pubPic()}catch(e){}}

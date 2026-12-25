@@ -39,7 +39,8 @@
    /* 회원 탈퇴 Cloud Function (asia-southeast1). js/setting/setting.js leaveAccount 가 호출. */
    const FB_LEAVE_URL="https://asia-southeast1-magical-growth.cloudfunctions.net/accountLeave";
    /* 등록자 미러 강제 맞춤 (운영자). js/notice.js rosterMirrorCall. 캐릭터는 안 바꿈.
-      평시: g·lv·pet·a·t 와 동반 펫 xp 는 rosterMirror*(FS), n·v·ti 는 클라 pubSync/whoPut(FS). */
+      평시: 등급·레벨·속성·특성·사역마·이름·마을·칭호·전투력은 저장할 때 클라 pubSync/whoPut(FS)가 맞춘다.
+      rosterMirrorSync 는 어긋난 공개 카드·명부를 계정 기준으로 다시 쓸 때만 쓴다. */
    const FB_ROSTER_MIRROR_URL="https://asia-southeast1-magical-growth.cloudfunctions.net/rosterMirrorSync";
    /* 마을 경쟁 합계 맞춤 (운영자). js/notice.js guardSyncCall. guard → guardt. */
    const FB_GUARD_SYNC_URL="https://asia-southeast1-magical-growth.cloudfunctions.net/guardSync";
@@ -553,16 +554,14 @@
    const BDI_MAX=720,BDI_KB=180;
 
 
-   /* 접속·휴면 시각
-      · on: 페이지를 열 때 who/players 에 남기는 세션 스탬프(세션당 고정). UI 접속 표시는 없음.
-        보스·웨이브 HP(onlineTopPw) 등 산정만 ON_WIN(150초). 휴면 판정에는 쓰지 않는다.
+   /* 휴면 시각
       · la (last active): Firestore activity/{uid}.la 만(본선). 허브 진입 actTouch.
         dormantSweep 이 la <= now-DM_MS 이면 휴면(dm=1) + activity.la 삭제.
       · dm: 휴면 플래그(who/players/accounts). 등록자 최하단 '화원', 공개 사진 삭제.
         C.img(Storage URL)는 남기고, 재접속 때 공개본(players.im·Storage pics)만 다시 맞춘다.
       · DM_MS: 약 2개월(60일).
       캐릭터 플래그 가방은 C.flags (js/flags/flags.js). flag / story_flag. 공개 카드·규칙 추가 없음. */
-   const ON_WIN=150000,DM_MS=60*24*60*60*1000;
+   const DM_MS=60*24*60*60*1000;
    /* 자연재해: 하루를 6시간씩 넷(한국 시각 0·6·12·18시)으로 나누고, 구간마다 DIS_P 확률로 한 마을에 재해가 닥친다.
       언제 어디에 무엇이 오는지는 시각으로 계산해서 모두에게 같다.
       제압되지 않은 동안만 그 마을 주민에게 효과가 있고, 길어도 그 구간이 끝날 때(최대 6시간)까지다.
@@ -604,9 +603,9 @@
    const WV_HOURS=[13,21],WV_LEN=30*60000,WV_N=10,WV_HP=4000,WV_GROW=1.4,WV_CD=30000,WV_HIT=30;
 
 
-   /* 웨이브 상향: 1웨이브 HP = 첫 공격 때 접속 중인 가장 강한 마법소녀의 전투력 × WV_K (최소 WV_HP). 정해진 값은 첫 공격 기록(b0)에 남아 그 웨이브가 끝날 때까지 모두에게 같다.
-      전투력 9500인 사람이 30분 내내 혼자 싸우면 5웨이브 안팎, 10웨이브를 모두 막으려면 그런 사람 3~4명이 30분 내내 힘을 모아야 한다.
-      (첫 공격이 이 방식 전 파일에서 들어온 웨이브는 예전 값 WV_HP를 그대로 쓴다.) 보상: 막은 웨이브당 골드 WV_RW.g·경험치 WV_RW.ex, WV_RW.mEvery웨이브마다 마력석 1, 피해 1위 마력석 WV_RW.mvp. */
+   /* 웨이브 HP: 1웨이브 HP = 등록자 중 최고 전투력 × WV_K (최소 WV_HP). 1위는 공개 카드를 전투력 순으로 한 명만 읽는다.
+      정해진 값은 첫 공격 기록(b0)에 남아 그 웨이브가 끝날 때까지 모두에게 같다.
+      첫 공격 기록에 b0가 없는 옛 웨이브는 WV_HP를 쓴다. 보상: 막은 웨이브당 골드 WV_RW.g·경험치 WV_RW.ex, WV_RW.mEvery웨이브마다 마력석 1, 피해 1위 마력석 WV_RW.mvp. */
    const WV_K=8,WV_RW={g:50,ex:15,mEvery:2,mvp:3};
    const WV_NAMES=["굶주린 그림자 떼","썩은 송곳니 무리","울부짖는 박쥐 떼","가시 덩굴 마수","돌가죽 멧돼지 떼","핏빛 늑대 무리","잿빛 거미 군단","뒤틀린 기사단","날개 달린 악몽","웨이브의 군주"];
 

@@ -136,7 +136,7 @@ function pubPic(){if(!C||!C.img||!XON()||!UID)return Promise.resolve(null);
   return (typeof stPicMeta==="function"?stPicMeta(UID):Promise.resolve(null)).then(meta=>{
    const hi=picOkSrc(meta&&meta.hi)||C.img,md=picOkSrc(meta&&meta.md)||C.img,ts=Number(meta&&meta.ts)||Date.now();
    C.picSig=sig;PICC[UID]=hi;PICCT[UID]=ts;PICM[UID]=md;PICMT[UID]=ts;
-   if(typeof playersFsPatch==="function")playersFsPatch(UID,{im:md,ts});
+   if(typeof playersFsPatch==="function")playersFsPatch(UID,{im:md,ts}).catch(()=>{});
    picPaintSelf();return{hi,md,ts}
   }).catch(()=>({hi:C.img,md:C.img}))
  }

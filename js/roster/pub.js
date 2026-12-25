@@ -7,7 +7,7 @@
    등급·레벨·속성·특성·동반 사역마·이름·마을·칭호·절망·타락·사진·전투력은 저장할 때 클라가 맞춘다.
    서버 강제 동기화(rosterMirrorSync)는 어긋난 전체를 계정 기준으로 다시 쓸 때만 쓴다.
    players.pw / who.pw 는 표시용 캐시. pw 동일 시 그 칸 생략, who 는 WHO_MS 디바운스.
-   공개 카드에 ex·토벌 횟수·자연 회복 꺼짐·특성 설명(td)·시설 기여(fc)는 넣지 않는다. 프로필·등록자 목록이 읽지 않는다. 시설 기여는 계정 c.fc 와 score 카드에만 둔다. */
+   공개 카드에 ex·토벌 횟수·자연 회복 꺼짐·특성 설명(td)·시설 기여(fc)·대련 전적(du)·대련 이벤트(ev)는 넣지 않는다. 프로필·등록자 목록이 읽지 않는다. 시설 기여는 계정 c.fc 와 score 카드에만 둔다. 대련 전적·이벤트 점수는 duel/roster 에만 둔다. du·ev 의 null 은 공개 카드에 남은 옛 칸을 지운다. */
 const ROSTER_PUB_PAUSE=false;
 let pubLast=null,whoT=null,whoLastSent=null;
 const WHO_MS=3000;
@@ -15,14 +15,14 @@ const pubCopy=o=>JSON.parse(JSON.stringify(o));
 function pubCard(){if(!C)return{};let power=0,q=null;try{power=typeof pw==="function"?pw():0}catch(e){power=0}try{q=typeof petCur==="function"?petCur():null}catch(e){q=null}
  const weapon=Number.isInteger(C.wp)&&C.wp>=0&&typeof WP!=="undefined"&&WP[C.wp]?WP[C.wp][0]+(wlv(C.wp)?" +"+wlv(C.wp):""):"없음";
  /* 성별(s)은 더 이상 쓰지 않는다. s:null 로 공개 카드의 옛 성별 칸을 지운다. */
- return{n:C.n,s:null,g:C.g,t:C.t||"",a:(C.a||[]).join(" · "),v:C.v,lv:C.lv||1,dz:C.dz||0,wp:weapon,pw:power,ti:C.ti||"",tn:tiName(C.ti),rv:Number(C.rsv)||0,wf:Number(C.wf)||0,pet:q?{s:q.sp,n:q.nm,l:typeof petLv==="function"?petLv(q):1}:null,du:{w:(C.stats&&C.stats.duW)||0,l:(C.stats&&C.stats.duL)||0},ev:C.dev&&typeof DEV!=="undefined"&&C.dev.id===DEV.id?{id:DEV.id,pt:C.dev.pt||0,w:C.dev.w||0,n:C.dev.n||0,t:C.dev.t||0}:null,db:(C.du&&!C.du.fin)?(C.du.t0||Date.now()):0,dr:C.dr||null,pf:C.pf&&typeof C.pf==="object"?C.pf:{},pth:typeof pfThemeId==="function"?pfThemeId(C.pth):(C.pth==="ruin"?"ruin":"base"),rel:Array.isArray(C.rel)&&C.rel.length?C.rel:null,fl:C.fall?1:0}}
+ return{n:C.n,s:null,g:C.g,t:C.t||"",a:(C.a||[]).join(" · "),v:C.v,lv:C.lv||1,dz:C.dz||0,wp:weapon,pw:power,ti:C.ti||"",tn:tiName(C.ti),rv:Number(C.rsv)||0,wf:Number(C.wf)||0,pet:q?{s:q.sp,n:q.nm,l:typeof petLv==="function"?petLv(q):1}:null,du:null,ev:null,db:(C.du&&!C.du.fin)?(C.du.t0||Date.now()):0,dr:C.dr||null,pf:C.pf&&typeof C.pf==="object"?C.pf:{},pth:typeof pfThemeId==="function"?pfThemeId(C.pth):(C.pth==="ruin"?"ruin":"base"),rel:Array.isArray(C.rel)&&C.rel.length?C.rel:null,fl:C.fall?1:0,dm:Number(C.dm)===1?1:0}}
 function pubRemember(){if(!C)return;pubLast=pubCopy(pubCard())}
 /* 로그인 직후. 멈춤 동안 어긋난 공개 카드를 지금 계정 값으로 한 번 맞춘다.
    기억만 하고 쓰지 않으면, 그 뒤 저장은 이미 같은 값으로 보고 올리지 않는다. */
-function pubLogin(){if(!pubReady())return;const body=pubCard();if(!C.fall)body.fl=null;pubLast=pubCopy(body);if(!C.fall)pubLast.fl=0;
- playersFsPatch(UID,body).catch(()=>{});whoPut(true)}
+function pubLogin(){if(!pubReady())return;const body=pubCard();if(!C.fall)body.fl=null;const prev=pubLast,next=pubCopy(body);if(!C.fall)next.fl=0;pubLast=next;
+ playersFsPatch(UID,body).catch(()=>{if(pubLast===next)pubLast=prev});whoPut(true)}
 function pubReady(){return !!(UID&&C&&typeof playersFs==="function"&&playersFs())}
-function pubSync(){if(ROSTER_PUB_PAUSE||!pubReady()||!pubLast)return;const body=pubCard(),patch={};
+function pubSync(){if(ROSTER_PUB_PAUSE||!pubReady())return;if(!pubLast){pubLogin();return}const body=pubCard(),patch={};
  Object.keys(body).forEach(k=>{const a=JSON.stringify(body[k]);if(a!==JSON.stringify(pubLast[k]))patch[k]=JSON.parse(a)});
  if(Object.prototype.hasOwnProperty.call(patch,"pw")&&Number(patch.pw)===Number(pubLast.pw))delete patch.pw;
  if(!C.fall&&Object.prototype.hasOwnProperty.call(patch,"fl"))patch.fl=null;
@@ -30,19 +30,19 @@ function pubSync(){if(ROSTER_PUB_PAUSE||!pubReady()||!pubLast)return;const body=
  if(patch.dz!=null){patch.dz=body.dz;patch.ts=Date.now()}
  const prev=pubLast,next=pubCopy(Object.assign({},pubLast,body));if(!C.fall)next.fl=0;pubLast=next;
  playersFsPatch(UID,patch).catch(()=>{if(pubLast===next)pubLast=prev});whoPut()}
-/* 사진 없는 명부(Firestore who). 목록·접속·보스는 이 칸만 읽고, 프로필 사진은 players/{나}/im 만 따로 받는다.
+/* 사진 없는 명부(Firestore who). 이름 검색은 이 칸만 읽고, 프로필 사진은 players/{나}/im 만 따로 받는다.
    whoPut(): 일반 저장은 WHO_MS(3초) 모아 한 번. 본문(JSON)이 직전과 같으면 patch 생략.
    whoPut(true): 로그인·타락·프로필·접속·회귀 직후만 즉시 flush.
-   n·v·lv·ti·tn·on·대련·타락·절망·pw·ev 는 클라 PATCH.
+   n·v·lv·ti·tn·대련중·타락·절망·pw 는 클라 PATCH. 대련 전적·이벤트 점수는 who 에 두지 않는다.
    la(휴면)는 Firestore activity/{uid} 만(actTouch). 허브 전투력·출정 자리 p 는 여기와 무관. */
-/* who 클라 칸. on=세션 스탬프(보스 등 산정·ON_WIN. UI 표시 없음).
+/* who 클라 칸.
    dm(0/1) 해제는 접속 시 whoClearDm(onlineOnce·wakeDm)만. 평소 whoFlush 에 dm 을 넣지 않는다.
    lv 는 이름 검색 카드가 who 에서 읽는다. */
-function whoClientBody(){const b=pubCard(),n=String(b.n||"").slice(0,20),o={n,nl:n.toLowerCase(),v:String(b.v||"").slice(0,24),lv:Math.max(1,Number(b.lv)||1),ti:String(b.ti||"").slice(0,40),tn:String(b.tn||"").slice(0,40),pw:Math.max(0,Number(b.pw)||0),on:onlineStamp(),du:b.du||{w:0,l:0},db:Math.max(0,Number(b.db)||0),fl:b.fl?1:0,dz:Math.max(0,Number(b.dz)||0)};if(b.ev)o.ev=b.ev;return o}
+function whoClientBody(){const b=pubCard(),n=String(b.n||"").slice(0,20);return{n,nl:n.toLowerCase(),v:String(b.v||"").slice(0,24),lv:Math.max(1,Number(b.lv)||1),ti:String(b.ti||"").slice(0,40),tn:String(b.tn||"").slice(0,40),pw:Math.max(0,Number(b.pw)||0),du:null,ev:null,db:Math.max(0,Number(b.db)||0),fl:b.fl?1:0,dz:Math.max(0,Number(b.dz)||0)}}
 /* 휴면 표시 해제(dm:0). FS who. isDm 은 dm===1 만 본다. */
 function whoClearDm(){if(!UID)return;const fs=whoFsReady();if(fs)fs.doc("who/"+UID).patch({dm:0}).catch(()=>{})}
-/* 대련장 전용 슬림 명부. 이름·전적·접속/대련중만. 이벤트 점수(ev)는 서버(duelDevScore)만 쓴다. */
-function duRosterBody(){const b=pubCard();return{n:String(b.n||"").slice(0,20),du:b.du||{w:0,l:0},db:Math.max(0,Number(b.db)||0),on:onlineStamp()}}
+/* 대련장 전용 슬림 명부. 이름·전적·대련중만. 이벤트 점수(ev)는 서버(duelDevScore)만 쓴다. */
+function duRosterBody(){const st=C&&C.stats||{};return{n:String(C&&C.n||"").slice(0,20),du:{w:Math.max(0,Number(st.duW)||0),l:Math.max(0,Number(st.duL)||0)},db:(C&&C.du&&!C.du.fin)?Math.max(0,Number(C.du.t0)||Date.now()):0}}
 function whoFsReady(){if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);return FS}
 function whoFlush(){if(ROSTER_PUB_PAUSE||!C||!UID||!C.n)return;const b=whoClientBody();
  const s=JSON.stringify(b);if(s===whoLastSent)return;whoLastSent=s;
@@ -55,7 +55,7 @@ function whoPut(now){if(!C||!UID)return;if(now){if(whoT){clearTimeout(whoT);whoT
 /* 친구 창과 프로필은 계정 기록이 아니라 공개 카드 players/{나}.fl 을 본다.
    공개 카드는 이번 접속에서 바뀐 칸만 고치므로, 타락 표시를 지우는 저장이 한 번 빠지면 다음 접속은 이미 지워진 것으로 기억하고 다시 쓰지 않는다.
    그래서 타락이 아닐 때는 fl 칸을 지우고, 타락 중일 때는 1로 다시 적는다. null 은 그 칸을 지운다. */
-function pubFall(){if(ROSTER_PUB_PAUSE||!pubReady())return;const on=!!C.fall,fl={fl:on?1:null};playersFsPatch(UID,fl);if(pubLast)pubLast.fl=on?1:0;whoPut(true)}
+function pubFall(){if(ROSTER_PUB_PAUSE||!pubReady())return;const on=!!C.fall,fl={fl:on?1:null},prev=pubLast&&pubLast.fl;playersFsPatch(UID,fl).then(()=>{if(pubLast)pubLast.fl=on?1:0},()=>{if(pubLast)pubLast.fl=prev});whoPut(true)}
 function regPlayer(pic){if(!C||!UID)return;if(!pic){pubSync();return}
  const sig=picSigOf(C.img);
  if(C.img&&C.picSig!==sig){picCacheForget(UID);picSeedSelf()}
