@@ -228,7 +228,7 @@ function buildPlayers(c, mode, ts) {
     body.dz = 0;
     body.wp = "없음";
     body.du = FieldValue.delete();
-    body.fl = null;
+    body.fl = 0;
     body.db = null;
     body.dr = null;
     body.ev = FieldValue.delete();
