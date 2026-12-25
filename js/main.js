@@ -680,7 +680,7 @@ async function enterGame(){UID=AUTH.uid;AUTH.jc=AUTH.jc||lget("mgr_jc_"+UID)||""
  try{await rstCheck(true)}catch(e){}
  const frx=fullRestore();
  if(frx)save();
- else if(typeof pubLogin==="function")pubLogin().then(()=>{if(C&&typeof pubLast!=="undefined"&&!pubLast&&typeof pubFall==="function")pubFall()});else pubRemember();
+ else if(typeof pubLogin==="function")pubLogin().then(()=>{if(C&&typeof pubFall==="function"&&(typeof pubLast==="undefined"||!pubLast||Number(pubLast.fl)!==(C.fall?1:0)))pubFall()});else pubRemember();
  /* 서버가 붙인 휴면(c/dm)이면 여기서 먼저 풀고 공개 사진을 복구한다. 허브 onlineOnce 가 la 를 이어서 맞춘다. */
  if(C){try{wakeDm()}catch(e){}}
  await boot();checkFounder();setTimeout(checkComp,1500);
