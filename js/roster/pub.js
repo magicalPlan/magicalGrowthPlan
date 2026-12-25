@@ -7,7 +7,7 @@
    등급·레벨·속성·특성·동반 사역마·이름·마을·칭호·절망·타락·사진·전투력은 저장할 때 클라가 맞춘다.
    서버 강제 동기화(rosterMirrorSync)는 어긋난 전체를 계정 기준으로 다시 쓸 때만 쓴다.
    players.pw / who.pw 는 표시용 캐시. pw 동일 시 그 칸 생략, who 는 WHO_MS 디바운스.
-   공개 카드에 ex·토벌 횟수·자연 회복 꺼짐·특성 설명(td)은 넣지 않는다. 프로필·등록자 목록이 읽지 않는다. */
+   공개 카드에 ex·토벌 횟수·자연 회복 꺼짐·특성 설명(td)·시설 기여(fc)는 넣지 않는다. 프로필·등록자 목록이 읽지 않는다. 시설 기여는 계정 c.fc 와 score 카드에만 둔다. */
 const ROSTER_PUB_PAUSE=false;
 let pubLast=null,whoT=null,whoLastSent=null;
 const WHO_MS=3000;
@@ -15,7 +15,7 @@ const pubCopy=o=>JSON.parse(JSON.stringify(o));
 function pubCard(){if(!C)return{};let power=0,q=null;try{power=typeof pw==="function"?pw():0}catch(e){power=0}try{q=typeof petCur==="function"?petCur():null}catch(e){q=null}
  const weapon=Number.isInteger(C.wp)&&C.wp>=0&&typeof WP!=="undefined"&&WP[C.wp]?WP[C.wp][0]+(wlv(C.wp)?" +"+wlv(C.wp):""):"없음";
  /* 성별(s)은 더 이상 쓰지 않는다. s:null 로 공개 카드의 옛 성별 칸을 지운다. */
- return{n:C.n,s:null,g:C.g,t:C.t||"",a:(C.a||[]).join(" · "),v:C.v,lv:C.lv||1,dz:C.dz||0,wp:weapon,pw:power,ti:C.ti||"",tn:tiName(C.ti),rv:Number(C.rsv)||0,fc:C.fc||{},wf:Number(C.wf)||0,pet:q?{s:q.sp,n:q.nm,l:typeof petLv==="function"?petLv(q):1}:null,du:{w:(C.stats&&C.stats.duW)||0,l:(C.stats&&C.stats.duL)||0},ev:C.dev&&typeof DEV!=="undefined"&&C.dev.id===DEV.id?{id:DEV.id,pt:C.dev.pt||0,w:C.dev.w||0,n:C.dev.n||0,t:C.dev.t||0}:null,db:(C.du&&!C.du.fin)?(C.du.t0||Date.now()):0,dr:C.dr||null,pf:C.pf&&typeof C.pf==="object"?C.pf:{},pth:typeof pfThemeId==="function"?pfThemeId(C.pth):(C.pth==="ruin"?"ruin":"base"),rel:Array.isArray(C.rel)&&C.rel.length?C.rel:null,fl:C.fall?1:0}}
+ return{n:C.n,s:null,g:C.g,t:C.t||"",a:(C.a||[]).join(" · "),v:C.v,lv:C.lv||1,dz:C.dz||0,wp:weapon,pw:power,ti:C.ti||"",tn:tiName(C.ti),rv:Number(C.rsv)||0,wf:Number(C.wf)||0,pet:q?{s:q.sp,n:q.nm,l:typeof petLv==="function"?petLv(q):1}:null,du:{w:(C.stats&&C.stats.duW)||0,l:(C.stats&&C.stats.duL)||0},ev:C.dev&&typeof DEV!=="undefined"&&C.dev.id===DEV.id?{id:DEV.id,pt:C.dev.pt||0,w:C.dev.w||0,n:C.dev.n||0,t:C.dev.t||0}:null,db:(C.du&&!C.du.fin)?(C.du.t0||Date.now()):0,dr:C.dr||null,pf:C.pf&&typeof C.pf==="object"?C.pf:{},pth:typeof pfThemeId==="function"?pfThemeId(C.pth):(C.pth==="ruin"?"ruin":"base"),rel:Array.isArray(C.rel)&&C.rel.length?C.rel:null,fl:C.fall?1:0}}
 function pubRemember(){if(!C)return;pubLast=pubCopy(pubCard())}
 /* 로그인 직후. 멈춤 동안 어긋난 공개 카드를 지금 계정 값으로 한 번 맞춘다.
    기억만 하고 쓰지 않으면, 그 뒤 저장은 이미 같은 값으로 보고 올리지 않는다. */

@@ -231,7 +231,6 @@ function buildPlayers(c, mode, ts) {
     body.db = null;
     body.dr = null;
     body.ev = null;
-    body.fc = null;
     body.wf = null;
   }
   return body;
