@@ -26,11 +26,11 @@ function pubLogin(){if(!pubReady())return Promise.resolve();if(pubLoginP)return 
   let cur=null,missing=false;
   try{const s=await playersGet(UID);if(s&&s.exists)cur=s.data()||{};else missing=true}catch(e){return}
   if(!pubReady())return;
-  const body=pubCard();if(!C.fall)body.fl=null;
+  const body=pubCard();
   const patch={};
   if(missing)Object.assign(patch,body);
   else Object.keys(body).forEach(k=>{
-   if(k==="fl"&&!C.fall){if(cur.fl)patch.fl=null;return}
+   if(k==="fl"&&!C.fall){if(cur.fl!==0)patch.fl=0;return}
    if((k==="s"||k==="du"||k==="ev")&&body[k]==null){if(cur[k]!=null)patch[k]=null;return}
    if(!pubSame(body[k],cur[k]))patch[k]=body[k]==null?null:JSON.parse(JSON.stringify(body[k]));
   });
@@ -44,7 +44,7 @@ function pubReady(){return !!(UID&&C&&typeof playersFs==="function"&&playersFs()
 function pubSync(){if(ROSTER_PUB_PAUSE||!pubReady())return;if(!pubLast){if(!pubLoginP)pubLogin();return}const body=pubCard(),patch={};
  Object.keys(body).forEach(k=>{const a=JSON.stringify(body[k]);if(a!==JSON.stringify(pubLast[k]))patch[k]=JSON.parse(a)});
  if(Object.prototype.hasOwnProperty.call(patch,"pw")&&Number(patch.pw)===Number(pubLast.pw))delete patch.pw;
- if(!C.fall&&Object.prototype.hasOwnProperty.call(patch,"fl"))patch.fl=null;
+ if(!C.fall&&Object.prototype.hasOwnProperty.call(patch,"fl"))patch.fl=0;
  if(!Object.keys(patch).length){pubLast=pubCopy(Object.assign({},pubLast,body));if(!C.fall)pubLast.fl=0;return}
  if(patch.dz!=null){patch.dz=body.dz;patch.ts=Date.now()}
  const prev=pubLast,next=pubCopy(Object.assign({},pubLast,body));if(!C.fall)next.fl=0;pubLast=next;
@@ -74,9 +74,9 @@ function whoFlush(){if(ROSTER_PUB_PAUSE||!C||!UID||!C.n)return;duRosterFlush();c
 function whoPut(now){if(!C||!UID)return;if(now){if(whoT){clearTimeout(whoT);whoT=null}whoFlush();return}
  if(whoT)return;whoT=setTimeout(()=>{whoT=null;whoFlush()},WHO_MS)}
 /* 친구 창과 프로필은 계정 기록이 아니라 공개 카드 players/{나}.fl 을 본다.
-   공개 카드는 이번 접속에서 바뀐 칸만 고치므로, 타락 표시를 지우는 저장이 한 번 빠지면 다음 접속은 이미 지워진 것으로 기억하고 다시 쓰지 않는다.
-   그래서 타락이 아닐 때는 fl 칸을 지우고, 타락 중일 때는 1로 다시 적는다. null 은 그 칸을 지운다. */
-function pubFall(){if(ROSTER_PUB_PAUSE||!pubReady())return;const on=!!C.fall,fl={fl:on?1:null},prev=pubLast&&pubLast.fl;playersFsPatch(UID,fl).then(()=>{if(pubLast)pubLast.fl=on?1:0},()=>{if(pubLast)pubLast.fl=prev});whoPut(true)}
+   공개 카드는 이번 접속에서 바뀐 칸만 고치므로, 타락 표시를 내리는 저장이 한 번 빠지면 다음 접속은 이미 0으로 기억하고 다시 쓰지 않는다.
+   그래서 타락이 아닐 때는 fl 을 0으로 적고, 타락 중일 때는 1로 다시 적는다. 프로필은 fl 이 1일 때만 타락으로 본다. */
+function pubFall(){if(ROSTER_PUB_PAUSE||!pubReady())return;const on=!!C.fall,fl={fl:on?1:0},prev=pubLast&&pubLast.fl;playersFsPatch(UID,fl).then(()=>{if(pubLast)pubLast.fl=on?1:0},()=>{if(pubLast)pubLast.fl=prev});whoPut(true)}
 function regPlayer(pic){if(!C||!UID)return;if(!pic){pubSync();return}
  const sig=picSigOf(C.img);
  if(C.img&&C.picSig!==sig){picCacheForget(UID);picSeedSelf()}
