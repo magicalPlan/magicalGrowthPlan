@@ -194,7 +194,6 @@ let RST=null;
 const RST_KEEP=["n","v","a","t","img","pf","pth","rel","picSig","titles","ti","dex","stats","pets","pet","petSeen","petGone","petMax","peq",
  "fr","fq","fo","fs","flags","cmp","founder","origin","rescued","tut","healOff","ntcl","doom","rst","born","last",
  "rs","gs","nts","ntcSeen","vcSeen","bdSeen","rsn","pn","drn","drw","wvn1","wvn2","pc","wvc","wbc","wjc","gwc"];
-const rstOld=p=>!!RST&&!!p&&typeof p==="object"&&(Number(p.rv)||0)<RST.id;
 const rstNoteTxt=one=>one?"🌑 운영자가 이 캐릭터만 회귀시켰다. 이름·사역마·친구·프로필·기록은 남고, 장기 토벌·단서 탐색은 강제 취소되며 알 재고·부화는 비워지고, 레벨·경험치·골드·평판·대련 전적과 시험으로 얻은 속성은 사라지며 등급은 E로 돌아간다.":"🌑 새 시즌이 시작되었다. 이름·사역마·친구·프로필·기록은 남고, 장기 토벌·단서 탐색은 강제 취소되며 알 재고·부화는 비워지고, 레벨·경험치·골드·평판·대련 전적과 시험으로 얻은 속성은 사라지며 등급은 E로 돌아간다.";
 const rstAlertMsg=one=>(one?"운영자가 이 캐릭터만 회귀시켰다.":"운영자가 시즌을 초기화했다.")+"\n\n남은 것: 이름·마을·처음 속성·특성, 프로필, 칭호·도감·기록, 사역마(친밀도·보유 상한), 친구 목록\n처음으로 돌아간 것: 레벨·경험치·골드·평판, 등급(E)·시험으로 얻은 속성·아이템·무기·각인·절망도·대련 전적 등\n강제 취소: 장기 토벌·단서 탐색(진행 중·완료 미수령 포함, 보상 없음), 알 재고·부화 중 알(전부 0)\n\n"+(one?"다른 사람의 기록은 그대로다.":"새로운 이야기를 시작하자.");
 async function rstLoad(){if(!XON())return RST;const fs=fsNotice();if(!fs)return RST;
@@ -412,16 +411,6 @@ function drawRst(){const box=$("#rstbox");if(!box)return;if(box.querySelector(".
   elT("p","hint","플레이어 알림(팝업)은 다음 접속 때 한 번만 뜬다. 같은 회귀 번호는 다시 돌리지 않는다."),
   elT("p","hint",RST?"마지막 초기화: "+new Date(RST.id).toLocaleString("ko-KR"):"아직 초기화한 적이 없다."));
  const b=elT("button","btn rst-go","시즌 초기화 실행"),m=elT("p","msg","");b.type="button";b.onclick=()=>rstRun(b,m);season.box.append(b,m);box.appendChild(season.c);
- const vfac=rstFoldCard("🏛 시설 기여 복구 (운영자 전용)","vfac","",false);
- vfac.box.append(elT("p","hint","각 플레이어 카드와 기여 기록에 남아 있는 시설 기여를 읽어, 마을별 전체 기여·단계와 개인 순위를 지금 기록에 맞춘다. 프로필 사진은 받지 않는다. 다시 실행해도 점수가 두 배로 쌓이지 않는다."));
- const rb=elT("button","btn","시설 기여 복구"),rm=elT("p","msg","");rb.type="button";rb.onclick=async()=>{if(!ADM[UID]||!XON()||typeof apiVfacRecover!=="function")return;
-  const t=prompt("플레이어에게 저장된 시설 기여로 마을 단계와 순위를 다시 쓴다.\n기부가 몰리는 때는 피하고, 한 번만 실행하면 된다.\n\n계속하려면 '복구'라고 입력해 줘.");
-  if((t||"").trim()!=="복구"){rm.style.color="var(--mu)";rm.textContent="취소했다.";return}
-  rb.disabled=true;rm.style.color="var(--mu)";rm.textContent="복구하는 중이다. 창을 닫지 말자...";
-  try{const w=await apiVfacRecover(s=>{rm.textContent=s});rm.style.color="var(--mu)";rm.textContent="복구했다. 플레이어 "+w.players+"명 중 기여 "+w.used+"명."+(w.skipped?" 마을이 없는 기록 "+w.skipped+"명.":"")+(w.failRead?" 읽지 못한 플레이어 "+w.failRead+"명.":"")+(w.failWrite?" 쓰지 못한 칸 "+w.failWrite+"개.":"")+(w.removed?" 옛 순위 "+w.removed+"개 삭제.":"");
-   alertBox("🏛 시설 기여 복구",rm.textContent+(w.lines.length?"\n\n"+w.lines.join("\n"):"\n\n옮길 시설 기여가 없었다.")+"\n\n마을 탭에 다시 들어가면 맞춘 단계가 보인다.");}
-  catch(e){rm.style.color="var(--bad)";rm.textContent="복구하지 못했다. 운영자 계정인지, 마을 단계 규칙이 서버에 올라갔는지 확인해 보자."}rb.disabled=false};
- vfac.box.append(rb,rm);box.appendChild(vfac.c);
  const fuUnlock=rstFoldCard("🏛 시설 이용 잠금 해제 (운영자 전용)","fu","",false);
  fuUnlock.box.append(elT("p","hint","자정 시설 리셋이 깨져 전원 '오늘 이용 완료'로 남았을 때 쓴다. flagIndex/fu 인덱스에 있는 계정의 시설 플래그만 지운다(전 계정 스캔 아님). 오늘 이미 쓴 사람도 다시 열린다."),
   elT("p","hint","서버가 flags.flag·옛 fu 를 비우고 계정 ts 를 올린다. 접속 중이면 잠시 뒤·화면을 다시 보이면 맞춰진다."));
@@ -432,8 +421,8 @@ function drawRst(){const box=$("#rstbox");if(!box)return;if(box.querySelector(".
  const row=elT("div","row");row.style.marginTop="8px";const inp=elT("input");inp.type="text";inp.maxLength=128;inp.placeholder="계정 UID";inp.setAttribute("aria-label","회귀할 계정 UID");inp.autocomplete="off";inp.spellcheck=false;inp.style.flex="1";
  const pb=elT("button","btn","이 사람만 회귀"),pm=elT("p","msg","");pb.type="button";pb.style.cssText="width:auto;margin:0;padding:9px 14px";pb.onclick=()=>rstOne(pb,inp,pm);row.append(inp,pb);one.box.append(row,pm);box.appendChild(one.c);
  const sync=rstFoldCard("📋 명부 강제 동기화 (운영자 전용)","roster","",false);
- sync.box.append(elT("p","hint","미러만 한다. 서버가 accounts 기준으로 등록자(players)·명부(who)를 다시 쓸 뿐, 캐릭터 본문·회귀는 하지 않는다. 평시에는 서버가 g·lv·pet·a·t·동반 펫을, 클라가 n·v·ti 를 맞춘다. 이 버튼은 어긋난 전체를 강제할 때 쓴다."),
-  elT("p","hint","이름·등급·특성·속성·레벨·토벌·전투력·칭호·사역마 요약을 맞춘다. 접속·휴면·사진(on/dm/im)·activity.la 는 건드리지 않는다. 상세 프로필·정밀 전투력은 각자 접속할 때 보정된다."));
+ sync.box.append(elT("p","hint","미러만 한다. 서버가 accounts 기준으로 등록자(players)·명부(who)를 다시 쓸 뿐, 캐릭터 본문·회귀는 하지 않는다. 평시에는 저장할 때 클라가 등급·레벨·속성·특성·사역마·이름·마을·칭호·전투력을 맞춘다. 이 버튼은 어긋난 전체를 강제할 때 쓴다."),
+  elT("p","hint","이름·등급·특성·속성·레벨·전투력·칭호·사역마 요약을 맞춘다. 휴면·사진(dm/im)·activity.la 는 건드리지 않는다."));
  const sb=elT("button","btn","명부 강제 동기화"),sm=elT("p","msg","");sb.type="button";sb.onclick=()=>rosterForceRun(sb,sm);sync.box.append(sb,sm);box.appendChild(sync.c);
  const gsync=rstFoldCard("⚔ 마을 경쟁 합계 동기화 (운영자 전용)","guard","",false);
  gsync.box.append(elT("p","hint","개인 점수(guard/{주}/{마을}/{uid})를 읽어 허브용 합계(guardt/{주}/{마을}={tot,n})를 덮어쓴다. 규칙에 guardt 가 빠진 뒤·합계가 어긋났을 때 쓴다."),
@@ -589,9 +578,11 @@ async function admGrantIds(){let ids=[];
  try{ids=await accIds()}catch(e){}
  return ids.filter(u=>/^[A-Za-z0-9]{8,128}$/.test(u))}
 /* 전체 보상용. who.dm=1(휴면·화원)은 빼고, accounts 본문은 받지 않는다.
+   휴면 UID 는 who 에서 dm==1 인 문서만 받는다.
    시즌 회귀(rstRun)는 admGrantIds 전체(휴면 포함)를 쓴다. */
-async function admGrantActiveIds(){const ids=await admGrantIds();let dm={};
- try{const sn=typeof plAll==="function"?await plAll(0):null;(sn&&sn.docs||[]).forEach(d=>{const p=d.data()||{};if(Number(p.dm)===1)dm[d.id]=1})}catch(e){}
+async function admGrantActiveIds(){const ids=await admGrantIds();const dm={};
+ const gone=typeof whoDmIds==="function"?await whoDmIds():[];
+ (gone||[]).forEach(u=>{if(u)dm[u]=1});
  return ids.filter(u=>!dm[u])}
 async function admGrantSave(uid,r){if(uid===UID&&C){admGrantOnChar(C,r);try{if(typeof titleState==="function")titleState()}catch(e){}try{save();await saveCloud(true)}catch(e){throw e||new Error("save")}return "self"}
  /* 존재만 확인(이름 칸). 본문 전체는 받지 않는다. */

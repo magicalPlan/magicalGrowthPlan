@@ -2,13 +2,11 @@
    화면은 html/duel/arena.html. 상위 메뉴는 실전(html/home/main.html). 옆의 장기 의뢰는 html/act/ord.html 과 js/act/ord.js 이다.
    마을 화면은 duWatch 를, 메뉴와 프로필은 arena, duChallenge 를, 주기 확인은 devClaim, duPoll 을 그대로 부른다. */
 let unDu=null,DUI=[],duVer={},duBusy=false;
-// 대련 중 표시: 대련을 시작하면 내 플레이어 기록에 시작 시각(db)을 남기고, 끝나면 0으로 지운다.
+// 대련 중 표시: 대련을 시작하면 대련 명부에 시작 시각(db)을 남기고, 끝나면 0으로 지운다.
 // 표시가 DU_BUSY(30분)보다 오래되면(창을 그냥 닫은 경우 등) 대련 중이 아닌 것으로 본다.
 const duOn=()=>!!(C&&C.du&&!C.du.fin),duBusyOf=p=>!!p&&Number(p.db)>0&&Date.now()-Number(p.db)<DU_BUSY;
-function duMark(){if(!AUTH.uid)return;const db=duOn()?(C.du.t0||Date.now()):0;
- if(typeof playersFsPatch==="function")playersFsPatch(UID,{db});
- if(C&&typeof duRosterBody==="function"){const d=duRosterBody();d.db=db;DB.doc("duel/roster/"+UID).patch(d).catch(()=>{})}
- else DB.doc("duel/roster/"+UID+"/db").set(db).catch(()=>{})}
+function duMark(){if(!AUTH.uid)return;if(typeof duRosterFlush==="function")duRosterFlush();
+ else{const db=duOn()?(C.du.t0||Date.now()):0;DB.doc("duel/roster/"+UID+"/db").set(db).catch(()=>{})}}
 const duEl=()=>DU_SPS[(C&&C.a&&C.a[0])]?C.a[0]:"불";
 async function duHash(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 const duArr=v=>Array.isArray(v)?v:v&&typeof v==="object"?Object.keys(v).sort((a,b)=>a-b).map(k=>v[k]):[];
@@ -23,7 +21,6 @@ function duReplay(me,op){const S=[{hp:DU_HP,mp:DU_MP0,sp:0,e:DU_SPS[me.e]?me.e:"
   [0,1].forEach(k=>{if(act[k]==="sp"&&DU_SPS[S[k].e][1].dr)S[1-k].mp=0});
   log.push({r:i+1,a:act,d:dm,t:txt.join(" ")});if(S[0].hp<=0||S[1].hp<=0)break}
  const r=log.length,over=S[0].hp<=0||S[1].hp<=0||r>=DU_ROUNDS;let win=0;if(over)win=S[0].hp>S[1].hp?1:S[0].hp<S[1].hp?-1:0;return{S,log,r,over,win}}
-function duAvail(){return ONL.filter(p=>p.u!==UID)}
 async function duChallenge(u,n){if(!C||!XON()||!u||u===UID)return;if(C.fall){toast("타락한 동안에는 대련할 수 없다.");return}if(C.du&&!C.du.fin){toast("이미 대련 중이다.");arena();return}
  try{const ps=await DB.doc("duel/roster/"+u).get(),pp=ps.data();if(duBusyOf(pp)){toast(String(n||"상대")+"님은 지금 다른 대련 중이다. 끝난 뒤에 다시 신청하자.");return}}catch(e){}
  const mid=UID+"_"+u+"_"+Date.now().toString(36);C.du={mid,o:u,on:String(n||"상대").slice(0,20),t0:Date.now(),ch:1};save();

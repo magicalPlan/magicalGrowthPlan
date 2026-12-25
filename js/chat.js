@@ -173,7 +173,7 @@ function paint(el,ms,th,pinTop){th=th==null?"":String(th);ms=ms.filter(m=>m&&!m.
   head.appendChild(b);if(typeof m.t==="string"&&m.t)head.appendChild(elT("span","ttl-chip",m.t.slice(0,20)));
   const row=elT("div","cm-row"),bub=chatFmtPut(elT("span","cm-x"),m.x),tm=elT("small","cm-t",d?String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"):"");
   row.append(bub,tm);body.append(head,row);p.append(av,body);el.appendChild(p)});if(need)avLoadSoon();keep()}
-/* 채팅 프로필 사진: 지금 보이는 말풍선의 Firestore players/{uid} 만 받는다. 등록자 전체를 받지 않는다.
+/* 채팅 프로필 사진: 지금 보이는 말풍선의 players/{uid} 에서 im·ts 만 받는다. 공개 카드 전체는 받지 않는다.
    말풍선을 먼저 그린 뒤 idle/다음 프레임에 사진을 받는다. 받은 값은 메모리와 sessionStorage(짧은·용량 제한)에 두어
    같은 탭에서 다시 열 때 프로필 사진 GET 을 줄인다. 큰 data URL 은 세션에 넣지 않는다.
    상주 TTL/주기 폴링은 쓰지 않는다.
@@ -213,7 +213,7 @@ function avLoad(){if(typeof playersGet!=="function"||avBusy)return;const now=Dat
   if(AVC[u]==null)ids.push(u);else if(check&&!AV_CHK[u])ids.push(u)});
  if(!ids.length){if(check)avTsCheck=false;return}avBusy=true;
  Promise.all(ids.slice(0,8).map(async u=>{try{
-  const s=await playersGet(u),p=s&&s.exists?s.data():null,knownTs=Number(p&&p.ts)||0;
+  const s=await playersGet(u,{mask:["im","ts"]}),p=s&&s.exists?s.data():null,knownTs=Number(p&&p.ts)||0;
   AV_CHK[u]=1;
   /* 캐시가 있으면(재입장·복귀 확인 중) ts 만 본다. 안 바뀌었으면 im 갱신 생략. */
   if(AVC[u]!=null){if(knownTs&&knownTs<=(AV_TS[u]||0))return;if(!knownTs){AV_TS[u]=AV_TS[u]||0;return}}

@@ -227,7 +227,7 @@ async function rstAbortStaleSave(){if(!AUTH.uid||!C||!accFsReady())return false;
    try{if(typeof eggRstAbort==="function")eggRstAbort(C);else{C.egg=null;C.eggs=0;C.eggsEv=0;C.eggsEv2=0;C.eggsEv3=0}}catch(e){C.egg=null;C.eggs=0;C.eggsEv=0;C.eggsEv2=0;C.eggsEv3=0}
    accSeen=Number(d.ts)||Date.now();accMark(C);accReady=true;
    try{keep("mgr_rr_"+AUTH.uid,String(due))}catch(e){}
-   try{whoLastSent=null;if(typeof whoPut==="function")whoPut(true)}catch(e){}}
+   try{whoLastSent=null;duLastSent=null;if(typeof whoPut==="function")whoPut(true)}catch(e){}}
  }catch(e){}
  return true}
 /* 서버(Functions)·운영 도구가 계정에 쓴 sid. ts 만 올라가도 accSync 는 하되, '다른 기기' 토스트는 띄우지 않는다.
@@ -325,7 +325,7 @@ async function accSyncIfNewer(full){if(!AUTH.uid||!C||!accFsReady()||accSeen==nu
  if(rstNewer){C.lh=null;C.clue=null;C.lhGot={};C.clueGot={};
   try{if(typeof eggRstAbort==="function")eggRstAbort(C);else{C.egg=null;C.eggs=0;C.eggsEv=0;C.eggsEv2=0;C.eggsEv3=0}}catch(e){C.egg=null;C.eggs=0;C.eggsEv=0;C.eggsEv2=0;C.eggsEv3=0}
   try{lhNtClear()}catch(e){}try{if(typeof clueNtClear==="function")clueNtClear()}catch(e){}
-  try{clearPend()}catch(e){}try{whoLastSent=null;if(typeof whoPut==="function")whoPut(true)}catch(e){}}
+  try{clearPend()}catch(e){}try{whoLastSent=null;duLastSent=null;if(typeof whoPut==="function")whoPut(true)}catch(e){}}
  else{
   /* lhGot/clueGot 는 정산 판별에 쓰므로 먼저 합친다(로컬에만 있는 시드 유지). */
   if(mine.lhGot&&typeof mine.lhGot==="object")C.lhGot=Object.assign({},mine.lhGot,C.lhGot||{});
@@ -650,7 +650,7 @@ function rescueAsk(p){return new Promise(res=>{const o=elT("div","imgo");o.style
 function rescueBuild(p){const a=String(p.a||"").split(" · ").filter(x=>AT.some(t=>t[0]===x)),lv0=Math.max(1,Number(p.lv)||1);let ex=Math.max(0,Number(p.ex)||0);
  if(ex>0&&ex<xpAt(lv0)&&typeof lvOfV2==="function"&&lvOfV2(ex)===lv0)ex=xpCurve(ex,2);ex=Math.max(ex,xpAt(lv0));
  const c={n:String(p.n).slice(0,20),g:GL.includes(p.g)?p.g:"E",t:TR.includes(p.t)?p.t:TR[0],a:a.length?a:["불"],v:VL[p.v]?p.v:"A",lv:lvOf(ex),ex,xv:3,rp:0,cl:Number(p.cl)||0,dz:Math.min(60,Number(p.dz)||0),b:0,gd:0,inv:{},wps:[],wp:-1,wl:{},titles:[],ti:"",flags:typeof flagsEmpty==="function"?flagsEmpty():{flag:{},story_flag:{}},stats:{huntsWon:Number(p.cl)||0},
-  pf:p.pf&&typeof p.pf==="object"?p.pf:{},pth:p.pth==="ruin"?"ruin":"base",fc:p.fc&&typeof p.fc==="object"?p.fc:{},wf:Number(p.wf)||0,rescued:Date.now(),
+  pf:p.pf&&typeof p.pf==="object"?p.pf:{},pth:p.pth==="ruin"?"ruin":"base",fc:{},wf:Number(p.wf)||0,rescued:Date.now(),
   // 예전 보상·개인 지급은 이미 받은 것으로 친다(기본 정보 복구로 두 번 받지 않게). 이번 복구 보상만 새로 받는다.
   cmp:Object.fromEntries(COMP.map(x=>x[0]).concat(GRANT.map(x=>x[0])).filter(id=>id!=="restore-apology-20261016"&&id!=="maint-20261018").map(id=>[id,1]))};
  const m=String(p.wp||"").match(/^(.+?)(?: \+(\d))?$/),wi=m?WP.findIndex(w=>w[0]===m[1]):-1;if(wi>=0){c.wps=[wi];c.wp=wi;c.wl["w"+wi]=Math.min(5,Number(m[2])||0)}
@@ -680,8 +680,8 @@ async function enterGame(){UID=AUTH.uid;AUTH.jc=AUTH.jc||lget("mgr_jc_"+UID)||""
  try{await rstCheck(true)}catch(e){}
  const frx=fullRestore();
  if(frx)save();
- else pubRemember();
- /* 서버가 붙인 휴면(c/dm)이면 여기서 먼저 풀고 공개 사진을 복구한다. 허브 onlineOnce 가 la·on 을 이어서 맞춘다. */
+ else if(typeof pubLogin==="function")pubLogin();else pubRemember();
+ /* 서버가 붙인 휴면(c/dm)이면 여기서 먼저 풀고 공개 사진을 복구한다. 허브 onlineOnce 가 la 를 이어서 맞춘다. */
  if(C){try{wakeDm()}catch(e){}pubFall()}
  await boot();checkFounder();setTimeout(checkComp,1500);
  if(frx){regPlayer(true);setTimeout(()=>alertBox("🎁 기록 복구","오류로 사라졌던 '"+C.n+"'의 기록을 백업으로 되돌렸습니다.\n레벨 "+C.lv+" · 칭호 "+C.titles.length+"개 · 무기와 마력 각인까지 모두 돌아왔어요.\n점검 보상과 복구 보상은 잠시 뒤 따로 도착합니다.\n불편을 드려 죄송합니다."),800)}}
@@ -807,10 +807,8 @@ let alertAfter=null;
 function alertBox(t,x,after){alertAfter=typeof after==="function"?after:null;$("#alt").textContent=t;$("#alx").textContent=x;$("#alo").hidden=false;$("#alc").focus({preventScroll:true})}
 $("#alc").onclick=()=>{$("#alo").hidden=true;const cb=alertAfter;alertAfter=null;if(typeof cb==="function")try{cb()}catch(e){}};
 setInterval(()=>{if(C&&!$("#v-hub").hidden){hubGuard(typeof hgFail!=="undefined"&&hgFail);hubBoss()}},30000);
-let ONL=[],onAt=0,laAt=0,onOnce=false;
-const isOn=p=>!!p&&Number(p.on)>Date.now()-ON_WIN;
+let laAt=0,onOnce=false;
 const isDm=p=>!!p&&Number(p.dm)===1;
-function onlineStamp(){if(!onAt)onAt=Date.now();return onAt}
 /* la: 이번 탭 마지막 활동. Firestore activity/{uid} 본선(휴면 스윕). */
 function ensureLa(){if(!laAt)laAt=Date.now();return laAt}
 function fsAct(){if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);return FS}
@@ -824,13 +822,13 @@ function dmRepubPic(){if(!C||!C.img||!UID||!DB||LOCAL||typeof XON!=="function"||
  try{regPlayer(true)}catch(e){}}
 /* 휴면(dm===1)이면 풀고 activity.la 를 지금으로. accounts c/dm 은 save diff 로 0. 공개 사진 재업로드. */
 function wakeDm(){if(!C||Number(C.dm)!==1)return false;C.dm=0;laAt=Date.now();try{save()}catch(e){}
- if(UID&&!LOCAL&&typeof XON==="function"&&XON()){if(typeof playersFsPatch==="function")playersFsPatch(UID,{dm:0});if(typeof whoClearDm==="function")whoClearDm()}
- try{actTouch()}catch(e){}try{whoLastSent=null;whoPut(true)}catch(e){}dmRepubPic();return true}
-/* 허브 첫 진입: on(보스 산정)·activity.la·dm 해제, 필요 시 공개 사진 복구. */
-function onlineOnce(){if(onOnce||!AUTH.uid||!C||LOCAL||!XON())return;onOnce=true;laAt=Date.now();const on=onlineStamp();
+ if(UID&&!LOCAL&&typeof XON==="function"&&XON()){if(typeof playersFsPatch==="function")playersFsPatch(UID,{dm:0}).catch(()=>{});if(typeof whoClearDm==="function")whoClearDm()}
+ try{actTouch()}catch(e){}try{whoLastSent=null;duLastSent=null;whoPut(true)}catch(e){}dmRepubPic();return true}
+/* 허브 첫 진입: activity.la·dm 해제, 필요 시 공개 사진 복구. */
+function onlineOnce(){if(onOnce||!AUTH.uid||!C||LOCAL||!XON())return;onOnce=true;laAt=Date.now();
  const woke=Number(C.dm)===1;if(woke){C.dm=0;try{save()}catch(e){}}
  /* players/who dm 은 시즌 회귀 등으로 C.dm 만 빠진 뒤에도 남을 수 있어, 접속 때 항상 0 으로 둔다. FS players·who 만. */
- if(typeof playersFsPatch==="function")playersFsPatch(UID,{on,dm:0});
+ if(typeof playersFsPatch==="function")playersFsPatch(UID,{dm:0}).catch(()=>{});
  if(typeof whoClearDm==="function")whoClearDm();try{actTouch()}catch(e){}whoPut(true);if(woke)dmRepubPic();
  /* 계정에 남은 data URL 원본 → Storage URL 로 치환(용량). */
  try{if(C&&imgIsData(C.img))pubPic()}catch(e){}}

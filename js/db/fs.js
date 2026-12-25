@@ -204,7 +204,9 @@ function fsdb(projectId,databaseId){
  /* collection list: runQuery. where · orderBy · startAfter · limit · select. */
  const Q=(c,o)=>({
   limit:n=>Q(c,{...o,l:n}),
-  by:(f,dir)=>Q(c,{...o,ob:f,obDir:String(dir||"DESC").toUpperCase().indexOf("ASC")===0?"ASCENDING":"DESCENDING"}),
+  by:(f,dir)=>{const d=String(dir||"DESC").toUpperCase().indexOf("ASC")===0?"ASCENDING":"DESCENDING";return Q(c,{...o,ob:f,obDir:d,obs:[{f:String(f),dir:d}]})},
+  /* 앞선 by 다음에 정렬 칸을 하나 더 붙인다. 등록자 레벨순은 lv 다음 pw. */
+  then:(f,dir)=>{const d=String(dir||"DESC").toUpperCase().indexOf("ASC")===0?"ASCENDING":"DESCENDING";return Q(c,{...o,obs:(o.obs||[]).concat([{f:String(f),dir:d}])})},
   where:(f,op,v)=>Q(c,{...o,wh:(o.wh||[]).concat([{f,op,v}])}),
   /* startAfter. vals 는 orderBy 필드 순서의 JS 값. __name__ 은 문서 id 문자열이면 된다. */
   after:vals=>Q(c,{...o,after:vals}),
@@ -223,17 +225,14 @@ function fsdb(projectId,databaseId){
     });
     structuredQuery.where=filters.length===1?filters[0]:{compositeFilter:{op:"AND",filters}};
    }
-   if(o.ob){
-    structuredQuery.orderBy=o.ob==="__name__"
-     ?[{field:{fieldPath:"__name__"},direction:o.obDir||"DESCENDING"}]
-     :[
-      {field:{fieldPath:o.ob},direction:o.obDir||"DESCENDING"},
-      {field:{fieldPath:"__name__"},direction:o.obDir||"DESCENDING"}
-     ];
+   const orders=(o.obs&&o.obs.length)?o.obs.slice():(o.ob?[{f:o.ob,dir:o.obDir||"DESCENDING"}]:[]);
+   if(orders.length){
+    structuredQuery.orderBy=orders.map(x=>({field:{fieldPath:x.f},direction:x.dir||"DESCENDING"}));
+    if(orders[orders.length-1].f!=="__name__")structuredQuery.orderBy.push({field:{fieldPath:"__name__"},direction:orders[orders.length-1].dir||"DESCENDING"});
    }
-   if(o.after&&o.after.length&&o.ob){
+   if(o.after&&o.after.length&&structuredQuery.orderBy){
     const vals=o.after.map((v,i)=>{
-     if(i===1||(typeof v==="string"&&String(v).indexOf("projects/")!==0&&i===o.after.length-1&&structuredQuery.orderBy&&structuredQuery.orderBy[i]&&structuredQuery.orderBy[i].field.fieldPath==="__name__"))
+     if(structuredQuery.orderBy[i]&&structuredQuery.orderBy[i].field.fieldPath==="__name__")
       return{referenceValue:docRes(c+"/"+String(v).split("/").pop())};
      return enc(v);
     });

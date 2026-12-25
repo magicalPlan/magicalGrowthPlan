@@ -9,7 +9,6 @@ function bossOf(k,off=0){const d=new Date();if(k==="d"){const h=dayN(d)*2+(d.get
  d.setDate(d.getDate()-((d.getDay()+6)%7)-7*off);return{k,id:"w-"+ymd(d),def:WBOSS[Math.floor(dayN(d)/7)%WBOSS.length]}}
 const bcfgOf=(k,id)=>id&&String(id)<BOSS_NEW_FROM[k]?BOSS_OLD[k]:BOSS[k];
 const witchHpOf=p=>(300+Math.max(0,Number(p)||0)*12)*WITCH_HP;
-const onlineTopPw=()=>Math.max(typeof pw==="function"&&C?pw():0,...(ONL||[]).filter(p=>p&&(p.u===UID||isOn(p))).map(p=>Number(p.pw)||0));
 let bossTopN=null,bossTopLv=null,bossTopP=null;
 function bossTopAsk(){if(!DB||bossTopP||typeof plTop!=="function")return;bossTopP=plTop().then(t=>{bossTopP=null;const n=Math.max(0,Number(t&&t.pw)||0),lv=Math.max(1,Number(t&&t.lv)||1);if(bossTopN===n&&bossTopLv===lv)return;bossTopN=n;bossTopLv=lv;if($("#v-boss").hidden)return;["d","w"].forEach(key=>{const b=bossOf(key);if((bossLast[key]||[]).length)return;drawBoss(key,b,bossLast[key]||[])})},()=>{bossTopP=null})}
 function bossTopShown(){bossTopAsk();const mine=typeof pw==="function"&&C?pw():0;if(mine>(bossTopN||0))return{lv:Math.max(1,Number(C&&C.lv)||1),pw:mine};return{lv:Math.max(1,Number(bossTopLv)||Number(C&&C.lv)||1),pw:Math.max(mine,bossTopN||0)}}
