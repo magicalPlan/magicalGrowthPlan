@@ -1,5 +1,55 @@
 {
     "id": "nutcracker",
     "title" : "호두까기 인형",
-    "lead" : ""
+    "lead" : "영원한 티파티, 영원할 무도회!",
+    "shards": [
+        {
+            "id": "nutcracker-intro",
+            "title": "호두까기 인형-인트로",
+            "cast": {
+                "nc_knight": {
+                    "name": "호두까기 기사",
+                    "img": "",
+                    "side": "left"
+                },
+                "nc_clara_default": {
+                    "name": "클라라",
+                    "img": "assets/standing/nc_clara_default.png",
+                    "side": "right"
+                },
+                "nc_clara_hmm": {
+                    "name": "클라라",
+                    "img": "assets/standing/nc_clara_hmm.png",
+                    "side": "right"
+                }
+            },
+            "start": "nc_intro_start",
+            "nodes": {
+                "nc_intro_start": {
+                    "lines": [
+                        {
+                            "who": "nc_knight",
+                            "text": "무도회에 오신 것을 환영합니다."
+                        },
+                        {
+                            "who": "nc_clara_default",
+                            "text": "어라어라~ 당신들은 못 보던 인형들인걸?"
+                        },
+                        {
+                            "who": "",
+                            "text": "호두까기 기사가 클라라의 귀에 무언가를 속삭인다."
+                        },
+                        {
+                            "who": "nc_clara_default",
+                            "text": "꺄아, 간지러워~"
+                        },
+                        {
+                            "who": "nc_clara_default",
+                            "text": "아아, 미안. 당신들이 계약직 마법사님들... 이라고, 했던가?"
+                        }
+                    ]
+                }
+            }
+        }
+    ]
 }
