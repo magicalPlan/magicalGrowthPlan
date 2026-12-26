@@ -1,7 +1,7 @@
 /* Hash SPA 라우팅 (서버·RTDB 없음) — 인수인계.
    나루 진입: /master/ · /master/#/town (루트 stub 이 master/ 로 보냄).
    로컬 Live Server: / · /#/town (MGR_BASE="").
-   마을: #/town|store|inventory|contract|nero|pet|create|delivery
+   마을: #/town|store|inventory|contract|nero|pet|create|delivery · #/town/guild(협회)
    실전: #/request · #/request/special · #/request/minigame1 · #/request/minigame2
    게시판: #/board/notice|forum
    설정: #/setting/settings|world|story|qa
@@ -12,6 +12,7 @@ const ROUTE_ENTRY=(typeof MGR_BASE==="string"&&MGR_BASE)?(MGR_BASE+"/"):"/";
 
 const ROUTE_VIEW={
  hub:"town",
+ guild:"town/guild",
  shop:"store",
  bag:"inventory",
  pact:"contract",
@@ -137,6 +138,7 @@ function routeAlready(path){
  const v=typeof curView==="string"?curView:""
  if(!v)return false
  if(path==="town")return v==="hub"
+ if(path==="town/guild")return v==="guild"
  if(path==="store")return v==="shop"
  if(path==="inventory")return v==="bag"
  if(path==="contract")return v==="pact"
@@ -184,6 +186,7 @@ function routeApply(){
    if(typeof hub==="function")hub();else if(typeof show==="function")show("hub")
    return
   }
+  if(path==="town/guild"){if(typeof guildView==="function")guildView();return}
   if(path==="store"){if(typeof shop==="function")shop();return}
   if(path==="inventory"){if(typeof bag==="function")bag();return}
   if(path==="contract"){if(typeof pact==="function")pact();return}

@@ -35,7 +35,7 @@
             [hidden]{display:none!important}
         </style>
         <!-- APP_VER·includeCss·includeHtml. 배포 시 APP_VER 와 include.js ?v= 를 같이 올린다. -->
-        <script src="js/common/include.js?v=1.0.2.165"></script>
+        <script src="js/common/include.js?v=1.0.2.166"></script>
         <script>
             /* FOUC 방지는 style.css 한 장만 기다린다. (theme·polish·시즌은 병렬 로드, 화면은 막지 않음)
                ?v=파일버전.APP_VER. 나루 /css·/master/css 모두 routes 가 Location 에 ?v= 유지. */
@@ -51,7 +51,7 @@
             includeCss("css/event/flanders.css","1.0.0.1");
             includeCss("css/event/nutcracker.css","1.0.0.1");
             includeCss("css/act/calmine.css","1.0.0.1");    /* 칼로웰 채굴 판. js/act/mini/calowell-mine.js 도 mount 때 로드 */
-            includeCss("css/guild/guild.css","1.0.0.6");    /* 협회 카드·가입 화면. html/guild/ */
+            includeCss("css/guild/guild.css","1.0.0.9");    /* 협회 카드·가입 화면. html/guild/ */
             includeCss("css/crystal/crystal.css","1.0.0.2");    /* 하모시온 화면. html/crystal/ */
             cssPaintWhen([_cssPaint]);
         </script>
@@ -103,17 +103,17 @@
         <script src="js/db/acc-fs.js?v=1.0.0.7"></script>    <!-- 계정 본문 accounts/{uid}. 하위 칸은 필드 마스크로 읽는다. accFsHead: 저장 전 ts·sid·c.rsv 만. pets 배열은 통째 PATCH. petsFix: 맵은 배열로 살린다 -->
         <script src="js/db/storage.js?v=1.0.0.3"></script>    <!-- Storage 프로필·게시판 사진 -->
         <script src="js/db/players.js?v=1.0.0.51"></script>
-        <script src="js/main.js?v=1.0.0.248"></script>
+        <script src="js/main.js?v=1.0.0.249"></script>
         <script src="js/ui/nav.js?v=1.0.0.9"></script>    <!-- show·navSync. main 다음(거의 모든 화면이 의존) -->
-        <script src="js/ui/route.js?v=1.0.0.12"></script>    <!-- hash · 나루 /master/ · 로컬 /. nav 다음 · special 이전 -->
+        <script src="js/ui/route.js?v=1.0.0.13"></script>    <!-- hash · 나루 /master/ · 로컬 /. nav 다음 · special 이전 -->
         <script src="js/profile/pic.js?v=1.0.0.4"></script>    <!-- 사진 캐시·midPic/bigPic/pubPic·clearPicsSelf·Storage. main 다음 · pub/profile 이전 -->
-        <script src="js/roster/pub.js?v=1.0.0.20"></script>    <!-- 공개 카드·players/who(FS)·regPlayer. pic.js 다음 · roster.js UI와 짝 -->
-        <script src="js/profile/profile.js?v=1.0.0.20"></script>    <!-- 프로필 보기·편집·테마·사진 지우기. pic.js 다음(hiAv·commitImg) -->
+        <script src="js/roster/pub.js?v=1.0.0.21"></script>    <!-- 공개 카드·players/who(FS)·regPlayer. pic.js 다음 · roster.js UI와 짝 -->
+        <script src="js/profile/profile.js?v=1.0.0.21"></script>    <!-- 프로필 보기·편집·테마·사진 지우기. pic.js 다음(hiAv·commitImg) -->
         <script src="js/titles/titles.js?v=1.0.0.5"></script>    <!-- 칭호 보관함·checkTitles. main 다음 · TITLE_LIST -->
         <script src="js/trial.js?v=1.0.0.65"></script>
         <script src="js/hub/lh.js?v=1.0.0.7"></script>    <!-- 장기 토벌. go·take→Functions. main 다음 · village 이전 -->
         <script src="js/tut/tut.js?v=1.0.0.1"></script>    <!-- 허브 튜토리얼 drawTut·#tut-re. village hub 이전 -->
-        <script src="js/village.js?v=1.0.0.57"></script>
+        <script src="js/village.js?v=1.0.0.58"></script>
         <script src="js/weapon.js?v=1.0.0.54"></script>
         <script src="js/bag/bag.js?v=1.0.0.7"></script>    <!-- 가방·arm/useItem. weapon.js 다음 · 받은선물·사역마장비 접기 -->
         <script src="js/bag/gift.js?v=1.0.0.1"></script>    <!-- 받은 선물함 ginbox·rgUse·보내기. bag.js 다음 -->
@@ -149,7 +149,7 @@
         <script src="js/town/disaster.js?v=1.0.0.24"></script>
         <script src="js/town/facility.js?v=1.0.0.68"></script>
         <script src="data/guild/list.js?v=1.0.0.3"></script>    <!-- 협회 목록. js/guild/guild.js -->
-        <script src="js/guild/guild.js?v=1.0.0.7"></script>    <!-- 마을 시설 › 협회 카드·협회 화면. html/guild/guild.html -->
+        <script src="js/guild/guild.js?v=1.0.0.10"></script>    <!-- 마을 시설 › 협회 카드·협회 화면. html/guild/guild.html -->
         <script src="data/crystal/rewards.js?v=1.0.0.1"></script>    <!-- 하모시온 개수 보상(다음 회귀 때 지급). js/crystal/crystal.js -->
         <script src="js/crystal/crystal.js?v=1.0.0.3"></script>    <!-- 하모시온 화면. html/crystal/crystal.html -->
         <script src="js/crystal/harmotion.js?v=1.0.0.2"></script>    <!-- [임시 · 2026-12-28 삭제] 하모시온 집계 hmAdd·hmRead -->

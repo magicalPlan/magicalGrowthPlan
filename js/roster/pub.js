@@ -15,7 +15,8 @@ const pubCopy=o=>JSON.parse(JSON.stringify(o));
 function pubCard(){if(!C)return{};let power=0,q=null;try{power=typeof pw==="function"?pw():0}catch(e){power=0}try{q=typeof petCur==="function"?petCur():null}catch(e){q=null}
  const weapon=Number.isInteger(C.wp)&&C.wp>=0&&typeof WP!=="undefined"&&WP[C.wp]?WP[C.wp][0]+(wlv(C.wp)?" +"+wlv(C.wp):""):"없음";
  /* 성별(s)은 더 이상 쓰지 않는다. s:null 로 공개 카드의 옛 성별 칸을 지운다. */
- return{n:C.n,s:null,g:C.g,t:C.t||"",a:(C.a||[]).join(" · "),v:C.v,lv:C.lv||1,dz:C.dz||0,wp:weapon,pw:power,ti:C.ti||"",tn:tiName(C.ti),rv:Number(C.rsv)||0,wf:Number(C.wf)||0,pet:q?{s:q.sp,n:q.nm,l:typeof petLv==="function"?petLv(q):1}:null,du:null,ev:null,dr:C.dr||null,pf:C.pf&&typeof C.pf==="object"?C.pf:{},pth:typeof pfThemeId==="function"?pfThemeId(C.pth):(C.pth==="ruin"?"ruin":"base"),rel:Array.isArray(C.rel)&&C.rel.length?C.rel:null,fl:C.fall?1:0,dm:Number(C.dm)===1?1:0}}
+ /* gu = 협회 id. 프로필 테마가 «협회»일 때만 올린다(남이 볼 때 협회 모양을 고르는 데 쓴다). */
+ return{n:C.n,s:null,g:C.g,t:C.t||"",a:(C.a||[]).join(" · "),v:C.v,lv:C.lv||1,dz:C.dz||0,wp:weapon,pw:power,ti:C.ti||"",tn:tiName(C.ti),rv:Number(C.rsv)||0,wf:Number(C.wf)||0,pet:q?{s:q.sp,n:q.nm,l:typeof petLv==="function"?petLv(q):1}:null,du:null,ev:null,dr:C.dr||null,pf:C.pf&&typeof C.pf==="object"?C.pf:{},pth:typeof pfThemeId==="function"?pfThemeId(C.pth):(C.pth==="ruin"?"ruin":"base"),gu:C.pth==="guild"&&C.guild?String(C.guild):null,rel:Array.isArray(C.rel)&&C.rel.length?C.rel:null,fl:C.fall?1:0,dm:Number(C.dm)===1?1:0}}
 function pubRemember(){if(!C)return;pubLast=pubCopy(pubCard())}
 function pubSame(a,b){if(a==null||b==null)return a==null&&b==null;if(typeof a==="number"||typeof b==="number")return Number(a)===Number(b);return JSON.stringify(a)===JSON.stringify(b)}
 function flWant(){return C&&C.fall?1:0}

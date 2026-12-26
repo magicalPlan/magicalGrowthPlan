@@ -1,30 +1,38 @@
 /* 프로필 보기(openProfile) · 편집(pfOpen) · 사진 저장.
    profile/pic.js 다음(hiAv·commitImgToStorage·picSeedSelf). 친구/관계 버튼은 런타임 호출.
    선물 보내기 버튼(#pfg) 핸들러는 js/bag/gift.js.
-   테마 C.pth: base(기본 색·대표 속성) | ruin(멸망 직전·파편). 공개 카드 players.pth. */
+   테마 C.pth: base(기본 색·대표 속성) | ruin(멸망 직전·파편) | guild(가입한 협회). 공개 카드 players.pth · 협회 id 는 players.gu. */
 
 /* 프로필과 공명: 친구의 프로필에서 '공명하기'로 공명을 청하고, 친구가 받아들이면 둘 다 절망도가 내려간다. 같은 상대에게는 3시간에 한 번이다. */
 let pfU=null,pfOpenAt=0;
-/* 프로필 카드 테마. base=대표 속성 색, ruin=멸망 직전(파편).
+/* 프로필 카드 테마. base=대표 속성 색, ruin=멸망 직전(파편), guild=가입한 협회의 색·문장(css/guild/guild.css .pf-th-guild[data-g]).
+   guild 를 골라도 가입한 협회가 없으면 base 로 보인다. 고른 값은 남아서, 가입하면 그때부터 협회 모양이 된다.
    다이얼로그에서 «이 테마로» 누르면 바로 C.pth 저장·허브 반영.
    PF_THEME_FORCE: null/""=개인 C.pth. "ruin"|"base"=전원 표시만 고정(DB·C.pth는 안 덮음). 이벤트 끝나면 "" 로. */
 const PF_THEME_FORCE=null;
 let pfThEdit="base";
-function pfThemeId(v){return String(v||"")==="ruin"?"ruin":"base"}
+function pfThemeId(v){v=String(v||"");return v==="ruin"||v==="guild"?v:"base"}
 function pfThemeForced(){const f=String(PF_THEME_FORCE||"");return f==="ruin"||f==="base"?f:""}
 function pfThemeEff(v){return pfThemeForced()||pfThemeId(v)}
 function pfThemeAttrColor(a){const first=Array.isArray(a)?a[0]:String(a||"").split(" · ").filter(Boolean)[0];const t=typeof AT!=="undefined"&&AT.find(x=>x[0]===first);return(t&&t[1])||"#8a6fd1"}
-function pfThemeApply(el,id,a){if(!el)return;const th=pfThemeEff(id);el.classList.toggle("pf-th-ruin",th==="ruin");el.style.setProperty("--c",th==="ruin"?"#6a5a70":pfThemeAttrColor(a))}
+function pfThemeGuild(gid){return gid&&typeof guildOf==="function"?guildOf(gid):null}
+/* gid = 카드 주인의 협회 id(내 카드 C.guild · 남의 카드 players.gu). 협회 모양의 --c 는 CSS 가 정한다. */
+function pfThemeApply(el,id,a,gid){if(!el)return;const th=pfThemeEff(id),g=th==="guild"?pfThemeGuild(gid):null;el.classList.toggle("pf-th-ruin",th==="ruin");el.classList.toggle("pf-th-guild",!!g);
+ if(g){el.dataset.g=g.id;el.style.removeProperty("--c");return}
+ delete el.dataset.g;el.style.setProperty("--c",th==="ruin"?"#6a5a70":pfThemeAttrColor(a))}
 function pfThemePick(){return pfThemeId(pfThEdit)}
 function pfThemeDraw(sel){const th=pfThemeId(sel);pfThEdit=th;const g=$("#pf-th-opts");if(!g)return;g.querySelectorAll("[data-pth]").forEach(b=>{const on=b.getAttribute("data-pth")===th;b.setAttribute("aria-selected",on?"true":"false");b.classList.toggle("on",on)})}
 function pfThemeForceSync(){const f=pfThemeForced();
  try{document.documentElement.classList.toggle("pf-force-ruin",f==="ruin")}catch(e){}
  const b=$("#pf-th-btn");if(b)b.hidden=!!f}
 function pfThemeCommit(){if(!C||pfThemeForced())return;const th=pfThemeId(pfThEdit);const same=pfThemeId(C.pth)===th;C.pth=th;pfThEdit=th;
- try{if(typeof pfThemeApply==="function"){pfThemeApply($("#hc"),C.pth,C.a);if(pfU===UID)pfThemeApply($("#pfo .profile-modal"),C.pth,C.a)}}catch(e){}
+ try{if(typeof pfThemeApply==="function"){pfThemeApply($("#hc"),C.pth,C.a,C.guild);if(pfU===UID)pfThemeApply($("#pfo .profile-modal"),C.pth,C.a,C.guild)}}catch(e){}
  if(!same){try{save()}catch(e){}try{if(typeof regPlayer==="function")regPlayer()}catch(e){}}
- pfThemeDlg(false);const m=$("#pfe");if(m){m.style.color="var(--mu)";m.textContent=th==="ruin"?"테마를 멸망 직전으로 바꿨다.":"테마를 기본으로 바꿨다."}}
-function pfThemeDlg(open){const o=$("#pftho");if(!o)return;if(open){if(pfThemeForced()){const m=$("#pfe");if(m){m.style.color="var(--mu)";m.textContent="지금은 전원 «멸망 직전»으로 고정되어 있다."}return}pfThemeDraw(C&&C.pth!=null?C.pth:pfThEdit);const sw=o.querySelector("[data-pth=base] .pf-th-swatch");if(sw)sw.style.setProperty("--c",pfThemeAttrColor(C&&C.a));o.hidden=false;const f=o.querySelector("[data-pth][aria-selected=true]")||$("#pf-th-ok");if(f)f.focus({preventScroll:true})}else o.hidden=true}
+ pfThemeDlg(false);const m=$("#pfe");if(m){m.style.color="var(--mu)";m.textContent=th==="ruin"?"테마를 멸망 직전으로 바꿨다.":th==="guild"?(pfThemeGuild(C.guild)?"테마를 협회로 바꿨다.":"테마를 협회로 바꿨다. 협회에 가입하기 전에는 기본으로 보인다."):"테마를 기본으로 바꿨다."}}
+/* 테마 창의 «협회» 칸: 내 협회의 문장과 이름을 보여 준다. */
+function pfThemeGuildOpt(){const b=$("#pf-th-opts [data-pth=guild]");if(!b)return;const g=pfThemeGuild(C&&C.guild),t=b.querySelector("small");if(g)b.dataset.g=g.id;else delete b.dataset.g;
+ if(t)t.textContent=g?g.nm+"의 색과 문장으로 카드를 꾸민다.":"협회에 가입하면 그 협회의 색과 문장으로 바뀐다. 지금은 기본으로 보인다."}
+function pfThemeDlg(open){const o=$("#pftho");if(!o)return;if(open){if(pfThemeForced()){const m=$("#pfe");if(m){m.style.color="var(--mu)";m.textContent="지금은 전원 «멸망 직전»으로 고정되어 있다."}return}pfThemeDraw(C&&C.pth!=null?C.pth:pfThEdit);const sw=o.querySelector("[data-pth=base] .pf-th-swatch");if(sw)sw.style.setProperty("--c",pfThemeAttrColor(C&&C.a));pfThemeGuildOpt();o.hidden=false;const f=o.querySelector("[data-pth][aria-selected=true]")||$("#pf-th-ok");if(f)f.focus({preventScroll:true})}else o.hidden=true}
 {$("#pf-th-btn")&&($("#pf-th-btn").onclick=()=>{try{pfMoreSet(false)}catch(e){}pfThemeDlg(true)});
  $("#pf-th-x")&&($("#pf-th-x").onclick=()=>pfThemeDlg(false));
  $("#pf-th-ok")&&($("#pf-th-ok").onclick=()=>pfThemeCommit());
@@ -101,7 +109,7 @@ function openProfile(uid){if(!uid||typeof playersGet!=="function")return;pfU=uid
  /* 프로필 GET 은 마치 자리 live 를 끊지 않는다. 모바일에서 SSE 를 흔들면 채팅·다른 live 까지 같이 끊긴다. */
  playersGet(uid).then(s=>{if(pfU!==uid)return;const p=s&&s.exists?s.data():null,b=$("#pfb");b.innerHTML="";
   if(!p){b.textContent="프로필을 찾지 못했다.";$("#pfr").hidden=true;return}
-  try{pfThemeApply($("#pfo .profile-modal"),uid===UID&&C?C.pth:p.pth,uid===UID&&C?C.a:p.a)}catch(e){}
+  try{pfThemeApply($("#pfo .profile-modal"),uid===UID&&C?C.pth:p.pth,uid===UID&&C?C.a:p.a,uid===UID&&C?C.guild:p.gu)}catch(e){}
   try{if(typeof avNotePlayer==="function")avNotePlayer(uid,p)}catch(e){}
   const hero=document.createElement("div");hero.className="profile-hero";
   /* 휴면(dm): 공개 사진은 스윕에서 하드 삭제됨. 남아 있어도 표시하지 않는다. */
