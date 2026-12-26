@@ -1,4 +1,4 @@
-/* 하모시온 화면(#v-crystal). 협회 카드 › 협회 둘러보기 dialog(js/guild/guild.js guildDlg) › 「감정의 빛이 모인다...」에서 들어온다.
+/* 하모시온 화면(#v-crystal). 마을 시설 › 협회 카드 아래 「하모시온」 버튼(js/guild/guild.js guildCard)에서 들어온다.
    화면: html/crystal/crystal.html · 모양: css/crystal/crystal.css · 개수 보상: data/crystal/rewards.js */
 function crystalView(){
  if(typeof includeHeal==="function"&&!$("#cr-report")){includeHeal();return}
