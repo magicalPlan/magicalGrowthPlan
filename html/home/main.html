@@ -126,12 +126,21 @@
 <div id="pftho" class="ovl ovl-pfo" role="dialog" aria-modal="true" aria-labelledby="pfth-t" hidden>
 <div class="card" style="max-width:440px;width:100%;max-height:90vh;overflow:auto">
 <h2 id="pfth-t">테마 변경</h2>
-<p class="hint">프로필 카드 색을 고른다. 기본 색은 첫 속성에 맞춘다.</p>
+<p class="hint">프로필 카드 색을 고른다. 기본 색은 대표 속성에 맞춘다.</p>
 <div class="pf-th-opts" id="pf-th-opts" role="listbox" aria-label="테마 목록">
 <button type="button" class="pf-th-opt" role="option" data-pth="base" aria-selected="true"><span class="pf-th-swatch" aria-hidden="true"></span><span class="pf-th-copy"><b>기본</b><small>대표 속성 색으로 카드를 칠한다.</small></span></button>
 <button type="button" class="pf-th-opt pf-th-opt-ruin" role="option" data-pth="ruin" aria-selected="false"><span class="pf-th-swatch pf-th-swatch-ruin" aria-hidden="true"></span><span class="pf-th-copy"><b>암운 사태</b><small>우리의 희망도 이렇게 부서졌다.</small></span></button>
 </div>
 <button class="btn" id="pf-th-ok" type="button">이 테마로</button>
 <button class="btn g" id="pf-th-x" type="button">닫기</button>
+</div></div>
+<div id="pfato" class="ovl ovl-pfo" role="dialog" aria-modal="true" aria-labelledby="pfat-t" hidden>
+<div class="card" style="max-width:440px;width:100%;max-height:90vh;overflow:auto">
+<h2 id="pfat-t">대표 속성 설정</h2>
+<p class="hint">프로필 카드의 기본 색과 대련의 비기가 대표 속성을 따른다. 회귀해도 대표 속성은 남는다. 대련 중에 바꾸면 다음 대련부터 적용된다.</p>
+<div class="pf-th-opts" id="pf-at-opts" role="listbox" aria-label="가진 속성 목록"></div>
+<p class="hint" id="pf-at-one" hidden>지금은 가진 속성이 하나뿐이다. 재계약 시험에서 새 속성을 얻으면 고를 수 있다.</p>
+<button class="btn" id="pf-at-ok" type="button">이 속성으로</button>
+<button class="btn g" id="pf-at-x" type="button">닫기</button>
 </div></div>
 <div id="imgo" class="imgo" hidden role="dialog" aria-modal="true" aria-label="프로필 사진 크게 보기"><button type="button" class="imgo-x" id="imgox" aria-label="닫기">✕</button><figure><img id="imgoi" alt=""><figcaption id="imgoc"></figcaption></figure></div>

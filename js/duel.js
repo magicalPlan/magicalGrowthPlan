@@ -7,7 +7,8 @@ let unDu=null,DUI=[],duVer={},duBusy=false;
 const duOn=()=>!!(C&&C.du&&!C.du.fin),duBusyOf=p=>!!p&&Number(p.db)>0&&Date.now()-Number(p.db)<DU_BUSY;
 function duMark(){if(!AUTH.uid)return;if(typeof duRosterFlush==="function")duRosterFlush();
  else{const db=duOn()?(C.du.t0||Date.now()):0;DB.doc("duel/roster/"+UID+"/db").set(db).catch(()=>{})}}
-const duEl=()=>DU_SPS[(C&&C.a&&C.a[0])]?C.a[0]:"불";
+/* 대련 속성 = 대표 속성(attrMain). 대련에 들어갈 때 한 번 정하고, 그 대련이 끝날 때까지 바꾸지 않는다. */
+const duEl=()=>DU_SPS[attrMain()]?attrMain():"불";
 async function duHash(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 const duArr=v=>Array.isArray(v)?v:v&&typeof v==="object"?Object.keys(v).sort((a,b)=>a-b).map(k=>v[k]):[];
 // 두 사람의 공개된 수를 처음부터 다시 따라가며 지금 상태를 계산한다(새로고침해도 똑같이 나온다).
@@ -37,7 +38,7 @@ function duLeave(){const d=C.du;if(!d)return;if(unDu){unDu();unDu=null}DB.doc("r
 async function duWrite(me){me.ts=Date.now();await DB.doc("rooms/xb"+C.du.mid+"/"+UID).set(me)}
 async function duPick(a){const d=C.du;if(!d||duBusy)return;const me=Object.assign({},d.me||{}),r=duArr(me.L).length;if(duArr(me.H).length>r)return;duBusy=true;
  try{const s=Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2),h=await duHash(a+"|"+s+"|"+r+"|"+d.mid);d.p={r,a,s};save();
-  me.H=duArr(me.H).concat(h);me.L=duArr(me.L);me.S=duArr(me.S);me.n=nmOf();me.e=duEl();await duWrite(me);d.me=me;$("#dum").textContent=""}catch(e){$("#dum").style.color="var(--bad)";$("#dum").textContent="수를 올리지 못했다. 다시 눌러 보자."}finally{duBusy=false}duDraw()}
+  me.H=duArr(me.H).concat(h);me.L=duArr(me.L);me.S=duArr(me.S);me.n=nmOf();if(!DU_SPS[me.e])me.e=duEl();await duWrite(me);d.me=me;$("#dum").textContent=""}catch(e){$("#dum").style.color="var(--bad)";$("#dum").textContent="수를 올리지 못했다. 다시 눌러 보자."}finally{duBusy=false}duDraw()}
 // 상대가 공개한 수가 봉인과 맞는지 확인한다. 맞지 않으면 속임수로 보고 내가 이긴다.
 async function duVerify(op){const L=duArr(op.L),S=duArr(op.S),H=duArr(op.H),k=C.du.mid;duVer[k]=duVer[k]||0;
  for(let i=duVer[k];i<L.length;i++){if((await duHash(L[i]+"|"+S[i]+"|"+i+"|"+C.du.mid))!==H[i])return false;duVer[k]=i+1}return true}
@@ -171,7 +172,7 @@ function duDraw(){const box=$("#dua");if(!box||!C)return;box.innerHTML="";const 
  if(DUB.length){box.appendChild(elT("h2","","대련 순위"));const ol=elT("ol","boss-rank");DUB.forEach(p=>ol.appendChild(elT("li",p.u===UID?"me":"",cn(p.u,p.n)+" · "+p.du.w+"승 "+(p.du.l||0)+"패")));box.appendChild(ol)}
  const rl=elT("details","du-rules");rl.open=duRulesOpen;rl.addEventListener("toggle",()=>{duRulesOpen=rl.open});rl.append(elT("summary","","대련 규칙"),elT("p","hint","무기·레벨·등급·특성·각인은 모두 무시한다. 두 사람 모두 체력 "+DU_HP+", 마력 "+DU_MP0+"로 시작하고, 매 판 동시에 행동을 고른다. "+DU_ROUNDS+"판이 지나면 체력이 많은 쪽이 이긴다."),
   elT("p","hint","⚔ 공격은 ✦ 마법을 끊고(-22), 🛡 방어는 ⚔ 공격을 막고 반격하며(-8), ✦ 마법(마력 "+DU_MAG+")은 🛡 방어를 뚫는다(-25). 공격끼리 -15씩, 마법끼리 -25씩. ◎ 집중은 마력 +"+DU_FOC+"(최대 "+DU_MPMAX+")지만 공격에 -15, 마법에 -25를 맞는다."),
-  elT("p","hint","★ 비기(마력 "+DU_SP+", 한 번): 첫 번째 속성의 필살기. "+Object.keys(DU_SPS).map(k=>k+" 「"+DU_SPS[k][0]+"」 "+DU_SPS[k][2]).join(" · ")+". 쓰는 판에는 무방비다."));box.appendChild(rl)}
+  elT("p","hint","★ 비기(마력 "+DU_SP+", 한 번): 대표 속성의 필살기. "+Object.keys(DU_SPS).map(k=>k+" 「"+DU_SPS[k][0]+"」 "+DU_SPS[k][2]).join(" · ")+". 쓰는 판에는 무방비다."));box.appendChild(rl)}
 function duLog(R){const lg=elT("div","log du-log");R.log.slice().reverse().forEach(x=>{const a=x.a.map(k=>DU_ACT[k][1]+" "+DU_ACT[k][0]);lg.appendChild(elT("p","","제"+x.r+"판 · 나 "+a[0]+" vs 상대 "+a[1]+" → 나 "+(x.d[0]?"-"+x.d[0]:"피해 없음")+", 상대 "+(x.d[1]?"-"+x.d[1]:"피해 없음")+(x.t?" · "+x.t:"")))});return lg}
 setInterval(()=>{if(C&&C.du&&!C.du.fin&&!$("#v-arena").hidden&&!duBusy)duDraw()},15000);
 $("#fb3").onclick=()=>hub();
