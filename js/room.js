@@ -312,6 +312,9 @@ function settle(r,opt){opt=opt||{};const serverPay=!!opt.serverPay,pay=opt.pay||
    if(!serverPay&&fx.wa){const d=today(),base=C.wtmp&&C.wtmp.day===d?Math.max(0,Number(C.wtmp.v)||0):0;C.wtmp={day:d,v:base+1};tn.push("요새 무기고: 오늘 하루 무기 +1")}
    if(!serverPay&&fx.wp){const wr=[["칼",{ex:10}],["총",{gd:20}],["낫",{ex:15}],["방패",{dz:-8}],["오브",{dz:-5}],["완드",{ex:12}],["스태프",{mm:1}]][C.wp]||["맨손",{gd:10}],e=wr[1];xe+=e.ex||0;xz+=e.dz||0;if(e.gd)C.gd=(C.gd||0)+e.gd;if(e.mm)C.inv.mana=(C.inv.mana||0)+e.mm;tn.push("무기 더미("+wr[0]+")"+fxTxt(e))}
    if(!serverPay&&fx.dh&&(Number(mine.dz)||0)>=70){xz+=fx.dh;tn.push("절망의 거울: 절망도 "+(fx.dh>0?"+":"")+fx.dh)}
+   /* 칭호용 기록. mw{무기}: 참가 자리의 무기로 출정한 횟수(성공·실패 모두). 매지컬 마치만: mDeep 실제로 치른 최다 전투 · mShort 총 전투 2번 이하. */
+   titleState();if(wpSeat>=0&&wpSeat<WP.length)C.stats["mw"+wpSeat]=(Number(C.stats["mw"+wpSeat])||0)+1;
+   if(serverPay){let fought=0;(r.seq||[]).forEach(t=>{const q=/^전투 (\d+)\/\d+ · /.exec(String(t));if(q)fought=Math.max(fought,Number(q[1]))});if(fought>(Number(C.stats.mDeep)||0))C.stats.mDeep=fought;if(fought&&Number(r.total)<=2)C.stats.mShort=1}
    if(r.ok){if(!serverPay)C.cl++;titleState();C.stats.huntsWon=(C.stats.huntsWon||0)+1;
     if(!serverPay){const gunEggSeat=wpSeat===1?wuSeat*(typeof GUN_EGG==="number"?GUN_EGG:.005):0;const pe=petDrop("x",wMul>1?gunEggSeat:0);if(pe)tn.push(pe);const matAdjSeat=(wpSeat===1?-(typeof GUN_ITM==="number"?GUN_ITM:.05):0)+(wpSeat===4?wuSeat*(typeof ORB_ITM==="number"?ORB_ITM:.02)*wMul:0);const mt=matGain(typeof marchDropTables==="function"?marchDropTables(r):["x_ok",(Number(r.d)||0)>=3||(r.rw||1)>=1.4?"x_hi":null,r.ab||(Number(r.d)||0)>=4?"x_ab":null],1,r.wmat?2:1,matAdjSeat);if(mt)tn.push(mt);if(typeof clpGain==="function"){const cp=clpGain("x",{ok:1});if(cp)tn.push(cp)};petXp(PET_XP_RUN)}
     /* 매지컬 마치(serverPay): 참가 자리의 무기(w)가 없으면 맨손 클리어로 센다. 히든 칭호 s_phys. */

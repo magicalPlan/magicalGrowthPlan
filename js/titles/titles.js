@@ -14,13 +14,21 @@ const tiName = (id, fb) => {
    · 대련장의 패왕(du_30): 대련 승리 / 30
    · 희망으로 향하는(wf_light28·히든): 등대의 빛 최고 연속일 / 28
    · 찬탈자(s_usurper·히든): 절망의 마인 공격 횟수 / 50
+   · 일도양단~마력의 뿌리(mw_0~mw_6): 그 무기를 들고 출정한 횟수 / 200
    히든 칭호는 얻기 전에도 힌트 옆에 진행도가 붙는다(titleHint). */
 const TITLE_PROG = {
    wf_light14: ["wfLightMax", 14],
    wf_light28: ["wfLightMax", 28],
    flanders_mg100: ["mgFlanders", 100],
    du_30: ["duW", 30],
-   s_usurper: ["witchHits", 50]
+   s_usurper: ["witchHits", 50],
+   mw_0: ["mw0", 200],
+   mw_1: ["mw1", 200],
+   mw_2: ["mw2", 200],
+   mw_3: ["mw3", 200],
+   mw_4: ["mw4", 200],
+   mw_5: ["mw5", 200],
+   mw_6: ["mw6", 200]
 };
 function titleProg (t, c) {
    const p = t && TITLE_PROG[t[0]];

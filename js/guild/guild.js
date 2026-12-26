@@ -39,7 +39,7 @@ function guildCard(){
 function guildView(){
  if(typeof includeHeal==="function"&&!$("#gd-list")){includeHeal();return}
  show("guild");const m=$("#gd-msg");if(m)m.textContent="";guildDraw();
- guildCountLoad().then(()=>{if(!$("#v-guild").hidden)guildDraw()})}
+ Promise.all([guildCountLoad(),typeof gsLoad==="function"?gsLoad():null]).then(()=>{if(!$("#v-guild").hidden)guildDraw()})}
 function guildDraw(){
  const box=$("#gd-list");if(!box||!C)return;box.innerHTML="";const mine=guildMine();
  const h=$("#gd-h");if(h)h.textContent=mine?mine.nm:"협회";
@@ -48,6 +48,8 @@ function guildDraw(){
   c.dataset.g=g.id; /* 협회별 색·모양: css/guild/guild.css 의 [data-g] */
   em.appendChild(guildImg(g.id));tt.append(elT("h2","",g.nm),elT("small","gd-n",n==null?"":"회원 "+n+"명"));head.append(em,tt);
   c.append(guildImg(g.id,true),head,elT("p","gd-ds",g.ds),guildGoal(g));
+  /* 시즌 목표(js/guild/season.js). 가입 전에는 목표 한 줄만. */
+  if(typeof guildSeason==="function"){const s=guildSeason(g,!!mine);if(s)c.appendChild(s)}
   if(!mine){const b=elT("button","btn","가입하기");b.type="button";b.disabled=guildBusy;b.onclick=()=>guildJoin(g.id);c.appendChild(b)}
   box.appendChild(c)};
  if(!mine){guildList().forEach(card);return}

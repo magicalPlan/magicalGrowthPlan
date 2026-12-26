@@ -10,6 +10,7 @@
    배포: 신클라(serverPay·클라 march note 제거) 먼저 → Functions. */
 const acc = require("../account");
 const {traitIs, traitFx} = require("../account/char-traits");
+const {addGuildMarch} = require("../guild-season");
 
 /* ── [임시 · 2026-12-28 삭제] 하모시온 집계 · 매지컬 마치 완료 ──────────────────
    클라 js/crystal/harmotion.js 와 같은 칸(tally/clue/harmotion-2612)·같은 기간(KST 12-21 00:00 ~ 12-27 17:00).
@@ -224,6 +225,7 @@ async function grantMarchCore(db, s, i, doc) {
       }));
       if (!applied) { await payRef.set(null); continue; }
       await payRef.update({ok: 1});
+      await addGuildMarch(db, boost && boost.c, now); /* 협회 시즌 목표 */
       await hmAddMarch(db, now); /* [임시] 하모시온 집계 · 2026-12-28 삭제 */
     } catch (e) {
       if (!applied) {
@@ -231,6 +233,7 @@ async function grantMarchCore(db, s, i, doc) {
       } else {
         try {
           await payRef.update({ok: 1});
+          await addGuildMarch(db, boost && boost.c, now); /* 협회 시즌 목표 */
           await hmAddMarch(db, now); /* [임시] 하모시온 집계 · 2026-12-28 삭제 */
         } catch (e2) { /* 다음 step 재시도 */ }
       }

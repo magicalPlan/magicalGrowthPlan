@@ -155,6 +155,7 @@ async function ebHit(bt,act){act=BA[act]?act:"str";const b=ebOf(),m=$("#ebm");eb
    C.eb.n=Math.max(Number(C.eb.n)||0,holdN);
    if(st==="unknown"){m.style.color="var(--bad)";m.textContent=typeof bossWhy==="function"?bossWhy(e):"공격하지 못했다. 잠시 뒤에 다시 눌러 보자.";return}}
   C.eb.n=Math.max(Number(C.eb.n)||0,holdN);
+  if(typeof gsAdd==="function")gsAdd("boss"); /* 협회 시즌 목표(js/guild/season.js) */
   /* 위에서 이미 sum·n 을 +d 로 올려 두었다. bossMetaAdd 를 또 부르면 같은 타격이 두 번 쌓인다.
      서버 _hp 는 Functions(bossHitHp)가 더하므로, 여기서는 pull 로만 맞춘다. */
   try{const mta=await bossMetaPull(id,4,150);if(!mta)void bossMetaPull(id,8,300)}catch(e){}

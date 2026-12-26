@@ -35,7 +35,7 @@
             [hidden]{display:none!important}
         </style>
         <!-- APP_VER·includeCss·includeHtml. 배포 시 APP_VER 와 include.js ?v= 를 같이 올린다. -->
-        <script src="js/common/include.js?v=1.0.2.166"></script>
+        <script src="js/common/include.js?v=1.0.2.167"></script>
         <script>
             /* FOUC 방지는 style.css 한 장만 기다린다. (theme·polish·시즌은 병렬 로드, 화면은 막지 않음)
                ?v=파일버전.APP_VER. 나루 /css·/master/css 모두 routes 가 Location 에 ?v= 유지. */
@@ -51,7 +51,7 @@
             includeCss("css/event/flanders.css","1.0.0.1");
             includeCss("css/event/nutcracker.css","1.0.0.1");
             includeCss("css/act/calmine.css","1.0.0.1");    /* 칼로웰 채굴 판. js/act/mini/calowell-mine.js 도 mount 때 로드 */
-            includeCss("css/guild/guild.css","1.0.0.9");    /* 협회 카드·가입 화면. html/guild/ */
+            includeCss("css/guild/guild.css","1.0.0.10");    /* 협회 카드·가입 화면. html/guild/ */
             includeCss("css/crystal/crystal.css","1.0.0.2");    /* 하모시온 화면. html/crystal/ */
             cssPaintWhen([_cssPaint]);
         </script>
@@ -70,11 +70,11 @@
         <script src="data/events/village.js?v=1.0.0.14"></script>
         <script src="data/events/solo.js?v=1.0.0.2"></script>
         <script src="data/titles/growth.js"></script>
-        <script src="data/titles/gear.js?v=1.0.0.16"></script>
+        <script src="data/titles/gear.js?v=1.0.0.17"></script>
         <script src="data/titles/social.js"></script>
         <script src="data/titles/ordeal.js"></script>
         <script src="data/titles/town.js?v=1.0.0.4"></script>
-        <script src="data/titles/secret.js?v=1.0.0.6"></script>
+        <script src="data/titles/secret.js?v=1.0.0.7"></script>
         <script src="data/titles/record.js?v=1.0.0.29"></script>
         <script src="data/titles/list.js"></script>
         <script src="data/pets.js?v=1.0.0.41"></script>
@@ -103,22 +103,22 @@
         <script src="js/db/acc-fs.js?v=1.0.0.7"></script>    <!-- 계정 본문 accounts/{uid}. 하위 칸은 필드 마스크로 읽는다. accFsHead: 저장 전 ts·sid·c.rsv 만. pets 배열은 통째 PATCH. petsFix: 맵은 배열로 살린다 -->
         <script src="js/db/storage.js?v=1.0.0.3"></script>    <!-- Storage 프로필·게시판 사진 -->
         <script src="js/db/players.js?v=1.0.0.51"></script>
-        <script src="js/main.js?v=1.0.0.250"></script>
+        <script src="js/main.js?v=1.0.0.251"></script>
         <script src="js/ui/nav.js?v=1.0.0.9"></script>    <!-- show·navSync. main 다음(거의 모든 화면이 의존) -->
         <script src="js/ui/route.js?v=1.0.0.13"></script>    <!-- hash · 나루 /master/ · 로컬 /. nav 다음 · special 이전 -->
         <script src="js/profile/pic.js?v=1.0.0.4"></script>    <!-- 사진 캐시·midPic/bigPic/pubPic·clearPicsSelf·Storage. main 다음 · pub/profile 이전 -->
         <script src="js/roster/pub.js?v=1.0.0.22"></script>    <!-- 공개 카드·players/who(FS)·regPlayer. pic.js 다음 · roster.js UI와 짝 -->
         <script src="js/profile/profile.js?v=1.0.0.21"></script>    <!-- 프로필 보기·편집·테마·사진 지우기. pic.js 다음(hiAv·commitImg) -->
-        <script src="js/titles/titles.js?v=1.0.0.5"></script>    <!-- 칭호 보관함·checkTitles. main 다음 · TITLE_LIST -->
+        <script src="js/titles/titles.js?v=1.0.0.6"></script>    <!-- 칭호 보관함·checkTitles. main 다음 · TITLE_LIST -->
         <script src="js/trial.js?v=1.0.0.65"></script>
         <script src="js/hub/lh.js?v=1.0.0.7"></script>    <!-- 장기 토벌. go·take→Functions. main 다음 · village 이전 -->
         <script src="js/tut/tut.js?v=1.0.0.1"></script>    <!-- 허브 튜토리얼 drawTut·#tut-re. village hub 이전 -->
         <script src="js/village.js?v=1.0.0.58"></script>
         <script src="js/weapon.js?v=1.0.0.54"></script>
         <script src="js/bag/bag.js?v=1.0.0.7"></script>    <!-- 가방·arm/useItem. weapon.js 다음 · 받은선물·사역마장비 접기 -->
-        <script src="js/bag/gift.js?v=1.0.0.1"></script>    <!-- 받은 선물함 ginbox·rgUse·보내기. bag.js 다음 -->
+        <script src="js/bag/gift.js?v=1.0.0.2"></script>    <!-- 받은 선물함 ginbox·rgUse·보내기. bag.js 다음 -->
         <script src="js/corruption.js?v=1.0.0.40"></script>
-        <script src="js/room.js?v=1.0.0.56"></script>
+        <script src="js/room.js?v=1.0.0.57"></script>
         <script src="js/notice.js?v=1.0.0.105"></script>
         <script src="js/board.js?v=1.0.0.11"></script>
         <script src="js/duel.js?v=1.0.0.10"></script>    <!-- 실전 하위 대련. html/duel/arena.html · 이벤트 점수/보상 서버 -->
@@ -131,8 +131,8 @@
         <script src="js/friends/relation.js?v=1.0.0.22"></script>    <!-- 관계란. 프로필 창의 관계 맺기 -->
         <script src="js/dex.js?v=1.0.0.57"></script>
         <script src="js/common/formula-battle.js?v=1.0.0.2"></script>
-        <script src="js/boss.js?v=1.0.0.32"></script>
-        <script src="js/event-boss/boss.js?v=1.0.0.44"></script>    <!-- 장기 의뢰 이벤트 보스. data/event/ · html/act/ord.html -->
+        <script src="js/boss.js?v=1.0.0.33"></script>
+        <script src="js/event-boss/boss.js?v=1.0.0.45"></script>    <!-- 장기 의뢰 이벤트 보스. data/event/ · html/act/ord.html -->
         <script src="js/event-boss/clue.js?v=1.0.0.43"></script>    <!-- 단서 탐색. go·take→Functions. data/event/ -->
         <script src="js/event-boss/piece.js?v=1.0.0.55"></script>    <!-- 장기 의뢰 단서 조각. data/event/ · data/story/ -->
         <script src="js/march.js?v=1.0.0.89"></script>
@@ -141,7 +141,7 @@
         <script src="js/flags/flags.js?v=1.0.0.2"></script>    <!-- C.flags(flag·story_flag). 시설 일일도 flag/{facKey}. VN·lock 과 분리 -->
         <script src="js/db/chat.js?v=1.0.0.9"></script>
         <script src="js/db/village.js?v=1.0.0.52"></script>
-        <script src="js/chat.js?v=1.0.0.42"></script>
+        <script src="js/chat.js?v=1.0.0.43"></script>
         <script src="js/friends/resonance.js?v=1.0.0.5"></script>
         <script src="js/roster.js?v=1.0.0.50"></script>
         <script src="js/town/portal.js?v=1.0.0.10"></script>
@@ -149,7 +149,9 @@
         <script src="js/town/disaster.js?v=1.0.0.24"></script>
         <script src="js/town/facility.js?v=1.0.0.68"></script>
         <script src="data/guild/list.js?v=1.0.0.3"></script>    <!-- 협회 목록. js/guild/guild.js -->
-        <script src="js/guild/guild.js?v=1.0.0.10"></script>    <!-- 마을 시설 › 협회 카드·협회 화면. html/guild/guild.html -->
+        <script src="data/guild/season.js?v=1.0.0.1"></script>    <!-- 협회 시즌 목표·문구. 기간은 data/event/seasons.js -->
+        <script src="js/guild/season.js?v=1.0.0.1"></script>    <!-- 협회 시즌 목표 집계 gsAdd·칸 guildSeason. guild.js 가 부른다 -->
+        <script src="js/guild/guild.js?v=1.0.0.11"></script>    <!-- 마을 시설 › 협회 카드·협회 화면. html/guild/guild.html -->
         <script src="data/crystal/rewards.js?v=1.0.0.1"></script>    <!-- 하모시온 개수 보상(다음 회귀 때 지급). js/crystal/crystal.js -->
         <script src="js/crystal/crystal.js?v=1.0.0.3"></script>    <!-- 하모시온 화면. html/crystal/crystal.html -->
         <script src="js/crystal/harmotion.js?v=1.0.0.2"></script>    <!-- [임시 · 2026-12-28 삭제] 하모시온 집계 hmAdd·hmRead -->
@@ -164,7 +166,7 @@
         <script src="js/create/delivery.js?v=1.0.0.37"></script>    <!-- 납품 카드·가공 제작·납품 완료. craft.js 다음. -->
         <script src="js/pet/effect.js?v=1.0.0.37"></script>
         <script src="js/pet/trait.js?v=1.0.0.12"></script>    <!-- 사역마 특성 요청·합산. 변광석은 c/pets 배열 저장 -->
-        <script src="js/pet/egg.js?v=1.0.0.45"></script>
+        <script src="js/pet/egg.js?v=1.0.0.46"></script>
         <script src="js/pet/care.js?v=1.0.0.57"></script>
         <script src="js/growth/growth.js?v=1.0.0.13"></script>    <!-- 마을 하위 성장 기록. html/growth/growth.html -->
         <script src="js/growth/shop.js?v=1.0.0.10"></script>    <!-- 성장 기록 › 무인 상점. 분해 drawPeqDismantle -->
