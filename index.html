@@ -35,11 +35,11 @@
             [hidden]{display:none!important}
         </style>
         <!-- APP_VER·includeCss·includeHtml. 배포 시 APP_VER 와 include.js ?v= 를 같이 올린다. -->
-        <script src="js/common/include.js?v=1.0.2.163"></script>
+        <script src="js/common/include.js?v=1.0.2.165"></script>
         <script>
             /* FOUC 방지는 style.css 한 장만 기다린다. (theme·polish·시즌은 병렬 로드, 화면은 막지 않음)
                ?v=파일버전.APP_VER. 나루 /css·/master/css 모두 routes 가 Location 에 ?v= 유지. */
-            var _cssPaint=includeCss("css/style.css","1.0.0.169");
+            var _cssPaint=includeCss("css/style.css","1.0.0.170");
             includeCss("css/theme-light.css","1.0.0.15");    /* 라이트 모드. docs/theme.md */
             includeCss("css/polish.css","1.0.0.155");    /* UI 다듬기: 이 한 줄을 지우면 예전 모습으로 돌아간다 */
             includeCss("css/common/info-sheet.css","1.0.0.4");    /* 공용 인포 시트. html/common/info-sheet/ */
@@ -93,7 +93,7 @@
         <script src="js/common/loading.js?v=1.0.0.5"></script>    <!-- 공용 로딩 오버레이. css/common/loading.css · loading.gif -->
         <script src="js/common/time.js?v=1.0.0.3"></script>
         <script src="js/common/rand.js"></script>
-        <script src="js/common/formula.js?v=1.0.0.46"></script>
+        <script src="js/common/formula.js?v=1.0.0.47"></script>
         <script src="html/common/info-sheet/guidelines.js?v=1.0.0.2"></script>    <!-- 인포 시트 본문(채팅 가이드 등). js/common/info-sheet.js -->
         <script src="js/common/info-sheet.js?v=1.0.0.1"></script>    <!-- 공용 인포 시트. html/common/info-sheet/ -->
         <script src="js/common/item-dialog.js?v=1.0.0.4"></script>    <!-- 공용 아이템 설명 dialog. html/common/item-dialog/ -->
@@ -108,7 +108,7 @@
         <script src="js/ui/route.js?v=1.0.0.12"></script>    <!-- hash · 나루 /master/ · 로컬 /. nav 다음 · special 이전 -->
         <script src="js/profile/pic.js?v=1.0.0.4"></script>    <!-- 사진 캐시·midPic/bigPic/pubPic·clearPicsSelf·Storage. main 다음 · pub/profile 이전 -->
         <script src="js/roster/pub.js?v=1.0.0.18"></script>    <!-- 공개 카드·players/who(FS)·regPlayer. pic.js 다음 · roster.js UI와 짝 -->
-        <script src="js/profile/profile.js?v=1.0.0.17"></script>    <!-- 프로필 보기·편집·테마·사진 지우기. pic.js 다음(hiAv·commitImg) -->
+        <script src="js/profile/profile.js?v=1.0.0.20"></script>    <!-- 프로필 보기·편집·테마·사진 지우기. pic.js 다음(hiAv·commitImg) -->
         <script src="js/titles/titles.js?v=1.0.0.4"></script>    <!-- 칭호 보관함·checkTitles. main 다음 · TITLE_LIST -->
         <script src="js/trial.js?v=1.0.0.64"></script>
         <script src="js/hub/lh.js?v=1.0.0.6"></script>    <!-- 장기 토벌. go·take→Functions. main 다음 · village 이전 -->
@@ -121,7 +121,7 @@
         <script src="js/room.js?v=1.0.0.54"></script>
         <script src="js/notice.js?v=1.0.0.102"></script>
         <script src="js/board.js?v=1.0.0.11"></script>
-        <script src="js/duel.js?v=1.0.0.9"></script>    <!-- 실전 하위 대련. html/duel/arena.html · 이벤트 점수/보상 서버 -->
+        <script src="js/duel.js?v=1.0.0.10"></script>    <!-- 실전 하위 대련. html/duel/arena.html · 이벤트 점수/보상 서버 -->
         <script src="js/act/ord.js?v=1.0.0.30"></script>    <!-- 실전 하위 장기 의뢰. html/act/ord.html · data-event 테마 -->
         <script src="data/act/special-list.js?v=1.0.0.11"></script>    <!-- 특별 의뢰 목록. js/act/special.js -->
         <script src="data/act/calmine.js?v=1.0.0.4"></script>    <!-- 칼로웰 채굴 일일·판 상수. js/act/calmine.js -->
@@ -160,7 +160,7 @@
         <script src="js/alarm/toast.js?v=1.0.0.3"></script>
         <script src="js/alarm/inbox.js?v=1.0.0.32"></script>
         <script src="js/create.js?v=1.0.0.39"></script>    <!-- 캐릭터 제작. html/create/create.html -->
-        <script src="js/create/craft.js?v=1.0.0.66"></script>    <!-- 마을 하위 공방 제작. rollProdMats · 밤하늘천 일일 · cfName DLVM -->
+        <script src="js/create/craft.js?v=1.0.0.67"></script>    <!-- 마을 하위 공방 제작. rollProdMats · 밤하늘천 일일 · cfName DLVM -->
         <script src="js/create/delivery.js?v=1.0.0.35"></script>    <!-- 납품 카드·가공 제작·납품 완료. craft.js 다음. -->
         <script src="js/pet/effect.js?v=1.0.0.34"></script>
         <script src="js/pet/trait.js?v=1.0.0.12"></script>    <!-- 사역마 특성 요청·합산. 변광석은 c/pets 배열 저장 -->
