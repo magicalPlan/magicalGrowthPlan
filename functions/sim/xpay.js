@@ -108,6 +108,19 @@ function corePay(r, uid, seedKey, now, boost) {
       }
     }
   } catch (e) { /* 재료 기본분 유지 */ }
+  /* 베스피넬: 출정(성공·실패) 시 +3%×L 로 요새 철광석 1개. 종 효과만. */
+  let ore = 0;
+  try {
+    const c = c0;
+    const pets = Array.isArray(c.pets) ? c.pets : (c.pets && typeof c.pets === "object" ? Object.values(c.pets) : []);
+    const q = pets.find(p => p && p.id === c.pet) || null;
+    const {petEffSp} = require("../account/boost");
+    const oreP = q ? (petEffSp(q, "xore", c) || 0) : 0;
+    if (oreP > 0 && rand() < oreP) {
+      inv.m_ore = (inv.m_ore || 0) + 1;
+      ore = 1;
+    }
+  } catch (e) { ore = 0; }
   const clp = acc.rollClp(!!r.ok, now, rand);
   const side = acc.marchSide(r, seat, (boost && boost.c) || {}, boost || {}, rand, now);
   /* 참가 시점 절망. applyMarchPay 가 미저장 회복·타락 판정 때 상한으로 쓴다. */
@@ -148,6 +161,7 @@ function corePay(r, uid, seedKey, now, boost) {
     eggEv3: side.eggEv3 || 0,
     collector: side.collector || 0,
     crow: side.crow || 0,
+    ore,
     soloM: side.soloM || 0
   };
 }

@@ -18,6 +18,8 @@ function petEffSp(k){const q=petCur();if(!q)return 0;const L=petEffLv(q),sp=q.sp
  if(k==="gift")return sp==="sheep"?.1*L:0;if(k==="shop")return sp==="mouse"?.02*L:0;if(k==="trial")return sp==="owl"?L:0;if(k==="mana")return sp==="crow"?.03*L:0;
  if(k==="up")return sp==="hedgehog"?2*L:0;if(k==="res")return sp==="butterfly"?2*L:sp==="rose"?L:0;
  if(k==="mat")return sp==="blackcat"?.03*L:0;
+ /* xore 베스피넬: 출정 시 요새 철광석 1개 확률 +3%×L. 성공·실패 모두(xpay · room settle) */
+ if(k==="xore")return sp==="vespinel"?.03*L:0;
  if(k==="wave")return sp==="magicalhound"?.04*L:0;
  /* pwp: 전투력 비율. formula.js pw() 가 (1+pwp) 를 곱한다. 올베르스네이크: 절망도≥60 일 때 +1%×L */
  if(k==="pwp")return sp==="olberssnake"&&(Number(C&&C.dz)||0)>=60?.01*L:0;
@@ -40,6 +42,7 @@ function petEffSp(k){const q=petCur();if(!q)return 0;const L=petEffLv(q),sp=q.sp
    up  고슴도치: 강화 확률 +2% × L · 장비 희귀 up(peqEff, pct→%p 가산)
    res 나비: 공명 절망도 감소 +2 × L, 얼음장미 +1 × L · 장비 희귀 res(peqEff, n)
    mat 검은 고양이: 공방 MAT_DROP 재료 +3% × L · 장비 희귀 mat(peqEff, pp). 납품 d_* 미적용
+   xore 베스피넬: 출정 시 요새 철광석 1개 +3% × L. 성공·실패 모두. 특성·장비 가산 없음
    wave 매지컬 하운드: 몬스터 웨이브 피해 +4% × L · 장비 희귀 wave(peqEff, pp)
    pwp 올베르스네이크: 절망도≥60 이면 전투력 +1% × L
    (기간 한정) lh 북극광 순록 +2% × L, lhmat 순록: 장기 토벌 시간마다 재료 1개 더 10% × L

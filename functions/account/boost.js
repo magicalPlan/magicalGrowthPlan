@@ -98,6 +98,8 @@ function petEffSp(q, k, c) {
   if (k === "mana") return sp === "crow" ? .03 * L : 0;
   /* 클라 js/pet/effect.js 와 맞춤. 출정 재료(mat)는 xpay 가 petEff 로 합산. */
   if (k === "mat") return sp === "blackcat" ? .03 * L : 0;
+  /* 베스피넬: 출정 시 요새 철광석. js/pet/effect.js 와 맞춤. */
+  if (k === "xore") return sp === "vespinel" ? .03 * L : 0;
   /* 고양이 자연 회복. js/pet/effect.js 와 동일(3→1, 5→2). */
   if (k === "heal") return sp === "cat" ? (L >= 5 ? 2 : L >= 3 ? 1 : 0) : 0;
   /* 전투력·장기 토벌. js/pet/effect.js 와 맞춤. */
