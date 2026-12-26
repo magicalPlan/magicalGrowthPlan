@@ -22,6 +22,8 @@ const RST_KEEP = [
   "rs", "gs", "nts", "ntcSeen", "vcSeen", "bdSeen", "rsn", "pn", "drn", "drw",
   "wvn1", "wvn2", "pc", "wvc", "wbc", "wjc", "gwc", "guild"
 ];
+/* 회귀해도 남기는 가방 아이템. 나머지 inv 는 비운다. 클라 js/notice.js RST_INV 와 같게. */
+const RST_INV = ["ncloth"];
 const POOL = 6;
 
 function clone(v) {
@@ -31,6 +33,15 @@ function clone(v) {
 function rstAttrs(list) {
   const a = (Array.isArray(list) ? list : []).filter(x => AT_NAMES.indexOf(x) >= 0);
   return a.length ? [a[0]] : ["불"];
+}
+
+function rstInv(inv) {
+  const out = {};
+  RST_INV.forEach(k => {
+    const n = Math.floor(Number((inv || {})[k]) || 0);
+    if (n > 0) out[k] = n;
+  });
+  return out;
 }
 
 /* 클라 js/notice.js rstShape 와 맞춘다. eggFix/flagsEnsure 는 서버에서 최소만. */
@@ -52,7 +63,7 @@ function rstShape(src, id) {
   delete keep.eggsEv3;
   const next = Object.assign({
     lv: 1, ex: 0, xv: 3, rp: 0, cl: 0, dz: 0, b: 0, gd: 100,
-    inv: {}, wps: [], wp: -1, wl: {}, titles: [], ti: ""
+    inv: rstInv(base.inv), wps: [], wp: -1, wl: {}, titles: [], ti: ""
   }, keep, {rsv: id, nt: [], g: "E"});
   next.lh = null;
   next.clue = null;
