@@ -102,6 +102,11 @@ textarea::placeholder{color:#6f6785}
 .pf-th-opts{display:flex;flex-direction:column;gap:8px;margin:12px 0 16px}
 .pf-th-opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid var(--ln);background:color-mix(in srgb,var(--c,var(--hi)) 8%,var(--pn));color:inherit;cursor:pointer;font:inherit}
 .pf-th-opt.on,.pf-th-opt[aria-selected=true]{border-color:var(--c,var(--hi));box-shadow:inset 3px 0 0 var(--c,var(--hi)),0 0 0 1px color-mix(in srgb,var(--c,var(--hi)) 40%,transparent)}
+/* 대표 속성 창: 고른 칸은 속성 색 그라데이션으로 표시한다. 키보드로 지나가는 칸은 같은 결을 옅게 깐다. */
+#pf-at-opts .pf-th-opt{border-color:transparent;background-origin:border-box}
+#pf-at-opts .pf-th-opt:focus-visible{outline:none;background-image:linear-gradient(100deg,color-mix(in srgb,var(--c) 38%,var(--pn)),color-mix(in srgb,var(--c) 10%,var(--pn)))}
+#pf-at-opts .pf-th-opt[aria-selected=true]{box-shadow:none;background-image:linear-gradient(100deg,var(--c) 0,color-mix(in srgb,var(--c) 47%,var(--pn)) 18%,color-mix(in srgb,var(--c) 38%,var(--pn)) 60%,color-mix(in srgb,var(--c) 22%,var(--pn)) 100%)}
+#pf-at-opts .pf-th-opt[aria-selected=true] small{color:var(--ink)}
 .pf-th-opt-ruin{--c:#6a5a70}
 .pf-th-swatch{flex:0 0 44px;width:44px;height:44px;border-radius:12px;border:1px solid color-mix(in srgb,var(--c,var(--hi)) 55%,#2a2140);background:linear-gradient(180deg,color-mix(in srgb,var(--c,var(--hi)) 28%,#17122a),#120f20)}
 .pf-th-swatch-ruin{position:relative;overflow:hidden;border-color:color-mix(in srgb,#8a9ab0 50%,#2a2140);background:
