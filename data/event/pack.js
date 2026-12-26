@@ -240,7 +240,7 @@ const EVENT_PACKS={
    {id:"nutcracker-4"}
   ],
   titles:[
-   ["pet_nutcracker","무도회의 손님","끝나지 않는 무도회에서, 태엽 달린 알에 생명을 불어넣었다.",c=>{const ids=typeof PET_EV3!=="undefined"&&Array.isArray(PET_EV3.ids)?PET_EV3.ids:[];return (c.stats&&c.stats.petEv3||0)>=1||(c.pets||[]).some(q=>q&&ids.indexOf(q.sp)>=0)}]
+   ["pet_nutcracker","누군가의 작은 세계","끝나지 않는 무도회에서, 태엽 달린 알에 생명을 불어넣었다.",c=>{const ids=typeof PET_EV3!=="undefined"&&Array.isArray(PET_EV3.ids)?PET_EV3.ids:[];return (c.stats&&c.stats.petEv3||0)>=1||(c.pets||[]).some(q=>q&&ids.indexOf(q.sp)>=0)}]
   ]
  }
 };
