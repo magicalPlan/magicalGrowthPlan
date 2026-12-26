@@ -9,7 +9,7 @@
             "cast": {
                 "nc_knight": {
                     "name": "호두까기 기사",
-                    "img": "",
+                    "img": "assets/standing/nc_nut_cracker_default.png",
                     "side": "left"
                 },
                 "nc_clara_default": {
@@ -363,7 +363,7 @@
         },
         {
             "id": "nutcracker-middle",
-            "title": "호두까기 인형-middle",
+            "title": "호두까기 인형-평행선 위에서의 론도",
             "cast": {
                 "nc_clara_default": {
                     "name": "클라라",
@@ -488,7 +488,7 @@
                 "nc_man": {
                     "name": "아버지",
                     "img": "assets/standing/nc_man.png",
-                    "side": "left"
+                    "side": "right"
                 },
                 "nc_clara_default": {
                     "name": "클라라",
@@ -502,7 +502,7 @@
                 },
                 "nc_knight": {
                     "name": "호두까기 기사",
-                    "img": "",
+                    "img": "assets/standing/nc_nut_cracker_default.png",
                     "side": "left"
                 },
                 "nc_butler_head": {
@@ -659,7 +659,7 @@
                 },
                 "nc_knight": {
                     "name": "호두까기 기사",
-                    "img": "",
+                    "img": "assets/standing/nc_nut_cracker_default.png",
                     "side": "left"
                 }
             },
@@ -669,19 +669,19 @@
                     "lines": [
                         {
                             "who": "nc_clara_hmm",
-                            "text": "(...구두 때문에, 발이 아파.)"
+                            "text": "'...구두 때문에, 발이 아파.'"
                         },
                         {
                             "who": "nc_clara_hmm",
-                            "text": "(코르셋이 너무 꽉 껴. 답답해.)"
+                            "text": "'코르셋이 너무 꽉 껴. 답답해.'"
                         },
                         {
                             "who": "nc_clara_hmm",
-                            "text": "(아까 마신 홍차는 너무 썼어. 디저트를 예쁘게 먹는 법을 모르겠어.)"
+                            "text": "'아까 마신 홍차는 너무 썼어. 디저트를 예쁘게 먹는 법을 모르겠어.'"
                         },
                         {
                             "who": "nc_clara_hmm",
-                            "text": "(십자수 바늘에 찔린 손가락이 아파.)"
+                            "text": "'십자수 바늘에 찔린 손가락이 아파.'"
                         },
                         {
                             "who": "nc_clara_hmm",
@@ -689,11 +689,11 @@
                         },
                         {
                             "who": "nc_clara_hmm",
-                            "text": "(아, 안돼. 고개를 들고 걸어야지, 클라라.)"
+                            "text": "'아, 안돼. 고개를 들고 걸어야지, 클라라.'"
                         },
                         {
                             "who": "nc_clara_hmm",
-                            "text": "(아무데서나 눈물을 흘려서도 안돼, 클라라.)"
+                            "text": "'아무데서나 눈물을 흘려서도 안돼, 클라라.'"
                         },
                         {
                             "who": "nc_clara_hmm",
@@ -779,7 +779,7 @@
                 },
                 "nc_knight": {
                     "name": "호두까기 기사",
-                    "img": "",
+                    "img": "assets/standing/nc_nut_cracker_default.png",
                     "side": "left"
                 }
             },
@@ -885,7 +885,7 @@
                 },
                 "nc_knight": {
                     "name": "호두까기 기사",
-                    "img": "",
+                    "img": "assets/standing/nc_nut_cracker_default.png",
                     "side": "left"
                 }
             },
@@ -1047,7 +1047,7 @@
         },
         {
             "id": "nc_clara_retire",
-            "title": "호두까기 인형-클라라",
+            "title": "호두까기 인형-중단된 캐논",
             "cast": {
                 "nc_clara_hmm": {
                     "name": "클라라",
@@ -1056,7 +1056,7 @@
                 },
                 "nc_knight": {
                     "name": "호두까기 기사",
-                    "img": "",
+                    "img": "assets/standing/nc_nut_cracker_default.png",
                     "side": "left"
                 }
             },
