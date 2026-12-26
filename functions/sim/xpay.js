@@ -26,7 +26,7 @@ async function hmAddMarch(db, now) {
     await db.ref("tally/clue/harmotion-2612").update({n: ServerValue.increment(1), march: ServerValue.increment(1)});
   } catch (e) { /* 집계 실패는 무시 */ }
 }
-/* ── [임시] 하모시온 끝 ─────────────────────────────────────────────────────── */
+/* ── [임시 · 2026-12-28 삭제] 하모시온 끝. 여기까지 지운다 ─────────────────────────────────────────────────────── */
 
 const SOLO_M = 1, SOLO_RW_G = 40;
 const PARTY_M = [0, .6, .7, .8, .87, .93, .97, 1];
