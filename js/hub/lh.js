@@ -19,6 +19,18 @@ async function lhSyncBg(after,accTs){
  if(typeof accSyncAfterServer==="function"){await accSyncAfterServer(accTs,after);return}
  try{if(typeof accSeen!=="undefined")accSeen=0;if(typeof accSyncIfNewer==="function")await accSyncIfNewer()}catch(e){}
  try{if(typeof after==="function")after()}catch(e){}}
+/* 정산 직전: 밀린 자연 회복을 저장까지 끝낸 뒤, 서버 반영과 동기화가 끝날 때까지 계정 저장을 막는다.
+   회복 저장이 정산보다 늦게 도착하면 서버가 올린 절망도를 정산 전 값으로 덮는다. */
+async function tripClaimReady(){
+ try{if(typeof natHeal==="function")natHeal()}catch(e){}
+ try{if(typeof saveNowOk==="function")await saveNowOk();else if(typeof saveNow==="function")await saveNow()}catch(e){}
+ if(typeof accServerHoldEnter==="function")accServerHoldEnter();
+}
+function tripClaimDone(){
+ if(typeof accServerHoldLeave==="function")accServerHoldLeave();
+ try{if(typeof savePending!=="undefined"&&savePending&&typeof saveCloud==="function")saveCloud()}catch(e){}
+}
+function tripClaimHub(){try{if(typeof hub==="function"&&typeof $==="function"&&$("#v-hub")&&!$("#v-hub").hidden)hub()}catch(e){}}
 /* c/lh·c/clue·lhpay·cluepay 는 서버만. 클라 PATCH 로 넣거나 지우지 않는다. */
 function tripStripPatch(body){if(!body)return body;Object.keys(body).forEach(k=>{
  if(k==="c/lh"||k.indexOf("c/lh/")===0||k==="c/clue"||k.indexOf("c/clue/")===0)delete body[k];
@@ -64,20 +76,20 @@ async function lhStart(k){const L=lhOf(k);if(!L||lhOn()||lhBusy)return;
 async function lhClaim(early){const h=C.lh,L=h&&lhOf(h.k);if(!L||lhBusy)return;const now=Date.now(),done=now>=h.t1;if(!done&&!early)return;
  if(early&&!confirm("지금 철수할까? 지난 시간만큼의 절반만 받고, 마력석은 받지 못한다."))return;
  if(!AUTH||!AUTH.uid||!DB||typeof XON==="function"&&!XON()){toast("온라인에서만 보상을 받을 수 있다.");return}
- try{natHeal()}catch(e){}
  lhBusy=true;hubLH();
  try{if(typeof loadingShow==="function")loadingShow("토벌에서 얻은 것을 정리하는 중...")}catch(e){}
+ await tripClaimReady();
  const reqId=lhReqId(),path="lh/take/"+AUTH.uid+"/"+reqId;
  try{
   await DB.doc(path).set({early:early||!done?1:0,ts:Date.now()});
   const res=await lhWait(path,25000);
   const accTs=res?Math.floor(Number(res.accTs)||0):0;
-  if(!res||!res.done){toast("서버 응답이 늦다. 잠시 뒤 다시 시도해 보자.");lhSyncBg(null,accTs);return}
+  if(!res||!res.done){toast("서버 응답이 늦다. 잠시 뒤 다시 시도해 보자.");await lhSyncBg(null,accTs);return}
   if(res.why==="dup"||res.why==="gone"){
    lhNtClear();try{C.lhGot=C.lhGot||{};if(h.sd||res.sd)C.lhGot[String(h.sd||res.sd)]=1}catch(e){}
    C.lh=null;hubLH();toast(lhWhy.dup);
-   lhSyncBg(()=>{try{hubLH()}catch(e){}},accTs);return}
-  if(!res.ok){toast(lhWhy[res.why]||lhWhy.err);lhSyncBg(()=>{try{hubLH()}catch(e){}},accTs);return}
+   await lhSyncBg(()=>{tripClaimHub();try{hubLH()}catch(e){}},accTs);return}
+  if(!res.ok){toast(lhWhy[res.why]||lhWhy.err);await lhSyncBg(()=>{tripClaimHub();try{hubLH()}catch(e){}},accTs);return}
   /* 서버가 지급·lh 제거. 클라 가산 금지. */
   if(!res.early&&typeof hmAdd==="function")hmAdd("lh"); /* [임시] 하모시온 집계 · 장기 토벌 완료 · 2026-12-28 삭제 (js/crystal/harmotion.js) */
   lhNtClear();if(typeof tripNtMark==="function")tripNtMark("lh",h.sd||res.sd);
@@ -86,17 +98,18 @@ async function lhClaim(early){const h=C.lh,L=h&&lhOf(h.k);if(!L||lhBusy)return;c
   const tag=res.early?"철수":(res.success?"성공":"실패");
   const lines=lhLines(res);
   /* 보상 알림(c/nt)은 서버 pushTripNote 만. 클라는 팝업만. */
-  alertBox("🗺 "+(res.nm||L[1])+" · "+tag,(res.head||"")+"\n\n"+lines.join("\n")+"\n\n"+(res.rw||""));
   const gPts=Math.max(0,Math.floor(Number(res.guard)||0));
-  lhSyncBg(()=>{
+  await lhSyncBg(()=>{
    try{if(gPts&&typeof guardAdd==="function")guardAdd(gPts)}catch(e){}
    try{if(typeof titleState==="function")titleState()}catch(e){}
    try{if(typeof checkTitles==="function")checkTitles()}catch(e){}
    try{if(typeof readProg==="function")readProg()}catch(e){}
+   tripClaimHub();
    try{hubLH()}catch(e){}
   },accTs);
+  alertBox("🗺 "+(res.nm||L[1])+" · "+tag,(res.head||"")+"\n\n"+lines.join("\n")+"\n\n"+(res.rw||""));
  }catch(e){toast("정산 요청을 보내지 못했다. 연결을 확인한 뒤 다시 시도해 보자.")}
- finally{try{if(typeof loadingHide==="function")loadingHide()}catch(e){}lhBusy=false;hubLH()}}
+ finally{tripClaimDone();try{if(typeof loadingHide==="function")loadingHide()}catch(e){}lhBusy=false;hubLH()}}
 
 function hubLH(){const box=$("#hlh");if(!box||!C)return;box.innerHTML="";const now=Date.now(),sm=$("#lhsum");if(sm)sm.textContent=lhOn()?(now>=C.lh.t1?"· 귀환! 보상 받기":"· "+lhOf(C.lh.k)[1]+" "+cdTxt(C.lh.t1-now)+" 남음"):"";
  if(lhOn()){const h=C.lh,L=lhOf(h.k),done=now>=h.t1,w=elT("div","dq lh-on"+(done?" got":"")),cp=elT("div","dq-copy"),bar=elT("div","bar"),f=elT("i");

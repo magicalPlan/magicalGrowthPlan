@@ -594,15 +594,20 @@ function dlvDoCraft(rid){
    C.inv[id]=Math.max(0,(C.inv[id]||0)-want);
    dlvCraftPendMark("inv/"+id)
   });
-  /* 납품 제작: C마을 추가 제작(CRAFT_C_BONUS) 없음. 도제 특성만 유지. */
-  let out=(r[2]||1)*k,doje=0;
-  if(typeof traitIs==="function"&&traitIs(C,"apprentice")){const dp=(typeof traitFx==="function"&&traitFx(C).craftDupP)||.05;for(let i=0;i<k;i++)if(Math.random()<dp)doje+=1}
-  out+=doje;
+  /* 납품 제작: C마을 추가 제작(CRAFT_C_BONUS) 없음. 도제 craftDupP 와 앤티크돌 Type-B dlvdup 을 더해 제작 1회당 한 번 판정. */
+  let out=(r[2]||1)*k,extra=0;
+  const dojeOn=typeof traitIs==="function"&&traitIs(C,"apprentice");
+  const dojeP=dojeOn?((typeof traitFx==="function"&&traitFx(C).craftDupP)||.05):0;
+  const dollP=typeof petEff==="function"?petEff("dlvdup"):0;
+  const dupP=Math.min(1,Math.max(0,dojeP+dollP));
+  if(dupP>0)for(let i=0;i<k;i++)if(Math.random()<dupP)extra+=1;
+  out+=extra;
   const oid=r[1];C.inv[oid]=(C.inv[oid]||0)+out;dlvCraftPendMark("inv/"+oid);
   C.stats.crafts=(C.stats.crafts||0)+k;dlvCraftPendMark("stats/crafts");
   try{if(typeof titleState==="function")titleState()}catch(e){}
   try{if(typeof checkTitles==="function")checkTitles()}catch(e){}
-  const msg="🔨 "+dlvOutNm(oid)+" "+out+"개를 만들었다."+(doje?" (도제: "+doje+"개 더!)":"");
+  const extraNm=dojeOn&&dollP>0?"도제·앤티크돌":dojeOn?"도제":dollP>0?"앤티크돌":"";
+  const msg="🔨 "+dlvOutNm(oid)+" "+out+"개를 만들었다."+(extra&&extraNm?" ("+extraNm+": "+extra+"개 더!)":"");
   drawCraftDelivery(msg);
   dlvCraftSchedule()
  }catch(e){

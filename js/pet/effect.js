@@ -21,6 +21,9 @@ function petEffSp(k){const q=petCur();if(!q)return 0;const L=petEffLv(q),sp=q.sp
  if(k==="wave")return sp==="magicalhound"?.04*L:0;
  /* pwp: 전투력 비율. formula.js pw() 가 (1+pwp) 를 곱한다. 올베르스네이크: 절망도≥60 일 때 +1%×L */
  if(k==="pwp")return sp==="olberssnake"&&(Number(C&&C.dz)||0)>=60?.01*L:0;
+ /* 호두까기 인형. pexsp: 원정 특별(50%) 아이템 확률 +3%×L. dlvdup: 납품 제작 추가 제작 floor(1+L/2)%p */
+ if(k==="pexsp")return sp==="antiquedolla"?.03*L:0;
+ if(k==="dlvdup")return sp==="antiquedollb"?Math.floor(1+L/2)/100:0;
  return 0}
 /* 함께하는 사역마가 보태는 값 = 종 + 특성(petTraitEff) + 장비(peqEff).
    L 은 min(친밀도, PET_EFF_LV). 장비는 함께하기 펫 착용분만(data/pet-eq.js peqEff).
@@ -41,7 +44,9 @@ function petEffSp(k){const q=petCur();if(!q)return 0;const L=petEffLv(q),sp=q.sp
    pwp 올베르스네이크: 절망도≥60 이면 전투력 +1% × L
    (기간 한정) lh 북극광 순록 +2% × L, lhmat 순록: 장기 토벌 시간마다 재료 1개 더 10% × L
    boss 거울파편 요정: 보스 레이드 피해 +4% × L · 장비 희귀 boss(pp)
-   raid 얼음장미 정령: 타락 레이드 피해 +5% × L · 장비 희귀 raid(pp) */
+   raid 얼음장미 정령: 타락 레이드 피해 +5% × L · 장비 희귀 raid(pp)
+   pexsp 앤티크돌 Type-A: 사역마 원정 특별(50%) 아이템 확률 +3% × L (서버 pet-raid)
+   dlvdup 앤티크돌 Type-B: 납품 제작 추가 제작 floor(1+L/2)%p. 도제 craftDupP 와 합산해 한 번 판정 (delivery.js) */
 function petEff (k) {
    /* peqKeys: 장비 peqEff 를 petEff 에 넣을 효과키 허용 목록.
       (아직 안 연 키·단위 미정 키는 빼 두고, 하나씩 연다.) */

@@ -105,6 +105,8 @@ function petEffSp(q, k, c) {
   if (k === "pwp") return sp === "olberssnake" && (Number(c && c.dz) || 0) >= 60 ? .01 * L : 0;
   if (k === "lh") return sp === "turtle" || sp === "dragon" || sp === "reindeer" ? .02 * L : 0;
   if (k === "lhmat") return sp === "reindeer" ? .1 * L : 0;
+  /* 앤티크돌 Type-A: 원정 특별(50%) 아이템 확률 +3%×L. js/pet/effect.js 와 맞춤. */
+  if (k === "pexsp") return sp === "antiquedolla" ? .03 * L : 0;
   return 0;
 }
 /* 종 + 특성 + (c 있으면) 함께하기 펫 장비 peqEff.

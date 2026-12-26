@@ -230,7 +230,7 @@ const EVENT_PACKS={
    ]
   },
   /* ids: 기간 한정 사역마 id(data/pets.js). 비면 lim 확률은 희귀·일반으로 넘어간다. */
-  egg:{nm:"태엽 달린 알",ic:"🧸",ds:"선물 상자 속에서 째깍거리는 알. 누군가 태엽을 감아 두었다. 태엽이 멈추기 전에 품어 주어야 한다.",leg:.03,lim:.18,rare:.30,ids:[]},
+  egg:{nm:"태엽 달린 알",ic:"🧸",ds:"선물 상자 속에서 째깍거리는 알. 누군가 태엽을 감아 두었다. 태엽이 멈추기 전에 품어 주어야 한다.",leg:.03,lim:.18,rare:.30,ids:["antiquedolla","antiquedollb"]},
   /* 단계 공통값 → storyLock.n · CLP 목표/단계 (eventBindSteps). 숫자 변경은 여기만. */
   steps:[5000,10000,15000,20000],
   storyLock:[

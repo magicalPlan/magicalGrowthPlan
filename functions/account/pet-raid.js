@@ -194,10 +194,11 @@ function lootLines(g, inv) {
 
 /* pexmat: 함께하기 펫의 새벽빛 스카프 등(peqEff … "pexmat", 0~1 소수).
    출정 나간 다른 사역마 보상의 「확률 아이템」칸만 올린다(확정 보상·개수 굴림은 그대로). */
-function rollPexPay(row, early, seed, petNm, pexmat) {
+function rollPexPay(row, early, seed, petNm, pexmat, pexsp) {
   const rand = rng(seedHash("pex|" + seed));
   const nm = String(petNm || "사역마").slice(0, 20);
   const matBonus = Math.max(0, Number(pexmat) || 0);
+  const spBonus = Math.max(0, Number(pexsp) || 0);
   /* 중도 귀환: 보상 없음(언제 불러도 동일). */
   if (early) {
     const inv = {};
@@ -213,9 +214,9 @@ function rollPexPay(row, early, seed, petNm, pexmat) {
   for (let i = 0; i < n; i++) {
     g = addLoot(g, inv, pexPickCons(row, rand, matBonus));
   }
-  /* 특별(50%) 칸: 아이템이면 스카프 %p 가산. 골드만이면 기본 50% 유지. */
+  /* 특별(50%) 칸: 아이템이면 스카프·앤티크돌 Type-A %p 가산. 골드만이면 기본 50% 유지. */
   const bonusCell = row[8];
-  const bonusP = pexLootIsItem(bonusCell) ? Math.min(1, .5 + matBonus) : .5;
+  const bonusP = pexLootIsItem(bonusCell) ? Math.min(1, .5 + matBonus + spBonus) : .5;
   if (rand() < bonusP) g = addLoot(g, inv, bonusCell);
   const pool = PEX_EV.concat(PEX_EV_MAP[row[0]] || []);
   const sc = pickScript(pool, rand, nm);
@@ -319,16 +320,19 @@ async function applyPexClaim(db, uid, runIdKey, body) {
   const petNm = pet && pet.nm ? String(pet.nm).slice(0, 20) : "사역마";
   /* 함께하기 펫이 새벽빛 스카프 등을 입었으면, 이 출정(다른 사역마) 재료 확률에 가산.
      함께하기 본인은 출정 불가(applyPexStart why:"with")라 자기 출정에는 쓰이지 않는다. */
-  let pexmat = 0;
+  let pexmat = 0, pexsp = 0;
   try {
     const togetherId = String((await root.child("c/pet").get()).val() || "");
     const together = togetherId ? pets.find(q => q && String(q.id) === togetherId) : null;
     if (together) {
       const peq = (await root.child("c/peq").get()).val();
       pexmat = peqEff({peq}, together, "pexmat") || 0;
+      /* 앤티크돌 Type-A: 종 효과만. 특성·장비는 이 칸에 더하지 않는다. */
+      const {petEffSp} = require("./boost");
+      pexsp = petEffSp(together, "pexsp") || 0;
     }
-  } catch (e) { pexmat = 0; }
-  const pay = rollPexPay(row, early, sd, petNm, pexmat);
+  } catch (e) { pexmat = 0; pexsp = 0; }
+  const pay = rollPexPay(row, early, sd, petNm, pexmat, pexsp);
 
   const bump = {
     ["c/pex/" + id]: null,
