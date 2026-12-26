@@ -32,12 +32,17 @@ function pubFall(){if(ROSTER_PUB_PAUSE||!pubReady())return;flAgain=1;if(flBusy)r
  },()=>{flBusy=0;if(flAgain)pubFall()})}
 /* 로그인 직후. 공개 카드를 읽어 지금 계정과 다른 칸만 고친다. 같은 값이면 쓰지 않는다.
    타락 표시는 읽은 값과 다를 때만 pubFall 이 쓴다. 다른 칸 쓰기에 fl 을 넣지 않는다.
-   읽기에 실패하면 기억하지 않는다. 다음 저장이 다시 맞춘다. */
+   읽기에 실패하면 기억하지 않는다. 다음 저장이 다시 맞춘다.
+   휴면 dm: 카드의 dm 이 0 이 아니거나 칸이 없으면 여기서 0 으로 고친다(등록자 목록이 dm==0 만 뽑는다).
+   읽기에 실패하면 값을 모르므로 이번 접속에서 한 번만 dm:0 을 쓴다. */
+let pubDmBlind=0;
 function pubLogin(){if(!pubReady())return Promise.resolve();if(pubLoginP)return pubLoginP;
  pubLoginP=(async()=>{
   whoLoginSync();flDone=null;
   let cur=null,missing=false;
-  try{const s=await playersGet(UID);if(s&&s.exists)cur=s.data()||{};else missing=true}catch(e){return}
+  try{const s=await playersGet(UID);if(s&&s.exists)cur=s.data()||{};else missing=true}catch(e){
+   if(!pubDmBlind&&pubReady()&&Number(C.dm)!==1){pubDmBlind=1;playersFsPatch(UID,{dm:0}).catch(()=>{pubDmBlind=0})}
+   return}
   if(!pubReady())return;
   const body=pubCard();
   const patch={};
@@ -71,11 +76,12 @@ function pubSync(){if(ROSTER_PUB_PAUSE||!pubReady())return;if(!pubLast){if(!pubL
    검색에 쓰는 n·nl·lv·ti·tn·pw 만 클라가 맞춘다. 휴면 dm 은 접속 해제와 휴면 스윕만 쓴다.
    la(휴면)는 Firestore activity/{uid} 만(actTouch). 허브 전투력·출정 자리 p 는 여기와 무관. */
 /* who 클라 칸.
-   dm(0/1) 해제는 접속 시 whoClearDm(onlineOnce·wakeDm)만. 평소 whoFlush 에 dm 을 넣지 않는다.
+   dm 해제는 접속 때 whoLoginSync(읽은 dm 이 1 일 때만)와 whoClearDm(휴면에서 깨어남·읽기 실패)만. 평소 whoFlush 에 dm 을 넣지 않는다.
    lv 는 이름 검색 카드가 who 에서 읽는다. */
 function whoClientBody(){const n=String(C&&C.n||"").slice(0,20);let power=0;try{power=typeof pw==="function"?pw():0}catch(e){power=0}
  return{n,nl:n.toLowerCase(),lv:Math.max(1,Number(C&&C.lv)||1),ti:String(C&&C.ti||"").slice(0,40),tn:String(typeof tiName==="function"?tiName(C&&C.ti):"").slice(0,40),pw:Math.max(0,Number(power)||0)}}
-/* 로그인 때 who 검색 칸을 읽어, 다른 칸만 고친다. 같으면 쓰지 않는다.
+/* 로그인 때 who 검색 칸과 dm 을 읽어, 다른 칸만 고친다. 같으면 쓰지 않는다.
+   dm 은 1(휴면)로 남아 있을 때만 0 으로 고친다. 칸이 없으면 휴면이 아니므로 쓰지 않는다. 읽기에 실패하면 dm:0 을 쓴다.
    옛 칸 정리는 이 브라우저에서 계정마다 한 번만 한다. */
 const WHO_LOGIN_SEL=["n","nl","lv","pw","ti","tn"];
 const WHO_OLD={v:null,fl:null,dz:null,du:null,ev:null,db:null,g:null,a:null,rv:null,on:null};
@@ -84,12 +90,13 @@ function whoTrimOld(){if(!UID)return;const k="mgr_who_trim_"+UID;try{if(localSto
  fs.doc("who/"+UID).patch(WHO_OLD).then(()=>{try{localStorage.setItem(k,"1")}catch(e){}},()=>{})}
 function whoLoginSync(){if(ROSTER_PUB_PAUSE||!C||!UID||!C.n)return;const fs=whoFsReady();if(!fs)return;
  const b=whoClientBody(),s=JSON.stringify(b);whoLastSent=s;
- fs.doc("who/"+UID).get({mask:WHO_LOGIN_SEL}).then(sn=>{
+ fs.doc("who/"+UID).get({mask:WHO_LOGIN_SEL.concat("dm")}).then(sn=>{
   const cur=sn&&sn.exists?sn.data()||{}:{};
   const patch={};WHO_LOGIN_SEL.forEach(k=>{if(!pubSame(b[k],cur[k]))patch[k]=b[k]});
+  if(Number(cur.dm)===1)patch.dm=0;
   if(!Object.keys(patch).length){whoTrimOld();return}
   fs.doc("who/"+UID).patch(patch).then(()=>whoTrimOld(),()=>{if(whoLastSent===s)whoLastSent=null});
- },()=>{if(whoLastSent===s)whoLastSent=null;whoPut(true)})}
+ },()=>{if(whoLastSent===s)whoLastSent=null;whoPut(true);whoClearDm()})}
 /* 휴면 표시 해제(dm:0). FS who. isDm 은 dm===1 만 본다. */
 function whoClearDm(){if(!UID)return;const fs=whoFsReady();if(fs)fs.doc("who/"+UID).patch({dm:0}).catch(()=>{})}
 /* 대련장 전용 슬림 명부. 이름·전적·대련중만. 이벤트 점수(ev)는 서버(duelDevScore)만 쓴다.

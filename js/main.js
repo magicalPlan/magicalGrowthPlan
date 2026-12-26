@@ -827,9 +827,12 @@ function wakeDm(){if(!C||Number(C.dm)!==1)return false;C.dm=0;laAt=Date.now();tr
 /* 허브 첫 진입: activity.la·dm 해제, 필요 시 공개 사진 복구. */
 function onlineOnce(){if(onOnce||!AUTH.uid||!C||LOCAL||!XON())return;onOnce=true;laAt=Date.now();
  const woke=Number(C.dm)===1;if(woke){C.dm=0;try{save()}catch(e){}}
- /* players/who dm 은 시즌 회귀 등으로 C.dm 만 빠진 뒤에도 남을 수 있어, 접속 때 항상 0 으로 둔다. FS players·who 만. */
- if(typeof playersFsPatch==="function")playersFsPatch(UID,{dm:0}).catch(()=>{});
- if(typeof whoClearDm==="function")whoClearDm();try{actTouch()}catch(e){}whoPut(true);if(woke)dmRepubPic();
+ /* players/who dm 은 시즌 회귀 등으로 C.dm 만 빠진 뒤에도 남을 수 있다. 그 경우는 로그인 때 pubLogin·whoLoginSync 가 읽은 값을 보고 고친다.
+    여기서는 휴면에서 깨어났을 때만 쓴다. 공개 카드 쓰기를 멈춘 동안(ROSTER_PUB_PAUSE)에는 로그인 확인이 빠지므로 예전처럼 쓴다. */
+ if(woke||(typeof ROSTER_PUB_PAUSE!=="undefined"&&ROSTER_PUB_PAUSE)){
+  if(typeof playersFsPatch==="function")playersFsPatch(UID,{dm:0}).catch(()=>{});
+  if(typeof whoClearDm==="function")whoClearDm()}
+ try{actTouch()}catch(e){}whoPut(true);if(woke)dmRepubPic();
  /* 계정에 남은 data URL 원본 → Storage URL 로 치환(용량). */
  try{if(C&&imgIsData(C.img))pubPic()}catch(e){}}
 
