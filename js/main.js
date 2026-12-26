@@ -22,10 +22,16 @@ const EM=n=>n.toLowerCase()+"@magic-growth.local";
 const errMsg=e=>{const k=Object.keys(ERR).find(x=>(e.message||"").startsWith(x));return k?ERR[k]:/API key/i.test(e.message||"")?"API 키가 올바르지 않다.":"로그인하지 못했다. ("+(e.message||e)+")"};
 const keep=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const lget=k=>{try{return localStorage.getItem(k)||""}catch(e){return ""}};
-async function checkFounder(){if(!C||(C.founder&&C.origin)||!AUTH.tok||!AUTH.key)return;try{
+/* 가입 시각 칭호(최초의 구세주·세계의 기원·암운을 걷어낸). 기준 시각은 data/game.js.
+   확인을 마치면 C.stats.jck=JOIN_CK 를 남겨 다음 접속부터 묻지 않는다. 가입 시각 칭호를 더하면 JOIN_CK 를 1 올린다. */
+const JOIN_CK=1;
+async function checkFounder(){if(!C||(C.stats&&Number(C.stats.jck)>=JOIN_CK)||!AUTH.tok||!AUTH.key)return;try{
  const r=await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key="+encodeURIComponent(AUTH.key),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({idToken:AUTH.tok})});
- const j=await r.json(),at=Number(j&&j.users&&j.users[0]&&j.users[0].createdAt);if(!C||!at)return;if(at<FOUNDER_CUTOFF)C.founder=1;if(at<ORIGIN_CUTOFF)C.origin=1;if(!C.founder&&!C.origin)return;
- save();const f=checkTitles().map(t=>t[1]).filter(n=>n==="최초의 구세주"||n==="세계의 기원");if(f.length){alertBox(f.includes("세계의 기원")?"세계의 기원":"최초의 구세주",(f.includes("세계의 기원")?"세계가 막 태어나던 베타 테스트를 함께해 주어 고맙다.\n":"마법 성장기록의 첫 시절을 함께해 주어 고맙다.\n")+"특별한 칭호 "+f.map(n=>"'"+n+"'").join(", ")+"을(를) 받았다.\n기록 화면의 칭호 탭에서 장착할 수 있다.");if(!$("#v-hub").hidden)hub()}}catch(e){}}
+ const j=await r.json(),at=Number(j&&j.users&&j.users[0]&&j.users[0].createdAt);if(!C||!at)return;titleState();
+ if(at<FOUNDER_CUTOFF)C.founder=1;if(at<ORIGIN_CUTOFF)C.origin=1;if(at<VEIL_CUTOFF)C.stats.veil=1;C.stats.jck=JOIN_CK;save();
+ const f=checkTitles().filter(t=>["founder","origin","veil"].includes(t[0]));if(!f.length)return;
+ const top=["origin","founder","veil"].map(id=>f.find(t=>t[0]===id)).find(Boolean),tx={origin:"세계가 막 태어나던 베타 테스트를 함께해 주어 고맙다.",founder:"마법 성장기록의 첫 시절을 함께해 주어 고맙다.",veil:"암운이 걷히기까지 함께해 주어 고맙다."}[top[0]];
+ alertBox(top[1],tx+"\n특별한 칭호 "+f.map(t=>"'"+t[1]+"'").join(", ")+"을(를) 받았다.\n기록 화면의 칭호 탭에서 장착할 수 있다.");if(!$("#v-hub").hidden)hub()}catch(e){}}
 function fullRestore(){if(!UID)return null;const x=RESTORE_FULL.find(r=>r[1]===UID);if(!x)return null;if(C&&C.cmp&&C.cmp[x[0]])return null;
  const cur=C&&C.n?C:null,b=JSON.parse(JSON.stringify(x[2]));delete b.lh;
  if(cur){

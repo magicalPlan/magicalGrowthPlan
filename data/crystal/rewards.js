@@ -1,6 +1,6 @@
 /* 하모시온 개수 보상. 하모시온 화면(js/crystal/crystal.js crystalRw)이 읽는다. 모인 하모시온 합계가 at 이상이면 달성.
    지금은 보여 주기만 한다. 달성한 보상은 다음 회귀 때 지급한다(지급 코드 없음).
-   at 문턱 · tx 화면 문구 · give 지급할 것(아이템 id: 개수, gd 골드, ti 타이틀 이름(data/titles 에는 아직 없다). 지급 코드를 만들 때 쓴다).
+   at 문턱 · tx 화면 문구 · give 지급할 것(아이템 id: 개수, gd 골드, ti 타이틀 이름(칭호 veil. 2026-12-27 18:00 전 가입자에게 js/main.js checkFounder 가 이미 주므로 지급 코드에서는 뺀다). 지급 코드를 만들 때 쓴다).
    CR_RW_REP: from 부터 step 개마다 반복. n 번째(from=1번째) 문턱에서 골드 gd×n.
    [하모시온 고정] 마감 뒤 여기에 const CR_TOTAL=최종합계; 를 넣는다. 순서: js/crystal/harmotion.js 머리말 */
 const CR_RW=[
