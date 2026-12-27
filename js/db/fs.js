@@ -4,13 +4,15 @@
    회귀: meta/rst · rstu/{uid} · rr/{uid} (선포·적용 확인, players 카드와 별도).
    옛 RTDB ntin/_pub 없음.
    문서 값은 객체만 된다. mail 은 {e}, elogin 은 {id}.
-   patch: 최상위 키는 통째 교체. "c/gd"·"c.gd" 는 중첩 칸만. null·fsDel() 은 칸 삭제. fsInc(n)·{".sv":{increment:n}} 은 서버 증감.
+   patch: 최상위 키는 통째 교체. "c/gd"·"c.gd" 는 중첩 칸만. null·fsDel() 은 칸 삭제. fsInc(n)·{".sv":{increment:n}} 은 서버 증감. fsNow() 는 서버가 저장한 시각(기기 시계와 무관, 맨 위 칸·patch 전용).
    트랜잭션: FS.runTransaction · doc.transact. 문서 delete() 는 문서 자체 삭제.
    DB: FB_FS_DB(기본 magical-growthplan). (default) 쓰지 않는다. */
 let FS=null;
 const FS_DEL={__fs:"del"};
 function fsInc(n){n=Number(n)||0;return{__fs:"inc",n}}
 function fsDel(){return FS_DEL}
+const FS_NOW={__fs:"now"};
+function fsNow(){return FS_NOW}
 function fsdb(projectId,databaseId){
  projectId=String(projectId||"").trim();
  if(!projectId)throw new Error("FS_PROJECT");
@@ -107,6 +109,7 @@ function fsdb(projectId,databaseId){
   paths.forEach(path=>{
    const v=bag[path],mp=maskPath(path);
    if(isInc(v)){xforms.push({fieldPath:mp,increment:incVal(incN(v))});return}
+   if(v===FS_NOW){xforms.push({fieldPath:mp,setToServerValue:"REQUEST_TIME"});return}
    mask.push(mp);
    if(isDel(v))return;
    putField(fields,path.split("."),enc(v));

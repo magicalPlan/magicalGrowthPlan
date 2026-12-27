@@ -290,6 +290,8 @@ function prismUse(){const p=prismPick||{},own=C.a||[];if(!p.from||!p.to||!own.in
 let vtownOn=false,vtownPick=null,vtownBusy=false;
 function vtownBox(){const box=elT("div","card prism-box"),cur=C.v,opts=Object.keys(VL).filter(k=>k!==cur);
  box.appendChild(elT("p","hint","지금 마을: "+((VL[cur]||{}).n||cur||"없음")));
+ /* 타락·마인이면 마을 고르기 없이 안내만. vtownUse 의 C.fall 검사는 그대로 둔다. */
+ if(C.fall){const p=elT("p","hint",(C.fall.w?"절망의 마인인":"타락한")+" 동안에는 마을 이동이 불가능하다. 이 마을의 마기안들이 이동을 막고 있다.");p.style.color="var(--bad)";box.appendChild(p);return box}
  box.appendChild(elT("p","hint","옮길 마을"));
  const row=elT("div","row");opts.forEach(k=>{const v=VL[k],b=elT("button","chip",v?v.n:k);b.type="button";b.title=v?v.d:k;b.setAttribute("aria-pressed",vtownPick===k?"true":"false");b.onclick=()=>{vtownPick=k;bag()};row.appendChild(b)});box.appendChild(row);
  if(vtownPick&&VL[vtownPick])box.appendChild(elT("p","hint",VL[vtownPick].n+": "+VL[vtownPick].d));

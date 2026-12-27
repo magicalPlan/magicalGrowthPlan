@@ -298,9 +298,17 @@ function rollClpClue(rand, done, ok, hrs, hrMax, formClp) {
   return 0;
 }
 
-function pickFlavor(rand, log, done, hr) {
+/* 단서 탐색 로그 뽑는 횟수: 1시간 1 · 3시간 2 · 6시간 3 · 12시간 4. 중도 귀환은 1. */
+function clueLogN(done, hr) {
+  const h = Number(hr) || 0;
+  if (!done) return 1;
+  return h >= 12 ? 4 : h >= 6 ? 3 : h >= 3 ? 2 : 1;
+}
+/* 로그 문구를 cnt 번 뽑는다. 같은 문구가 또 뽑히면 버린다(다시 뽑지 않음).
+   cnt 를 안 주면 장기 토벌 기본: 2 + min(4, 시간), 중도 철수 1. */
+function pickFlavor(rand, log, done, hr, cnt) {
   const evs = [];
-  const n = done ? 2 + Math.min(4, Math.floor(Number(hr) || 0)) : 1;
+  const n = cnt != null ? cnt : (done ? 2 + Math.min(4, Math.floor(Number(hr) || 0)) : 1);
   const pool = Array.isArray(log) && log.length ? log : LH_EV;
   for (let i = 0; i < n && pool.length; i++) {
     const e = pool[Math.floor(rand() * pool.length)];
@@ -402,7 +410,7 @@ async function applyTripClaim(db, uid, kind, body) {
     else clp = rollClpClue(rand, done, ok, hrs, hrFull, row.clp);
 
     const log = isLh ? LH_EV : CLUE_LOG;
-    const evs = pickFlavor(rand, log, done, hrFull);
+    const evs = pickFlavor(rand, log, done, hrFull, isLh ? null : clueLogN(done, hrFull));
     const found = isLh ? [] : pickClueExtra(rand, done, hrFull);
     found.forEach(x => { inv[x[0]] = (inv[x[0]] || 0) + 1; });
 

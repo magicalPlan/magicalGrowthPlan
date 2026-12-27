@@ -98,6 +98,8 @@ function petEffSp(q, k, c) {
   if (k === "mana") return sp === "crow" ? .03 * L : 0;
   /* 클라 js/pet/effect.js 와 맞춤. 출정 재료(mat)는 xpay 가 petEff 로 합산. */
   if (k === "mat") return sp === "blackcat" ? .03 * L : 0;
+  /* 베스피넬: 출정 시 요새 철광석. js/pet/effect.js 와 맞춤. */
+  if (k === "xore") return sp === "vespinel" ? .03 * L : 0;
   /* 고양이 자연 회복. js/pet/effect.js 와 동일(3→1, 5→2). */
   if (k === "heal") return sp === "cat" ? (L >= 5 ? 2 : L >= 3 ? 1 : 0) : 0;
   /* 전투력·장기 토벌. js/pet/effect.js 와 맞춤. */
@@ -105,6 +107,8 @@ function petEffSp(q, k, c) {
   if (k === "pwp") return sp === "olberssnake" && (Number(c && c.dz) || 0) >= 60 ? .01 * L : 0;
   if (k === "lh") return sp === "turtle" || sp === "dragon" || sp === "reindeer" ? .02 * L : 0;
   if (k === "lhmat") return sp === "reindeer" ? .1 * L : 0;
+  /* 앤티크돌 Type-A: 원정 특별(50%) 아이템 확률 +3%×L. js/pet/effect.js 와 맞춤. */
+  if (k === "pexsp") return sp === "antiquedolla" ? .03 * L : 0;
   return 0;
 }
 /* 종 + 특성 + (c 있으면) 함께하기 펫 장비 peqEff.

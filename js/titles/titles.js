@@ -11,22 +11,37 @@ const tiName = (id, fb) => {
 /* 설명문 + 진행도.
    · 빛을 읽는(wf_light14): 등대의 빛 최고 연속일 / 14
    · 그림쟁이(flanders_mg100): 플랜더스 밑그림 플레이 횟수 / 100
-   · 대련장의 패왕(du_30): 대련 승리 / 30 */
-function titleDesc (t, c) {
-   if (!t) return "";
-   let s = String(t[2] || "");
+   · 대련장의 패왕(du_30): 대련 승리 / 30
+   · 희망으로 향하는(wf_light28·히든): 등대의 빛 최고 연속일 / 28
+   · 찬탈자(s_usurper·히든): 절망의 마인 공격 횟수 / 50
+   · 일도양단~마력의 뿌리(mw_0~mw_6): 그 무기를 들고 출정한 횟수 / 200
+   히든 칭호는 얻기 전에도 힌트 옆에 진행도가 붙는다(titleHint). */
+const TITLE_PROG = {
+   wf_light14: ["wfLightMax", 14],
+   wf_light28: ["wfLightMax", 28],
+   flanders_mg100: ["mgFlanders", 100],
+   du_30: ["duW", 30],
+   s_usurper: ["witchHits", 50],
+   mw_0: ["mw0", 200],
+   mw_1: ["mw1", 200],
+   mw_2: ["mw2", 200],
+   mw_3: ["mw3", 200],
+   mw_4: ["mw4", 200],
+   mw_5: ["mw5", 200],
+   mw_6: ["mw6", 200]
+};
+function titleProg (t, c) {
+   const p = t && TITLE_PROG[t[0]];
+   if (!p) return "";
    const st = c && c.stats;
-   if (t[0] === "wf_light14") {
-      const n = Math.max(0, Math.floor(Number(st && st.wfLightMax) || 0));
-      s += " (" + Math.min(n, 14) + "/14)";
-   } else if (t[0] === "flanders_mg100") {
-      const n = Math.max(0, Math.floor(Number(st && st.mgFlanders) || 0));
-      s += " (" + Math.min(n, 100) + "/100)";
-   } else if (t[0] === "du_30") {
-      const n = Math.max(0, Math.floor(Number(st && st.duW) || 0));
-      s += " (" + Math.min(n, 30) + "/30)";
-   }
-   return s
+   const n = Math.max(0, Math.floor(Number(st && st[p[0]]) || 0));
+   return " (" + Math.min(n, p[1]) + "/" + p[1] + ")"
+}
+function titleDesc (t, c) {
+   return t ? String(t[2] || "") + titleProg(t, c) : ""
+}
+function titleHint (t, c) {
+   return t ? "힌트: " + String(t[5] || "") + titleProg(t, c) : ""
 }
 
 function titleState () {
@@ -121,7 +136,7 @@ function titles (msg) {
       const sc = t[4] === "secret";
       if (sc) w.classList.add("secret-ttl");
       name.textContent = got ? (sc ? "✧ " : "✦ ")+t[1]+(sc?" (히든)":""):sc?"🔒 ??? (히든 칭호)":"🔒 "+t[1];
-      desc.textContent=got||!sc?titleDesc(t,C):"힌트: "+(t[5]||"");
+      desc.textContent=got||!sc?titleDesc(t,C):titleHint(t,C);
       copy.append(name, desc);
       w.appendChild(copy);
       if (got) {

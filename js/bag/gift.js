@@ -125,7 +125,7 @@ $("#pfg").onclick=()=>{const gb=$("#gbox"),u=pfU;if(!gb.hidden){gb.hidden=true;r
    try{/* LIVE: ginbox 고유 id. gift/·슬롯 덮어쓰기·일일 한도 없음. 알림은 giftNtin→ntin. */
     await DB.doc("ginbox/"+u+"/"+ginNewId(UID)).set({g:sent,n:nmOf(),u:UID,ts:{".sv":"timestamp"}});
     C.inv[sent]=(C.inv[sent]||0)-1;if(C.inv[sent]<=0)delete C.inv[sent];
-    titleState();C.stats.gifts=(C.stats.gifts||0)+1;save();checkTitles();
+    titleState();C.stats.gifts=(C.stats.gifts||0)+1;save();checkTitles();if(typeof gsAdd==="function")gsAdd("gift");
     try{if(typeof drawDQ==="function"&&$("#v-hub")&&!$("#v-hub").hidden)drawDQ()}catch(e){}
     m.style.color="var(--mu)";m.textContent="선물을 보냈다.";paint()}
    catch(e){m.style.color="var(--bad)";m.textContent="지금은 보낼 수 없다. 서버 규칙에 ginbox 쓰기가 열려 있는지도 확인해야 한다.";go.disabled=false}};

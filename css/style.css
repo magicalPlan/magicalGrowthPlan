@@ -544,7 +544,13 @@ html.pf-force-ruin #hc .bar i,html.pf-force-ruin .profile-modal .bar i{filter:gr
 .wf-vil div.ok{border-color:#c9a64a}.wf-vil div.low{border-color:#e0405a}
 .wf-vil .bar{height:4px;margin-top:4px}
 .wf-eff{margin:6px 0 0;padding-left:1.2em;font-size:.85rem}.wf-eff li.on{color:#f3d27a}.wf-eff li{color:var(--mu)}
-.fac-tile.ready{border-color:#6fc1d1;box-shadow:inset 3px 0 0 #6fc1d1}.fac-tile.ready small{color:#9fe0f0}
+/* 이용 가능한 시설: 오른쪽 위 결정에 불이 켜지고 빛이 타일에 번진다. --fl 빛 · --fh 결정의 밝은 쪽. 등대(.wf-tile)는 금빛 */
+.fac-tile.ready{--fl:#6fc1d1;--fh:#e2fbff;position:relative;overflow:hidden;border-color:color-mix(in srgb,var(--fl) 42%,var(--ln))}
+.wf-tile.ready{--fl:#f3d27a;--fh:#fff6dc}
+.fac-tile.ready::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at calc(100% - 13px) 15px,color-mix(in srgb,var(--fl) 34%,transparent),color-mix(in srgb,var(--fl) 9%,transparent) 62px,transparent 130px)}
+.fac-tile.ready::after{content:"";position:absolute;top:9px;right:9px;width:9px;height:12px;pointer-events:none;clip-path:polygon(50% 0,100% 34%,50% 100%,0 34%);background:linear-gradient(160deg,var(--fh),var(--fl) 75%)}
+.fac-tile.ready b{padding-right:16px}
+.fac-tile.ready small{color:#9fe0f0}
 
 /* 자연재해 */
 .dq.dis{border-color:#7a5a2e}.dq.dis.mine{border-color:#e0a040;box-shadow:inset 3px 0 0 #e0a040}.dq.dis .bar i{background:linear-gradient(90deg,#7a5a2e,#f0c060)}

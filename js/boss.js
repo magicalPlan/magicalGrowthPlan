@@ -7,6 +7,10 @@ let unB=null;const bossLast={};
 function bossOf(k,off=0){const d=new Date();if(k==="d"){const h=dayN(d)*2+(d.getHours()>=12?1:0)-off,am=h%2===0,u=new Date(Math.floor(h/2)*864e5),ds=u.getUTCFullYear()+"-"+String(u.getUTCMonth()+1).padStart(2,"0")+"-"+String(u.getUTCDate()).padStart(2,"0");
   return{k,id:"d-"+ds+(am?"a":"p"),def:DBOSS[h%DBOSS.length],nm:am?"오전 보스":"오후 보스",until:am?"낮 12시까지":"밤 12시까지"}}
  d.setDate(d.getDate()-((d.getDay()+6)%7)-7*off);return{k,id:"w-"+ymd(d),def:WBOSS[Math.floor(dayN(d)/7)%WBOSS.length]}}
+/* 참가·수령 칸은 이번 주만 남긴다. 이번 주 보스 id 는 오전·오후 14개와 주간 1개, 최대 15개다.
+   지난주 키를 남겨 두면 15칸을 차지하고, 키 순서가 날짜순이 아닐 때 이번 주 id 가 먼저 빠질 수 있다. */
+function bossKeep(o,id){o=o&&typeof o==="object"?o:{};const mon=bossOf("w").id.slice(2);Object.keys(o).forEach(k=>{const m=/^[dw]-(\d{4}-\d{2}-\d{2})/.exec(k);if(m&&m[1]<mon)delete o[k]});if(id)o[id]=true;const ks=Object.keys(o);if(ks.length>15)ks.slice(0,ks.length-15).forEach(k=>delete o[k]);return o}
+function bossKeepMaps(id,claim){if(!C)return;C.wbp=bossKeep(C.wbp,claim?null:id);C.wbc=bossKeep(C.wbc,claim?id:null)}
 const bcfgOf=(k,id)=>id&&String(id)<BOSS_NEW_FROM[k]?BOSS_OLD[k]:BOSS[k];
 const witchHpOf=p=>(300+Math.max(0,Number(p)||0)*12)*WITCH_HP;
 let bossTopN=null,bossTopLv=null,bossTopP=null;
@@ -72,10 +76,22 @@ async function bossHitApplied(id,rec){try{const ms=await DB.doc("wboss/"+id+"/"+
  return"miss"}catch(e){return"unknown"}}
 // 공격 횟수: 오전·오후 보스는 반나절마다, 주간 보스는 하루마다 다시 채워진다.
 function bossDay(){const hk=bossOf("d").id;if(!C.wb||C.wb.day!==today())C.wb={day:today(),h:hk,d:0,w:0};else if(C.wb.h!==hk){C.wb.h=hk;C.wb.d=0}}
-function bossView(){show("boss");$("#bsm").textContent="";bossDay();unB&&unB();unB=null;const box=$("#bsl");box.innerHTML="";
+function bossView(){show("boss");$("#bsm").textContent="";bossDay();bossDrawn=bossKeyNow();unB&&unB();unB=null;const box=$("#bsl");box.innerHTML="";
  ["d","w"].forEach(k=>{const c=elT("div","card boss-card "+k);c.id="bs-"+k;box.appendChild(c);drawBoss(k,bossOf(k),null)});
  if(!DB){$("#bsm").textContent="보스 레이드를 쓸 수 없다.";return}
  loadBoss();autoClaimOld(true)}
+/* 반나절·날짜가 바뀌었는데 화면에 앞 보스가 남아 있으면 새로 그린다. 12시(낮·밤)가 지날 때와 탭이 다시 보일 때 부른다.
+   마을 칸은 서버를 읽지 않고, 보스 화면은 보스가 바뀌었을 때만 다시 읽는다. */
+let bossDrawn="",bossRollT=null;
+const bossKeyNow=()=>bossOf("d").id+"|"+bossOf("w").id;
+function bossRoll(){if(!C||document.hidden)return;const hv=$("#v-hub"),bv=$("#v-boss");
+ if(hv&&!hv.hidden)hubBoss();
+ if(!bv||bv.hidden||bossDrawn===bossKeyNow())return;
+ if(hitBusy||bossBusy){setTimeout(bossRoll,2000);return}
+ const m=$("#bsm"),tx=m.textContent,co=m.style.color;bossView();if(tx){m.style.color=co;m.textContent=tx}}
+function bossRollArm(){clearTimeout(bossRollT);const n=new Date(),t=new Date(n);t.setHours(n.getHours()<12?12:24,0,1,0);bossRollT=setTimeout(()=>{bossRoll();bossRollArm()},Math.max(1000,t-n))}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){bossRoll();bossRollArm()}});
+bossRollArm();
 let bossBusy=false;
 async function loadBoss(){if(!C||!DB||$("#v-boss").hidden||bossBusy)return;bossBusy=true;
  try{const rows=await Promise.all(["d","w"].map(async k=>{const b=bossOf(k);let meta=null,list=[],listOk=false;
@@ -131,7 +147,10 @@ async function hitBoss (k, bt, act) {
    
    hitBusy = true;
    const prevN = Number(C.wb[k]) || 0;
-   C.wb[k] = prevN + 1;
+   /* 응답을 기다리는 사이 반나절(주간은 날짜)이 바뀌면 횟수를 적지 않는다. 오전 횟수가 오후 보스에 붙는 일을 막는다. */
+   const wbKey = () => k === "d" ? C.wb.h : C.wb.day, key0 = wbKey();
+   const wbPut = (n, keepMax) => { bossDay(); if (wbKey() === key0) C.wb[k] = keepMax ? Math.max(Number(C.wb[k]) || 0, n) : n };
+   wbPut(prevN + 1);
    let holdHit = true, committed = false;
    
    if (bt) bt.disabled = true;
@@ -142,17 +161,17 @@ async function hitBoss (k, bt, act) {
       if (bScaled(k, b.id)) {
          /* false 환급 · "keep" 확인 불가(횟수 유지·보상 없음) · true 성공 */
          const spent = await hitBossFast(k,b,cfg,m,pt,ef,good,act);
-         if (spent === false) { C.wb[k] = prevN; holdHit = false }
+         if (spent === false) { wbPut(prevN); holdHit = false }
          else committed = true;
          return
       }
       await bossTopPw();
-      C.wb[k] = Math.max(Number(C.wb[k]) || 0, prevN + 1);
+      wbPut(prevN + 1, true);
       const list = await bossList(b), mine = list.find(v => v.u === UID) || {}, p = Number(mine.p) || pw(), hp = bossDead(k, list, b.id) ? 0 : bhp(k, mine.u ? list : list.concat([{p}]), b.id) - sumHits(list);
       if (hp <= 0) {
          m.style.color = "var(--mu)";
          m.textContent = "이미 쓰러진 보스다.";
-         C.wb[k] = prevN; holdHit = false;
+         wbPut(prevN); holdHit = false;
          drawBoss(k, b, list);
          return
       }
@@ -170,13 +189,13 @@ async function hitBoss (k, bt, act) {
       /* set 실패 → 내 칸 재확인. 미적용만 횟수 환급. */
       try{await DB.doc("wboss/"+b.id+"/"+UID).set(rec)}
       catch(e){const st=await bossHitApplied(b.id,rec);
-       if(st==="miss"){C.wb[k]=prevN;holdHit=false;m.style.color="var(--bad)";m.textContent=bossWhy(e);return}
+       if(st==="miss"){wbPut(prevN);holdHit=false;m.style.color="var(--bad)";m.textContent=bossWhy(e);return}
        if(st==="unknown"){committed=true;m.style.color="var(--bad)";m.textContent=bossWhy(e);return}
        /* applied: 응답만 실패한 것이므로 아래 성공 처리로 이어간다. */}
       committed = true;
-      C.wb[k] = Math.max(Number(C.wb[k]) || 0, prevN + 1);
+      wbPut(prevN + 1, true);
       
-      if (dexAdd("bs", b.def[0])) note("dex","도감에 새 보스가 기록되었다: "+b.def[0]);C.wbp=keepIds(C.wbp,b.id);if(typeof hmAdd==="function")hmAdd("boss");/* [임시] 하모시온 집계 · 보스 레이드 타격 · 2026-12-28 삭제 (js/crystal/harmotion.js) */C.gd=(C.gd||0)+cfg.hit;titleState();C.stats.bossHits=(C.stats.bossHits||0)+1;if(good)C.stats.bossRead=(C.stats.bossRead||0)+1;guardAdd(3);const mt=matGain(["boss"]);const dz=ef[2]?0:cfg.dz+ef[1];if(dz)gain(0,dz);else save();checkTitles();
+      if (dexAdd("bs", b.def[0])) note("dex","도감에 새 보스가 기록되었다: "+b.def[0]);bossKeepMaps(b.id);if(typeof gsAdd==="function")gsAdd("boss");if(typeof hmAdd==="function")hmAdd("boss");/* [임시] 하모시온 집계 · 보스 레이드 타격 · 2026-12-28 삭제: 바로 앞 if(typeof hmAdd…)hmAdd("boss"); 만 지우고 줄의 나머지는 남긴다 (js/crystal/harmotion.js) */C.gd=(C.gd||0)+cfg.hit;titleState();C.stats.bossHits=(C.stats.bossHits||0)+1;if(good)C.stats.bossRead=(C.stats.bossRead||0)+1;guardAdd(3);const mt=matGain(["boss"]);const dz=ef[2]?0:cfg.dz+ef[1];if(dz)gain(0,dz);else save();checkTitles();
       
       const say=good?(act==="def"?" 반격을 막고 되받아쳤다!":act==="weak"?" 모인 마력을 꿰뚫었다! 약점 적중!":" 빈틈에 강타가 꽂혔다!"):act==="str"&&pt.id==="charge"?" 돌진에 반격당했다!":act==="weak"?" 약점을 찾지 못했다.":act==="def"?" 조심스럽게 싸웠다.":"";
       
@@ -186,12 +205,12 @@ async function hitBoss (k, bt, act) {
       drawBoss(k, b, await bossList(b))
    } catch (e) {
       /* 쓰기 전 오류만 환급. 이미 서버에 반영된 뒤(보상·목록 갱신 중) 터지면 횟수는 유지. */
-      if (!committed) { C.wb[k] = prevN; holdHit = false }
+      if (!committed) { wbPut(prevN); holdHit = false }
       m.style.color = "var(--bad)";
       m.textContent = bossWhy(e);
       drawBoss(k, b, bossLast[k] || [])
    } finally {
-      if (holdHit) C.wb[k] = Math.max(Number(C.wb[k]) || 0, prevN + 1);
+      if (holdHit) wbPut(prevN + 1, true);
       hitBusy = false;
       if (!$("#v-boss").hidden) drawBoss(k, b, bossLast[k] || [])
    }
@@ -246,7 +265,7 @@ async function hitBossFast(k, b, cfg, m, pt, ef, good, act) {
   if(st==="unknown"){m.style.color="var(--bad)";m.textContent=bossWhy(e);return"keep"}}
  try{await bossMetaAdd(id,hp0,d,!mineRec.u)}catch(e){const prev=bossSnap[id]||{hp0,sum,n:0};bossSnap[id]={hp0,sum:(Number(prev.sum)||0)+d,n:(Number(prev.n)||0)+(!mineRec.u?1:0),x:prev.x||rec.x||0}}
  /* 횟수(C.wb[k])는 hitBoss 진입 때 이미 +1. 여기서 또 올리면 sync 전에 두 칸이 나간다. */
- if(dexAdd("bs",b.def[0]))note("dex","도감에 새 보스가 기록되었다: "+b.def[0]);C.wbp=keepIds(C.wbp,b.id);if(typeof hmAdd==="function")hmAdd("boss");/* [임시] 하모시온 집계 · 보스 레이드 타격 · 2026-12-28 삭제 (js/crystal/harmotion.js) */C.gd=(C.gd||0)+cfg.hit;titleState();C.stats.bossHits=(C.stats.bossHits||0)+1;if(good)C.stats.bossRead=(C.stats.bossRead||0)+1;guardAdd(3);const mt=matGain(["boss"]);const dz=ef[2]?0:cfg.dz+ef[1];try{if(dz)gain(0,dz);else save()}catch(e){}checkTitles();
+ if(dexAdd("bs",b.def[0]))note("dex","도감에 새 보스가 기록되었다: "+b.def[0]);bossKeepMaps(b.id);if(typeof gsAdd==="function")gsAdd("boss");if(typeof hmAdd==="function")hmAdd("boss");/* [임시] 하모시온 집계 · 보스 레이드 타격 · 2026-12-28 삭제: 바로 앞 if(typeof hmAdd…)hmAdd("boss"); 만 지우고 줄의 나머지는 남긴다 (js/crystal/harmotion.js) */C.gd=(C.gd||0)+cfg.hit;titleState();C.stats.bossHits=(C.stats.bossHits||0)+1;if(good)C.stats.bossRead=(C.stats.bossRead||0)+1;guardAdd(3);const mt=matGain(["boss"]);const dz=ef[2]?0:cfg.dz+ef[1];try{if(dz)gain(0,dz);else save()}catch(e){}checkTitles();
  const say=good?(act==="def"?" 반격을 막고 되받아쳤다!":act==="weak"?" 모인 마력을 꿰뚫었다! 약점 적중!":" 빈틈에 강타가 꽂혔다!"):act==="str"&&pt.id==="charge"?" 돌진에 반격당했다!":act==="weak"?" 약점을 찾지 못했다.":act==="def"?" 조심스럽게 싸웠다.":"";
  m.style.color="var(--mu)";m.textContent=BA[act].ic+" "+BA[act].nm+" → "+pt.ic+" "+pt.nm+":"+say+" "+b.def[0]+"에게 "+d+"의 피해"+(weak?" (약점 속성!)":"")+". 골드 +"+cfg.hit+", 절망도 +"+dz+"."+(mt?" "+mt+".":"")+(sum+d>=hp0?" 보스를 쓰러뜨렸다! 처치 보상을 받자.":"");
  drawBoss(k,b,bossMinePatch(bossLast[k]||[],rec));return true}
@@ -254,7 +273,7 @@ async function hitBossFast(k, b, cfg, m, pt, ef, good, act) {
 // 처치 보상: 참가했고, 보스가 쓰러졌고, 아직 안 받았을 때만
 async function claimBoss(b){if(!C.wbp||!C.wbp[b.id]||(C.wbc&&C.wbc[b.id]))return null;let list=[];try{list=await bossList(b)}catch(e){return null}
  if(!bossDead(b.k,list,b.id))return null;const cfg=BOSS[b.k],top=list.slice().sort((a,x)=>(x.d||0)-(a.d||0))[0],mvp=!!top&&top.u===UID,r={g:cfg.kill.g,m:cfg.kill.m+(mvp?cfg.mvp:0)};
- if(C.wbc&&C.wbc[b.id])return null;C.wbc=keepIds(C.wbc,b.id);giveRw(r);dexAdd("bs",b.def[0],2);note("boss",(b.nm||cfg.nm)+" "+b.def[0]+" 처치 보상: "+rwTxt(r)+(mvp?" (피해 1위)":""));titleState();if(b.k==="d")C.stats.bossKillsD=(C.stats.bossKillsD||0)+1;else C.stats.bossKillsW=(C.stats.bossKillsW||0)+1;if(mvp)C.stats.bossMvp=(C.stats.bossMvp||0)+1;
+ if(C.wbc&&C.wbc[b.id])return null;bossKeepMaps(b.id,true);giveRw(r);dexAdd("bs",b.def[0],2);note("boss",(b.nm||cfg.nm)+" "+b.def[0]+" 처치 보상: "+rwTxt(r)+(mvp?" (피해 1위)":""));titleState();if(b.k==="d")C.stats.bossKillsD=(C.stats.bossKillsD||0)+1;else C.stats.bossKillsW=(C.stats.bossKillsW||0)+1;if(mvp)C.stats.bossMvp=(C.stats.bossMvp||0)+1;
  save();checkTitles();return{r,mvp}}
 // 날짜가 넘어가기 직전에 쓰러뜨린 지난 보스의 보상을 자동으로 챙긴다.
 async function autoClaimOld(inView){if(!C||!DB)return;const got=[];for(const b of [bossOf("d",1),bossOf("w",1)]){if(C.wbp&&C.wbp[b.id]&&!(C.wbc&&C.wbc[b.id])){const r=await claimBoss(b);if(r)got.push("지난 "+(b.nm||BOSS[b.k].nm)+" "+b.def[0]+" 처치 보상: "+rwTxt(r.r))}}

@@ -9,7 +9,7 @@
             "cast": {
                 "nc_knight": {
                     "name": "호두까기 기사",
-                    "img": "",
+                    "img": "assets/standing/nc_nut_cracker_default.png",
                     "side": "left"
                 },
                 "nc_clara_default": {
@@ -46,6 +46,1047 @@
                         {
                             "who": "nc_clara_default",
                             "text": "아아, 미안. 당신들이 계약직 마법사님들... 이라고, 했던가?"
+                        },
+                        {
+                            "who": "",
+                            "text": "호두까기 기사가 작게 고개를 끄덕인다."
+                        },
+                        {
+                            "who": "nc_clara_default",
+                            "text": "와아! 클라라, 만나서 기뻐! 파티에는 언제나 마법사님들이 필요하지!"
+                        },
+                        {
+                            "who": "nc_clara_default",
+                            "text": "그 나풀나풀한 옷, 정말 멋진 걸! 춤을 추면 더 멋질 거야!"
+                        },
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "...응? 여기가 어디냐구?"
+                        },
+                        {
+                            "who": "nc_clara_default",
+                            "text": "클라라의 무도회장이야! 여기서 즐겁게 춤을 추자!"
+                        }
+                    ],
+                    "choose": [
+                        {
+                            "label": "돌아가고 싶어.",
+                            "next": "nc_intro_home"
+                        },
+                        {
+                            "label": "춤추기 싫어.",
+                            "next": "nc_intro_nodance"
+                        }
+                    ]
+                },
+                "nc_intro_home": {
+                    "lines": [
+                        {
+                            "who": "",
+                            "text": "호두까기 기사가 찌릿, 당신을 노려본다."
+                        },
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "응? 돌아가고 싶다구...?"
+                        },
+                        {
+                            "who": "nc_clara_default",
+                            "text": "하하, 당신은 재미있는 이야길 하는구나!"
+                        },
+                        {
+                            "who": "nc_clara_default",
+                            "text": "돌아가봤자 뭘 할 수 있는데?"
+                        },
+                        {
+                            "who": "nc_clara_default",
+                            "text": "그럴 바엔 클라라와 즐겁게 춤을 추자!"
+                        }
+                    ],
+                    "next": "nc_intro_waltz"
+                },
+                "nc_intro_nodance": {
+                    "lines": [
+                        {
+                            "who": "",
+                            "text": "호두까기 기사가 찌릿, 당신을 노려본다."
+                        },
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "후훗, 당신은 심술쟁이 마법사님이구나!"
+                        },
+                        {
+                            "who": "nc_clara_default",
+                            "text": "하지만 클라라의 앞에선 마법사님도 소용 없는 걸~"
+                        }
+                    ],
+                    "next": "nc_intro_waltz"
+                },
+                "nc_intro_waltz": {
+                    "lines": [
+                        {
+                            "who": "",
+                            "text": "그 순간, 몸이 멋대로 클라라와 왈츠를 추기 시작했다."
+                        },
+                        {
+                            "who": "nc_clara_default",
+                            "text": "함께 춤추자! 이 밤은 영원할 테니까!"
+                        },
+                        {
+                            "who": "nc_clara_default",
+                            "text": "내일 따위, 영원히 오지 않을 테니까!"
+                        }
+                    ],
+                    "choose": [
+                        {
+                            "label": "이제 그만 춤출래.",
+                            "next": "nc_intro_stop"
+                        },
+                        {
+                            "label": "목이 말라.",
+                            "next": "nc_intro_thirst"
+                        }
+                    ]
+                },
+                "nc_intro_stop": {
+                    "lines": [
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "이런, 마법사 님... 지쳐버린 거야?"
+                        },
+                        {
+                            "who": "nc_clara_default",
+                            "text": "그렇다면 어쩔 수 없지. 저쪽에 있는 버터쿠키와 밀크티를 마시며 쉬도록 해."
+                        },
+                        {
+                            "who": "nc_clara_default",
+                            "text": "클라라, 당신과 춤을 춰서 즐거웠어!"
+                        },
+                        {
+                            "who": "",
+                            "text": "클라라가 치맛자락을 들어올려 예의바르게 인사한다."
+                        }
+                    ],
+                    "next": "nc_intro_end"
+                },
+                "nc_intro_thirst": {
+                    "lines": [
+                        {
+                            "who": "",
+                            "text": "호두까기 기사가 클라라의 귀에 뭔가 속삭인다."
+                        },
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "아아, 이런. 마법사님은 방금 왔는데... 클라라가 실수했어. 용서해줘!"
+                        },
+                        {
+                            "who": "nc_clara_default",
+                            "text": "돌아가서 쉬도록 해! 클라라와 춤을 추고 싶다면 언제든 이야기해도 좋아!"
+                        },
+                        {
+                            "who": "nc_clara_default",
+                            "text": "클라라, 마법사님이 마음에 들었거든~"
+                        }
+                    ],
+                    "next": "nc_intro_end"
+                },
+                "nc_intro_end": {
+                    "lines": [
+                        {
+                            "who": "",
+                            "text": "..."
+                        },
+                        {
+                            "who": "",
+                            "text": "무도회장 전체에서 진한 타르타로스의 마력이 느껴진다."
+                        },
+                        {
+                            "who": "",
+                            "text": "아무래도 우린 타르타로스의 소굴에 갇힌 것 같다."
+                        },
+                        {
+                            "who": "",
+                            "text": "이 끔찍한 무도회장을 탈출해야 한다."
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "nutcracker-1",
+            "title": "호두까기 인형-기억의 파편 1",
+            "cast": {
+                "nc_clara_default": {
+                    "name": "클라라",
+                    "img": "assets/standing/nc_clara_default.png",
+                    "side": "right"
+                },
+                "nc_clara_hmm": {
+                    "name": "클라라",
+                    "img": "assets/standing/nc_clara_hmm.png",
+                    "side": "right"
+                },
+                "nc_madam": {
+                    "name": "어머니",
+                    "img": "assets/standing/nc_madam.png",
+                    "side": "left"
+                },
+                "nc_elephant": {
+                    "name": "코끼리 백작부인",
+                    "img": "",
+                    "side": "left"
+                },
+                "nc_rabbit": {
+                    "name": "토끼 영애",
+                    "img": "",
+                    "side": "left"
+                }
+            },
+            "start": "nc_s1_start",
+            "nodes": {
+                "nc_s1_start": {
+                    "lines": [
+                        {
+                            "who": "nc_clara_default",
+                            "text": "안녕하세요, 코끼리 백작 부인. 오늘도 만나뵙게 되어 기쁘답니다."
+                        },
+                        {
+                            "who": "nc_clara_default",
+                            "text": "토끼 영애도 만나서 반가워요. 즐거운 파티가 되도록 노력할게요."
+                        },
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "어라, 못 보던 분이네."
+                        },
+                        {
+                            "who": "nc_clara_default",
+                            "text": "어머니 아버지께서 선물해주신 모양이야."
+                        },
+                        {
+                            "who": "nc_clara_default",
+                            "text": "그대의 이름은 무엇인가요?"
+                        }
+                    ],
+                    "choose": [
+                        {
+                            "label": "나는...",
+                            "next": "nc_s1_name"
+                        },
+                        {
+                            "label": "...",
+                            "next": "nc_s1_shy"
+                        }
+                    ]
+                },
+                "nc_s1_name": {
+                    "lines": [
+                        {
+                            "who": "nc_clara_default",
+                            "text": "세상에! 만나뵙게 되어 영광이에요."
+                        },
+                        {
+                            "who": "nc_clara_default",
+                            "text": "오늘의 티파티가 보기 즐거울 수 있도록 노력할게요."
+                        }
+                    ],
+                    "next": "nc_s1_intro"
+                },
+                "nc_s1_shy": {
+                    "lines": [
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "후후, 당신은 수줍음이 많군요."
+                        },
+                        {
+                            "who": "nc_clara_default",
+                            "text": "괜찮아요, 차를 마시다보면 금방 긴장도 누그러들 거랍니다."
+                        }
+                    ],
+                    "next": "nc_s1_intro"
+                },
+                "nc_s1_intro": {
+                    "lines": [
+                        {
+                            "who": "nc_clara_default",
+                            "text": "그럼, 오늘 새로 오신 분을 위해 티파티에 오신 분들을 한 분씩 소개해 볼까요."
+                        },
+                        {
+                            "who": "nc_clara_default",
+                            "text": "이쪽은 코끼리 백작부인. 패션 센스가 무척 좋으신 분이랍니다."
+                        },
+                        {
+                            "who": "nc_clara_default",
+                            "text": "그리고 토끼 영애! 조금 새침데기지만 귀여워요~"
+                        },
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "그 옆은 강아지 후작님..."
+                        },
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "... ... 어라? 강아지 후작님이 어디 가셨지?"
+                        },
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "어머니! 강아지 후작님이 안 보여요. 어디 계실까요?"
+                        },
+                        {
+                            "who": "nc_madam",
+                            "text": "...클라라. 이제 그 놀이는 그만둘 수 없겠니?"
+                        },
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "아이 참, 어머니. 강아지 후작님이 어디 계시냐니까요?"
+                        },
+                        {
+                            "who": "nc_madam",
+                            "text": "클라라, 제발. 클라라."
+                        },
+                        {
+                            "who": "nc_madam",
+                            "text": "넌 이제 열다섯이야."
+                        },
+                        {
+                            "who": "nc_madam",
+                            "text": "인형 놀이할 나이는 한참 지났다고."
+                        },
+                        {
+                            "who": "nc_madam",
+                            "text": "제발... 이제 그런 건 그만둘 수 없겠니?"
+                        },
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "..."
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "nutcracker-middle",
+            "title": "호두까기 인형-평행선 위에서의 론도",
+            "cast": {
+                "nc_clara_default": {
+                    "name": "클라라",
+                    "img": "assets/standing/nc_clara_default.png",
+                    "side": "right"
+                },
+                "nc_clara_hmm": {
+                    "name": "클라라",
+                    "img": "assets/standing/nc_clara_hmm.png",
+                    "side": "right"
+                }
+            },
+            "start": "nc_mid_start",
+            "nodes": {
+                "nc_mid_start": {
+                    "lines": [
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "...클라라의 파티를 망치다니."
+                        },
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "지금 상황에 대해 설명해줬으면 좋겠는데, 마법사 씨."
+                        }
+                    ],
+                    "choose": [
+                        {
+                            "label": "이제 파티는 그만둬.",
+                            "next": "nc_mid_stop"
+                        },
+                        {
+                            "label": "파티를 벗어나고 싶어.",
+                            "next": "nc_mid_leave"
+                        }
+                    ]
+                },
+                "nc_mid_stop": {
+                    "lines": [
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "...당신도 어른이 되려는 거야?"
+                        },
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "아무래도 당신은 초대받지 못한 손님인 것 같네."
+                        }
+                    ],
+                    "next": "nc_mid_talk"
+                },
+                "nc_mid_leave": {
+                    "lines": [
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "왜? 나가봤자 좋은 일도 없는데."
+                        },
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "결국 또 당신은 쳇바퀴를 구르게 될 거잖아."
+                        }
+                    ],
+                    "next": "nc_mid_talk"
+                },
+                "nc_mid_talk": {
+                    "lines": [
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "솔직히, 클라라는 이해 못하겠어."
+                        },
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "회귀라는 거 의미가 있어? 계속 무한히 같은 시간을 반복할 뿐이면서."
+                        },
+                        {
+                            "who": "nc_clara_default",
+                            "text": "그럴 거라면 차라리 클라라와의 파티에서 즐겁게 노는 게 낫지 않아?"
+                        },
+                        {
+                            "who": "nc_clara_default",
+                            "text": "어른 따위 되지 않아도 돼. 책임 따위 지지 않아도 돼."
+                        },
+                        {
+                            "who": "nc_clara_default",
+                            "text": "달면 삼키고 쓰면 뱉으며, 즐거운 것만 즐기는 거야."
+                        },
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "클라라가 어려운 이야기를 하고 있어?"
+                        },
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "...그 눈은."
+                        },
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "그렇구나, 그런 거구나."
+                        },
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "클라라와 마법사 씨는 영원히 서로를 이해할 수 없는 거야."
+                        },
+                        {
+                            "who": "nc_clara_default",
+                            "text": "클라라, 잘 알았어."
+                        },
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "그렇다면, 클라라의 손아귀에서 벗어나 보시지."
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "nutcracker-2",
+            "title": "호두까기 인형-기억의 파편 2",
+            "cast": {
+                "nc_madam": {
+                    "name": "어머니",
+                    "img": "assets/standing/nc_madam.png",
+                    "side": "left"
+                },
+                "nc_man": {
+                    "name": "아버지",
+                    "img": "assets/standing/nc_man.png",
+                    "side": "right"
+                },
+                "nc_clara_default": {
+                    "name": "클라라",
+                    "img": "assets/standing/nc_clara_default.png",
+                    "side": "right"
+                },
+                "nc_clara_hmm": {
+                    "name": "클라라",
+                    "img": "assets/standing/nc_clara_hmm.png",
+                    "side": "right"
+                },
+                "nc_knight": {
+                    "name": "호두까기 기사",
+                    "img": "assets/standing/nc_nut_cracker_default.png",
+                    "side": "left"
+                },
+                "nc_butler_head": {
+                    "name": "집사장",
+                    "img": "",
+                    "side": "left"
+                },
+                "nc_maid": {
+                    "name": "메이드",
+                    "img": "",
+                    "side": "left"
+                },
+                "nc_butler": {
+                    "name": "집사",
+                    "img": "",
+                    "side": "left"
+                }
+            },
+            "start": "nc_s2_parents",
+            "nodes": {
+                "nc_s2_parents": {
+                    "lines": [
+                        {
+                            "who": "nc_madam",
+                            "text": "우리는 그 아이를 부족함 없이 키웠어."
+                        },
+                        {
+                            "who": "nc_madam",
+                            "text": "원하는 건 뭐든 줬고, 바라는 건 뭐든 해줬어."
+                        },
+                        {
+                            "who": "nc_madam",
+                            "text": "그래서 그랬던 걸까...?"
+                        },
+                        {
+                            "who": "nc_man",
+                            "text": "너무 실망하지 마. 아이가 언제나 원하는 대로 크는 건 아니잖아."
+                        },
+                        {
+                            "who": "nc_man",
+                            "text": "우리가 올바른 길로 안내해 줘야지."
+                        },
+                        {
+                            "who": "nc_madam",
+                            "text": "어떻게 하면 클라라가 올바른 어른이 될 수 있을까."
+                        },
+                        {
+                            "who": "nc_madam",
+                            "text": "도무지 모르겠어."
+                        },
+                        {
+                            "who": "nc_madam",
+                            "text": "그 망할 인형놀이를 그만두질 않아..."
+                        },
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "..."
+                        },
+                        {
+                            "who": "",
+                            "text": "클라라가 문틈 너머로 모든 대화를 지켜보다가, 뒤돌아선다."
+                        },
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "있지, 엄마아빠를 슬프게 하는 건 잘못된 거지?"
+                        },
+                        {
+                            "who": "nc_knight",
+                            "text": "..."
+                        },
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "있지, 어른이 되지 못하는 건... 잘못된 거지?"
+                        },
+                        {
+                            "who": "nc_knight",
+                            "text": "..."
+                        },
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "있지, 좋아하는 걸 하는 건... 잘못된 걸까?"
+                        },
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "클라라, 잘 모르겠어..."
+                        },
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "있지, 기사님. 왜 대답해주지 않는 거야?"
+                        },
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "대답해줘, 대답해줘. 부탁이야."
+                        },
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "클라라, 아무것도 모르겠어..."
+                        },
+                        {
+                            "who": "",
+                            "text": "",
+                            "fx": "dark"
+                        }
+                    ],
+                    "next": "nc_s2_manner"
+                },
+                "nc_s2_manner": {
+                    "lines": [
+                        {
+                            "who": "nc_butler_head",
+                            "text": "아가씨, 냅킨은 어떻게 한다고 알려드렸죠?"
+                        },
+                        {
+                            "who": "nc_clara_default",
+                            "text": "착석 후 무릎 위에 펼치고, 잠시 자리를 비울 때는 접어 의자나 테이블 위에 둡니다."
+                        },
+                        {
+                            "who": "nc_maid",
+                            "text": "클라라 아가씨는 정말로 완벽해."
+                        },
+                        {
+                            "who": "nc_maid",
+                            "text": "이상하지, 며칠 전까지만 해도 언제나 인형놀이만 하고 계셨는데."
+                        },
+                        {
+                            "who": "nc_butler",
+                            "text": "드디어 철이 드신 게 아닐까?"
+                        },
+                        {
+                            "who": "nc_butler",
+                            "text": "어른이 되어가고 계신 걸 거야."
+                        },
+                        {
+                            "who": "nc_maid",
+                            "text": "이제 주인님과 주인마님도 걱정은 다 덜었네!"
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "nutcracker-3",
+            "title": "호두까기 인형-기억의 파편 3",
+            "cast": {
+                "nc_clara_default": {
+                    "name": "클라라",
+                    "img": "assets/standing/nc_clara_default.png",
+                    "side": "right"
+                },
+                "nc_clara_hmm": {
+                    "name": "클라라",
+                    "img": "assets/standing/nc_clara_hmm.png",
+                    "side": "right"
+                },
+                "nc_knight": {
+                    "name": "호두까기 기사",
+                    "img": "assets/standing/nc_nut_cracker_default.png",
+                    "side": "left"
+                }
+            },
+            "start": "nc_s3_pain",
+            "nodes": {
+                "nc_s3_pain": {
+                    "lines": [
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "'...구두 때문에, 발이 아파.'"
+                        },
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "'코르셋이 너무 꽉 껴. 답답해.'"
+                        },
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "'아까 마신 홍차는 너무 썼어. 디저트를 예쁘게 먹는 법을 모르겠어.'"
+                        },
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "'십자수 바늘에 찔린 손가락이 아파.'"
+                        },
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "..."
+                        },
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "'아, 안돼. 고개를 들고 걸어야지, 클라라.'"
+                        },
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "'아무데서나 눈물을 흘려서도 안돼, 클라라.'"
+                        },
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "..."
+                        },
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "아아..."
+                        },
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "누가 좀 구해주세요...."
+                        },
+                        {
+                            "who": "nc_knight",
+                            "text": "..."
+                        },
+                        {
+                            "who": "nc_knight",
+                            "text": "제가 구해드리겠습니다, 클라라 님."
+                        },
+                        {
+                            "who": "nc_knight",
+                            "text": "아픈 것도, 괴로운 것도 감내하지 마세요."
+                        },
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "...기사님."
+                        },
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "하지만, 하지만..."
+                        },
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "어른이, 되어야 하는데."
+                        },
+                        {
+                            "who": "nc_knight",
+                            "text": "그런 건 중요치 않습니다."
+                        },
+                        {
+                            "who": "nc_knight",
+                            "text": "당신을 위한 세계를 만들겠습니다."
+                        },
+                        {
+                            "who": "nc_knight",
+                            "text": "낮에는 티파티를, 밤에는 무도회를 열죠."
+                        },
+                        {
+                            "who": "nc_knight",
+                            "text": "좋아하는 인형들과, 존경하는 마법사들을 초대합시다."
+                        },
+                        {
+                            "who": "nc_knight",
+                            "text": "내일 따위 영원히 오지 않을 테니까."
+                        },
+                        {
+                            "who": "nc_knight",
+                            "text": "어른 같은 건 되지 않아도 괜찮으니까."
+                        },
+                        {
+                            "who": "nc_knight",
+                            "text": "...부디, 곁에 있어주세요."
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "nutcracker-4",
+            "title": "호두까기 인형-기억의 파편 4",
+            "cast": {
+                "nc_clara_default": {
+                    "name": "클라라",
+                    "img": "assets/standing/nc_clara_default.png",
+                    "side": "right"
+                },
+                "nc_clara_hmm": {
+                    "name": "클라라",
+                    "img": "assets/standing/nc_clara_hmm.png",
+                    "side": "right"
+                },
+                "nc_knight": {
+                    "name": "호두까기 기사",
+                    "img": "assets/standing/nc_nut_cracker_default.png",
+                    "side": "left"
+                }
+            },
+            "start": "nc_s4_tale",
+            "nodes": {
+                "nc_s4_tale": {
+                    "lines": [
+                        {
+                            "who": "",
+                            "text": "옛날 옛적에, 완벽한 소녀가 살았습니다."
+                        },
+                        {
+                            "who": "",
+                            "text": "그 춤사위에 사람들은 매혹되었고, 미소에 자연히 미소를 떠올렸습니다."
+                        },
+                        {
+                            "who": "",
+                            "text": "그런 완벽한 소녀의 유일한 오점이라는 게 있다고 한다면,"
+                        },
+                        {
+                            "who": "",
+                            "text": "그건 분명 자신일 거라고, 호두까기 병정은 생각했습니다."
+                        },
+                        {
+                            "who": "nc_clara_default",
+                            "text": "언제나 사랑해, 나의 기사님!"
+                        },
+                        {
+                            "who": "",
+                            "text": "그 말에 호두까기 병정은 대답할 수 없었습니다."
+                        },
+                        {
+                            "who": "nc_clara_default",
+                            "text": "오늘도 멋져, 나의 기사님!"
+                        },
+                        {
+                            "who": "",
+                            "text": "그 말에 호두까기 병정은 대답할 수 없었습니다."
+                        },
+                        {
+                            "who": "nc_clara_default",
+                            "text": "곁에 있어줘서 고마워, 나의 기사님!"
+                        },
+                        {
+                            "who": "",
+                            "text": "그 말에 호두까기 병정은 대답할 수 없었습니다."
+                        },
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "살려줘, 괴로워. 도와줘, 나의 기사님..."
+                        },
+                        {
+                            "who": "",
+                            "text": "그 말에 호두까기 병정은 대답할 수 없었습니다."
+                        },
+                        {
+                            "who": "nc_knight",
+                            "text": "신이든 악마든 상관 없습니다."
+                        },
+                        {
+                            "who": "nc_knight",
+                            "text": "부디, 저 사람의 기사로 있게 해주세요."
+                        },
+                        {
+                            "who": "",
+                            "text": "그 말에, 악마가 대답했습니다."
+                        },
+                        {
+                            "who": "",
+                            "text": "",
+                            "fx": "dark"
+                        }
+                    ],
+                    "next": "nc_s4_after"
+                },
+                "nc_s4_after": {
+                    "lines": [
+                        {
+                            "who": "nc_knight",
+                            "text": "이제야 겨우, 그 분의 곁에 설 수 있게 되었는데."
+                        },
+                        {
+                            "who": "nc_knight",
+                            "text": "더 이상의 방해는 용서하지 않습니다."
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "nutcracker-final",
+            "title": "호두까기 인형-최종전",
+            "cast": {
+                "nc_clara_default": {
+                    "name": "클라라",
+                    "img": "assets/standing/nc_clara_default.png",
+                    "side": "right"
+                },
+                "nc_clara_hmm": {
+                    "name": "클라라",
+                    "img": "assets/standing/nc_clara_hmm.png",
+                    "side": "right"
+                },
+                "nc_knight": {
+                    "name": "호두까기 기사",
+                    "img": "assets/standing/nc_nut_cracker_default.png",
+                    "side": "left"
+                }
+            },
+            "start": "nc_fin_tale",
+            "nodes": {
+                "nc_fin_tale": {
+                    "lines": [
+                        {
+                            "who": "",
+                            "text": "옛날 옛적에, 호두까기 병정이 살았습니다."
+                        },
+                        {
+                            "who": "",
+                            "text": "호두까기 병정은 소중히 대해졌습니다."
+                        },
+                        {
+                            "who": "",
+                            "text": "그래서, 보답하고 싶었습니다."
+                        },
+                        {
+                            "who": "",
+                            "text": "비록 이루어지지 않는 염원이라 하더라도."
+                        },
+                        {
+                            "who": "nc_knight",
+                            "text": "난 쓰러지지 않아."
+                        },
+                        {
+                            "who": "nc_knight",
+                            "text": "난, 그 분을 지켜야 해."
+                        },
+                        {
+                            "who": "nc_knight",
+                            "text": "너희는 그 분의 아픔을 몰라. 괴로움을 몰라. 연약함을 몰라."
+                        },
+                        {
+                            "who": "nc_knight",
+                            "text": "그런 그 분을 차가운 현실로 내몰 순 없어."
+                        },
+                        {
+                            "who": "nc_knight",
+                            "text": "이제야 겨우 곁에 설 수 있게 되었는데."
+                        },
+                        {
+                            "who": "nc_knight",
+                            "text": "그러니, 절대로 나는 넘어지지 않아...!"
+                        },
+                        {
+                            "who": "",
+                            "text": "그런 강인한 기사를 멈춘 것은,"
+                        },
+                        {
+                            "who": "",
+                            "text": "사랑스러운 소녀였습니다."
+                        },
+                        {
+                            "who": "nc_clara_default",
+                            "text": "이제 그만해, 기사님."
+                        },
+                        {
+                            "who": "nc_knight",
+                            "text": "..."
+                        },
+                        {
+                            "who": "nc_knight",
+                            "text": "...왜, 그런 말을 하는 겁니까."
+                        },
+                        {
+                            "who": "nc_knight",
+                            "text": "나는, 매일 밤 울던 당신을 기억합니다."
+                        },
+                        {
+                            "who": "nc_knight",
+                            "text": "구두에 긁힌 상처와, 바늘에 찔린 상처에 아파하던 당신을 기억합니다."
+                        },
+                        {
+                            "who": "nc_knight",
+                            "text": "그러니까, 난..."
+                        },
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "...기사님, 많이 낡았구나."
+                        },
+                        {
+                            "who": "nc_knight",
+                            "text": "..."
+                        },
+                        {
+                            "who": "nc_clara_default",
+                            "text": "이렇게 낡아, 부서져갈 때까지... 날 지켜줘서 고마워."
+                        },
+                        {
+                            "who": "nc_clara_default",
+                            "text": "덕분에, 이제는 어른이 될 수 있을 것 같아."
+                        },
+                        {
+                            "who": "nc_clara_default",
+                            "text": "발 뒤꿈치도 손끝도 단단해졌으니까."
+                        },
+                        {
+                            "who": "nc_clara_default",
+                            "text": "분명 난 완벽한 어른도 숙녀도 되지 못할 거야."
+                        },
+                        {
+                            "who": "nc_clara_default",
+                            "text": "하지만 상처입은 날 지켜준 당신이, 언제나 곁에 있었으니까."
+                        },
+                        {
+                            "who": "nc_clara_default",
+                            "text": "곁에 있어줘서, 항상 고마웠어."
+                        },
+                        {
+                            "who": "nc_knight",
+                            "text": "..."
+                        },
+                        {
+                            "who": "nc_knight",
+                            "text": "언제 이렇게 커버리신 걸까요."
+                        },
+                        {
+                            "who": "nc_knight",
+                            "text": "정말로, 훌륭한 숙녀가 되셨습니다."
+                        },
+                        {
+                            "who": "nc_knight",
+                            "text": "기사가 필요 없을만큼, 강하고 아름답게..."
+                        },
+                        {
+                            "who": "nc_knight",
+                            "text": "..."
+                        },
+                        {
+                            "who": "nc_knight",
+                            "text": "곁에 있을 수 있어, 영광이었습니다."
+                        },
+                        {
+                            "who": "",
+                            "text": "기사는 그렇게, 조각조각 부서져,"
+                        },
+                        {
+                            "who": "",
+                            "text": "가루가 되어, 하늘 높이 날아갔습니다."
+                        },
+                        {
+                            "who": "",
+                            "text": "소녀는 뒤꿈치가 따가웠음에도, 앞으로 걸어갔습니다."
+                        },
+                        {
+                            "who": "",
+                            "text": "또각또각."
+                        },
+                        {
+                            "who": "",
+                            "text": "구둣소리가 서글펐습니다."
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "id": "nc_clara_retire",
+            "title": "호두까기 인형-중단된 캐논",
+            "cast": {
+                "nc_clara_hmm": {
+                    "name": "클라라",
+                    "img": "assets/standing/nc_clara_hmm.png",
+                    "side": "right"
+                },
+                "nc_knight": {
+                    "name": "호두까기 기사",
+                    "img": "assets/standing/nc_nut_cracker_default.png",
+                    "side": "left"
+                }
+            },
+            "start": "nc_retire",
+            "nodes": {
+                "nc_retire": {
+                    "lines": [
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "싫어, 싫어, 싫어."
+                        },
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "부탁이야, 제발..."
+                        },
+                        {
+                            "who": "nc_clara_hmm",
+                            "text": "손끝이, 아파..."
+                        },
+                        {
+                            "who": "",
+                            "text": "호두까기 기사가 클라라의 앞을 막아선다."
+                        },
+                        {
+                            "who": "nc_knight",
+                            "text": "더 이상의 무례는 용서치 않겠다."
+                        },
+                        {
+                            "who": "nc_knight",
+                            "text": "클라라 님의, 나의 세계를... 망치지 마라."
                         }
                     ]
                 }

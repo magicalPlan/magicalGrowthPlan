@@ -22,10 +22,16 @@ const EM=n=>n.toLowerCase()+"@magic-growth.local";
 const errMsg=e=>{const k=Object.keys(ERR).find(x=>(e.message||"").startsWith(x));return k?ERR[k]:/API key/i.test(e.message||"")?"API 키가 올바르지 않다.":"로그인하지 못했다. ("+(e.message||e)+")"};
 const keep=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const lget=k=>{try{return localStorage.getItem(k)||""}catch(e){return ""}};
-async function checkFounder(){if(!C||(C.founder&&C.origin)||!AUTH.tok||!AUTH.key)return;try{
+/* 가입 시각 칭호(최초의 구세주·세계의 기원·암운을 걷어낸). 기준 시각은 data/game.js.
+   확인을 마치면 C.stats.jck=JOIN_CK 를 남겨 다음 접속부터 묻지 않는다. 가입 시각 칭호를 더하면 JOIN_CK 를 1 올린다. */
+const JOIN_CK=1;
+async function checkFounder(){if(!C||(C.stats&&Number(C.stats.jck)>=JOIN_CK)||!AUTH.tok||!AUTH.key)return;try{
  const r=await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key="+encodeURIComponent(AUTH.key),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({idToken:AUTH.tok})});
- const j=await r.json(),at=Number(j&&j.users&&j.users[0]&&j.users[0].createdAt);if(!C||!at)return;if(at<FOUNDER_CUTOFF)C.founder=1;if(at<ORIGIN_CUTOFF)C.origin=1;if(!C.founder&&!C.origin)return;
- save();const f=checkTitles().map(t=>t[1]).filter(n=>n==="최초의 구세주"||n==="세계의 기원");if(f.length){alertBox(f.includes("세계의 기원")?"세계의 기원":"최초의 구세주",(f.includes("세계의 기원")?"세계가 막 태어나던 베타 테스트를 함께해 주어 고맙다.\n":"마법 성장기록의 첫 시절을 함께해 주어 고맙다.\n")+"특별한 칭호 "+f.map(n=>"'"+n+"'").join(", ")+"을(를) 받았다.\n기록 화면의 칭호 탭에서 장착할 수 있다.");if(!$("#v-hub").hidden)hub()}}catch(e){}}
+ const j=await r.json(),at=Number(j&&j.users&&j.users[0]&&j.users[0].createdAt);if(!C||!at)return;titleState();
+ if(at<FOUNDER_CUTOFF)C.founder=1;if(at<ORIGIN_CUTOFF)C.origin=1;if(at<VEIL_CUTOFF)C.stats.veil=1;C.stats.jck=JOIN_CK;save();
+ const f=checkTitles().filter(t=>["founder","origin","veil"].includes(t[0]));if(!f.length)return;
+ const top=["origin","founder","veil"].map(id=>f.find(t=>t[0]===id)).find(Boolean),tx={origin:"세계가 막 태어나던 베타 테스트를 함께해 주어 고맙다.",founder:"마법 성장기록의 첫 시절을 함께해 주어 고맙다.",veil:"암운이 걷히기까지 함께해 주어 고맙다."}[top[0]];
+ alertBox(top[1],tx+"\n특별한 칭호 "+f.map(t=>"'"+t[1]+"'").join(", ")+"을(를) 받았다.\n기록 화면의 칭호 탭에서 장착할 수 있다.");if(!$("#v-hub").hidden)hub()}catch(e){}}
 function fullRestore(){if(!UID)return null;const x=RESTORE_FULL.find(r=>r[1]===UID);if(!x)return null;if(C&&C.cmp&&C.cmp[x[0]])return null;
  const cur=C&&C.n?C:null,b=JSON.parse(JSON.stringify(x[2]));delete b.lh;
  if(cur){
@@ -155,6 +161,8 @@ function petsKeep(){if(!C||!accBase)return 0;
  if(n)try{console.warn("[pets] 저장에서 빠질 뻔한 사역마 "+n+"마리를 되살렸다.")}catch(e){}
  return n}
 function accDiff(sent){const out={},b=accBase||{};diffFlat(b,sent,"c",out);
+ /* 보스 횟수(c/wb)는 day·h·d·w 를 한 묶음으로 보낸다. d 만 따로 가면 다른 기기가 바꾼 h(오후)에 오전 횟수가 붙는다. */
+ if(sent.wb&&Object.keys(out).some(k=>k.indexOf("c/wb/")===0))["day","h","d","w"].forEach(k=>{if(sent.wb[k]!=null)out["c/wb/"+k]=sent.wb[k]});
  if((Number(b.lv)||0)!==(Number(sent.lv)||0)||(Number(b.ex)||0)!==(Number(sent.ex)||0)||(Number(b.xv)||0)!==(Number(sent.xv)||0)){out["prog/lv"]=sent.lv||1;out["prog/ex"]=sent.ex||0;out["prog/xv"]=sent.xv||2}
  /* 서버 권위 칸은 클라 PATCH 로 지우거나 덮지 않는다.
     · c/pex·pexpay: pexStripPatch
@@ -179,7 +187,10 @@ function pendStripDz(){const p=pendRead();if(!p||!p.fields)return;let ch=0;["c/d
 function pendRead(){if(!AUTH.uid)return null;try{const raw=localStorage.getItem("mgr_pend_"+AUTH.uid);if(!raw)return null;const f=JSON.parse(raw);if(!f||typeof f!=="object")return null;const t=Number(f._t)||0;const fields={};Object.keys(f).forEach(k=>{if(k==="_t")return;if(k.indexOf("c/")===0||k.indexOf("prog/")===0)fields[k]=f[k]});
   /* 예전 형식(_t 없음·경로 접두 없음)도 칸만 모은다. */if(!Object.keys(fields).length)Object.keys(f).forEach(k=>{if(k!=="_t")fields[k]=f[k]});return{t,fields}}catch(e){return null}}
 /* pend 복원: 서버 권위 칸(c/pex·c/lh·c/clue·c/ncN·c/ncD·c/cmN·c/cmD·시설 flag·c/fu·c/wfu)은 로컬에 되살리지 않는다. */
-function applyPend(obj,fields){Object.keys(fields||{}).forEach(path=>{if(path.indexOf("c/")!==0)return;if(path==="c/pex"||path.indexOf("c/pex/")===0)return;if(path==="c/lh"||path.indexOf("c/lh/")===0||path==="c/clue"||path.indexOf("c/clue/")===0)return;if(path==="c/ncN"||path==="c/ncD")return;if(path==="c/cmN"||path==="c/cmD")return;if(path==="c/fu"||path.indexOf("c/fu/")===0||path==="c/wfu")return;if(path.indexOf("c/flags/flag/")===0&&typeof FAC_KEY==="object"&&FAC_KEY[path.slice("c/flags/flag/".length)])return;const parts=path.split("/").slice(1);let o=obj;for(let i=0;i<parts.length-1;i++){const k=parts[i];if(!o[k]||typeof o[k]!=="object")o[k]={};o=o[k]}const last=parts[parts.length-1];
+function applyPend(obj,fields){
+ /* 보스 횟수는 덮지 않고 합친다(다른 반나절의 옛 횟수를 버린다). h 가 없는 옛 형식만 아래에서 그대로 붙인다. */
+ const pw=fields&&(fields["c/wb"]||(fields["c/wb/h"]?{day:fields["c/wb/day"],h:fields["c/wb/h"],d:fields["c/wb/d"],w:fields["c/wb/w"]}:null));if(pw)obj.wb=wbMerge(obj.wb,pw);
+ Object.keys(fields||{}).forEach(path=>{if(path.indexOf("c/")!==0)return;if(pw&&(path==="c/wb"||path.indexOf("c/wb/")===0))return;if(path==="c/pex"||path.indexOf("c/pex/")===0)return;if(path==="c/lh"||path.indexOf("c/lh/")===0||path==="c/clue"||path.indexOf("c/clue/")===0)return;if(path==="c/ncN"||path==="c/ncD")return;if(path==="c/cmN"||path==="c/cmD")return;if(path==="c/fu"||path.indexOf("c/fu/")===0||path==="c/wfu")return;if(path.indexOf("c/flags/flag/")===0&&typeof FAC_KEY==="object"&&FAC_KEY[path.slice("c/flags/flag/".length)])return;const parts=path.split("/").slice(1);let o=obj;for(let i=0;i<parts.length-1;i++){const k=parts[i];if(!o[k]||typeof o[k]!=="object")o[k]={};o=o[k]}const last=parts[parts.length-1];
   /* 영구 전투력 가산 C.b: 낡은 pend 가 더 작은 값으로 깎지 않게 max.
      회귀 직후(서버 rsv 가 앞선 뒤)에는 pend 를 비우므로 여기로 옛 큰 b 가 안 들어온다. */
   if(last==="b"){if(fields[path]==null)return;o.b=Math.max(Number(o.b)||0,Number(fields[path])||0);return}
@@ -419,6 +430,13 @@ function giftBoxMerge(dst,src){if(!dst||!src)return dst;
  /* 옛 코드는 rg 합치며 src.dz 로 dst.dz 를 덮었다. sync 직후 서버·xpay 절망을 로컬 옛값으로
     되돌려 클라/서버 불일치를 만든다. 선물함만 합치고 절망은 건드리지 않는다. */
  return dst}
+/* 보스 레이드 횟수 두 벌을 합친다. 규칙은 keepMerge 의 C.wb 설명. a 가 기준(서버), b 가 더할 쪽. */
+function wbMerge(a,b){if(!b||typeof b!=="object")return a;if(!a||typeof a!=="object")return Object.assign({},b);
+ const ad=String(a.day||""),bd=String(b.day||"");if(bd!==ad)return bd>ad?Object.assign({},b):a;
+ const ah=String(a.h||""),bh=String(b.h||""),w=Math.max(Number(a.w)||0,Number(b.w)||0);let h,d;
+ if(ah&&bh&&ah!==bh){if(bh>ah){h=bh;d=Number(b.d)||0}else{h=ah;d=Number(a.d)||0}}
+ else{h=ah||bh;d=Math.max(Number(a.d)||0,Number(b.d)||0)}
+ return Object.assign({},a,{d,w,h})}
 function keepMerge(dst,src){if(!dst||!src||dst===src)return dst;try{
  const gone=Object.assign({},src.petGone||{},dst.petGone||{});dst.petGone=gone;
  const mergePetTr=(a,b)=>{const out=Object.assign({},a&&typeof a==="object"?a:{});if(!b||typeof b!=="object")return out;Object.keys(b).forEach(k=>{const s=b[k];if(!s||typeof s!=="object")return;if(!out[k]||!out[k].c)out[k]={c:Math.floor(Number(s.c)||0),r:Math.min(3,Math.max(1,Math.floor(Number(s.r)||1)))}});return out};
@@ -468,7 +486,7 @@ function keepMerge(dst,src){if(!dst||!src||dst===src)return dst;try{
  dst.petMax=Math.max(Number(dst.petMax)||0,Number(src.petMax)||0)||undefined;
  /* 일일 의뢰·칭호용 카운터는 max 합친다. 서버 옛 stats 로 resonances 등이 줄어들면
     「2번 공명하기」 등 진행도가 0으로 되돌아가는 것처럼 난다. */
- dst.stats=dst.stats||{};const stMax=["chats","townMoves","resonances","gifts","giftsUsed","purchases","huntsWon","huntsLost","bossHits","bossRead","bossKillsD","bossKillsW","bossMvp","ebHits","ebRead","ebKills","ebMvp","waveHits","waveBest","waveFull","crafts","upgrades","dqAll","trialWins","lhDone","lhAbyss","clueDone","clueFound","duW","duL","duD","wfLightMax","witchHits","shadyHope","facUses"];
+ dst.stats=dst.stats||{};const stMax=["chats","townMoves","resonances","gifts","giftsUsed","purchases","huntsWon","huntsLost","bossHits","bossRead","bossKillsD","bossKillsW","bossMvp","ebHits","ebRead","ebKills","ebMvp","waveHits","waveBest","waveFull","crafts","upgrades","dqAll","trialWins","lhDone","lhAbyss","clueDone","clueFound","duW","duL","duD","wfLightMax","witchHits","shadyHope","facUses","mw0","mw1","mw2","mw3","mw4","mw5","mw6","mDeep","mShort"];
  stMax.forEach(k=>{const v=Math.max(Number(dst.stats[k])||0,Number(src.stats&&src.stats[k])||0);if(v)dst.stats[k]=v});
  dst.stats.vSeen=Object.assign({},src.stats&&src.stats.vSeen||{},dst.stats.vSeen||{});
  dst.dml=dst.dml||{};Object.keys(src.dml||{}).forEach(id=>{const t=Number(src.dml[id])||0;if(t>(Number(dst.dml[id])||0))dst.dml[id]=t});
@@ -487,14 +505,7 @@ function keepMerge(dst,src){if(!dst||!src||dst===src)return dst;try{
     wbp/wbc·ebp/ebc(참가·보상)도 합친다.
     TODO(보스 리뉴얼): wb.d/h 를 반나절 키별로 두거나 서버가 횟수를 권위로 갖게 하면
     이 h 분기·max(d) 특례는 삭제하고 단순 병합으로 정리. */
- if(src.wb||dst.wb){const a=dst.wb,b=src.wb;if(!b||typeof b!=="object"){}
-  else if(!a||typeof a!=="object")dst.wb=Object.assign({},b);
-  else if(String(b.day||"")>String(a.day||""))dst.wb=Object.assign({},b);
-  else if(String(b.day||"")===String(a.day||"")){const ah=String(a.h||""),bh=String(b.h||""),w=Math.max(Number(a.w)||0,Number(b.w)||0);let h,d;
-   if(ah&&bh&&ah!==bh){if(bh>ah){h=bh;d=Number(b.d)||0}else{h=ah;d=Number(a.d)||0}}
-   else{h=ah||bh;d=Math.max(Number(a.d)||0,Number(b.d)||0)}
-   dst.wb=Object.assign({},a,{d,w,h})}
- }
+ if(src.wb||dst.wb)dst.wb=wbMerge(dst.wb,src.wb);
  if(src.eb||dst.eb){const a=dst.eb,b=src.eb;if(!b||typeof b!=="object"){}
   else if(!a||typeof a!=="object")dst.eb=Object.assign({},b);
   else if(String(b.d||"")>String(a.d||""))dst.eb=Object.assign({},b);
@@ -650,7 +661,7 @@ function rescueAsk(p){return new Promise(res=>{const o=elT("div","imgo");o.style
 function rescueBuild(p){const a=String(p.a||"").split(" · ").filter(x=>AT.some(t=>t[0]===x)),lv0=Math.max(1,Number(p.lv)||1);let ex=Math.max(0,Number(p.ex)||0);
  if(ex>0&&ex<xpAt(lv0)&&typeof lvOfV2==="function"&&lvOfV2(ex)===lv0)ex=xpCurve(ex,2);ex=Math.max(ex,xpAt(lv0));
  const c={n:String(p.n).slice(0,20),g:GL.includes(p.g)?p.g:"E",t:TR.includes(p.t)?p.t:TR[0],a:a.length?a:["불"],v:VL[p.v]?p.v:"A",lv:lvOf(ex),ex,xv:3,rp:0,cl:Number(p.cl)||0,dz:Math.min(60,Number(p.dz)||0),b:0,gd:0,inv:{},wps:[],wp:-1,wl:{},titles:[],ti:"",flags:typeof flagsEmpty==="function"?flagsEmpty():{flag:{},story_flag:{}},stats:{huntsWon:Number(p.cl)||0},
-  pf:p.pf&&typeof p.pf==="object"?p.pf:{},pth:p.pth==="ruin"?"ruin":"base",fc:{},wf:Number(p.wf)||0,rescued:Date.now(),
+  pf:p.pf&&typeof p.pf==="object"?p.pf:{},pth:typeof pfThemeId==="function"?pfThemeId(p.pth):"base",fc:{},wf:Number(p.wf)||0,rescued:Date.now(),
   // 예전 보상·개인 지급은 이미 받은 것으로 친다(기본 정보 복구로 두 번 받지 않게). 이번 복구 보상만 새로 받는다.
   cmp:Object.fromEntries(COMP.map(x=>x[0]).concat(GRANT.map(x=>x[0])).filter(id=>id!=="restore-apology-20261016"&&id!=="maint-20261018").map(id=>[id,1]))};
  const m=String(p.wp||"").match(/^(.+?)(?: \+(\d))?$/),wi=m?WP.findIndex(w=>w[0]===m[1]):-1;if(wi>=0){c.wps=[wi];c.wp=wi;c.wl["w"+wi]=Math.min(5,Number(m[2])||0)}
@@ -680,9 +691,9 @@ async function enterGame(){UID=AUTH.uid;AUTH.jc=AUTH.jc||lget("mgr_jc_"+UID)||""
  try{await rstCheck(true)}catch(e){}
  const frx=fullRestore();
  if(frx)save();
- else if(typeof pubLogin==="function")pubLogin();else pubRemember();
+ else if(typeof pubLogin==="function")pubLogin().then(()=>{if(C&&typeof pubFall==="function"&&(typeof pubLast==="undefined"||!pubLast||Number(pubLast.fl)!==(C.fall?1:0)))pubFall()});else pubRemember();
  /* 서버가 붙인 휴면(c/dm)이면 여기서 먼저 풀고 공개 사진을 복구한다. 허브 onlineOnce 가 la 를 이어서 맞춘다. */
- if(C){try{wakeDm()}catch(e){}pubFall()}
+ if(C){try{wakeDm()}catch(e){}}
  await boot();checkFounder();setTimeout(checkComp,1500);
  if(frx){regPlayer(true);setTimeout(()=>alertBox("🎁 기록 복구","오류로 사라졌던 '"+C.n+"'의 기록을 백업으로 되돌렸습니다.\n레벨 "+C.lv+" · 칭호 "+C.titles.length+"개 · 무기와 마력 각인까지 모두 돌아왔어요.\n점검 보상과 복구 보상은 잠시 뒤 따로 도착합니다.\n불편을 드려 죄송합니다."),800)}}
 /* 비밀 코드·로그인 화면·메일 연동·앱 기동: js/auth/login.js */
@@ -807,29 +818,31 @@ let alertAfter=null;
 function alertBox(t,x,after){alertAfter=typeof after==="function"?after:null;$("#alt").textContent=t;$("#alx").textContent=x;$("#alo").hidden=false;$("#alc").focus({preventScroll:true})}
 $("#alc").onclick=()=>{$("#alo").hidden=true;const cb=alertAfter;alertAfter=null;if(typeof cb==="function")try{cb()}catch(e){}};
 setInterval(()=>{if(C&&!$("#v-hub").hidden){hubGuard(typeof hgFail!=="undefined"&&hgFail);hubBoss()}},30000);
-let laAt=0,onOnce=false;
+let onOnce=false;
 const isDm=p=>!!p&&Number(p.dm)===1;
-/* la: 이번 탭 마지막 활동. Firestore activity/{uid} 본선(휴면 스윕). */
-function ensureLa(){if(!laAt)laAt=Date.now();return laAt}
 function fsAct(){if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);return FS}
-/* 휴면 판정용 la 만 FS 에 쓴다. set({la}) 로 문서가 la 만 남으며 옛 dm 칸은 지워진다. */
-function actTouch(){const la=ensureLa(),fs=fsAct();if(!fs||!UID)return Promise.resolve();
- return fs.doc("activity/"+UID).set({la}).catch(()=>{})}
+/* 휴면 판정용 마지막 접속 activity/{uid}.la. 시각은 서버가 적는다(fsNow). 기기 시계는 쓰지 않으며 규칙도 서버 시각만 받는다.
+   옛 휴면 표시 dm·dmAt 은 같이 지운다. */
+function actTouch(){const fs=fsAct();if(!fs||!UID)return Promise.resolve();
+ return fs.doc("activity/"+UID).patch({la:fsNow(),dm:null,dmAt:null}).catch(e=>{console.warn("activity.la",e&&e.message||e)})}
 /* 휴면 해제 후 공개 사진 복구. C.img 는 Storage URL(또는 옛 data URL). 스윕이 지운 것은 players.im·pics.
    picSig 를 비워 pubPic/regPlayer 가 다시 맞춘다. */
 function dmRepubPic(){if(!C||!C.img||!UID||!DB||LOCAL||typeof XON!=="function"||!XON())return;
  try{delete C.picSig}catch(e){C.picSig=null}picCacheForget(UID);
  try{regPlayer(true)}catch(e){}}
 /* 휴면(dm===1)이면 풀고 activity.la 를 지금으로. accounts c/dm 은 save diff 로 0. 공개 사진 재업로드. */
-function wakeDm(){if(!C||Number(C.dm)!==1)return false;C.dm=0;laAt=Date.now();try{save()}catch(e){}
+function wakeDm(){if(!C||Number(C.dm)!==1)return false;C.dm=0;try{save()}catch(e){}
  if(UID&&!LOCAL&&typeof XON==="function"&&XON()){if(typeof playersFsPatch==="function")playersFsPatch(UID,{dm:0}).catch(()=>{});if(typeof whoClearDm==="function")whoClearDm()}
  try{actTouch()}catch(e){}try{whoLastSent=null;duLastSent=null;whoPut(true)}catch(e){}dmRepubPic();return true}
 /* 허브 첫 진입: activity.la·dm 해제, 필요 시 공개 사진 복구. */
-function onlineOnce(){if(onOnce||!AUTH.uid||!C||LOCAL||!XON())return;onOnce=true;laAt=Date.now();
+function onlineOnce(){if(onOnce||!AUTH.uid||!C||LOCAL||!XON())return;onOnce=true;
  const woke=Number(C.dm)===1;if(woke){C.dm=0;try{save()}catch(e){}}
- /* players/who dm 은 시즌 회귀 등으로 C.dm 만 빠진 뒤에도 남을 수 있어, 접속 때 항상 0 으로 둔다. FS players·who 만. */
- if(typeof playersFsPatch==="function")playersFsPatch(UID,{dm:0}).catch(()=>{});
- if(typeof whoClearDm==="function")whoClearDm();try{actTouch()}catch(e){}whoPut(true);if(woke)dmRepubPic();
+ /* players/who dm 은 시즌 회귀 등으로 C.dm 만 빠진 뒤에도 남을 수 있다. 그 경우는 로그인 때 pubLogin·whoLoginSync 가 읽은 값을 보고 고친다.
+    여기서는 휴면에서 깨어났을 때만 쓴다. 공개 카드 쓰기를 멈춘 동안(ROSTER_PUB_PAUSE)에는 로그인 확인이 빠지므로 예전처럼 쓴다. */
+ if(woke||(typeof ROSTER_PUB_PAUSE!=="undefined"&&ROSTER_PUB_PAUSE)){
+  if(typeof playersFsPatch==="function")playersFsPatch(UID,{dm:0}).catch(()=>{});
+  if(typeof whoClearDm==="function")whoClearDm()}
+ try{actTouch()}catch(e){}whoPut(true);if(woke)dmRepubPic();
  /* 계정에 남은 data URL 원본 → Storage URL 로 치환(용량). */
  try{if(C&&imgIsData(C.img))pubPic()}catch(e){}}
 

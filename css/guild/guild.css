@@ -1,7 +1,6 @@
-/* 협회. 마을 시설 카드(.gd-card) · 가입 화면(#v-guild). js/guild/guild.js */
+/* 협회. 마을 시설 카드(.gd-card) · 가입 화면(#v-guild). js/guild/guild.js
+   맨 아래: 프로필 테마 «협회»(.pf-th-guild). js/profile/profile.js 의 pfThemeApply */
 .gd-card{margin-top:10px}
-.gd-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.gd-top b{color:var(--hi)}
 .gd-n{color:var(--mu);font-size:.8rem;white-space:nowrap}
 /* 공동 목표: 하모시온 원석(css/crystal)과 같은 호박·하늘·흰빛. 테두리는 border-box 그라데이션, 빛줄기는 ::before. */
 .gd-goal{--gd-a:#f3d27a;--gd-b:#8fc3e8;--gd-c:#f4f1ea;position:relative;overflow:hidden;margin:10px 0;padding:12px 14px 13px;border:1px solid transparent;border-radius:12px;
@@ -18,15 +17,148 @@
 html[data-theme="light"] .gd-goal{--gd-a:#b0852a;--gd-b:#4f8fbf;--gd-c:#c9c2b4;box-shadow:0 2px 14px rgba(79,143,191,.14),inset 0 1px 0 rgba(255,255,255,.8)}
 html[data-theme="light"] .gd-goal::before{background:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.7) 48%,rgba(255,255,255,.2) 52%,transparent 58%)}
 html[data-theme="light"] .gd-goal p{text-shadow:none}
-.gd-list{display:flex;flex-direction:column;gap:10px;margin:10px 0}
-.gd-item.on{border-color:var(--hi)}
+.gd-list{display:flex;flex-direction:column;gap:16px;margin:12px 0}
+
+/* ── 협회 화면 카드(.gd-item[data-g]) ── 가입 뒤 마을 시설 카드(#v-fac 의 .gd-home)도 같은 규칙을 쓴다.
+   협회마다 아래 변수만 다르다. 모양(모서리·무늬)은 협회별 블록에서 덧붙인다.
+   --g1 메인 · --g2 서브 · --gt 제목/강조 글자 · --gs 서브 강조 글자 · --bg1,--bg2 카드 바탕 · --pl 문장 바탕판 · --bt1,--bt2 버튼 · --btx 버튼 글자 */
+:is(#v-guild,#v-fac) .gd-item{position:relative;overflow:hidden;isolation:isolate;padding:18px;border:1px solid color-mix(in srgb,var(--g1) 55%,transparent);
+ background:linear-gradient(165deg,var(--bg1),var(--bg2));box-shadow:0 10px 28px #0006,inset 0 1px 0 color-mix(in srgb,var(--g1) 22%,transparent)}
+:is(#v-guild,#v-fac) .gd-item.on{border-color:var(--g1);box-shadow:0 0 0 1px var(--g1),0 0 26px color-mix(in srgb,var(--g1) 32%,transparent)}
+.gd-wm{position:absolute;z-index:-1;top:-70px;right:-90px;width:320px;height:320px;opacity:.11;pointer-events:none;image-rendering:pixelated}
+.gd-head{display:flex;align-items:center;gap:16px}
+.gd-em{flex:0 0 auto;display:grid;place-items:center;width:148px;height:148px;border:1px solid color-mix(in srgb,var(--g1) 60%,transparent);background:var(--pl)}
+.gd-em-i{display:block;width:128px;height:128px;image-rendering:pixelated}
+.gd-tt{min-width:0}
+:is(#v-guild,#v-fac) .gd-item h2{margin:0;border:0;padding:0;font-size:1.4rem;line-height:1.35;word-break:keep-all;color:var(--gt)}
+:is(#v-guild,#v-fac) .gd-item .gd-n{display:block;min-height:1.5em;margin-top:4px;color:var(--gs)}
+.gd-ds{margin:14px 0 0;line-height:1.7;word-break:keep-all}
+:is(#v-guild,#v-fac) .gd-item .gd-goal{--gd-a:var(--gs);--gd-b:var(--g1);--gd-c:var(--g2);margin:14px 0 0;border-radius:inherit;border-color:color-mix(in srgb,var(--g1) 45%,transparent);
+ background:linear-gradient(120deg,color-mix(in srgb,var(--g1) 16%,transparent),color-mix(in srgb,var(--g2) 12%,transparent));box-shadow:none}
+:is(#v-guild,#v-fac) .gd-item .gd-goal small::before{filter:none}
+:is(#v-guild,#v-fac) .gd-item .gd-goal p{text-shadow:none}
+:is(#v-guild,#v-fac) .gd-item .btn{margin-top:14px;border:1px solid color-mix(in srgb,var(--g1) 70%,transparent);border-radius:inherit;color:var(--btx);background:linear-gradient(180deg,var(--bt1),var(--bt2));box-shadow:0 0 18px color-mix(in srgb,var(--g1) 22%,transparent)}
+@keyframes gd-spin{to{transform:rotate(360deg)}}
+/* 시즌 목표 칸(js/guild/season.js). 색은 카드의 협회별 변수를 쓴다. .done = 달성(별) */
+.gd-ss{margin:10px 0 0;padding:12px 14px 13px;border:1px dashed color-mix(in srgb,var(--g1) 50%,transparent);border-radius:inherit;background:color-mix(in srgb,var(--bg2) 60%,transparent)}
+.gd-ss-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 10px;font-size:.8rem;color:var(--mu)}
+.gd-ss-top small{font-size:.8rem;font-weight:700;letter-spacing:.08em;color:var(--gs)}
+.gd-ss-tx{margin:5px 0 0;font-weight:700;word-break:keep-all;color:var(--gt)}
+.gd-ss-row{display:flex;align-items:center;gap:10px;margin-top:8px}
+.gd-ss-row span,.gd-star span{flex:0 0 auto;font-size:.85rem;font-variant-numeric:tabular-nums}
+.gd-bar{flex:1 1 auto;min-width:0;height:10px;overflow:hidden;border-radius:5px;background:color-mix(in srgb,var(--g1) 18%,var(--bg2))}
+.gd-bar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,color-mix(in srgb,var(--g1) 55%,var(--bg2)),var(--g1))}
+.gd-ss-say{margin:9px 0 0;font-family:"Gowun Batang",serif;font-size:.95rem;line-height:1.6;word-break:keep-all}
+.gd-ss.done{border-style:solid;border-color:var(--g1);background:radial-gradient(circle at 26px 74px,color-mix(in srgb,var(--g1) 30%,transparent),transparent 45%),color-mix(in srgb,var(--bg2) 60%,transparent)}
+.gd-star{display:flex;align-items:center;gap:9px;margin-top:8px;color:var(--gt)}
+.gd-star i{width:24px;height:24px;background:linear-gradient(160deg,var(--gt),var(--g1));clip-path:polygon(50% 0,61% 36%,98% 36%,68% 58%,79% 94%,50% 72%,21% 94%,32% 58%,2% 36%,39% 36%);animation:gd-tw 2.8s ease-in-out infinite}
+@keyframes gd-tw{50%{transform:scale(1.14);opacity:.8}}
+@media (prefers-reduced-motion:reduce){.gd-star i{animation:none}}
+
+/* 마법소녀 협회: 연분홍 + 연두. 둥근 모서리, 천천히 도는 마법진. */
+:is(.gd-item,.pf-th-guild,.pf-th-opt-guild)[data-g=magical]{--g1:#ffb7da;--g2:#d9f27a;--gt:#ffd3e8;--gs:#dcf09a;--bg1:#3b2036;--bg2:#1d1424;--pl:radial-gradient(circle,#5a2f4c,#331b30);--bt1:#ffcfe6;--bt2:#f79cc8;--btx:#4a1531}
+:is(#v-guild,#v-fac) .gd-item[data-g=magical]{border-radius:24px}
+.gd-item[data-g=magical] .gd-em{border-radius:50%;box-shadow:0 0 0 4px color-mix(in srgb,var(--g2) 22%,transparent)}
+.gd-item[data-g=magical] .gd-wm{animation:gd-spin 120s linear infinite}
+
+/* 보첸: 회색 + 남색. 각진 모서리, 벼린 금속 결. */
+:is(.gd-item,.pf-th-guild,.pf-th-opt-guild)[data-g=boqian]{--g1:#b9c0ca;--g2:#2f5a96;--gt:#e6e9ee;--gs:#9db8dc;--bg1:#1b2436;--bg2:#0b101d;--pl:linear-gradient(145deg,#f1f3f5,#aab1bc);--bt1:#dfe3e8;--bt2:#a3abb7;--btx:#0a1a38}
+:is(#v-guild,#v-fac) .gd-item[data-g=boqian]{border-radius:3px;background:repeating-linear-gradient(115deg,rgba(255,255,255,.022) 0 2px,transparent 2px 9px),linear-gradient(165deg,var(--bg1),var(--bg2))}
+.gd-item[data-g=boqian] .gd-em{border-radius:3px;box-shadow:inset 0 0 0 4px rgba(6,20,52,.14)}
+
+/* 수월지화: 진녹색. 잎 모양 모서리, 달처럼 둥근 바탕판, 아래쪽 물결. */
+:is(.gd-item,.pf-th-guild,.pf-th-opt-guild)[data-g=suwol]{--g1:#5c9a68;--g2:#a8c3a4;--gt:#c4e2c2;--gs:#a5cfa4;--bg1:#12301f;--bg2:#081810;--pl:radial-gradient(circle at 38% 34%,#f2f7e6,#c6dabb);--bt1:#2f7044;--bt2:#1a4a2b;--btx:#eef8ea}
+:is(#v-guild,#v-fac) .gd-item[data-g=suwol]{border-radius:34px 6px;background:repeating-radial-gradient(ellipse 60% 26% at 82% 104%,rgba(168,195,164,.1) 0 1px,transparent 1px 13px),linear-gradient(165deg,var(--bg1),var(--bg2))}
+.gd-item[data-g=suwol] .gd-em{border-radius:50%;box-shadow:0 0 22px rgba(214,234,200,.22)}
+:is(#v-guild,#v-fac) .gd-item[data-g=suwol] .gd-ss,:is(#v-guild,#v-fac) .gd-item[data-g=suwol] .gd-goal,:is(#v-guild,#v-fac) .gd-item[data-g=suwol] .btn{border-radius:20px 5px}
+
+/* 테라드롭: 녹색 + 연핑크. 조준선 같은 네 모서리 꺾쇠, 마법소녀 협회와 반대로 도는 마법진. */
+:is(.gd-item,.pf-th-guild,.pf-th-opt-guild)[data-g=teradrop]{--g1:#30e09a;--g2:#ffb7da;--gt:#9df5cd;--gs:#ffc4e0;--bg1:#0c3329;--bg2:#071915;--pl:radial-gradient(circle,#12463a,#082620);--bt1:#4be8ab;--bt2:#1fae78;--btx:#04261a}
+:is(#v-guild,#v-fac) .gd-item[data-g=teradrop]{border-radius:10px}
+:is(#v-guild,#v-fac) .gd-item[data-g=teradrop]::after{content:"";position:absolute;inset:6px;z-index:-1;pointer-events:none;--k:linear-gradient(var(--g2),var(--g2));
+ background:var(--k) 0 0/22px 2px,var(--k) 0 0/2px 22px,var(--k) 100% 0/22px 2px,var(--k) 100% 0/2px 22px,var(--k) 0 100%/22px 2px,var(--k) 0 100%/2px 22px,var(--k) 100% 100%/22px 2px,var(--k) 100% 100%/2px 22px;background-repeat:no-repeat;opacity:.75}
+.gd-item[data-g=teradrop] .gd-em{border-radius:10px}
+.gd-item[data-g=teradrop] .gd-wm{animation:gd-spin 120s linear infinite reverse}
+
+/* 옵스큐리타스: 보라. 깨진 조각처럼 엇갈린 모서리, 어둠 속 작은 빛. */
+:is(.gd-item,.pf-th-guild,.pf-th-opt-guild)[data-g=obscuritas]{--g1:#9c73ff;--g2:#cdbfee;--gt:#dccbff;--gs:#c3a9ff;--bg1:#22143f;--bg2:#0b0716;--pl:radial-gradient(circle,#38246a,#140b29);--bt1:#8257f0;--bt2:#5429b8;--btx:#fff}
+:is(#v-guild,#v-fac) .gd-item[data-g=obscuritas]{border-radius:4px 26px;background:radial-gradient(circle at 74% 22%,rgba(241,221,255,.55) 0 1px,transparent 2px),radial-gradient(circle at 90% 58%,rgba(205,191,238,.45) 0 1px,transparent 2px),radial-gradient(circle at 62% 84%,rgba(156,115,255,.6) 0 1px,transparent 2px),linear-gradient(165deg,var(--bg1),var(--bg2))}
+.gd-item[data-g=obscuritas] .gd-em{border-radius:4px 26px;box-shadow:0 0 24px rgba(113,56,248,.35)}
+:is(#v-guild,#v-fac) .gd-item[data-g=obscuritas] .gd-ss,:is(#v-guild,#v-fac) .gd-item[data-g=obscuritas] .gd-goal,:is(#v-guild,#v-fac) .gd-item[data-g=obscuritas] .btn{border-radius:4px 18px}
+
+/* 라이트 모드: 바탕은 옅게, 글자는 같은 계열의 짙은 색. 문장 바탕판과 버튼은 그대로 쓴다. */
+html[data-theme="light"] :is(#v-guild,#v-fac) .gd-item{box-shadow:0 4px 16px color-mix(in srgb,var(--g1) 22%,transparent)}
+html[data-theme="light"] :is(#v-guild,#v-fac) .gd-item.on{box-shadow:0 0 0 1px var(--g1),0 4px 20px color-mix(in srgb,var(--g1) 40%,transparent)}
+html[data-theme="light"] .gd-wm{opacity:.2}
+html[data-theme="light"] :is(.gd-item,.pf-th-guild,.pf-th-opt-guild)[data-g=magical]{--g1:#ee8fbd;--g2:#b5d63f;--gt:#a32f68;--gs:#57700f;--bg1:#fff3f9;--bg2:#fde3ef;--pl:radial-gradient(circle,#fff,#ffe9f4)}
+html[data-theme="light"] :is(.gd-item,.pf-th-guild,.pf-th-opt-guild)[data-g=boqian]{--g1:#8d97a6;--gt:#14284d;--gs:#2f5080;--bg1:#f5f6f8;--bg2:#dfe3e9}
+html[data-theme="light"] :is(.gd-item,.pf-th-guild,.pf-th-opt-guild)[data-g=suwol]{--g1:#3f7d4e;--gt:#17452a;--gs:#2f6640;--bg1:#f3f8ef;--bg2:#d9e8d5}
+html[data-theme="light"] :is(.gd-item,.pf-th-guild,.pf-th-opt-guild)[data-g=teradrop]{--g1:#1fae78;--g2:#f08dbb;--gt:#0b5c3e;--gs:#a83a70;--bg1:#effcf6;--bg2:#d5f3e6}
+html[data-theme="light"] :is(.gd-item,.pf-th-guild,.pf-th-opt-guild)[data-g=obscuritas]{--g1:#7a4fe0;--gt:#47229c;--gs:#6338c4;--bg1:#f7f2ff;--bg2:#e4d9fa}
+
+@media (max-width:560px){:is(#v-guild,#v-fac) .gd-item{padding:14px}.gd-head{gap:12px}.gd-em{width:104px;height:104px}.gd-em-i{width:96px;height:96px}:is(#v-guild,#v-fac) .gd-item h2{font-size:1.2rem}}
+@media (prefers-reduced-motion:reduce){.gd-item .gd-wm{animation:none!important}}
 .gd-card .gd-cr{margin-top:8px;border-color:#c9a64a;color:#f3d27a;background:radial-gradient(circle at 50% 0,rgba(243,210,122,.16),transparent 75%),var(--pn)}
-html[data-theme="light"] .gd-card .gd-cr{color:#8a6a1f}
-/* 협회 둘러보기 dialog */
-.gd-dlg-ovl{background:#000d;z-index:65}
-.gd-dlg{max-width:440px;width:100%;text-align:center}
-.gd-dlg-lead{margin:0 0 6px}
-.gd-dlg-txt{min-height:9.5em;margin:8px 0 14px;cursor:pointer}
-.gd-dlg-line{margin:0 0 12px;font-family:"Gowun Batang",serif;line-height:1.75;word-break:keep-all}
-.gd-dlg-go{animation:gd-dlg-in .8s ease-out}
-@keyframes gd-dlg-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+html[data-theme="light"] .gd-card .gd-cr{color:#7d5f18;background:radial-gradient(circle at 50% 0,rgba(243,210,122,.28),transparent 75%),var(--pn);box-shadow:none}
+/* 가입 뒤 마을 시설 카드: 협회 화면보다 문장을 작게, 버튼 사이를 좁게. 하모시온 버튼은 협회 색 대신 제 색을 지킨다. */
+.gd-home .gd-em{width:84px;height:84px}
+.gd-home .gd-em-i{width:64px;height:64px}
+:is(#v-guild,#v-fac) .gd-home .gd-n{min-height:0;margin:0 0 2px}
+:is(#v-guild,#v-fac) .gd-home .btn~.btn{margin-top:8px}
+:is(#v-guild,#v-fac) .gd-home .gd-cr{border-color:#c9a64a;color:#f3d27a;background:radial-gradient(circle at 50% 0,rgba(243,210,122,.16),transparent 75%),var(--bg2);box-shadow:none}
+html[data-theme="light"] :is(#v-guild,#v-fac) .gd-home .gd-cr{color:#7d5f18}
+.gd-soon{margin:8px 0 0;padding:12px;border:1px dashed color-mix(in srgb,var(--g1) 45%,transparent);border-radius:inherit;text-align:center;font-size:.88rem;color:var(--mu)}
+.gd-home[data-g=suwol] .gd-soon{border-radius:20px 5px}
+.gd-home[data-g=obscuritas] .gd-soon{border-radius:4px 18px}
+
+/* ── 프로필 테마 «협회» ── 마을 카드(#hc) · 프로필 창(.profile-modal).
+   색은 위 협회별 변수를 같이 쓴다. 무늬는 스크롤해도 어긋나지 않게 카드 자신의 배경(--pt)으로 깐다. */
+.card.pf-th-guild[data-g]{--c:var(--g1);--pt:linear-gradient(transparent,transparent);position:relative;isolation:isolate;overflow:hidden;border:1px solid color-mix(in srgb,var(--g1) 60%,transparent);
+ background:var(--pt),linear-gradient(165deg,var(--bg1),var(--bg2));box-shadow:0 10px 28px #0006,inset 0 1px 0 color-mix(in srgb,var(--g1) 22%,transparent)}
+.profile-modal.pf-th-guild[data-g]{overflow-x:hidden!important;overflow-y:auto!important}
+.pf-th-guild[data-g]::before{content:"";position:absolute;z-index:-1;top:-70px;right:-90px;width:320px;height:320px;opacity:.16;pointer-events:none;background:center/100% 100% no-repeat;image-rendering:pixelated}
+.pf-th-guild[data-g=magical]::before{background-image:url("../../assets/runes/guild_5_magical.png?v=1")}
+.pf-th-guild[data-g=boqian]::before{background-image:url("../../assets/runes/guild_5_boqian.png?v=1")}
+.pf-th-guild[data-g=suwol]::before{background-image:url("../../assets/runes/guild_5_suwol.png?v=1")}
+.pf-th-guild[data-g=teradrop]::before{background-image:url("../../assets/runes/guild_5_teradrop.png?v=1")}
+.pf-th-guild[data-g=obscuritas]::before{background-image:url("../../assets/runes/guild_5_obscuritas.png?v=1")}
+.pf-th-guild[data-g] :is(.hc-id h2,.profile-name){color:var(--gt)}
+.pf-th-guild[data-g] :is(.hc-ti,.hc-arm,.hc-pet,.ttl-tag,.profile-section h3){color:var(--gs)}
+.pf-th-guild[data-g] :is(.hc-top,.profile-hero) .av{border-color:var(--g1);box-shadow:0 0 0 3px color-mix(in srgb,var(--g2) 26%,transparent)}
+.pf-th-guild[data-g] .hc-noimg{color:var(--gt);background:color-mix(in srgb,var(--g1) 22%,var(--bg2))}
+.pf-th-guild[data-g] :is(.hc-grid div,.profile-stat){border-color:color-mix(in srgb,var(--g1) 32%,transparent);background:color-mix(in srgb,var(--bg2) 74%,transparent)}
+.pf-th-guild[data-g] .profile-section{border-top-color:color-mix(in srgb,var(--g1) 32%,transparent)}
+.pf-th-guild[data-g] .hc-grade{color:var(--gt);border-color:var(--g1);background:color-mix(in srgb,var(--g1) 24%,var(--bg2));box-shadow:0 0 12px color-mix(in srgb,var(--g1) 24%,transparent)}
+.pf-th-guild[data-g] .hc-rep-g{color:var(--gs);border-color:var(--gs);background:color-mix(in srgb,var(--gs) 16%,var(--bg2));box-shadow:none}
+.pf-th-guild[data-g] .hc-xp:not(.scar) .bar i{background:linear-gradient(90deg,color-mix(in srgb,var(--g1) 45%,var(--bg2)),var(--g1))}
+.profile-modal.pf-th-guild[data-g]>.btn{border:1px solid color-mix(in srgb,var(--g1) 55%,transparent)}
+.profile-modal.pf-th-guild[data-g]>.btn:not(.g){color:var(--btx);background:linear-gradient(180deg,var(--bt1),var(--bt2));box-shadow:none}
+.profile-modal.pf-th-guild[data-g]>.btn.g{color:var(--gt)}
+
+/* 협회별 모양: 가입 화면 카드와 같은 모서리·무늬. --rd 카드 · --ri 안쪽 칸과 버튼 */
+.card.pf-th-guild[data-g]{border-radius:var(--rd)}
+.pf-th-guild[data-g] :is(.hc-grid div,.profile-stat),.profile-modal.pf-th-guild[data-g]>.btn{border-radius:var(--ri)}
+.card.pf-th-guild[data-g=magical]{--rd:24px;--ri:14px}
+.card.pf-th-guild[data-g=boqian]{--rd:3px;--ri:2px;--pt:repeating-linear-gradient(115deg,rgba(255,255,255,.022) 0 2px,transparent 2px 9px)}
+.card.pf-th-guild[data-g=suwol]{--rd:34px 6px;--ri:12px 4px;--pt:repeating-radial-gradient(ellipse 60% 26% at 82% 104%,rgba(168,195,164,.1) 0 1px,transparent 1px 13px)}
+.card.pf-th-guild[data-g=teradrop]{--rd:10px;--ri:6px;--k:linear-gradient(var(--g2),var(--g2));
+ --pt:var(--k) left 5px top 5px/20px 2px no-repeat,var(--k) left 5px top 5px/2px 20px no-repeat,var(--k) right 5px top 5px/20px 2px no-repeat,var(--k) right 5px top 5px/2px 20px no-repeat,var(--k) left 5px bottom 5px/20px 2px no-repeat,var(--k) left 5px bottom 5px/2px 20px no-repeat,var(--k) right 5px bottom 5px/20px 2px no-repeat,var(--k) right 5px bottom 5px/2px 20px no-repeat}
+.card.pf-th-guild[data-g=obscuritas]{--rd:4px 26px;--ri:3px 12px;--pt:radial-gradient(circle at 74% 22%,rgba(241,221,255,.55) 0 1px,transparent 2px),radial-gradient(circle at 90% 58%,rgba(205,191,238,.45) 0 1px,transparent 2px),radial-gradient(circle at 62% 84%,rgba(156,115,255,.6) 0 1px,transparent 2px)}
+.pf-th-guild[data-g=boqian] :is(.hc-top,.profile-hero) .av{border-radius:3px}
+.pf-th-guild[data-g=teradrop] :is(.hc-top,.profile-hero) .av{border-radius:10px}
+.pf-th-guild[data-g=obscuritas] :is(.hc-top,.profile-hero) .av{border-radius:4px 18px}
+.pf-th-guild[data-g=magical]::before{animation:gd-spin 120s linear infinite}
+.pf-th-guild[data-g=teradrop]::before{animation:gd-spin 120s linear infinite reverse}
+@media (prefers-reduced-motion:reduce){.pf-th-guild[data-g]::before{animation:none!important}}
+html[data-theme="light"] .card.pf-th-guild[data-g]{box-shadow:0 4px 16px color-mix(in srgb,var(--g1) 22%,transparent)}
+html[data-theme="light"] .pf-th-guild[data-g]::before{opacity:.17}
+
+/* 테마 창의 «협회» 칸. 가입한 협회가 있으면 그 문장을 보여 준다. */
+.pf-th-opt-guild{--c:#b89b5e}
+.pf-th-opt-guild[data-g]{--c:var(--g1)}
+.pf-th-opt-guild[data-g] .pf-th-swatch{border-color:var(--g1);background:center/40px 40px no-repeat,var(--pl);image-rendering:pixelated}
+.pf-th-opt-guild[data-g=magical] .pf-th-swatch{background-image:url("../../assets/runes/guild_magical.png?v=1"),var(--pl)}
+.pf-th-opt-guild[data-g=boqian] .pf-th-swatch{background-image:url("../../assets/runes/guild_boqian.png?v=1"),var(--pl)}
+.pf-th-opt-guild[data-g=suwol] .pf-th-swatch{background-image:url("../../assets/runes/guild_suwol.png?v=1"),var(--pl)}
+.pf-th-opt-guild[data-g=teradrop] .pf-th-swatch{background-image:url("../../assets/runes/guild_teradrop.png?v=1"),var(--pl)}
+.pf-th-opt-guild[data-g=obscuritas] .pf-th-swatch{background-image:url("../../assets/runes/guild_obscuritas.png?v=1"),var(--pl)}

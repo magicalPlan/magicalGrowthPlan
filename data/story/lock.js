@@ -8,7 +8,7 @@
    새 챕터 추가:: chapters/새파일.json 작성 → index.json chapters 에 한 줄 → 필요 시 WORLD_STORY_OPEN.
    */
 
-const STORY_INDEX_URL=(typeof includeRoot==="function"?includeRoot("/data/story/index.json"):"/data/story/index.json")+"?v=3";
+const STORY_INDEX_URL=(typeof includeRoot==="function"?includeRoot("/data/story/index.json"):"/data/story/index.json")+"?v=11";
 /* 예전 단일 파일 주소. storyLoad 가 index 형태가 아닐 때만 쓰이던 호환용 — 지금은 index 를 쓴다. */
 const STORY_URL=STORY_INDEX_URL;
 
@@ -60,7 +60,15 @@ const WORLD_STORY_OPEN=[
  {id: "flanders-4", open: true },
  {id: "flanders-5", open: false },
  {id: "flanders-side2", open: false },
- {id: "flanders-side3", open:false }
+ {id: "flanders-side3", open:false },
+ {id: "nutcracker-intro", open:true },
+ {id: "nutcracker-1", open:false },
+ {id: "nutcracker-2", open:false },
+ {id: "nutcracker-3", open:false },
+ {id: "nutcracker-4", open:false },
+ {id: "nutcracker-middle", open:false },
+ {id: "nutcracker-final", open:false },
+ {id: "nc_clara_retire", open:false }
 ];
 
 /* 칭호 flanders_mg 가 있으면 story_flag["flanders-side3"]=1. 이미 켜져 있으면 false.
