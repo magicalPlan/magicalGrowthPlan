@@ -189,7 +189,7 @@ let RST=null;
 /* scf(시즌 제작 1회 기록)는 KEEP에 넣지 않는다. 회귀하면 다시 만들 수 있다. */
 /* duSeen·duNt·du·duD 는 KEEP에 넣지 않는다. 회귀하면 대련 신청 표시·진행·일일 보상 횟수가 비워진다. stats.duW/duL/duD 는 rstShape 에서 0으로 맞춘다. */
 /* flags(일반·스토리 플래그 가방)는 시즌 회귀에도 남긴다 — 스토리/해금 진행 유지. */
-/* 친구: fr·fq·fo·fs(워터마크). rel(프로필 관계란)도 유지.
+/* 친구: fr·fq·fo·fs(워터마크). 대기 중 신청 fq·fo 는 시즌 초기화 때만 비운다(rstShape season). rel(프로필 관계란)도 유지.
    사역마: pets(각 lm=친밀도 상한·eq 착용)·pet·petMax(보유 상한)·peq(장비 인스턴스 맵)·stats(안에 petMax). 알 재고는 비움.
    guild(소속 협회)도 남긴다. 회원 수·명부·채팅 권한은 회귀 때 건드리지 않으므로 소속만 지우면 어긋난다. */
 const RST_KEEP=["n","v","a","t","img","pf","pth","rel","picSig","titles","ti","dex","stats","pets","pet","petSeen","petGone","petMax","peq",
@@ -210,8 +210,8 @@ async function rstRr(){if(!XON()||!UID)return 0;const fs=fsNotice();if(!fs)retur
 async function rstFresh(){if(!C||!UID||!DB)return;const id=await rstRr();if(!id||id<=(Number(lget("mgr_rr_"+UID))||0))return;try{localStorage.removeItem("mgr_pend_"+UID)}catch(e){}try{keep("mgr_rr_"+UID,String(id))}catch(e){}}
 /* 회귀: 대표 속성(맨 앞 칸, attrMain)만 남긴다. 나머지 속성은 지운다. */
 function rstAttrs(list){const a=(Array.isArray(list)?list:[]).filter(x=>typeof AT!=="undefined"&&AT.some(t=>t[0]===x));return a.length?[a[0]]:["불"]}
-function rstShape(src,id){const base=JSON.parse(JSON.stringify(src||{})),keep={};RST_KEEP.forEach(k=>{if(base[k]!==undefined)keep[k]=base[k]});
- keep.a=rstAttrs(keep.a);
+function rstShape(src,id,season){const base=JSON.parse(JSON.stringify(src||{})),keep={};RST_KEEP.forEach(k=>{if(base[k]!==undefined)keep[k]=base[k]});
+ keep.a=rstAttrs(keep.a);if(season){delete keep.fq;delete keep.fo}
  /* 장기 토벌·단서: 진행 중·완료 미수령도 강제 취소(보상 없음). 정산 중복 방지 칸도 비움. */
  delete keep.lh;delete keep.clue;delete keep.lhGot;delete keep.clueGot;delete keep.egg;delete keep.eggs;delete keep.eggsEv;delete keep.eggsEv2;delete keep.eggsEv3;
  const next=Object.assign({lv:1,ex:0,xv:3,rp:0,cl:0,dz:0,b:0,gd:100,inv:rstInv(base.inv),wps:[],wp:-1,wl:{},titles:[],ti:""},keep,{rsv:id,nt:[],g:(typeof GL==="string"&&GL[0])||"E"});
@@ -344,9 +344,10 @@ async function rstTakeCloud(due){if(!C||!UID||!accFsReady())return false;
   try{if(typeof raidClear==="function")raidClear()}catch(e){}try{regPlayer()}catch(e){}rstClearTripUI();save();return true}catch(e){return false}}
 async function rstCheck(boot){if(!C||!XON())return;const R=await rstLoad(),one=await rstOneLoad(),rr=await rstRr();if(!C)return;
  const cur=Number(C.rsv)||0,gid=R?R.id:0,oid=Math.max(one?one.id:0,rr),due=Math.max(gid,oid);if(!(due>0))return;
- const isOne=oid>0&&oid>=gid&&oid>=due;
+ /* 시즌 초기화도 서버가 모든 계정의 rr 에 시즌과 같은 id 를 쓴다. 같으면 시즌, 더 크면 개인 회귀다. */
+ const isOne=oid>gid;
  if(Number(C.born)>due){if(cur<due){C.rsv=due;save()}return}
- if(cur<due){const ok=await rstTakeCloud(due);if(!ok){C=rstShape(C,due);try{clearPend()}catch(e){}try{keep("mgr_rr_"+UID,String(due))}catch(e){}
+ if(cur<due){const ok=await rstTakeCloud(due);if(!ok){C=rstShape(C,due,!isOne);try{clearPend()}catch(e){}try{keep("mgr_rr_"+UID,String(due))}catch(e){}
   try{saveCloud(true)}catch(e){}try{regPlayer()}catch(e){}try{if(typeof raidClear==="function")raidClear()}catch(e){}rstClearTripUI()}}
  if(!boot||(Number(C.rstn)||0)>=due)return;
  C.rstn=due;note("notice",rstNoteTxt(isOne));save();
@@ -361,13 +362,15 @@ async function boardWipeCall(){const url=typeof FB_BOARD_WIPE_URL==="string"&&FB
  if(!r.ok&&r.status!==207)throw new Error((j&&j.why)||String(r.status));
  return j||{}}
 // 서버의 공용 데이터 지우기. 프로필 사진(Storage·Firestore pics)과 시계 맞추기(wboss/clk)는 남긴다.
+/* 여기서 지우지 않는 것: 친구 신청·소식(fmsg)·받은 선물함(ginbox)은 서버 accountRst 가 계정마다 비운다(통째 삭제는 400).
+   마을 경쟁 합계(guardt)는 서버만 쓸 수 있어 rstRun 끝에서 guardSync 로 다시 맞춘다. 플랜더스 밑그림 합계(total_amount)는 남긴다. */
 async function rstWipe(){const done=[],fail=[];
  const del=async(p,label)=>{try{await DB.doc(p).delete();done.push(label)}catch(e){fail.push(label+" ("+String(e&&e.message||e)+")")}};
  try{const j=await boardWipeCall(),n="글 "+(Number(j.posts)||0)+"·댓글 "+(Number(j.cmts)||0)+"·사진 "+(Number(j.imgs)||0);
   if(j.ok)done.push("게시판 ("+n+")");else fail.push("게시판 ("+n+" 지움, 실패: "+(j.fail||[]).join("·")+")")}
  catch(e){fail.push("게시판 ("+String(e&&e.message||e)+")")}
  try{if(typeof bdResetPage==="function"){BD=[];bdResetPage();bdOpen=null}}catch(e){}
- for(const [p,l] of [["chat","단체·마을 채팅"],["ntin","알림 벨"],["dm","1:1 채팅"],["dmn","1:1 새 메시지 표시"],["fmsg","친구 신청·소식"],["res","공명 요청"],["ginbox","받은 선물함"],["guard","마을 경쟁 개인"],["guardt","마을 경쟁 합계"],["vfac","마을 시설 단계"],["vfactop","마을 시설 기여 순위"],["tally/wf","희망의 등대 합계"],["tally/dr","재해 진압 합계"],["tally/seed","등대·시설 시드 자물쇠"],["score","시설·등대·재해 기여 카드"],["raid","타락 레이드"],["raidhit","타락 레이드 기록"],["event_minigame/flanders","플랜더스 밑그림 랭킹·합계"]])await del(p,l);
+ for(const [p,l] of [["chat","단체·마을 채팅"],["ntin","알림 벨"],["dm","1:1 채팅"],["dmn","1:1 새 메시지 표시"],["res","공명 요청"],["guard","마을 경쟁 개인"],["vfac","마을 시설 단계"],["vfactop","마을 시설 기여 순위"],["tally/wf","희망의 등대 합계"],["tally/dr","재해 진압 합계"],["tally/seed","등대·시설 시드 자물쇠"],["score","시설·등대·재해 기여 카드"],["raid","타락 레이드"],["raidhit","타락 레이드 기록"]])await del(p,l);
  try{if(typeof WFD==="object"){WFD={sum:0,v:{},top:[]}}if(typeof FACD==="object")FACD={};if(typeof facSrv==="object")facSrv={};if(typeof facFly==="object")facFly={};if(typeof vfacReady==="object")vfacReady={};if(typeof DRP==="object"){for(const k of Object.keys(DRP))delete DRP[k]}if(typeof scoreSig!=="undefined")scoreSig="";if(typeof facAt!=="undefined")facAt=0}catch(e){}
  /* 협회 채팅 gchat/{협회}/{메시지}. 규칙이 운영자에게 메시지 칸 쓰기만 열어 두어 gchat 통째 삭제는 거절된다.
     메시지 id 만 받아(shallow) 500개씩 PATCH null 로 지운다. 소속(c.guild)·회원 수·명부·채팅 권한(gmem)은 남긴다. */
@@ -394,7 +397,10 @@ async function rstRun(btn,msg){if(!ADM[UID]||!XON())return;
   msg.textContent="서버에서 캐릭터·명부를 계정당 되돌리는 중...";
   let rost={synced:0,total:0,empty:0,fail:0},rstErr="",rstPartial=null;
   try{rost=await accountRstCall(R.id)}catch(e){rstErr=String(e&&e.why||e&&e.message||e);rstPartial=e&&e.partial||null;if(rstPartial)rost=rstPartial}
-  if(C){const self=await rstTakeCloud(R.id);if(!self){C=rstShape(C,R.id);try{clearPend()}catch(e){}try{keep("mgr_rr_"+UID,String(R.id))}catch(e){}try{saveCloud(true)}catch(e){}try{regPlayer()}catch(e){}rstClearTripUI()}
+  if(rost.mail==null)w.fail.push("친구 신청·소식, 받은 선물함 (서버 응답 없음. accountRst 배포 확인)");else if(rost.mailFail)w.fail.push("친구 신청·소식, 받은 선물함 "+rost.mailFail+"명");else w.done.push("친구 신청·소식","받은 선물함");
+  /* 개인 점수(guard)를 지운 뒤라 합계가 0으로 맞춰진다. 삭제에 반응하는 guardTally 가 끝난 뒤가 되도록 계정 회귀 다음에 부른다. */
+  try{await guardSyncCall([0,1]);w.done.push("마을 경쟁 합계");if(typeof hgC!=="undefined")hgC=null}catch(e){w.fail.push("마을 경쟁 합계 ("+String(e&&e.why||e&&e.message||e)+")")}
+  if(C){const self=await rstTakeCloud(R.id);if(!self){C=rstShape(C,R.id,true);try{clearPend()}catch(e){}try{keep("mgr_rr_"+UID,String(R.id))}catch(e){}try{saveCloud(true)}catch(e){}try{regPlayer()}catch(e){}rstClearTripUI()}
    C.rstn=R.id;save();try{if(typeof pubScore==="function")pubScore()}catch(e){}try{hub()}catch(e){}try{if(typeof hubFac==="function")hubFac()}catch(e){}}
   rosterCacheClear();
   let peak={max:0};try{peak=await rosterPeekMaxLv()}catch(e){}
@@ -418,7 +424,7 @@ function rstFoldCard(title,id,extraClass,defOpen){const c=elT("div","card rst-ca
 function drawRst(){const box=$("#rstbox");if(!box)return;if(box.querySelector(".rst-one input:focus,.adm-grant input:focus,.adm-grant select:focus,.adm-grant textarea:focus"))return;box.innerHTML="";box.hidden=!(C&&ADM[UID]&&XON());if(box.hidden)return;
  const season=rstFoldCard("🌑 시즌 초기화 (운영자 전용)","season","",false);season.c.style.marginTop="0";
  season.box.append(elT("p","hint","버튼을 누르면 서버가 등록된 모든 캐릭터를 계정당 되돌리고, 같은 흐름에서 등록자(players)·명부(who)까지 맞춘다. 이름·마을·대표 속성·특성, 프로필, 칭호·도감·기록, 사역마(친밀도·보유 상한), 친구 목록, 소속 협회, 밤하늘천은 남고, 장기 토벌·단서 탐색은 강제 취소되며 알 재고·부화는 0이 되고, 레벨·경험치·골드·평판·대련 전적과 대표 속성을 뺀 나머지 속성·등급(E)은 돌아간다."),
-  elT("p","hint","함께 지우는 것: 단체·마을·협회·1:1 채팅과 1:1 방 목록, 게시판, 친구 신청·공명·선물 우편함(계정 친구 목록은 유지), 마을 경쟁, 마을 시설 단계·기여 순위, 희망의 등대 합계·기여 카드·재해 진압 합계, 보스·웨이브·타락 레이드 기록, 대련 신청·대련·구인 방, 플랜더스 밑그림 랭킹·합계. 캐릭터의 등대·시설 기여와 대련 전적도 0으로 돌아간다. 공지와 '멸망까지', 출정 방은 남는다."),
+  elT("p","hint","함께 지우는 것: 단체·마을·협회·1:1 채팅과 1:1 방 목록, 게시판, 친구 신청(대기 중 포함)·공명·받은 선물함(계정 친구 목록은 유지), 마을 경쟁, 마을 시설 단계·기여 순위, 희망의 등대 합계·기여 카드·재해 진압 합계, 보스·웨이브·타락 레이드 기록, 대련 신청·대련·구인 방, 플랜더스 밑그림 랭킹(모두의 합계는 남는다). 캐릭터의 등대·시설 기여와 대련 전적도 0으로 돌아간다. 공지와 '멸망까지', 출정 방은 남는다."),
   elT("p","hint","플레이어 알림(팝업)은 다음 접속 때 한 번만 뜬다. 같은 회귀 번호는 다시 돌리지 않는다."),
   elT("p","hint",RST?"마지막 초기화: "+new Date(RST.id).toLocaleString("ko-KR"):"아직 초기화한 적이 없다."));
  const b=elT("button","btn rst-go","시즌 초기화 실행"),m=elT("p","msg","");b.type="button";b.onclick=()=>rstRun(b,m);season.box.append(b,m);box.appendChild(season.c);

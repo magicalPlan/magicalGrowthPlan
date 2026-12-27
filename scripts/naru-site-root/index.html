@@ -35,13 +35,13 @@
             [hidden]{display:none!important}
         </style>
         <!-- APP_VER·includeCss·includeHtml. 배포 시 APP_VER 와 include.js ?v= 를 같이 올린다. -->
-        <script src="js/common/include.js?v=1.0.2.169"></script>
+        <script src="js/common/include.js?v=1.0.2.170"></script>
         <script>
             /* FOUC 방지는 style.css 한 장만 기다린다. (theme·polish·시즌은 병렬 로드, 화면은 막지 않음)
                ?v=파일버전.APP_VER. 나루 /css·/master/css 모두 routes 가 Location 에 ?v= 유지. */
             var _cssPaint=includeCss("css/style.css","1.0.0.171");
             includeCss("css/theme-light.css","1.0.0.16");    /* 라이트 모드. docs/theme.md */
-            includeCss("css/polish.css","1.0.0.155");    /* UI 다듬기: 이 한 줄을 지우면 예전 모습으로 돌아간다 */
+            includeCss("css/polish.css","1.0.0.156");    /* UI 다듬기: 이 한 줄을 지우면 예전 모습으로 돌아간다 */
             includeCss("css/common/info-sheet.css","1.0.0.4");    /* 공용 인포 시트. html/common/info-sheet/ */
             includeCss("css/common/item-dialog.css","1.0.0.9");    /* 공용 아이템 설명 dialog. html/common/item-dialog/ */
             includeCss("css/common/pet-eq-dialog.css","1.0.0.3");  /* 사역마 장비 관리 dialog. html/common/pet-eq-dialog/ */
@@ -86,7 +86,7 @@
         <script src="js/common/authcrypt.js?v=1.0.0.93"></script>    <!-- 비밀번호 무결성·통신 파생. js/main.js · js/setting/setting.js -->
         <script src="data/craft.js?v=1.0.0.51"></script>    <!-- 공방 재료·PROD_MAT_DROP·밤하늘천 일일3. js/create/craft.js -->
         <script src="data/delivery.js?v=1.0.0.17"></script>    <!-- 납품 재료·가공품·의뢰 표. js/create/delivery.js -->
-        <script src="data/event/common.js?v=1.0.0.3"></script>    <!-- 장기 의뢰 공통 양식. 인수인계 data/event/HANDOFF.md -->
+        <script src="data/event/common.js?v=1.0.0.4"></script>    <!-- 장기 의뢰 공통 양식. 인수인계 data/event/HANDOFF.md -->
         <script src="data/event/seasons.js?v=1.0.0.4"></script>    <!-- 시즌 일정 단일 출처. pack.js · functions predeploy -->
         <script src="data/event/pack.js?v=1.0.0.23"></script>    <!-- 이벤트 테마 번들·FORCE·clp 덮어쓰기. HANDOFF.md · EVENT 전역(출정 models EVENT_SHAPE 와 구분) -->
         <script src="js/common/base.js?v=1.0.0.31"></script>
@@ -119,7 +119,7 @@
         <script src="js/bag/gift.js?v=1.0.0.2"></script>    <!-- 받은 선물함 ginbox·rgUse·보내기. bag.js 다음 -->
         <script src="js/corruption.js?v=1.0.0.40"></script>
         <script src="js/room.js?v=1.0.0.57"></script>
-        <script src="js/notice.js?v=1.0.0.105"></script>
+        <script src="js/notice.js?v=1.0.0.106"></script>
         <script src="js/board.js?v=1.0.0.11"></script>
         <script src="js/duel.js?v=1.0.0.10"></script>    <!-- 실전 하위 대련. html/duel/arena.html · 이벤트 점수/보상 서버 -->
         <script src="js/act/ord.js?v=1.0.0.30"></script>    <!-- 실전 하위 장기 의뢰. html/act/ord.html · data-event 테마 -->
@@ -131,7 +131,7 @@
         <script src="js/friends/relation.js?v=1.0.0.22"></script>    <!-- 관계란. 프로필 창의 관계 맺기 -->
         <script src="js/dex.js?v=1.0.0.57"></script>
         <script src="js/common/formula-battle.js?v=1.0.0.2"></script>
-        <script src="js/boss.js?v=1.0.0.34"></script>
+        <script src="js/boss.js?v=1.0.0.35"></script>
         <script src="js/event-boss/boss.js?v=1.0.0.45"></script>    <!-- 장기 의뢰 이벤트 보스. data/event/ · html/act/ord.html -->
         <script src="js/event-boss/clue.js?v=1.0.0.43"></script>    <!-- 단서 탐색. go·take→Functions. data/event/ -->
         <script src="js/event-boss/piece.js?v=1.0.0.55"></script>    <!-- 장기 의뢰 단서 조각. data/event/ · data/story/ -->

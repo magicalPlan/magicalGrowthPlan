@@ -3,6 +3,8 @@
    body(JSON): { id: number, uids?: string[] }
    · id = 회귀 시각(클라 Date.now). uids 없으면 accounts(+players·who) 전원.
    · 각 UID: accounts/c set(rstShape) → prog/ts → FS rr/{uid} → 부수 삭제 → FS players/who 미러.
+   · 시즌(uids 없음)이면 그 UID 의 친구 신청·소식(fmsg)·받은 선물함(ginbox)과 대기 중 신청(c.fq·c.fo)도 비운다. 개인 회귀는 남긴다.
+     fmsg·ginbox 는 항목마다 함수가 붙어 있어 통째로 지우면 RTDB 가 400 으로 거절한다. 그래서 받는 사람별로 나눠 지운다.
    · 시즌·개인 선포 마커(meta/rst · rstu)는 클라가 쓰고, 적용 확인(rr)만 서버가 쓴다.
    · 명부만 맞추는 rosterMirrorSync 와 다름. 회귀는 이 함수만 쓴다.
    배포: firebase deploy --only functions:accountRst */
@@ -45,13 +47,17 @@ function rstInv(inv) {
 }
 
 /* 클라 js/notice.js rstShape 와 맞춘다. eggFix/flagsEnsure 는 서버에서 최소만. */
-function rstShape(src, id) {
+function rstShape(src, id, season) {
   const base = clone(src || {});
   const keep = {};
   RST_KEEP.forEach(k => {
     if (base[k] !== undefined) keep[k] = base[k];
   });
   keep.a = rstAttrs(keep.a);
+  if (season) {
+    delete keep.fq;
+    delete keep.fo;
+  }
   delete keep.lh;
   delete keep.clue;
   delete keep.lhGot;
@@ -107,22 +113,33 @@ function rstShape(src, id) {
   return next;
 }
 
-function shapedOf(src, id) {
+function shapedOf(src, id, season) {
   if (Number(src.born) > id) return Object.assign(clone(src), {rsv: id});
-  return rstShape(src, id);
+  return rstShape(src, id, season);
 }
 
 async function delQuiet(db, path) {
   try { await db.ref(path).set(null); } catch (e) { /* ignore */ }
 }
 
+/* 시즌: 받는 사람별 우편함 비우기. 실패하면 false(회귀는 계속하고 개수만 알린다). */
+async function purgeMail(db, uid) {
+  try {
+    await Promise.all([db.ref("fmsg/" + uid).set(null), db.ref("ginbox/" + uid).set(null)]);
+    return true;
+  } catch (e) {
+    console.warn("accountRst mail", uid, e && e.message || e);
+    return false;
+  }
+}
+
 /* 한 계정: 캐릭터 되돌림 + 그 UID 명부 반영까지 한 흐름. */
-async function rstOneAccount(db, uid, rstId) {
+async function rstOneAccount(db, uid, rstId, season) {
   const sn = await accRef(db, "accounts/" + uid + "/c").get();
   const src = sn.exists() ? sn.val() : null;
   if (!src || typeof src !== "object") return "empty";
 
-  const ch = shapedOf(src, rstId);
+  const ch = shapedOf(src, rstId, season);
   const ts = Date.now();
 
   await accRef(db, "accounts/" + uid + "/c").set(ch);
@@ -254,14 +271,19 @@ function createAccountRst(getDatabase) {
       ids = hint.slice();
     }
 
-    let ok = 0, empty = 0, fail = 0;
+    const season = !(hint && hint.length);
+    let ok = 0, empty = 0, fail = 0, mail = 0, mailFail = 0;
     await runPool(ids, async uid => {
       try {
-        const r = await rstOneAccount(db, uid, rstId);
+        const r = await rstOneAccount(db, uid, rstId, season);
         if (r === "empty") empty++;
         else ok++;
       } catch (e) {
         fail++;
+      }
+      if (season) {
+        if (await purgeMail(db, uid)) mail++;
+        else mailFail++;
       }
     });
 
@@ -274,9 +296,11 @@ function createAccountRst(getDatabase) {
       total,
       synced: ok,
       empty,
-      fail
+      fail,
+      mail,
+      mailFail
     });
   });
 }
 
-module.exports = {createAccountRst, rstShape, shapedOf, rstOneAccount};
+module.exports = {createAccountRst, rstShape, shapedOf, rstOneAccount, purgeMail};
