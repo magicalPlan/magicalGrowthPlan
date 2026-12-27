@@ -22,7 +22,9 @@ const RST_KEEP = [
   "fr", "fq", "fo", "fs", "flags", "cmp", "founder", "origin", "rescued", "tut", "healOff",
   "ntcl", "doom", "rst", "born", "last",
   "rs", "gs", "nts", "ntcSeen", "vcSeen", "bdSeen", "rsn", "pn", "drn", "drw",
-  "wvn1", "wvn2", "pc", "wvc", "wbc", "wjc", "gwc", "guild"
+  "wvn1", "wvn2", "pc", "wvc", "wbc", "wjc", "gwc", "guild",
+  /* 밤하늘천 오늘 만든 횟수·날짜. 천이 남으므로 횟수도 남긴다. 비우면 회귀한 날 하루 상한만큼 더 만든다. */
+  "ncN", "ncD"
 ];
 /* 회귀해도 남기는 가방 아이템. 나머지 inv 는 비운다. 클라 js/notice.js RST_INV 와 같게. */
 const RST_INV = ["ncloth"];

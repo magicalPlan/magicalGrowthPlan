@@ -188,13 +188,14 @@ let RST=null;
    lv·ex·xv·gd·rp·dlv 는 KEEP에 넣지 않아 레벨 1·경험 0·골드 100·평판 0·납품 슬롯 재추첨으로 돌아간다. rstn 도 KEEP에 넣지 않는다(회귀마다 알림을 다시 띄우려고). */
 /* scf(시즌 제작 1회 기록)는 KEEP에 넣지 않는다. 회귀하면 다시 만들 수 있다. */
 /* duSeen·duNt·du·duD 는 KEEP에 넣지 않는다. 회귀하면 대련 신청 표시·진행·일일 보상 횟수가 비워진다. stats.duW/duL/duD 는 rstShape 에서 0으로 맞춘다. */
+/* ncN·ncD(밤하늘천 오늘 만든 횟수·날짜)는 남긴다. 천이 남으므로, 비우면 회귀한 날 하루 상한만큼 더 만든다. 자정 리셋은 그대로 rfReset. */
 /* flags(일반·스토리 플래그 가방)는 시즌 회귀에도 남긴다 — 스토리/해금 진행 유지. */
 /* 친구: fr·fq·fo·fs(워터마크). 대기 중 신청 fq·fo 는 시즌 초기화 때만 비운다(rstShape season). rel(프로필 관계란)도 유지.
    사역마: pets(각 lm=친밀도 상한·eq 착용)·pet·petMax(보유 상한)·peq(장비 인스턴스 맵)·stats(안에 petMax). 알 재고는 비움.
    guild(소속 협회)도 남긴다. 회원 수·명부·채팅 권한은 회귀 때 건드리지 않으므로 소속만 지우면 어긋난다. */
 const RST_KEEP=["n","v","a","t","img","pf","pth","rel","picSig","titles","ti","dex","stats","pets","pet","petSeen","petGone","petMax","peq",
  "fr","fq","fo","fs","flags","cmp","founder","origin","rescued","tut","healOff","ntcl","doom","rst","born","last",
- "rs","gs","nts","ntcSeen","vcSeen","bdSeen","rsn","pn","drn","drw","wvn1","wvn2","pc","wvc","wbc","wjc","gwc","guild"];
+ "rs","gs","nts","ntcSeen","vcSeen","bdSeen","rsn","pn","drn","drw","wvn1","wvn2","pc","wvc","wbc","wjc","gwc","guild","ncN","ncD"];
 /* 회귀해도 남기는 가방 아이템. 나머지 inv 는 비운다. 서버 functions/account-rst.js RST_INV 와 같게. */
 const RST_INV=["ncloth"];
 function rstInv(inv){const out={};RST_INV.forEach(k=>{const n=Math.floor(Number((inv||{})[k])||0);if(n>0)out[k]=n});return out}
