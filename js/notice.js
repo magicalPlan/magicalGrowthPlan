@@ -188,13 +188,14 @@ let RST=null;
    lv·ex·xv·gd·rp·dlv 는 KEEP에 넣지 않아 레벨 1·경험 0·골드 100·평판 0·납품 슬롯 재추첨으로 돌아간다. rstn 도 KEEP에 넣지 않는다(회귀마다 알림을 다시 띄우려고). */
 /* scf(시즌 제작 1회 기록)는 KEEP에 넣지 않는다. 회귀하면 다시 만들 수 있다. */
 /* duSeen·duNt·du·duD 는 KEEP에 넣지 않는다. 회귀하면 대련 신청 표시·진행·일일 보상 횟수가 비워진다. stats.duW/duL/duD 는 rstShape 에서 0으로 맞춘다. */
+/* ncN·ncD(밤하늘천 오늘 만든 횟수·날짜)는 남긴다. 천이 남으므로, 비우면 회귀한 날 하루 상한만큼 더 만든다. 자정 리셋은 그대로 rfReset. */
 /* flags(일반·스토리 플래그 가방)는 시즌 회귀에도 남긴다 — 스토리/해금 진행 유지. */
 /* 친구: fr·fq·fo·fs(워터마크). 대기 중 신청 fq·fo 는 시즌 초기화 때만 비운다(rstShape season). rel(프로필 관계란)도 유지.
    사역마: pets(각 lm=친밀도 상한·eq 착용)·pet·petMax(보유 상한)·peq(장비 인스턴스 맵)·stats(안에 petMax). 알 재고는 비움.
    guild(소속 협회)도 남긴다. 회원 수·명부·채팅 권한은 회귀 때 건드리지 않으므로 소속만 지우면 어긋난다. */
 const RST_KEEP=["n","v","a","t","img","pf","pth","rel","picSig","titles","ti","dex","stats","pets","pet","petSeen","petGone","petMax","peq",
  "fr","fq","fo","fs","flags","cmp","founder","origin","rescued","tut","healOff","ntcl","doom","rst","born","last",
- "rs","gs","nts","ntcSeen","vcSeen","bdSeen","rsn","pn","drn","drw","wvn1","wvn2","pc","wvc","wbc","wjc","gwc","guild"];
+ "rs","gs","nts","ntcSeen","vcSeen","bdSeen","rsn","pn","drn","drw","wvn1","wvn2","pc","wvc","wbc","wjc","gwc","guild","ncN","ncD"];
 /* 회귀해도 남기는 가방 아이템. 나머지 inv 는 비운다. 서버 functions/account-rst.js RST_INV 와 같게. */
 const RST_INV=["ncloth"];
 function rstInv(inv){const out={};RST_INV.forEach(k=>{const n=Math.floor(Number((inv||{})[k])||0);if(n>0)out[k]=n});return out}
@@ -364,14 +365,22 @@ async function boardWipeCall(){const url=typeof FB_BOARD_WIPE_URL==="string"&&FB
 // 서버의 공용 데이터 지우기. 프로필 사진(Storage·Firestore pics)과 시계 맞추기(wboss/clk)는 남긴다.
 /* 여기서 지우지 않는 것: 친구 신청·소식(fmsg)·받은 선물함(ginbox)은 서버 accountRst 가 계정마다 비운다(통째 삭제는 400).
    마을 경쟁 합계(guardt)는 서버만 쓸 수 있어 rstRun 끝에서 guardSync 로 다시 맞춘다. 플랜더스 밑그림 합계(total_amount)는 남긴다. */
+/* 등대·시설 공용 합계 비우기. rstWipe 와, 모든 계정의 회귀가 끝난 뒤 두 번 부른다.
+   첫 번째와 계정 회귀 사이에는 접속 중인 사람이 옛 기여(C.wf·C.fc)를 다시 올릴 수 있어서 한 번 더 비워야 한다.
+   tally/wf 는 지우지 않고 0 으로 적는다. 칸이 없으면 scoreSeedOnce 가 score 의 옛 점수로 합계를 되살리고, 기부 PATCH 도 규칙에 막힌다. */
+async function rstWipeTown(){const bad=[];
+ for(const [l,fn] of [["희망의 등대 합계",async()=>{await DB.doc("tally/seed").set({at:Date.now(),u:UID,done:1});await DB.doc("tally/wf").set({sum:0,A:0,B:0,C:0,D:0})}],["마을 시설 기여 순위",()=>DB.doc("vfactop").delete()],["마을 시설 단계",()=>DB.doc("vfac").delete()]]){
+  try{await fn()}catch(e){bad.push(l+" ("+String(e&&e.message||e)+")")}}
+ try{if(typeof facMemClear==="function")facMemClear()}catch(e){}
+ return bad}
 async function rstWipe(){const done=[],fail=[];
  const del=async(p,label)=>{try{await DB.doc(p).delete();done.push(label)}catch(e){fail.push(label+" ("+String(e&&e.message||e)+")")}};
  try{const j=await boardWipeCall(),n="글 "+(Number(j.posts)||0)+"·댓글 "+(Number(j.cmts)||0)+"·사진 "+(Number(j.imgs)||0);
   if(j.ok)done.push("게시판 ("+n+")");else fail.push("게시판 ("+n+" 지움, 실패: "+(j.fail||[]).join("·")+")")}
  catch(e){fail.push("게시판 ("+String(e&&e.message||e)+")")}
  try{if(typeof bdResetPage==="function"){BD=[];bdResetPage();bdOpen=null}}catch(e){}
- for(const [p,l] of [["chat","단체·마을 채팅"],["ntin","알림 벨"],["dm","1:1 채팅"],["dmn","1:1 새 메시지 표시"],["res","공명 요청"],["guard","마을 경쟁 개인"],["vfac","마을 시설 단계"],["vfactop","마을 시설 기여 순위"],["tally/wf","희망의 등대 합계"],["tally/dr","재해 진압 합계"],["tally/seed","등대·시설 시드 자물쇠"],["score","시설·등대·재해 기여 카드"],["raid","타락 레이드"],["raidhit","타락 레이드 기록"]])await del(p,l);
- try{if(typeof WFD==="object"){WFD={sum:0,v:{},top:[]}}if(typeof FACD==="object")FACD={};if(typeof facSrv==="object")facSrv={};if(typeof facFly==="object")facFly={};if(typeof vfacReady==="object")vfacReady={};if(typeof DRP==="object"){for(const k of Object.keys(DRP))delete DRP[k]}if(typeof scoreSig!=="undefined")scoreSig="";if(typeof facAt!=="undefined")facAt=0}catch(e){}
+ for(const [p,l] of [["chat","단체·마을 채팅"],["ntin","알림 벨"],["dm","1:1 채팅"],["dmn","1:1 새 메시지 표시"],["res","공명 요청"],["guard","마을 경쟁 개인"],["tally/dr","재해 진압 합계"],["score","시설·등대·재해 기여 카드"],["raid","타락 레이드"],["raidhit","타락 레이드 기록"]])await del(p,l);
+ await rstWipeTown();try{if(typeof DRP==="object"){for(const k of Object.keys(DRP))delete DRP[k]}}catch(e){}
  /* 협회 채팅 gchat/{협회}/{메시지}. 규칙이 운영자에게 메시지 칸 쓰기만 열어 두어 gchat 통째 삭제는 거절된다.
     메시지 id 만 받아(shallow) 500개씩 PATCH null 로 지운다. 소속(c.guild)·회원 수·명부·채팅 권한(gmem)은 남긴다. */
  {let n=0,bad=[];for(const g of typeof guildList==="function"?guildList():[]){
@@ -398,6 +407,7 @@ async function rstRun(btn,msg){if(!ADM[UID]||!XON())return;
   let rost={synced:0,total:0,empty:0,fail:0},rstErr="",rstPartial=null;
   try{rost=await accountRstCall(R.id)}catch(e){rstErr=String(e&&e.why||e&&e.message||e);rstPartial=e&&e.partial||null;if(rstPartial)rost=rstPartial}
   if(rost.mail==null)w.fail.push("친구 신청·소식, 받은 선물함 (서버 응답 없음. accountRst 배포 확인)");else if(rost.mailFail)w.fail.push("친구 신청·소식, 받은 선물함 "+rost.mailFail+"명");else w.done.push("친구 신청·소식","받은 선물함");
+  {const bad=await rstWipeTown();if(bad.length)w.fail.push(...bad);else w.done.push("희망의 등대 합계","마을 시설 단계","마을 시설 기여 순위")}
   /* 개인 점수(guard)를 지운 뒤라 합계가 0으로 맞춰진다. 삭제에 반응하는 guardTally 가 끝난 뒤가 되도록 계정 회귀 다음에 부른다. */
   try{await guardSyncCall([0,1]);w.done.push("마을 경쟁 합계");if(typeof hgC!=="undefined")hgC=null}catch(e){w.fail.push("마을 경쟁 합계 ("+String(e&&e.why||e&&e.message||e)+")")}
   if(C){const self=await rstTakeCloud(R.id);if(!self){C=rstShape(C,R.id,true);try{clearPend()}catch(e){}try{keep("mgr_rr_"+UID,String(R.id))}catch(e){}try{saveCloud(true)}catch(e){}try{regPlayer()}catch(e){}rstClearTripUI()}

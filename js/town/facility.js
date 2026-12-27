@@ -102,6 +102,13 @@ const facReady=()=>C?FAC.filter(([k])=>facLv(k)>=1&&!facUsed(k)).length:0;
 /* FAC_TTL: 이 안에 다시 마을을 열면 vfac/{마을}·tally 를 다시 묻지 않는다. 숫자만 고치면 바뀐다. */
 const FAC_TTL=600000;
 let FACD={},facAt=0,facVill="",facBusy=false,facAgain=false,facForce=false;
+/* 회귀 번호(C.rsv)가 바뀌면 회귀 전에 받아 둔 등대·시설 합계를 버린다. 합계는 낮은 값을 무시하므로, 비우지 않으면 새로고침 전까지 옛 단계가 남는다. */
+let facRsv=null;
+function facMemClear(){WFD={sum:0,v:{},top:[]};FACD={};facSrv={};facFly={};vfacReady={};scoreSig="";facAt=0}
+function facRstSeen(){if(!C)return;const v=Number(C.rsv)||0;if(facRsv!=null&&facRsv!==v)facMemClear();facRsv=v}
+/* 회귀 전 캐릭터를 든 탭이면 서버본으로 바꾼다. 바꾸지 못했으면 false 를 돌려주고, 그때는 옛 기여를 서버에 올리지 않는다. */
+async function facRstGuard(){facRstSeen();if(typeof rstAbortStaleSave!=="function")return !!C;const v=Number(C&&C.rsv)||0;let stale=false;try{stale=await rstAbortStaleSave()}catch(e){}
+ if(!C||(stale&&(Number(C.rsv)||0)===v))return false;facRstSeen();return true}
 const facPts=(v,k)=>((FACD[v]||{})[k]||{}).sum||0;
 const facFresh=()=>!!(C&&facAt&&facVill===C.v&&Date.now()-facAt<FAC_TTL&&FACD[C.v]);
 const facLvOf=pts=>FAC_LV.filter(n=>pts>=n).length;
@@ -201,7 +208,7 @@ async function tallyLoad(){let wf=null;try{const s=await DB.doc("tally/wf").get(
 async function loadFac(force){if(!C||!XON())return;if(force)facForce=true;if(facBusy){facAgain=true;return}facBusy=true;
  /* 시설 탭이 열려 있으면 deep(by 포함). 허브·상점·공방은 light(sum 만). */
  const deep=typeof $==="function"&&$("#v-fac")&&!$("#v-fac").hidden;
- try{do{facAgain=false;const need=!!facForce||!facFresh();facForce=false;
+ try{do{facAgain=false;if(!await facRstGuard())return;const need=!!facForce||!facFresh();facForce=false;
   await pubScore();
   if(deep)await vfacEnsure(C.v);
   if(need)await vfacSync(C.v,false,!deep);
@@ -211,11 +218,11 @@ async function loadFac(force){if(!C||!XON())return;if(force)facForce=true;if(fac
 function facHubOpen(){const box=$("#hfa");return !!(box&&!box.hidden)}
 function facFold(open){const b=$("#hfatog"),box=$("#hfa");if(!b||!box)return;box.hidden=!open;b.textContent=open?"접기 ▲":"펼치기 ▼";b.setAttribute("aria-expanded",open?"true":"false");try{localStorage.setItem("mgr_faopen",open?"1":"0")}catch(e){}
  if(open)loadFac(true).then(()=>{if(!$("#v-hub").hidden&&facHubOpen())hubFac()})}
-function hubFac(){const box=$("#hfa");if(!box||!C||box.hidden)return;box.innerHTML="";if(!XON()){box.appendChild(elT("p","hint","서버에 연결되어야 마을 시설을 지을 수 있다."));return}box.appendChild(wfTile());
+function hubFac(){const box=$("#hfa");if(!box||!C||box.hidden)return;facRstSeen();box.innerHTML="";if(!XON()){box.appendChild(elT("p","hint","서버에 연결되어야 마을 시설을 지을 수 있다."));return}box.appendChild(wfTile());
  const stopped=facQuake(),g=elT("div","fac-grid");FAC.forEach(([k,nm])=>{const pts=facPts(C.v,k),lv=facLvOf(pts),nx=FAC_LV[lv],pv=lv?FAC_LV[lv-1]:0,can=lv&&!facUsed(k)&&FAC_USE[k]&&!stopped,w=elT("button","fac-tile"+(can?" ready":""));w.type="button";
   const bar=elT("div","bar"),f=elT("i");f.style.width=(nx?Math.min(100,(pts-pv)/(nx-pv)*100):100)+"%";bar.appendChild(f);w.append(elT("b","",nm),elT("small","",lv+"단계"+(stopped&&lv?" · 지진으로 멈춤":can?" · 이용 가능":"")),bar);w.onclick=()=>facView();g.appendChild(w)});box.appendChild(g);
  const r=facReady();box.appendChild(elT("p","hint",(stopped?"지진이 마을을 흔드는 동안 시설 이용이 멈춘다. 진압되면 바로 다시 쓸 수 있다. ":"")+(r?"오늘 이용할 수 있는 시설 "+r+"곳":"")));updNav()}
-function facView(keep){if(!keep){show("fac");if(typeof disPullNow==="function")disPullNow(false);$("#fm2").textContent="";loadFac(true).then(()=>vfacLoadTops(C.v)).then(()=>{if(!$("#v-fac").hidden)facView(true)})}const box=$("#fl3");box.innerHTML="";const v=C.v;
+function facView(keep){if(!keep){show("fac");if(typeof disPullNow==="function")disPullNow(false);$("#fm2").textContent="";loadFac(true).then(()=>vfacLoadTops(C.v)).then(()=>{if(!$("#v-fac").hidden)facView(true)})}facRstSeen();const box=$("#fl3");box.innerHTML="";const v=C.v;
  box.appendChild(elT("p","x-cd",VL[v].n+" 주민 시설 · 내 기여 "+myFac()+"점 · 보유 골드 "+(C.gd||0)+" · 마력석 "+((C.inv||{}).mana||0)));if(facQuake())box.appendChild(elT("p","hint","지진이 마을을 흔들고 있다. 진압되면 바로, 진압되지 않아도 이 구간이 끝나면(최대 여섯 시간) 시설을 다시 쓸 수 있다."));box.appendChild(wfCard());if(typeof guildCard==="function")box.appendChild(guildCard());box.appendChild(elT("h2","",VL[v].n+" 시설"));
  FAC.forEach(([k,nm,ds,ef])=>{const pts=facPts(v,k),lv=facLvOf(pts),nx=FAC_LV[lv],pv=lv?FAC_LV[lv-1]:0,c=elT("div","card");c.style.marginTop="10px";
   const top=elT("div","");top.style.cssText="display:flex;justify-content:space-between;align-items:baseline;gap:8px";top.append(elT("h2","",nm),elT("b","",lv+" / "+FAC_LV.length+"단계"));c.append(top,elT("p","hint",ds));

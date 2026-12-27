@@ -12,13 +12,13 @@ const tiName = (id, fb) => {
    · 빛을 읽는(wf_light14): 등대의 빛 최고 연속일 / 14
    · 그림쟁이(flanders_mg100): 플랜더스 밑그림 플레이 횟수 / 100
    · 대련장의 패왕(du_30): 대련 승리 / 30
-   · 희망으로 향하는(wf_light28·히든): 등대의 빛 최고 연속일 / 28
+   · 희망으로 향하는(wf_light28·히든): 등대의 빛 최고 연속일 / 25 (id 의 28 은 옛 기준. 이미 받은 사람 기록이라 바꾸지 않는다)
    · 찬탈자(s_usurper·히든): 절망의 마인 공격 횟수 / 50
    · 일도양단~마력의 뿌리(mw_0~mw_6): 그 무기를 들고 출정한 횟수 / 200
    히든 칭호는 얻기 전에도 힌트 옆에 진행도가 붙는다(titleHint). */
 const TITLE_PROG = {
    wf_light14: ["wfLightMax", 14],
-   wf_light28: ["wfLightMax", 28],
+   wf_light28: ["wfLightMax", 25],
    flanders_mg100: ["mgFlanders", 100],
    du_30: ["duW", 30],
    s_usurper: ["witchHits", 50],
