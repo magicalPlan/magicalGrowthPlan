@@ -568,9 +568,9 @@
 
 
    /* 휴면 시각
-      · la (last active): Firestore activity/{uid}.la 만(본선). 허브 진입 actTouch.
-        dormantSweep 이 la <= now-DM_MS 이면 휴면(dm=1) + activity.la 삭제.
-      · dm: 휴면 플래그(who/players/accounts). 등록자 최하단 '화원', 공개 사진 삭제.
+      · la (last active): Firestore activity/{uid}.la 만(본선). 허브 진입 actTouch. 시각은 서버가 적는다(기기 시계 아님).
+        dormantSweep 이 서버 시각으로 la <= now-DM_MS 이면 휴면(dm=1) + activity.la 삭제.
+      · dm: 휴면 플래그(who/players/accounts). 등록자 최하단 '화원', 공개 사진 삭제, 협회 자동 탈퇴(서버).
         C.img(Storage URL)는 남기고, 재접속 때 공개본(players.im·Storage pics)만 다시 맞춘다.
       · DM_MS: 약 2개월(60일).
       캐릭터 플래그 가방은 C.flags (js/flags/flags.js). flag / story_flag. 공개 카드·규칙 추가 없음. */

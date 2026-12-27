@@ -2,7 +2,8 @@
    화면: html/guild/guild.html · 목록: data/guild/list.js · 모양: css/guild/guild.css
    가입은 서버 권위: guild/go/{uid}/{reqId}={g,ts} → Functions guildGo(functions/account/guild-join.js)가
    계정 c.guild · 인원 수 meta/guilds · 명부 guildm/{협회}/u/{uid} 를 한 트랜잭션으로 쓴다.
-   클라는 c/guild 를 PATCH 하지 않는다(guildStripPatch). LOCAL 만 로컬 저장. 회귀해도 소속은 남는다(RST_KEEP: js/notice.js · functions/account-rst.js). 탈퇴는 아직 없다. */
+   클라는 c/guild 를 PATCH 하지 않는다(guildStripPatch). LOCAL 만 로컬 저장. 회귀해도 소속은 남는다(RST_KEEP: js/notice.js · functions/account-rst.js). 직접 하는 탈퇴는 아직 없다.
+   60일 미접속으로 휴면이 되면 서버가 자동으로 탈퇴시킨다(functions/dormant.js → applyGuildLeave). 돌아오면 가입 전 상태로 보인다. */
 const guildList=()=>typeof GUILDS!=="undefined"&&Array.isArray(GUILDS)?GUILDS:[];
 const guildOf=id=>guildList().find(g=>g.id===id)||null;
 const guildMine=()=>C?guildOf(C.guild):null;

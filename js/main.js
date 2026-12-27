@@ -818,25 +818,24 @@ let alertAfter=null;
 function alertBox(t,x,after){alertAfter=typeof after==="function"?after:null;$("#alt").textContent=t;$("#alx").textContent=x;$("#alo").hidden=false;$("#alc").focus({preventScroll:true})}
 $("#alc").onclick=()=>{$("#alo").hidden=true;const cb=alertAfter;alertAfter=null;if(typeof cb==="function")try{cb()}catch(e){}};
 setInterval(()=>{if(C&&!$("#v-hub").hidden){hubGuard(typeof hgFail!=="undefined"&&hgFail);hubBoss()}},30000);
-let laAt=0,onOnce=false;
+let onOnce=false;
 const isDm=p=>!!p&&Number(p.dm)===1;
-/* la: 이번 탭 마지막 활동. Firestore activity/{uid} 본선(휴면 스윕). */
-function ensureLa(){if(!laAt)laAt=Date.now();return laAt}
 function fsAct(){if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);return FS}
-/* 휴면 판정용 la 만 FS 에 쓴다. set({la}) 로 문서가 la 만 남으며 옛 dm 칸은 지워진다. */
-function actTouch(){const la=ensureLa(),fs=fsAct();if(!fs||!UID)return Promise.resolve();
- return fs.doc("activity/"+UID).set({la}).catch(()=>{})}
+/* 휴면 판정용 마지막 접속 activity/{uid}.la. 시각은 서버가 적는다(fsNow). 기기 시계는 쓰지 않으며 규칙도 서버 시각만 받는다.
+   옛 휴면 표시 dm·dmAt 은 같이 지운다. */
+function actTouch(){const fs=fsAct();if(!fs||!UID)return Promise.resolve();
+ return fs.doc("activity/"+UID).patch({la:fsNow(),dm:null,dmAt:null}).catch(e=>{console.warn("activity.la",e&&e.message||e)})}
 /* 휴면 해제 후 공개 사진 복구. C.img 는 Storage URL(또는 옛 data URL). 스윕이 지운 것은 players.im·pics.
    picSig 를 비워 pubPic/regPlayer 가 다시 맞춘다. */
 function dmRepubPic(){if(!C||!C.img||!UID||!DB||LOCAL||typeof XON!=="function"||!XON())return;
  try{delete C.picSig}catch(e){C.picSig=null}picCacheForget(UID);
  try{regPlayer(true)}catch(e){}}
 /* 휴면(dm===1)이면 풀고 activity.la 를 지금으로. accounts c/dm 은 save diff 로 0. 공개 사진 재업로드. */
-function wakeDm(){if(!C||Number(C.dm)!==1)return false;C.dm=0;laAt=Date.now();try{save()}catch(e){}
+function wakeDm(){if(!C||Number(C.dm)!==1)return false;C.dm=0;try{save()}catch(e){}
  if(UID&&!LOCAL&&typeof XON==="function"&&XON()){if(typeof playersFsPatch==="function")playersFsPatch(UID,{dm:0}).catch(()=>{});if(typeof whoClearDm==="function")whoClearDm()}
  try{actTouch()}catch(e){}try{whoLastSent=null;duLastSent=null;whoPut(true)}catch(e){}dmRepubPic();return true}
 /* 허브 첫 진입: activity.la·dm 해제, 필요 시 공개 사진 복구. */
-function onlineOnce(){if(onOnce||!AUTH.uid||!C||LOCAL||!XON())return;onOnce=true;laAt=Date.now();
+function onlineOnce(){if(onOnce||!AUTH.uid||!C||LOCAL||!XON())return;onOnce=true;
  const woke=Number(C.dm)===1;if(woke){C.dm=0;try{save()}catch(e){}}
  /* players/who dm 은 시즌 회귀 등으로 C.dm 만 빠진 뒤에도 남을 수 있다. 그 경우는 로그인 때 pubLogin·whoLoginSync 가 읽은 값을 보고 고친다.
     여기서는 휴면에서 깨어났을 때만 쓴다. 공개 카드 쓰기를 멈춘 동안(ROSTER_PUB_PAUSE)에는 로그인 확인이 빠지므로 예전처럼 쓴다. */

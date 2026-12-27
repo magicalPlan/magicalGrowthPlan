@@ -35,12 +35,12 @@
             [hidden]{display:none!important}
         </style>
         <!-- APP_VER·includeCss·includeHtml. 배포 시 APP_VER 와 include.js ?v= 를 같이 올린다. -->
-        <script src="js/common/include.js?v=1.0.2.168"></script>
+        <script src="js/common/include.js?v=1.0.2.169"></script>
         <script>
             /* FOUC 방지는 style.css 한 장만 기다린다. (theme·polish·시즌은 병렬 로드, 화면은 막지 않음)
                ?v=파일버전.APP_VER. 나루 /css·/master/css 모두 routes 가 Location 에 ?v= 유지. */
-            var _cssPaint=includeCss("css/style.css","1.0.0.170");
-            includeCss("css/theme-light.css","1.0.0.15");    /* 라이트 모드. docs/theme.md */
+            var _cssPaint=includeCss("css/style.css","1.0.0.171");
+            includeCss("css/theme-light.css","1.0.0.16");    /* 라이트 모드. docs/theme.md */
             includeCss("css/polish.css","1.0.0.155");    /* UI 다듬기: 이 한 줄을 지우면 예전 모습으로 돌아간다 */
             includeCss("css/common/info-sheet.css","1.0.0.4");    /* 공용 인포 시트. html/common/info-sheet/ */
             includeCss("css/common/item-dialog.css","1.0.0.9");    /* 공용 아이템 설명 dialog. html/common/item-dialog/ */
@@ -99,11 +99,11 @@
         <script src="js/common/item-dialog.js?v=1.0.0.4"></script>    <!-- 공용 아이템 설명 dialog. html/common/item-dialog/ -->
         <script src="js/db/local.js?v=1.0.0.1"></script>
         <script src="js/db/remote.js?v=1.0.0.27"></script>
-        <script src="js/db/fs.js?v=1.0.0.13"></script>    <!-- Firestore REST. mail·elogin·meta·notice·board·activity·accounts · FB_FS_DB -->
+        <script src="js/db/fs.js?v=1.0.0.14"></script>    <!-- Firestore REST. mail·elogin·meta·notice·board·activity·accounts · FB_FS_DB -->
         <script src="js/db/acc-fs.js?v=1.0.0.7"></script>    <!-- 계정 본문 accounts/{uid}. 하위 칸은 필드 마스크로 읽는다. accFsHead: 저장 전 ts·sid·c.rsv 만. pets 배열은 통째 PATCH. petsFix: 맵은 배열로 살린다 -->
         <script src="js/db/storage.js?v=1.0.0.3"></script>    <!-- Storage 프로필·게시판 사진 -->
         <script src="js/db/players.js?v=1.0.0.51"></script>
-        <script src="js/main.js?v=1.0.0.253"></script>
+        <script src="js/main.js?v=1.0.0.254"></script>
         <script src="js/ui/nav.js?v=1.0.0.9"></script>    <!-- show·navSync. main 다음(거의 모든 화면이 의존) -->
         <script src="js/ui/route.js?v=1.0.0.13"></script>    <!-- hash · 나루 /master/ · 로컬 /. nav 다음 · special 이전 -->
         <script src="js/profile/pic.js?v=1.0.0.4"></script>    <!-- 사진 캐시·midPic/bigPic/pubPic·clearPicsSelf·Storage. main 다음 · pub/profile 이전 -->
