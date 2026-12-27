@@ -124,6 +124,10 @@ function drawEboss(list){const box=$("#ebl");if(!box||!C)return;ebDay();const b=
    예전에는 set 직후 busy 를 풀어, 스킬 처리·_hp 대기 중에 한 번 더 눌려 횟수(c)가 올라가는 일이 있었다.
    횟수(C.eb.n)는 set 전에 올린다. set 실패 시 bossHitApplied 로 재확인:
    미적용이면 횟수·스냅·통계를 되돌리고, 들어갔거나 확인 불가면 유지(이중 타격 방지). */
+/* TODO(고쳐야 할 것 같음 · 코드만 읽고 판단, 재현은 안 함): 자정을 넘기면 전날 횟수가 다음 날에 붙을 수 있다.
+   · 자정 직전에 누른 공격의 응답이 자정 뒤에 오면, ebDay 가 n 을 0 으로 비운 뒤에도 아래 Math.max(C.eb.n, holdN) 이 전날 횟수를 다시 적는다.
+   · 저장(accDiff)과 미전송분 복원(applyPend)이 c/eb/n 만 따로 다뤄, 다른 기기가 바꾼 날짜(c/eb/d)에 전날 횟수가 붙을 수 있다.
+   고칠 때는 보스 레이드와 같은 방식으로: js/boss.js hitBoss 의 wbPut · js/main.js accDiff·applyPend·wbMerge 참고. */
 async function ebHit(bt,act){act=BA[act]?act:"str";const b=ebOf(),m=$("#ebm");ebDay();if(ebHit.busy)return;if(C.fall||C.dz>=90||C.eb.n>=EBOSS.t)return;ebHit.busy=true;if(bt)bt.disabled=true;
  const seed=bossOf("d").id,pt=bpAt(seed,Date.now()),ef=bpEff(pt,act),good=pt.best===act,id=b.id;
  let holdN=null;

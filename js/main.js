@@ -161,6 +161,8 @@ function petsKeep(){if(!C||!accBase)return 0;
  if(n)try{console.warn("[pets] 저장에서 빠질 뻔한 사역마 "+n+"마리를 되살렸다.")}catch(e){}
  return n}
 function accDiff(sent){const out={},b=accBase||{};diffFlat(b,sent,"c",out);
+ /* 보스 횟수(c/wb)는 day·h·d·w 를 한 묶음으로 보낸다. d 만 따로 가면 다른 기기가 바꾼 h(오후)에 오전 횟수가 붙는다. */
+ if(sent.wb&&Object.keys(out).some(k=>k.indexOf("c/wb/")===0))["day","h","d","w"].forEach(k=>{if(sent.wb[k]!=null)out["c/wb/"+k]=sent.wb[k]});
  if((Number(b.lv)||0)!==(Number(sent.lv)||0)||(Number(b.ex)||0)!==(Number(sent.ex)||0)||(Number(b.xv)||0)!==(Number(sent.xv)||0)){out["prog/lv"]=sent.lv||1;out["prog/ex"]=sent.ex||0;out["prog/xv"]=sent.xv||2}
  /* 서버 권위 칸은 클라 PATCH 로 지우거나 덮지 않는다.
     · c/pex·pexpay: pexStripPatch
@@ -185,7 +187,10 @@ function pendStripDz(){const p=pendRead();if(!p||!p.fields)return;let ch=0;["c/d
 function pendRead(){if(!AUTH.uid)return null;try{const raw=localStorage.getItem("mgr_pend_"+AUTH.uid);if(!raw)return null;const f=JSON.parse(raw);if(!f||typeof f!=="object")return null;const t=Number(f._t)||0;const fields={};Object.keys(f).forEach(k=>{if(k==="_t")return;if(k.indexOf("c/")===0||k.indexOf("prog/")===0)fields[k]=f[k]});
   /* 예전 형식(_t 없음·경로 접두 없음)도 칸만 모은다. */if(!Object.keys(fields).length)Object.keys(f).forEach(k=>{if(k!=="_t")fields[k]=f[k]});return{t,fields}}catch(e){return null}}
 /* pend 복원: 서버 권위 칸(c/pex·c/lh·c/clue·c/ncN·c/ncD·c/cmN·c/cmD·시설 flag·c/fu·c/wfu)은 로컬에 되살리지 않는다. */
-function applyPend(obj,fields){Object.keys(fields||{}).forEach(path=>{if(path.indexOf("c/")!==0)return;if(path==="c/pex"||path.indexOf("c/pex/")===0)return;if(path==="c/lh"||path.indexOf("c/lh/")===0||path==="c/clue"||path.indexOf("c/clue/")===0)return;if(path==="c/ncN"||path==="c/ncD")return;if(path==="c/cmN"||path==="c/cmD")return;if(path==="c/fu"||path.indexOf("c/fu/")===0||path==="c/wfu")return;if(path.indexOf("c/flags/flag/")===0&&typeof FAC_KEY==="object"&&FAC_KEY[path.slice("c/flags/flag/".length)])return;const parts=path.split("/").slice(1);let o=obj;for(let i=0;i<parts.length-1;i++){const k=parts[i];if(!o[k]||typeof o[k]!=="object")o[k]={};o=o[k]}const last=parts[parts.length-1];
+function applyPend(obj,fields){
+ /* 보스 횟수는 덮지 않고 합친다(다른 반나절의 옛 횟수를 버린다). h 가 없는 옛 형식만 아래에서 그대로 붙인다. */
+ const pw=fields&&(fields["c/wb"]||(fields["c/wb/h"]?{day:fields["c/wb/day"],h:fields["c/wb/h"],d:fields["c/wb/d"],w:fields["c/wb/w"]}:null));if(pw)obj.wb=wbMerge(obj.wb,pw);
+ Object.keys(fields||{}).forEach(path=>{if(path.indexOf("c/")!==0)return;if(pw&&(path==="c/wb"||path.indexOf("c/wb/")===0))return;if(path==="c/pex"||path.indexOf("c/pex/")===0)return;if(path==="c/lh"||path.indexOf("c/lh/")===0||path==="c/clue"||path.indexOf("c/clue/")===0)return;if(path==="c/ncN"||path==="c/ncD")return;if(path==="c/cmN"||path==="c/cmD")return;if(path==="c/fu"||path.indexOf("c/fu/")===0||path==="c/wfu")return;if(path.indexOf("c/flags/flag/")===0&&typeof FAC_KEY==="object"&&FAC_KEY[path.slice("c/flags/flag/".length)])return;const parts=path.split("/").slice(1);let o=obj;for(let i=0;i<parts.length-1;i++){const k=parts[i];if(!o[k]||typeof o[k]!=="object")o[k]={};o=o[k]}const last=parts[parts.length-1];
   /* 영구 전투력 가산 C.b: 낡은 pend 가 더 작은 값으로 깎지 않게 max.
      회귀 직후(서버 rsv 가 앞선 뒤)에는 pend 를 비우므로 여기로 옛 큰 b 가 안 들어온다. */
   if(last==="b"){if(fields[path]==null)return;o.b=Math.max(Number(o.b)||0,Number(fields[path])||0);return}
@@ -425,6 +430,13 @@ function giftBoxMerge(dst,src){if(!dst||!src)return dst;
  /* 옛 코드는 rg 합치며 src.dz 로 dst.dz 를 덮었다. sync 직후 서버·xpay 절망을 로컬 옛값으로
     되돌려 클라/서버 불일치를 만든다. 선물함만 합치고 절망은 건드리지 않는다. */
  return dst}
+/* 보스 레이드 횟수 두 벌을 합친다. 규칙은 keepMerge 의 C.wb 설명. a 가 기준(서버), b 가 더할 쪽. */
+function wbMerge(a,b){if(!b||typeof b!=="object")return a;if(!a||typeof a!=="object")return Object.assign({},b);
+ const ad=String(a.day||""),bd=String(b.day||"");if(bd!==ad)return bd>ad?Object.assign({},b):a;
+ const ah=String(a.h||""),bh=String(b.h||""),w=Math.max(Number(a.w)||0,Number(b.w)||0);let h,d;
+ if(ah&&bh&&ah!==bh){if(bh>ah){h=bh;d=Number(b.d)||0}else{h=ah;d=Number(a.d)||0}}
+ else{h=ah||bh;d=Math.max(Number(a.d)||0,Number(b.d)||0)}
+ return Object.assign({},a,{d,w,h})}
 function keepMerge(dst,src){if(!dst||!src||dst===src)return dst;try{
  const gone=Object.assign({},src.petGone||{},dst.petGone||{});dst.petGone=gone;
  const mergePetTr=(a,b)=>{const out=Object.assign({},a&&typeof a==="object"?a:{});if(!b||typeof b!=="object")return out;Object.keys(b).forEach(k=>{const s=b[k];if(!s||typeof s!=="object")return;if(!out[k]||!out[k].c)out[k]={c:Math.floor(Number(s.c)||0),r:Math.min(3,Math.max(1,Math.floor(Number(s.r)||1)))}});return out};
@@ -493,14 +505,7 @@ function keepMerge(dst,src){if(!dst||!src||dst===src)return dst;try{
     wbp/wbc·ebp/ebc(참가·보상)도 합친다.
     TODO(보스 리뉴얼): wb.d/h 를 반나절 키별로 두거나 서버가 횟수를 권위로 갖게 하면
     이 h 분기·max(d) 특례는 삭제하고 단순 병합으로 정리. */
- if(src.wb||dst.wb){const a=dst.wb,b=src.wb;if(!b||typeof b!=="object"){}
-  else if(!a||typeof a!=="object")dst.wb=Object.assign({},b);
-  else if(String(b.day||"")>String(a.day||""))dst.wb=Object.assign({},b);
-  else if(String(b.day||"")===String(a.day||"")){const ah=String(a.h||""),bh=String(b.h||""),w=Math.max(Number(a.w)||0,Number(b.w)||0);let h,d;
-   if(ah&&bh&&ah!==bh){if(bh>ah){h=bh;d=Number(b.d)||0}else{h=ah;d=Number(a.d)||0}}
-   else{h=ah||bh;d=Math.max(Number(a.d)||0,Number(b.d)||0)}
-   dst.wb=Object.assign({},a,{d,w,h})}
- }
+ if(src.wb||dst.wb)dst.wb=wbMerge(dst.wb,src.wb);
  if(src.eb||dst.eb){const a=dst.eb,b=src.eb;if(!b||typeof b!=="object"){}
   else if(!a||typeof a!=="object")dst.eb=Object.assign({},b);
   else if(String(b.d||"")>String(a.d||""))dst.eb=Object.assign({},b);
