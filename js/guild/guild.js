@@ -24,15 +24,26 @@ function guildImg(id,big){const p="/assets/runes/guild_"+(big?"5_":"")+id+".png"
  i.className=big?"gd-wm":"gd-em-i";i.src=(typeof includeRoot==="function"?includeRoot(p):p)+"?v="+GUILD_IMG_V;return i}
 function guildGoal(g){const d=elT("div","gd-goal");d.append(elT("small","","공동 목표"),elT("p","",g.goal));return d}
 
-/* 마을 시설 카드. 가입 전: 가입하기 · 가입 뒤: 협회 이름과 공동 목표. 둘 다 협회 화면으로 간다.
-   하모시온 버튼은 가입 여부와 상관없이 그 아래에 따로 둔다(js/crystal/crystal.js). */
+/* 마을 시설 카드 아래쪽 버튼. 협회 콘텐츠를 늘릴 때 여기에 한 줄 더한다(위에서부터 순서대로 그린다).
+   t 버튼 글자(함수면 내 협회 g 를 받는다. 가입 전에는 null) · cls 모양 · go 누를 때 · on 보일 조건(없으면 항상) */
+const GUILD_MENU=[
+ {t:g=>g?"협회 둘러보기":"가입하기",go:()=>guildView()},
+ {t:"✦ 하모시온",cls:"gd-cr",go:()=>crystalView(),on:()=>typeof crystalView==="function"} /* 가입 여부와 상관없이 보인다. js/crystal/crystal.js */
+];
+const GUILD_SOON="업데이트 예정입니다."; /* 가입 뒤 버튼 아래 빈칸. ""이면 칸을 그리지 않는다. */
+/* 마을 시설 카드. 가입 전: 협회 안내와 가입하기 · 가입 뒤: 내 협회의 문장·소개·공동 목표. 둘 다 버튼은 GUILD_MENU.
+   가입 뒤 색·모양은 협회 화면 카드(.gd-item[data-g])와 같이 쓰고, .gd-home 은 크기만 줄인다. 여기서는 서버를 읽지 않는다(회원 수는 협회 화면을 연 뒤에만 보인다). */
 function guildCard(){
- const c=elT("div","card gd-card"),g=guildMine(),top=elT("div","gd-top");
- top.appendChild(elT("h2","","협회"));if(g){const n=guildN(g.id);top.appendChild(elT("b","",g.nm+(n?" · 회원 "+n+"명":"")))}
- c.append(top,elT("p","hint",typeof GUILD_INTRO==="string"?GUILD_INTRO:""));
- if(g)c.appendChild(guildGoal(g));
- const b=elT("button","btn"+(g?" g":""),g?"협회 둘러보기":"가입하기");b.type="button";b.onclick=()=>guildView();c.appendChild(b);
- if(typeof crystalView==="function"){const cr=elT("button","btn gd-cr","✦ 하모시온");cr.type="button";cr.onclick=()=>crystalView();c.appendChild(cr)}
+ const g=guildMine(),c=elT("div","card gd-card"+(g?" gd-item gd-home":""));
+ if(g){
+  const head=elT("div","gd-head"),em=elT("span","gd-em"),tt=elT("div","gd-tt"),n=guildN(g.id);
+  c.dataset.g=g.id;em.appendChild(guildImg(g.id));
+  tt.append(elT("small","gd-n","내 협회"+(n?" · 회원 "+n+"명":"")),elT("h2","",g.nm));head.append(em,tt);
+  c.append(guildImg(g.id,true),head,elT("p","gd-ds",g.ds),guildGoal(g))}
+ else c.append(elT("h2","","협회"),elT("p","hint",typeof GUILD_INTRO==="string"?GUILD_INTRO:""));
+ GUILD_MENU.forEach(x=>{if(x.on&&!x.on(g))return;
+  const b=elT("button","btn"+(x.cls?" "+x.cls:""),typeof x.t==="function"?x.t(g):x.t);b.type="button";b.onclick=()=>x.go(g);c.appendChild(b)});
+ if(g&&GUILD_SOON)c.appendChild(elT("p","gd-soon",GUILD_SOON));
  return c}
 
 /* 협회 화면. 가입 전에는 협회마다 가입하기, 가입 뒤에는 내 협회를 맨 위에 두고 나머지는 소개만 보여 준다. */
