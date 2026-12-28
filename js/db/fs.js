@@ -132,7 +132,7 @@ function fsdb(projectId,databaseId){
    e.fs=(t.match(/"status"\s*:\s*"([A-Z_]+)"/)||[])[1]||"";
    throw e;
   }
-  try{await r.json()}catch(e){}
+  try{return await r.json()}catch(e){return null}
  };
  const retryTx=e=>{
   const s=Number(String(e&&e.message||"").split(" ")[0])||0;
@@ -152,15 +152,18 @@ function fsdb(projectId,databaseId){
   if(r.status===404){if(seen)seen.t="";return sn(id,null)}
   if(!r.ok)await fail(r);
   const doc=await r.json();
-  if(seen)seen.t=String(doc&&doc.updateTime||"");
-  return sn(id,fromDoc(doc));
+  const ver=String(doc&&doc.updateTime||"");
+  if(seen)seen.t=ver;
+  const out=sn(id,fromDoc(doc));
+  out.ver=ver;
+  return out;
  };
  const D=p=>{
   const id=String(p||"").split("/").pop();
   return{
    id,path:p,
    get:async opt=>readDoc(p,opt&&opt.mask),
-   set:async d=>{
+   set:async(d,opt)=>{
     const fields=toFields(d),body=JSON.stringify({fields}),h=hdr();
     /* 있으면 PATCH, 없으면 컬렉션에 documentId 로 생성 */
     let r=await fx(docUrl(p)+qAuth(),{method:"PATCH",headers:h,body});
@@ -172,14 +175,20 @@ function fsdb(projectId,databaseId){
      r=await fx(u,{method:"POST",headers:h,body});
     }
     if(!r.ok)await fail(r);
-    return fromDoc(await r.json());
+    const doc=await r.json();
+    if(opt)opt.ver=String(doc&&doc.updateTime||"");
+    return fromDoc(doc);
    },
    /* 일부 필드만. null·fsDel 은 칸 삭제. 중첩은 "c/gd"·"c.gd".
       updateMask 는 documents.patch 쿼리 바인딩이 환경에 따라 거절되어 :commit 본문으로 보낸다. */
-   patch:async d=>{
+   /* opt.ifVer: 문서 updateTime 이 이 값일 때만 쓴다. 그 사이 바뀌었으면 FAILED_PRECONDITION 으로 거절된다.
+      opt.ver 에 쓴 뒤의 updateTime 을 담는다. */
+   patch:async(d,opt)=>{
     const w=patchWrite(p,d);
     if(!w)return;
-    await commit([w]);
+    if(opt&&opt.ifVer)w.currentDocument={updateTime:opt.ifVer};
+    const res=await commit([w]);
+    if(opt)opt.ver=String(res&&res.writeResults&&res.writeResults[0]&&res.writeResults[0].updateTime||"");
     return d;
    },
    delete:async()=>{

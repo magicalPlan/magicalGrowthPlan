@@ -233,7 +233,7 @@ setInterval(()=>{if(!C||!UID){try{if(typeof updNav==="function")updNav()}catch(e
  const due=pexRuns().filter(r=>Date.now()>=r.t1&&!r.nt&&!pexNtHad(r.sd));
  if(due.length&&!pexNtBusy){pexNtBusy=true;
   try{due.forEach(r=>{if(C.pex&&C.pex[r.id])C.pex[r.id].nt=1;pexNtMark(r.sd);const q=pexPetOf(r.petId),nm=q?q.nm:r.row[1];
-   try{note("quest",nm+"이(가) "+r.row[1]+"에서 돌아왔다! 무인 상점에서 보상을 받자.")}catch(e){}
+   try{note("quest",nm+"이(가) "+r.row[1]+"에서 돌아왔다! 네로의 작업실에서 보상을 받자.")}catch(e){}
    try{toast("🐾 "+nm+" · "+r.row[1]+"에서 돌아왔다!")}catch(e){}
    try{ding()}catch(e){}});
    if(typeof drawPex==="function"&&$("#gsrbox")&&$("#v-growth")&&!$("#v-growth").hidden)drawPex()}
