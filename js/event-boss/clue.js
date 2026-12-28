@@ -75,20 +75,21 @@ async function clueStart(id){const L=clueOf(id);if(!L||clueOn()||clueBusy)return
 async function clueClaim(early){const h=C.clue,L=h&&clueOf(h.k);if(!L||clueBusy)return;const now=Date.now(),done=now>=h.t1;if(!done&&!early)return;
  if(early&&!confirm("지금 돌아갈까? 지난 시간만큼의 절반만 받고, 마력석은 받지 못한다."))return;
  if(!AUTH||!AUTH.uid||!DB||typeof XON==="function"&&!XON()){toast("온라인에서만 보상을 받을 수 있다.");return}
- try{if(typeof natHeal==="function")natHeal()}catch(e){}
  clueBusy=true;clueDraw();
  try{if(typeof loadingShow==="function")loadingShow("오늘의 수확을 정리하는 중...")}catch(e){}
+ if(typeof tripClaimReady==="function")await tripClaimReady();
+ else try{if(typeof natHeal==="function")natHeal()}catch(e){}
  const reqId=clueReqId(),path="clue/take/"+AUTH.uid+"/"+reqId;
  try{
   await DB.doc(path).set({early:early||!done?1:0,ts:Date.now()});
   const res=await clueWait(path,25000);
   const accTs=res?Math.floor(Number(res.accTs)||0):0;
-  if(!res||!res.done){toast("서버 응답이 늦다. 잠시 뒤 다시 시도해 보자.");clueSyncBg(null,accTs);return}
+  if(!res||!res.done){toast("서버 응답이 늦다. 잠시 뒤 다시 시도해 보자.");await clueSyncBg(null,accTs);return}
   if(res.why==="dup"||res.why==="gone"){
    clueNtClear();try{C.clueGot=C.clueGot||{};if(h.sd||res.sd)C.clueGot[String(h.sd||res.sd)]=1}catch(e){}
    C.clue=null;clueDraw();toast(clueWhy.dup);
-   clueSyncBg(()=>{try{clueDraw()}catch(e){}},accTs);return}
-  if(!res.ok){toast(clueWhy[res.why]||clueWhy.err);clueSyncBg(()=>{try{clueDraw()}catch(e){}},accTs);return}
+   await clueSyncBg(()=>{if(typeof tripClaimHub==="function")tripClaimHub();try{clueDraw()}catch(e){}},accTs);return}
+  if(!res.ok){toast(clueWhy[res.why]||clueWhy.err);await clueSyncBg(()=>{if(typeof tripClaimHub==="function")tripClaimHub();try{clueDraw()}catch(e){}},accTs);return}
   /* 서버가 지급·clue 제거. 클라 가산 금지. */
   if(!res.early&&typeof hmAdd==="function")hmAdd("clue"); /* [임시] 하모시온 집계 · 단서 탐색 완료 · 2026-12-28 삭제 (js/crystal/harmotion.js) */
   clueNtClear();if(typeof tripNtMark==="function")tripNtMark("clue",h.sd||res.sd);
@@ -97,16 +98,17 @@ async function clueClaim(early){const h=C.clue,L=h&&clueOf(h.k);if(!L||clueBusy)
   const tag=res.early?"귀환":(res.success?"성공":"실패");
   const lines=clueLines(res);
   /* 보상 알림(c/nt)은 서버 pushTripNote 만. 클라는 팝업만. */
-  alertBox("🔍 "+(res.nm||L.nm)+" · "+tag,(res.head||"")+"\n\n"+lines.join("\n")+"\n\n"+(res.rw||""));
   const gPts=Math.max(0,Math.floor(Number(res.guard)||0));
-  clueSyncBg(()=>{
+  await clueSyncBg(()=>{
    try{if(gPts&&typeof guardAdd==="function")guardAdd(gPts)}catch(e){}
    try{if(typeof titleState==="function")titleState()}catch(e){}
    try{if(typeof checkTitles==="function")checkTitles()}catch(e){}
+   if(typeof tripClaimHub==="function")tripClaimHub();
    try{clueDraw()}catch(e){}
   },accTs);
+  alertBox("🔍 "+(res.nm||L.nm)+" · "+tag,(res.head||"")+"\n\n"+lines.join("\n")+"\n\n"+(res.rw||""));
  }catch(e){toast("정산 요청을 보내지 못했다. 연결을 확인한 뒤 다시 시도해 보자.")}
- finally{try{if(typeof loadingHide==="function")loadingHide()}catch(e){}clueBusy=false;clueDraw()}}
+ finally{if(typeof tripClaimDone==="function")tripClaimDone();try{if(typeof loadingHide==="function")loadingHide()}catch(e){}clueBusy=false;clueDraw()}}
 /* 귀환 알림: t1 에 setTimeout 한 번(lh 와 동일). UI 는 아래 30초 폴링만. */
 let clueNtT=null,clueNtBusy=false;
 function clueNtClear(){if(clueNtT){clearTimeout(clueNtT);clueNtT=null}}

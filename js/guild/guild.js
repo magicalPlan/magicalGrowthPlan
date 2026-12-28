@@ -1,10 +1,9 @@
-/* 협회. 마을 시설 화면(facView)의 등대 카드와 마을 시설 사이 카드 · 가입 화면(#v-guild).
+/* 협회. 마을 시설 화면(facView)의 등대 카드와 마을 시설 사이 카드 · 협회 화면(#v-guild: 가입 전 가입 목록, 가입 뒤 내 협회).
    화면: html/guild/guild.html · 목록: data/guild/list.js · 모양: css/guild/guild.css
    가입은 서버 권위: guild/go/{uid}/{reqId}={g,ts} → Functions guildGo(functions/account/guild-join.js)가
    계정 c.guild · 인원 수 meta/guilds · 명부 guildm/{협회}/u/{uid} 를 한 트랜잭션으로 쓴다.
-   가장 적은 협회보다 GUILD_GAP(10)명 이상 많은 협회는 서버가 why=gap 으로 막는다. 화면 표시는 같은 기준이다.
-   클라는 c/guild 를 PATCH 하지 않는다(guildStripPatch). LOCAL 만 로컬 저장. 탈퇴·회귀 초기화는 아직 없다. */
-const GUILD_GAP=10;
+   클라는 c/guild 를 PATCH 하지 않는다(guildStripPatch). LOCAL 만 로컬 저장. 회귀해도 소속은 남는다(RST_KEEP: js/notice.js · functions/account-rst.js). 직접 하는 탈퇴는 아직 없다.
+   60일 미접속으로 휴면이 되면 서버가 자동으로 탈퇴시킨다(functions/dormant.js → applyGuildLeave). 돌아오면 가입 전 상태로 보인다. */
 const guildList=()=>typeof GUILDS!=="undefined"&&Array.isArray(GUILDS)?GUILDS:[];
 const guildOf=id=>guildList().find(g=>g.id===id)||null;
 const guildMine=()=>C?guildOf(C.guild):null;
@@ -13,16 +12,6 @@ function guildStripPatch(body){if(!body)return body;Object.keys(body).forEach(k=
 /* 인원 수: meta/guilds 한 문서. 가입 화면을 열 때만 읽고 GUILD_CNT_TTL 동안은 다시 묻지 않는다. */
 const GUILD_CNT_TTL=60000;let guildCnt=null,guildCntAt=0;
 const guildN=id=>guildCnt?Math.max(0,Math.floor(Number(guildCnt[id])||0)):null;
-/* 인원 수를 아직 못 읽었으면 화면에서는 막지 않는다. 최종 판정은 서버. */
-function guildMinN(){
- if(!guildCnt)return null;
- let min=null;
- guildList().forEach(g=>{const n=guildN(g.id);if(n==null)return;min=min==null?n:Math.min(min,n)});
- return min}
-function guildFull(id){
- const n=guildN(id),min=guildMinN();
- if(n==null||min==null)return false;
- return n-min>=GUILD_GAP}
 async function guildCountLoad(force){
  if(typeof LOCAL!=="undefined"&&LOCAL)return guildCnt;
  if(!force&&guildCnt&&Date.now()-guildCntAt<GUILD_CNT_TTL)return guildCnt;
@@ -30,57 +19,53 @@ async function guildCountLoad(force){
   const s=await FS.doc("meta/guilds").get();guildCnt=s.exists?s.data()||{}:{};guildCntAt=Date.now()}catch(e){}
  return guildCnt}
 
+/* 협회 문장: assets/runes/guild_{id}.png(64×64 도트) · 카드 배경 무늬는 guild_5_{id}.png(같은 그림 5배, 320×320). 그림을 바꾸면 GUILD_IMG_V 를 올린다. */
+const GUILD_IMG_V="1";
+function guildImg(id,big){const p="/assets/runes/guild_"+(big?"5_":"")+id+".png",i=document.createElement("img");i.alt="";i.decoding="async";
+ i.className=big?"gd-wm":"gd-em-i";i.src=(typeof includeRoot==="function"?includeRoot(p):p)+"?v="+GUILD_IMG_V;return i}
 function guildGoal(g){const d=elT("div","gd-goal");d.append(elT("small","","공동 목표"),elT("p","",g.goal));return d}
 
-/* 마을 시설 카드. 가입 전: 가입하기 · 가입 뒤: 협회 이름과 공동 목표. */
+/* 마을 시설 카드 아래쪽 버튼. 협회 콘텐츠를 늘릴 때 여기에 한 줄 더한다(위에서부터 순서대로 그린다).
+   t 버튼 글자(함수면 내 협회 g 를 받는다. 가입 전에는 null) · cls 모양 · go 누를 때 · on 보일 조건(없으면 항상) */
+const GUILD_MENU=[
+ {t:g=>g?"협회 둘러보기":"가입하기",go:()=>guildView()},
+ {t:"✦ 하모시온",cls:"gd-cr",go:()=>crystalView(),on:()=>typeof crystalView==="function"} /* 가입 여부와 상관없이 보인다. js/crystal/crystal.js */
+];
+const GUILD_SOON="업데이트 예정입니다."; /* 가입 뒤 버튼 아래 빈칸. ""이면 칸을 그리지 않는다. */
+/* 마을 시설 카드. 가입 전: 협회 안내와 가입하기 · 가입 뒤: 내 협회의 문장·소개·공동 목표. 둘 다 버튼은 GUILD_MENU.
+   가입 뒤 색·모양은 협회 화면 카드(.gd-item[data-g])와 같이 쓰고, .gd-home 은 크기만 줄인다. 여기서는 서버를 읽지 않는다(회원 수는 협회 화면을 연 뒤에만 보인다). */
 function guildCard(){
- const c=elT("div","card gd-card"),g=guildMine(),top=elT("div","gd-top");
- top.appendChild(elT("h2","","협회"));if(g){const n=guildN(g.id);top.appendChild(elT("b","",g.nm+(n?" · 회원 "+n+"명":"")))}
- c.append(top,elT("p","hint",typeof GUILD_INTRO==="string"?GUILD_INTRO:""));
- if(g)c.appendChild(guildGoal(g));
- const b=elT("button","btn"+(g?" g":""),g?"협회 둘러보기":"가입하기");b.type="button";b.onclick=()=>guildDlg();c.appendChild(b);
- if(guildDlgSeen()&&typeof crystalView==="function"){const cr=elT("button","btn gd-cr","✦ 하모시온");cr.type="button";cr.onclick=()=>crystalView();c.appendChild(cr)}
+ const g=guildMine(),c=elT("div","card gd-card"+(g?" gd-item gd-home":""));
+ if(g){
+  const head=elT("div","gd-head"),em=elT("span","gd-em"),tt=elT("div","gd-tt"),n=guildN(g.id);
+  c.dataset.g=g.id;em.appendChild(guildImg(g.id));
+  tt.append(elT("small","gd-n","내 협회"+(n?" · 회원 "+n+"명":"")),elT("h2","",g.nm));head.append(em,tt);
+  c.append(guildImg(g.id,true),head,elT("p","gd-ds",g.ds),guildGoal(g))}
+ else c.append(elT("h2","","협회"),elT("p","hint",typeof GUILD_INTRO==="string"?GUILD_INTRO:""));
+ GUILD_MENU.forEach(x=>{if(x.on&&!x.on(g))return;
+  const b=elT("button","btn"+(x.cls?" "+x.cls:""),typeof x.t==="function"?x.t(g):x.t);b.type="button";b.onclick=()=>x.go(g);c.appendChild(b)});
+ if(g&&GUILD_SOON)c.appendChild(elT("p","gd-soon",GUILD_SOON));
  return c}
 
-/* 협회 둘러보기 dialog. 대사(GUILD_DLG)를 한 글자씩 찍고, 다 찍으면 하모시온 화면(js/crystal/crystal.js)으로 가는 버튼을 띄운다.
-   대사 칸을 누르면 남은 글자를 한 번에 보여 준다.
-   한 번 「감정의 빛이 모인다...」를 누르면 이 브라우저(localStorage)에 기억하고, 그 뒤로는 협회 카드 아래 하모시온 버튼으로 바로 간다. */
-const GD_TYPE_MS=70,GD_LINE_MS=900,GD_DLG_KEY="mgr_gd_dlg_seen";
-const guildDlgSeen=()=>{try{return localStorage.getItem(GD_DLG_KEY)==="1"}catch(e){return false}};
-let gdDlgGen=0,gdDlgFast=false;
-function guildDlg(){
- const o=$("#gd-dlg"),box=$("#gd-dlg-txt"),go=$("#gd-dlg-go");if(!o||!box||!go)return;
- const gen=++gdDlgGen,lines=typeof GUILD_DLG!=="undefined"&&Array.isArray(GUILD_DLG)?GUILD_DLG:[];
- gdDlgFast=false;box.innerHTML="";go.hidden=true;o.hidden=false;
- const wait=ms=>new Promise(r=>setTimeout(r,gdDlgFast?0:ms)),live=()=>gen===gdDlgGen&&!o.hidden;
- (async()=>{
-  await wait(500);
-  for(const t of lines){if(!live())return;const p=elT("p","gd-dlg-line","");box.appendChild(p);
-   for(const ch of t){if(!live())return;if(gdDlgFast){p.textContent=t;break}p.textContent+=ch;await wait(GD_TYPE_MS)}
-   await wait(GD_LINE_MS)}
-  if(live()){go.hidden=false;go.focus()}})()}
-function guildDlgClose(){gdDlgGen++;const o=$("#gd-dlg");if(o)o.hidden=true}
-if($("#gd-dlg")){
- $("#gd-dlg-txt").onclick=()=>{gdDlgFast=true};
- $("#gd-dlg-x").onclick=guildDlgClose;
- $("#gd-dlg-go").onclick=()=>{try{localStorage.setItem(GD_DLG_KEY,"1")}catch(e){}guildDlgClose();if(typeof crystalView==="function")crystalView()};
- document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#gd-dlg").hidden)guildDlgClose()})}
-
-/* 가입 화면 */
+/* 협회 화면. 가입 전에는 협회마다 가입하기, 가입 뒤에는 내 협회를 맨 위에 두고 나머지는 소개만 보여 준다. */
 function guildView(){
  if(typeof includeHeal==="function"&&!$("#gd-list")){includeHeal();return}
  show("guild");const m=$("#gd-msg");if(m)m.textContent="";guildDraw();
- guildCountLoad().then(()=>{if(!$("#v-guild").hidden)guildDraw()})}
+ Promise.all([guildCountLoad(),typeof gsLoad==="function"?gsLoad():null]).then(()=>{if(!$("#v-guild").hidden)guildDraw()})}
 function guildDraw(){
  const box=$("#gd-list");if(!box||!C)return;box.innerHTML="";const mine=guildMine();
- if(mine)box.appendChild(elT("p","hint","지금 "+mine.nm+"에 소속되어 있다."));
- guildList().forEach(g=>{
-  const on=!!mine&&mine.id===g.id,full=!mine&&guildFull(g.id),c=elT("div","card gd-item"+(on?" on":"")),top=elT("div","gd-top"),n=guildN(g.id);
-  top.append(elT("h2","",g.nm),elT("small","gd-n",n==null?"":"회원 "+n+"명"));
-  c.append(top,elT("p","",g.ds),guildGoal(g));
-  if(full)c.appendChild(elT("p","hint gd-gap","가장 적은 협회보다 "+GUILD_GAP+"명 이상 많아 지금은 가입할 수 없다."));
-  const b=elT("button","btn"+(mine||full?" g":""),on?"가입 중":full?"가입 제한":"가입하기");b.type="button";b.disabled=!!mine||guildBusy||full;b.onclick=()=>guildJoin(g.id);c.appendChild(b);
-  box.appendChild(c)})}
+ const h=$("#gd-h");if(h)h.textContent=mine?mine.nm:"협회";
+ const card=g=>{
+  const on=!!mine&&mine.id===g.id,c=elT("div","card gd-item"+(on?" on":"")),head=elT("div","gd-head"),em=elT("span","gd-em"),tt=elT("div","gd-tt"),n=guildN(g.id);
+  c.dataset.g=g.id; /* 협회별 색·모양: css/guild/guild.css 의 [data-g] */
+  em.appendChild(guildImg(g.id));tt.append(elT("h2","",g.nm),elT("small","gd-n",n==null?"":"회원 "+n+"명"));head.append(em,tt);
+  c.append(guildImg(g.id,true),head,elT("p","gd-ds",g.ds),guildGoal(g));
+  /* 시즌 목표(js/guild/season.js). 가입 전에는 목표 한 줄만. */
+  if(typeof guildSeason==="function"){const s=guildSeason(g,!!mine);if(s)c.appendChild(s)}
+  if(!mine){const b=elT("button","btn","가입하기");b.type="button";b.disabled=guildBusy;b.onclick=()=>guildJoin(g.id);c.appendChild(b)}
+  box.appendChild(c)};
+ if(!mine){guildList().forEach(card);return}
+ card(mine);box.appendChild(elT("h2","","다른 협회"));guildList().filter(g=>g.id!==mine.id).forEach(card)}
 
 const guildWhy={
  have:"이미 다른 협회에 소속되어 있다.",bad:"그런 협회는 없다.",acc:"계정을 찾지 못했다.",err:"가입을 처리하지 못했다.",
@@ -88,12 +73,14 @@ const guildWhy={
  slow:"서버 응답이 늦다. 기록을 맞추는 중…",offline:"온라인에서만 협회에 가입할 수 있다."
 };
 function guildFail(t){const m=$("#gd-msg");if(m){m.style.color="var(--bad)";m.textContent=t}toast(t)}
+/* 가입이 끝나면 협회 화면으로 간다. 같은 화면이라 show 가 보던 위치를 지키므로(keepY), 그리기 전에 먼저 맨 위로 올린다. */
 function guildJoined(g){
  toast("🤝 "+g.nm+"에 가입했다.");
- facView();const m=$("#fm2");if(m){m.style.color="var(--mu)";m.textContent=g.nm+"에 가입했다. 공동의 목표를 향해 함께하자."}}
+ window.scrollTo(0,0);guildView();const m=$("#gd-msg");if(m){m.style.color="var(--mu)";m.textContent=g.nm+"에 가입했다. 공동의 목표를 향해 함께하자."}}
 /* 서버 처리 뒤 계정을 다시 받아 c.guild 를 맞추고, 보던 화면과 채팅 메뉴(협회 채팅 버튼)를 다시 그린다. */
 function guildSync(accTs){
- const after=()=>{try{if(!$("#v-fac").hidden)facView(true);if(!$("#v-guild").hidden)guildDraw();if(typeof navSync==="function"&&curView)navSync(curView,false)}catch(e){}};
+ const after=()=>{try{if(typeof regPlayer==="function")regPlayer()}catch(e){} /* 프로필 테마 «협회»: 공개 카드의 협회 id */
+  try{if(!$("#v-fac").hidden)facView(true);if(!$("#v-guild").hidden)guildDraw();if(typeof navSync==="function"&&curView)navSync(curView,false)}catch(e){}};
  if(typeof accSyncAfterServer==="function")accSyncAfterServer(accTs,after).catch(()=>{});else after()}
 
 /* 협회 채팅(gchat/{협회})이 권한 오류로 열리지 않을 때 이 창에서 한 번만 부른다.
@@ -133,4 +120,5 @@ async function guildJoin(id){
  if(guildCnt)guildCnt[id]=(Number(guildCnt[id])||0)+1;
  guildJoined(g);guildSync(accTs)}
 
-if($("#gd-back"))$("#gd-back").onclick=()=>facView();
+/* 주소는 #/town/guild(js/ui/route.js). 시설 화면은 주소가 없으므로 돌아갈 때 #/town 으로 바꿔 둔다. */
+if($("#gd-back"))$("#gd-back").onclick=()=>{if(typeof routeReplace==="function")routeReplace("town");facView()};

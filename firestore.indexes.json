@@ -10,6 +10,25 @@
       ]
     },
     {
+      "collectionGroup": "players",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "dm", "order": "ASCENDING" },
+        { "fieldPath": "pw", "order": "DESCENDING" },
+        { "fieldPath": "__name__", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "players",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "dm", "order": "ASCENDING" },
+        { "fieldPath": "lv", "order": "DESCENDING" },
+        { "fieldPath": "pw", "order": "DESCENDING" },
+        { "fieldPath": "__name__", "order": "DESCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "board_c",
       "queryScope": "COLLECTION",
       "fields": [

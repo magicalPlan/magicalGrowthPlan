@@ -13,6 +13,9 @@ const _facLv=k=>_fn("facLv",typeof facLv!=="undefined"?()=>facLv(k):0);
 const _disMine=()=>{try{return typeof disMine==="function"?disMine():""}catch(e){return ""}};
 const _witchCurse=()=>{try{return typeof witchCurse==="function"?witchCurse():null}catch(e){return null}};
 const _attrs=()=>Array.isArray(C&&C.a)?C.a:[];
+/* 대표 속성 = C.a 의 맨 앞 칸. 따로 저장하는 칸은 없고, 바꿀 때 자리를 맞바꾼다(js/profile/profile.js pfAttrCommit).
+   쓰는 곳: 기본 테마 색(pfThemeAttrColor) · 대련 비기(duEl) · 회귀 때 남는 속성(rstAttrs, 서버 account-rst.js) · 프리즘 칩 맨 앞. */
+const attrMain=()=>_attrs()[0]||"";
 /* 특성 전투력(평탄 가산만). 천재·폭주(%)는 pw() 끝의 비율 곱에 있다.
    대기만성: 레벨 1~99는 -15, 100부터 floor(레벨/5).
    불안정한 마력은 전투력 없음(보스 피해 흔들림만, formula-battle). 상처 입은 마음은 평탄 없음(혼자 출정 시 startSim·절망 보정). 그 밖은 0. */

@@ -17,9 +17,13 @@
      wave   몬스터 웨이브 클리어        js/town/wave.js       wvAttack (내 타격으로 막아 낸 웨이브 수만큼)
    읽는 곳: js/crystal/crystal.js crystalCount · html/crystal/crystal.html #cr-count (n 만)
 
-   삭제할 때: 이 파일, index.html 의 script 한 줄, 위 호출 줄들, crystalCount 와 #cr-count·#cr-period,
-   functions/sim/xpay.js 의 [임시] 블록·호출 두 줄을 지운다(Functions 재배포).
-   RTDB tally/clue/harmotion-2612 칸은 분석이 끝난 뒤 콘솔에서 지운다.
+   마감 뒤 정리 순서 (검색어: 지울 곳 「2026-12-28 삭제」 · 고정값으로 바꿀 곳 「하모시온 고정」)
+     1. 12-27 17:00 이 지난 뒤 RTDB tally/clue/harmotion-2612 의 n(최종 합계)을 적어 둔다.
+     2. 고정: data/crystal/rewards.js 에 const CR_TOTAL=최종합계; 를 넣고, js/crystal/crystal.js crystalCount 가 그 값을 쓰게 한다.
+        #cr-count 칸과 css .cr-count 는 고정 합계를 보여 주므로 남긴다.
+     3. 삭제: 이 파일 전체, index.html · scripts/naru-site-root/index.html 의 script 한 줄씩, 위 hmAdd 호출들, #cr-period.
+     4. 삭제: functions/sim/xpay.js 의 [임시] 블록과 hmAddMarch 호출 두 줄(Functions 재배포).
+     5. 보상은 수동 지급. RTDB 칸은 지급과 분석이 끝난 뒤 콘솔에서 지운다.
    ───────────────────────────────────────────────────────────────────────────── */
 const HM_FROM=Date.UTC(2026,11,20,15);   /* 2026-12-21 00:00 KST */
 const HM_TO=Date.UTC(2026,11,27,8);      /* 2026-12-27 17:00 KST */

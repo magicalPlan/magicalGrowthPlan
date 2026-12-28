@@ -12,6 +12,8 @@ const {ymdKst} = require("../dlv-rf");
 const WITCH_HP = 3;
 const D_HP_X = 2;
 const EBOSS_HP_X = 1.9;
+/* 공식 결과에 더하는 상수. d 오전·오후, w 주간, e 이벤트. 클라 js/boss.js BOSS_HP_ADD · data/event/common.js hpAdd 와 같게. */
+const BOSS_HP_ADD = {d: 5000, w: 50000, e: 10000};
 const BOSS_SCALE_FROM = {d: "d-2026-10-27a", w: "w-2026-10-26"};
 const BOSS_NEW_FROM = {d: "d-2026-10-19a", w: "w-2026-10-19"};
 const BOSS = {
@@ -40,8 +42,8 @@ function scaleHp(k, lv, pw) {
   if (!(lv > 0 && pw > 0)) return 0;
   const core = lv + pw * (pw - lv);
   const ratio = pw / lv;
-  const scale = k === "d" ? 1.7 : k === "e" ? EBOSS_HP_X : 1;
-  return Math.round(k === "w" ? core * ratio : core / (ratio / scale));
+  const scale = k === "d" ? 1.1 : k === "e" ? EBOSS_HP_X : 1;
+  return Math.round((k === "w" ? core * ratio : core / (ratio / scale)) + (BOSS_HP_ADD[k] || 0));
 }
 
 function witchHp(p) {

@@ -1,4 +1,4 @@
-/* 협회 가입 — 서버 권위.
+/* 협회 가입 · 휴면 탈퇴(맨 아래 applyGuildLeave) — 서버 권위.
    · 요청: guild/go/{uid}/{reqId} = { g, ts }
    · Firestore 트랜잭션 하나로 같이 쓴다.
        accounts/{uid}.c.guild = 협회 id (비어 있을 때만)
@@ -73,4 +73,38 @@ async function applyGuildJoin(uid, gid) {
   });
 }
 
-module.exports = {applyGuildJoin, guildJoinBlocked, GUILD_IDS, GUILD_GAP};
+/* 휴면 탈퇴. functions/dormant.js 가 c.dm=1 을 쓴 뒤에 부른다.
+   · 트랜잭션 하나로 c.guild 를 지우고, 명부에 있던 사람이면 명부를 지우면서 인원 수를 1 내린다.
+   · 같은 트랜잭션에서 activity.la(서버 시각)를 다시 읽는다. cutoff 뒤에 접속했거나(back) 휴면이 풀렸으면(awake)
+     아무것도 하지 않는다.
+   · 두 번 불러도 인원 수는 한 번만 준다. 채팅 권한 RTDB gmem 은 부른 쪽이 g 를 받아 지운다. */
+async function applyGuildLeave(uid, cutoff) {
+  uid = String(uid || "");
+  if (!uid) return {ok: 0, why: "bad"};
+  const db = fs();
+  const accRef = db.doc("accounts/" + uid);
+  const now = Date.now();
+  return db.runTransaction(async tx => {
+    const act = await tx.get(db.doc("activity/" + uid));
+    const la = act.exists ? (act.data() || {}).la : null;
+    if (la != null && !(typeof la.toMillis === "function" && la.toMillis() <= cutoff)) return {ok: 0, why: "back"};
+    const sn = await tx.get(accRef);
+    const doc = sn.exists ? (sn.data() || {}) : null;
+    const c = doc && doc.c && typeof doc.c === "object" ? doc.c : null;
+    if (!c) return {ok: 0, why: "acc"};
+    if (Number(c.dm) !== 1) return {ok: 0, why: "awake"};
+    if (!c.guild) return {ok: 0, why: "none"};
+    const g = String(c.guild);
+    const known = GUILD_IDS.indexOf(g) >= 0;
+    const memRef = known ? db.doc("guildm/" + g + "/u/" + uid) : null;
+    const m = memRef ? await tx.get(memRef) : null;
+    tx.update(accRef, {"c.guild": FieldValue.delete(), ts: now, sid: "guild"});
+    if (m && m.exists) {
+      tx.delete(memRef);
+      tx.set(db.doc("meta/guilds"), {[g]: FieldValue.increment(-1)}, {merge: true});
+    }
+    return {ok: 1, g: known ? g : ""};
+  });
+}
+
+module.exports = {applyGuildJoin, applyGuildLeave, GUILD_IDS};

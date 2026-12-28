@@ -19,7 +19,7 @@ function pexAway(q){return!!(q&&pexAwaySet().has(q.id))}
 function pexPetOf(id){return(C?petsFix(C):[]).find(q=>q&&q.id===id)||null}
 function pexLootCell(cell){if(!cell||typeof cell!=="object")return"";if(cell.g)return"골드 "+cell.g;const id=cell.id,n=Math.max(1,Math.floor(Number(cell.n)||1));let nm=id;try{if(typeof matNm==="function")nm=matNm(id);else{const it=typeof ITM!=="undefined"&&ITM.find(t=>t[0]===id);const m=typeof MAT!=="undefined"&&MAT.find(t=>t[0]===id);nm=(it&&it[1])||(m&&m[1])||id}}catch(e){}return nm+(n>1?" ×"+n:"")}
 /* 맵 칸용 짧은 보상. 기본·조각·특별(+50%)만. */
-function pexLootLite(L){if(!L)return"";const a=[pexLootCell(L[3]),pexLootCell(L[6]),pexLootCell(L[7])].filter(Boolean);const bonus=pexLootCell(L[8]);if(bonus)a.push(bonus+"(50%)");return a.join(" · ")}
+function pexLootLite(L){if(!L)return"";const a=[pexLootCell(L[3]),pexLootCell(L[6]),pexLootCell(L[7])].filter(Boolean);const bonus=pexLootCell(L[8]);if(bonus)a.push(bonus+"("+(typeof pexHalfPct==="function"?pexHalfPct(L[8]):50)+"%)");return a.join(" · ")}
 function pexFill(tpl,nm){return String(tpl||"").replace(/\$\{사역마\s*이름\}/g,nm).replace(/\$\{사역마이름\}/g,nm)}
 /* c/pex·pexpay·c/dex/px 는 서버(pexClaim)만 쓴다. 클라 PATCH 로 넣거나 지우지 않는다. */
 function pexStripPatch(body){if(!body)return body;Object.keys(body).forEach(k=>{if(k==="c/pex"||k.indexOf("c/pex/")===0||k==="pexpay"||k.indexOf("pexpay/")===0||k==="c/dex/px"||k.indexOf("c/dex/px/")===0)delete body[k]});return body}
@@ -118,7 +118,8 @@ async function pexClaim(run,early){
    UI 정리(2026-11): 긴 안내 문단을 한 줄+용량 뱃지로 줄이고,
    출정 중 / 보내기(펫·맵·버튼) 구역을 나눔. 맵은 이름·시간·보상 줄을 분리. */
 /* 맵 칸용 보상 목록: [글, 50% 여부]. 기본·조각·특별(확정)·특별(50%). */
-function pexLootList(L){if(!L)return[];const a=[];[L[3],L[6],L[7]].forEach(c=>{const t=pexLootCell(c);if(t)a.push([t,0])});const bn=pexLootCell(L[8]);if(bn)a.push([bn,1]);return a}
+function pexHalfPct(cell){if(!cell||!cell.id)return 50;let p=.5;const q=typeof petCur==="function"?petCur():null;try{if(q&&typeof peqEff==="function")p+=Number(peqEff(C,q,"pexmat"))||0}catch(e){}try{if(typeof petEff==="function")p+=Number(petEff("pexsp"))||0}catch(e){}return Math.round(Math.min(1,Math.max(0,p))*100)}
+function pexLootList(L){if(!L)return[];const a=[];[L[3],L[6],L[7]].forEach(c=>{const t=pexLootCell(c);if(t)a.push([t,0])});const bn=pexLootCell(L[8]);if(bn)a.push([bn,1,pexHalfPct(L[8])]);return a}
 /* 출정 칸.
    UI 정리(2026-11-19): 위에서 아래로 안내 카드(용량 칸) → 출정 중 카드 → 보내기 1·2단계 → 출정 버튼.
    · 돌아온 출정은 흐리게 하지 않고 금색으로 강조, '보상 받기'를 주 버튼으로.
@@ -206,7 +207,7 @@ function drawPex(){const box=$("#gsrbox");if(!box)return;
    if(n)meta.appendChild(elT("span","pex-tm pex-tm-n","🐾 "+n));
    top.appendChild(meta);
    const rw=elT("div","pex-rws");
-   pexLootList(L).forEach(([t,half])=>rw.appendChild(elT("span","pex-rw"+(half?" half":""),t+(half?" · 50%":""))));
+   pexLootList(L).forEach(([t,half,pct])=>rw.appendChild(elT("span","pex-rw"+(half?" half":""),t+(half?" · "+(pct||50)+"%":""))));
    row.append(top,rw);
    row.onclick=()=>{pexPickMap=L[0];drawPex()};
    maps.appendChild(row)

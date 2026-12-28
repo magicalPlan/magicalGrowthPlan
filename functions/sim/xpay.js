@@ -10,6 +10,7 @@
    배포: 신클라(serverPay·클라 march note 제거) 먼저 → Functions. */
 const acc = require("../account");
 const {traitIs, traitFx} = require("../account/char-traits");
+const {addGuildMarch} = require("../guild-season");
 
 /* ── [임시 · 2026-12-28 삭제] 하모시온 집계 · 매지컬 마치 완료 ──────────────────
    클라 js/crystal/harmotion.js 와 같은 칸(tally/clue/harmotion-2612)·같은 기간(KST 12-21 00:00 ~ 12-27 17:00).
@@ -26,7 +27,7 @@ async function hmAddMarch(db, now) {
     await db.ref("tally/clue/harmotion-2612").update({n: ServerValue.increment(1), march: ServerValue.increment(1)});
   } catch (e) { /* 집계 실패는 무시 */ }
 }
-/* ── [임시] 하모시온 끝 ─────────────────────────────────────────────────────── */
+/* ── [임시 · 2026-12-28 삭제] 하모시온 끝. 여기까지 지운다 ─────────────────────────────────────────────────────── */
 
 const SOLO_M = 1, SOLO_RW_G = 40;
 const PARTY_M = [0, .6, .7, .8, .87, .93, .97, 1];
@@ -108,6 +109,19 @@ function corePay(r, uid, seedKey, now, boost) {
       }
     }
   } catch (e) { /* 재료 기본분 유지 */ }
+  /* 베스피넬: 출정(성공·실패) 시 +3%×L 로 요새 철광석 1개. 종 효과만. */
+  let ore = 0;
+  try {
+    const c = c0;
+    const pets = Array.isArray(c.pets) ? c.pets : (c.pets && typeof c.pets === "object" ? Object.values(c.pets) : []);
+    const q = pets.find(p => p && p.id === c.pet) || null;
+    const {petEffSp} = require("../account/boost");
+    const oreP = q ? (petEffSp(q, "xore", c) || 0) : 0;
+    if (oreP > 0 && rand() < oreP) {
+      inv.m_ore = (inv.m_ore || 0) + 1;
+      ore = 1;
+    }
+  } catch (e) { ore = 0; }
   const clp = acc.rollClp(!!r.ok, now, rand);
   const side = acc.marchSide(r, seat, (boost && boost.c) || {}, boost || {}, rand, now);
   /* 참가 시점 절망. applyMarchPay 가 미저장 회복·타락 판정 때 상한으로 쓴다. */
@@ -148,6 +162,7 @@ function corePay(r, uid, seedKey, now, boost) {
     eggEv3: side.eggEv3 || 0,
     collector: side.collector || 0,
     crow: side.crow || 0,
+    ore,
     soloM: side.soloM || 0
   };
 }
@@ -210,6 +225,7 @@ async function grantMarchCore(db, s, i, doc) {
       }));
       if (!applied) { await payRef.set(null); continue; }
       await payRef.update({ok: 1});
+      await addGuildMarch(db, boost && boost.c, now); /* 협회 시즌 목표 */
       await hmAddMarch(db, now); /* [임시] 하모시온 집계 · 2026-12-28 삭제 */
     } catch (e) {
       if (!applied) {
@@ -217,6 +233,7 @@ async function grantMarchCore(db, s, i, doc) {
       } else {
         try {
           await payRef.update({ok: 1});
+          await addGuildMarch(db, boost && boost.c, now); /* 협회 시즌 목표 */
           await hmAddMarch(db, now); /* [임시] 하모시온 집계 · 2026-12-28 삭제 */
         } catch (e2) { /* 다음 step 재시도 */ }
       }

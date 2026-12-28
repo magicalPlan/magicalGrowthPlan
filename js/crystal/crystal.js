@@ -1,12 +1,14 @@
-/* 하모시온 화면(#v-crystal). 협회 카드 › 협회 둘러보기 dialog(js/guild/guild.js guildDlg) › 「감정의 빛이 모인다...」에서 들어온다.
+/* 하모시온 화면(#v-crystal). 마을 시설 › 협회 카드 아래 「하모시온」 버튼(js/guild/guild.js guildCard)에서 들어온다.
    화면: html/crystal/crystal.html · 모양: css/crystal/crystal.css · 개수 보상: data/crystal/rewards.js */
 function crystalView(){
  if(typeof includeHeal==="function"&&!$("#cr-report")){includeHeal();return}
  show("crystal");
  crystalRw(null);
- crystalCount(); /* [임시 · 2026-12-28 삭제] 하모시온 집계 표시 */
+ crystalCount(); /* [하모시온 고정] 이 호출은 남긴다. 고정한 뒤에는 바로 위 crystalRw(null) 이 필요 없다. */
 }
-/* [임시 · 2026-12-28 삭제] 모인 하모시온 합계. 집계는 js/crystal/harmotion.js. 화면을 열 때 한 번만 읽는다(폴링 없음). */
+/* 모인 하모시온 합계. 집계는 js/crystal/harmotion.js. 화면을 열 때 한 번만 읽는다(폴링 없음).
+   [하모시온 고정] 마감 뒤 아래 함수를 서버 읽기(hmRead) 없이 고정값을 쓰는 것으로 바꾼다. CR_TOTAL 은 data/crystal/rewards.js 에 새로 넣는다.
+     function crystalCount(){const el=$("#cr-count");if(el){el.hidden=false;el.textContent="모인 하모시온 "+CR_TOTAL.toLocaleString("ko-KR")+"개"}crystalRw(CR_TOTAL)} */
 async function crystalCount(){
  const el=$("#cr-count");if(!el)return;
  if(typeof hmRead!=="function"){el.hidden=true;return}
@@ -27,6 +29,7 @@ function crystalRw(n){
  if(R){k=has&&n>=R.from?Math.floor((n-R.from)/R.step)+1:0;
   row(f(R.from)+" 이후",f(R.step)+"개마다 골드 "+f(R.gd)+"×단계 ("+[1,2,3].map(i=>f(R.from+R.step*(i-1))+": "+f(R.gd*i)).join(" · ")+" …)"+(k?" · 지금 "+k+"단계":""),k>0)}
  box.appendChild(ul);
+ /* [임시 · 2026-12-28 삭제] 「다음 보상까지 N개」. 마감 뒤에는 더 모이지 않는다. 아래 세 줄만 지우고 함수를 닫는 } 는 남긴다. */
  if(!has)return;
  const nx=(L.find(r=>n<r.at)||{}).at||(R?R.from+R.step*k:0);
  if(nx>n)box.appendChild(elT("p","cr-rw-next","다음 보상까지 "+f(nx-n)+"개"))}

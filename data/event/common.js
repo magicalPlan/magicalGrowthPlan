@@ -15,13 +15,14 @@
    ============================================================================= */
 
 /* 이벤트 보스 공통. list(타이틀·설명·약점)는 pack.boss.list.
-   HP 식: (최고 전투력자 레벨 + 전투력×(전투력−레벨)) ÷ ((전투력÷레벨)÷hpX).
-   실제 hp0 는 Functions bossHitHp. 패턴 시각은 js/boss.js bpAt 과 같음. */
+   HP 식: (최고 전투력자 레벨 + 전투력×(전투력−레벨)) ÷ ((전투력÷레벨)÷hpX) + hpAdd.
+   실제 hp0 는 첫 공격자의 기록(rec.hp0)에 고정된다(js/event-boss/boss.js ebHp). 자정 시드에는 이벤트 보스가 없다. 패턴 시각은 js/boss.js bpAt 과 같음. */
 const EBOSS_FORM={
  nm:"이벤트 보스",
  until:"내일 0시까지",
  t:3,
  hpX:1.9,
+ hpAdd:10000,
  dz:2,
  hit:15,
  kill:{g:180,m:2},

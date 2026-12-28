@@ -4,13 +4,15 @@
    회귀: meta/rst · rstu/{uid} · rr/{uid} (선포·적용 확인, players 카드와 별도).
    옛 RTDB ntin/_pub 없음.
    문서 값은 객체만 된다. mail 은 {e}, elogin 은 {id}.
-   patch: 최상위 키는 통째 교체. "c/gd"·"c.gd" 는 중첩 칸만. null·fsDel() 은 칸 삭제. fsInc(n)·{".sv":{increment:n}} 은 서버 증감.
+   patch: 최상위 키는 통째 교체. "c/gd"·"c.gd" 는 중첩 칸만. null·fsDel() 은 칸 삭제. fsInc(n)·{".sv":{increment:n}} 은 서버 증감. fsNow() 는 서버가 저장한 시각(기기 시계와 무관, 맨 위 칸·patch 전용).
    트랜잭션: FS.runTransaction · doc.transact. 문서 delete() 는 문서 자체 삭제.
    DB: FB_FS_DB(기본 magical-growthplan). (default) 쓰지 않는다. */
 let FS=null;
 const FS_DEL={__fs:"del"};
 function fsInc(n){n=Number(n)||0;return{__fs:"inc",n}}
 function fsDel(){return FS_DEL}
+const FS_NOW={__fs:"now"};
+function fsNow(){return FS_NOW}
 function fsdb(projectId,databaseId){
  projectId=String(projectId||"").trim();
  if(!projectId)throw new Error("FS_PROJECT");
@@ -107,6 +109,7 @@ function fsdb(projectId,databaseId){
   paths.forEach(path=>{
    const v=bag[path],mp=maskPath(path);
    if(isInc(v)){xforms.push({fieldPath:mp,increment:incVal(incN(v))});return}
+   if(v===FS_NOW){xforms.push({fieldPath:mp,setToServerValue:"REQUEST_TIME"});return}
    mask.push(mp);
    if(isDel(v))return;
    putField(fields,path.split("."),enc(v));
@@ -120,48 +123,43 @@ function fsdb(projectId,databaseId){
  };
  const setWrite=(p,d)=>({update:{name:docRes(p),fields:toFields(d)}});
  const delWrite=p=>({delete:docRes(p)});
- const commit=async(writes,tx)=>{
-  const body={writes:writes||[]};
-  if(tx)body.transaction=tx;
-  const r=await fx(root+":commit"+qAuth(),{method:"POST",headers:hdr(),body:JSON.stringify(body)});
-  if(!r.ok)await fail(r);
+ const commit=async writes=>{
+  const r=await fx(root+":commit"+qAuth(),{method:"POST",headers:hdr(),body:JSON.stringify({writes:writes||[]})});
+  if(!r.ok){
+   let t="";try{t=await r.text()}catch(e){}
+   const e=new Error(r.status+(t?" "+t.replace(/\s+/g," ").slice(0,160):""));
+   /* 읽은 뒤 다른 쓰기가 끼어 조건이 어긋난 경우(FAILED_PRECONDITION)를 runTransaction 이 알아보게 상태 이름을 남긴다. */
+   e.fs=(t.match(/"status"\s*:\s*"([A-Z_]+)"/)||[])[1]||"";
+   throw e;
+  }
   try{await r.json()}catch(e){}
  };
- const beginTx=async()=>{
-  const r=await fx(root+":beginTransaction"+qAuth(),{method:"POST",headers:hdr(),body:"{}"});
-  if(!r.ok)await fail(r);
-  const j=await r.json();
-  if(!j||!j.transaction)throw new Error("FS_TX");
-  return j.transaction;
- };
- const rollbackTx=async tx=>{
-  if(!tx)return;
-  try{await fx(root+":rollback"+qAuth(),{method:"POST",headers:hdr(),body:JSON.stringify({transaction:tx})})}catch(e){}
- };
- const retryTx=(e,status,text)=>{
-  const s=status||Number(String(e&&e.message||"").split(" ")[0])||0;
-  const t=String(text||e&&e.message||"");
-  return s===409||s===429||s===503||/ABORTED|UNAVAILABLE/i.test(t);
+ const retryTx=e=>{
+  const s=Number(String(e&&e.message||"").split(" ")[0])||0;
+  return s===409||s===429||s===503||/^(FAILED_PRECONDITION|ABORTED|UNAVAILABLE|ALREADY_EXISTS|NOT_FOUND)$/.test(e&&e.fs||"");
  };
  const sn=(id,v)=>({id,exists:v!=null,data:()=>v==null?undefined:JSON.parse(JSON.stringify(v))});
  const docUrl=p=>root+"/"+String(p||"").replace(/^\/+|\/+$/g,"").split("/").map(encodeURIComponent).join("/");
- const readDoc=async(p,tx,mask)=>{
-  let q=qAuth(tx);
+ /* seen 을 주면 문서가 마지막으로 바뀐 시각(updateTime)을 담아 준다. 문서가 없으면 "". */
+ const readDoc=async(p,mask,seen)=>{
+  let q=qAuth();
   if(Array.isArray(mask)&&mask.length){
    const m=mask.map(f=>"mask.fieldPaths="+encodeURIComponent(String(f))).join("&");
    q=q?q+"&"+m:"?"+m;
   }
   const r=await fx(docUrl(p)+q,{headers:hdr()});
-  if(r.status===404)return sn(String(p||"").split("/").pop(),null);
-  if(!r.ok)await fail(r);
   const id=String(p||"").split("/").pop();
-  return sn(id,fromDoc(await r.json()));
+  if(r.status===404){if(seen)seen.t="";return sn(id,null)}
+  if(!r.ok)await fail(r);
+  const doc=await r.json();
+  if(seen)seen.t=String(doc&&doc.updateTime||"");
+  return sn(id,fromDoc(doc));
  };
  const D=p=>{
   const id=String(p||"").split("/").pop();
   return{
    id,path:p,
-   get:async opt=>readDoc(p,null,opt&&opt.mask),
+   get:async opt=>readDoc(p,opt&&opt.mask),
    set:async d=>{
     const fields=toFields(d),body=JSON.stringify({fields}),h=hdr();
     /* 있으면 PATCH, 없으면 컬렉션에 documentId 로 생성 */
@@ -204,7 +202,9 @@ function fsdb(projectId,databaseId){
  /* collection list: runQuery. where · orderBy · startAfter · limit · select. */
  const Q=(c,o)=>({
   limit:n=>Q(c,{...o,l:n}),
-  by:(f,dir)=>Q(c,{...o,ob:f,obDir:String(dir||"DESC").toUpperCase().indexOf("ASC")===0?"ASCENDING":"DESCENDING"}),
+  by:(f,dir)=>{const d=String(dir||"DESC").toUpperCase().indexOf("ASC")===0?"ASCENDING":"DESCENDING";return Q(c,{...o,ob:f,obDir:d,obs:[{f:String(f),dir:d}]})},
+  /* 앞선 by 다음에 정렬 칸을 하나 더 붙인다. 등록자 레벨순은 lv 다음 pw. */
+  then:(f,dir)=>{const d=String(dir||"DESC").toUpperCase().indexOf("ASC")===0?"ASCENDING":"DESCENDING";return Q(c,{...o,obs:(o.obs||[]).concat([{f:String(f),dir:d}])})},
   where:(f,op,v)=>Q(c,{...o,wh:(o.wh||[]).concat([{f,op,v}])}),
   /* startAfter. vals 는 orderBy 필드 순서의 JS 값. __name__ 은 문서 id 문자열이면 된다. */
   after:vals=>Q(c,{...o,after:vals}),
@@ -223,17 +223,14 @@ function fsdb(projectId,databaseId){
     });
     structuredQuery.where=filters.length===1?filters[0]:{compositeFilter:{op:"AND",filters}};
    }
-   if(o.ob){
-    structuredQuery.orderBy=o.ob==="__name__"
-     ?[{field:{fieldPath:"__name__"},direction:o.obDir||"DESCENDING"}]
-     :[
-      {field:{fieldPath:o.ob},direction:o.obDir||"DESCENDING"},
-      {field:{fieldPath:"__name__"},direction:o.obDir||"DESCENDING"}
-     ];
+   const orders=(o.obs&&o.obs.length)?o.obs.slice():(o.ob?[{f:o.ob,dir:o.obDir||"DESCENDING"}]:[]);
+   if(orders.length){
+    structuredQuery.orderBy=orders.map(x=>({field:{fieldPath:x.f},direction:x.dir||"DESCENDING"}));
+    if(orders[orders.length-1].f!=="__name__")structuredQuery.orderBy.push({field:{fieldPath:"__name__"},direction:orders[orders.length-1].dir||"DESCENDING"});
    }
-   if(o.after&&o.after.length&&o.ob){
+   if(o.after&&o.after.length&&structuredQuery.orderBy){
     const vals=o.after.map((v,i)=>{
-     if(i===1||(typeof v==="string"&&String(v).indexOf("projects/")!==0&&i===o.after.length-1&&structuredQuery.orderBy&&structuredQuery.orderBy[i]&&structuredQuery.orderBy[i].field.fieldPath==="__name__"))
+     if(structuredQuery.orderBy[i]&&structuredQuery.orderBy[i].field.fieldPath==="__name__")
       return{referenceValue:docRes(c+"/"+String(v).split("/").pop())};
      return enc(v);
     });
@@ -254,41 +251,34 @@ function fsdb(projectId,databaseId){
    return{docs};
   }
  });
- /* 읽기·쓰기 트랜잭션. 충돌(ABORTED)이면 최대 5회. fn 이 던지면 rollback. */
+ /* 읽기·쓰기 트랜잭션(웹 SDK 와 같은 방식). fn 이 던지면 아무것도 쓰지 않는다. 충돌하면 최대 5회 다시 읽는다.
+    :beginTransaction 은 쓰지 않는다. 클라이언트 권한으로는 거절되거나 :commit 이 끝나지 않아 재계약 시험이 막혔다.
+    읽은 문서의 updateTime 을 조건으로 붙여 :commit 한 번으로 쓴다. 그 사이 문서가 바뀌었으면 서버가 전체를 거절한다. */
  async function runTransaction(fn,opt){
   const tries=Math.max(1,Number(opt&&opt.tries)||5);
-  let last=null;
-  for(let i=0;i<tries;i++){
-   let txId=null,done=false;
+  for(let i=0;;i++){
    try{
-    txId=await beginTx();
-    const writes=[];
+    const writes=[],seen={},path=p=>String(p||"").replace(/^\/+|\/+$/g,"");
     const tx={
-     get:path=>readDoc(path,txId),
-     set:(path,data)=>{writes.push(setWrite(path,data))},
-     patch:(path,data)=>{const w=patchWrite(path,data);if(w)writes.push(w)},
-     delete:path=>{writes.push(delWrite(path))}
+     get:async p=>{const o={t:""},r=await readDoc(p,null,o);seen[path(p)]=o.t;return r},
+     set:(p,data)=>{writes.push({p:path(p),w:setWrite(p,data)})},
+     patch:(p,data)=>{const w=patchWrite(p,data);if(w)writes.push({p:path(p),w})},
+     delete:p=>{writes.push({p:path(p),w:delWrite(p)})}
     };
     const result=await fn(tx);
-    if(!writes.length){await rollbackTx(txId);done=true;return result}
-    try{
-     await commit(writes,txId);
-     done=true;
-     return result;
-    }catch(e){
-     last=e;
-     if(retryTx(e)&&i+1<tries)continue;
-     throw e;
-    }
+    if(!writes.length)return result;
+    /* 조건은 문서마다 첫 쓰기에만. 읽기만 한 문서는 verify 로 그대로인지 확인한다. */
+    const cond=t=>t?{updateTime:t}:{exists:false},done={},list=writes.map(({p,w})=>{
+     if(!Object.prototype.hasOwnProperty.call(seen,p)||done[p])return w;
+     done[p]=1;return Object.assign({},w,{currentDocument:cond(seen[p])})});
+    Object.keys(seen).forEach(p=>{if(!done[p])list.push({verify:docRes(p),currentDocument:cond(seen[p])})});
+    await commit(list);
+    return result;
    }catch(e){
-    last=e;
-    if(!done&&retryTx(e)&&i+1<tries)continue;
-    throw e;
-   }finally{
-    if(txId&&!done)await rollbackTx(txId);
+    if(!retryTx(e)||i+1>=tries)throw e;
+    await new Promise(r=>setTimeout(r,60*(i+1)+Math.random()*120));
    }
   }
-  throw last||new Error("409");
  }
  return{
   doc:D,

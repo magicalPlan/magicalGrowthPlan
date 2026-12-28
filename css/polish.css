@@ -186,7 +186,7 @@ body:has(#v-chat:not([hidden])) main{max-width:780px}
 #cg[data-ch=g] #hl,#cg[data-ch=h] #gl,#cg[data-ch=g] #hl-nb,#cg[data-ch=h] #gl-nb{display:none!important}
 
 /* 대화창: 화면 높이에 맞춰 크게, 은은한 배경 */
-#gl,#hl,#vcl,#dl,#alg{height:clamp(320px,calc(100dvh - 380px),680px);min-height:0;max-height:none!important;padding:16px 14px 10px;border:1px solid var(--chat-in-bd)!important;border-left:1px solid var(--chat-in-bd)!important;border-radius:16px 16px 0 0;
+#gl,#hl,#vcl,#gdcl,#dl,#alg{height:clamp(320px,calc(100dvh - 380px),680px);min-height:0;max-height:none!important;padding:16px 14px 10px;border:1px solid var(--chat-in-bd)!important;border-left:1px solid var(--chat-in-bd)!important;border-radius:16px 16px 0 0;
  background:var(--chat-bg)!important;display:flex;flex-direction:column;gap:2px}
 #dl,#alg{height:clamp(300px,calc(100dvh - 440px),620px)}
 #gl,#hl{height:clamp(300px,calc(100dvh - 420px),660px)}
@@ -202,11 +202,12 @@ body:has(#v-chat:not([hidden])) main{max-width:780px}
  body:has(#v-chat:not([hidden])) .site-foot{padding-top:4px}
  body:has(#v-chat:not([hidden])) .chat-guide{margin:16px auto 14px}
  /* 남은 크롬만 빼되, 광장 3단 접힘과 무관하게 대화창 높이는 고정(들쭉날쭉 방지) */
- #gl,#hl,#vcl{height:calc(100dvh - 228px);min-height:min(360px,65dvh)}
+ #gl,#hl,#vcl,#gdcl{height:calc(100dvh - 228px);min-height:min(360px,65dvh)}
  #dl,#alg{height:calc(100dvh - 220px);min-height:min(340px,60dvh)}
  body:has(#v-chat:not([hidden])):has(#ct:not([hidden])) #gl,
  body:has(#v-chat:not([hidden])):has(#ct:not([hidden])) #hl,
- body:has(#v-chat:not([hidden])):has(#ct:not([hidden])) #vcl{height:calc(100dvh - 270px)}
+ body:has(#v-chat:not([hidden])):has(#ct:not([hidden])) #vcl,
+ body:has(#v-chat:not([hidden])):has(#ct:not([hidden])) #gdcl{height:calc(100dvh - 270px)}
  body:has(#v-chat:not([hidden])):has(#ct:not([hidden])) #dl,
  body:has(#v-chat:not([hidden])):has(#ct:not([hidden])) #alg{height:calc(100dvh - 262px)}
 }
