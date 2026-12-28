@@ -5,5 +5,7 @@ function pact(msg){show("pact");
  if(typeof drawSkills==="function")drawSkills();
  if(typeof drawRunes==="function")drawRunes();
  if(typeof trBtnPaint==="function")trBtnPaint($("#b-trial"));
+ /* 버튼은 먼저 그리고, 서버 시계를 맞춘 뒤 남은 대기를 다시 그린다. 맞추기 전에는 기기 시계로 보일 수 있다. */
+ if(typeof trClock==="function")trClock().then(()=>{const v=$("#v-pact");if(v&&!v.hidden&&typeof trBtnPaint==="function")trBtnPaint($("#b-trial"))});
  if(typeof drawRetrait==="function")drawRetrait();
  const m=$("#pcm");if(m){m.style.color="var(--mu)";m.textContent=msg||""}}
