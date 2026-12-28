@@ -38,7 +38,8 @@ function apiAccountWrite(fields,inc){
   body["prog/lv"]=C.lv||1;body["prog/ex"]=C.ex||0;body["prog/xv"]=C.xv||2}
  /* saveCloud 와 같이 ts·sid 를 올려, 이어지는 sync 가 이 쓰기를 보게 한다. */
  const ts=Date.now();body.ts=ts;if(typeof MY_SID!=="undefined")body.sid=MY_SID;
- return apiPatch("accounts/"+AUTH.uid,body).then(()=>{
+ const write=typeof accSidePatch==="function"?accSidePatch(body,true):apiPatch("accounts/"+AUTH.uid,body);
+ return write.then(()=>{
   try{if(typeof accSeen!=="undefined")accSeen=ts;if(typeof lastPut!=="undefined")lastPut=ts}catch(e){}
   try{if(typeof accBase==="undefined"||!accBase)return;
    const copy={};

@@ -359,6 +359,20 @@ async function accPayTxn(uid, kind, key, decide) {
   return out;
 }
 
+/* 영수증 없이 계정 문서 하나만 읽고 쓰는 accPayTxn. decide(doc) → {patch?, ...}. */
+async function accTxn(uid, decide) {
+  let out = null;
+  await fs().runTransaction(async tx => {
+    const ref = accDocRef(uid);
+    const sn = await tx.get(ref);
+    const doc = sn.exists ? (sn.data() || {}) : null;
+    out = decide(doc ? clone(doc) : null, null) || null;
+    const patch = out && out.patch;
+    if (patch && Object.keys(patch).length) tx.set(ref, applyPatch(doc || {}, patch, "") || {});
+  });
+  return out;
+}
+
 function accRef(_db, absPath) {
   const parsed = parseAbs(absPath);
   return makeRef(parsed.uid, parsed.rest, {p: null});
@@ -457,6 +471,7 @@ module.exports = {
   PAY,
   accRef,
   accPayTxn,
+  accTxn,
   accFlushPatch,
   accBatch,
   accDeleteKind,

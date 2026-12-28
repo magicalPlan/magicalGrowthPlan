@@ -3,7 +3,7 @@
    · 산식: corePay + account/boost.marchSide(절망 raw·보정 포함).
    · 기록: rooms/xr…/pay/{uid} 영수증 → account.applyMarchPay(accounts/{uid}).
    · 읽기: 참가자당 loadMarchBoost 가 c 를 한 번 GET → applyMarchPay({c,cache}) 에 넘겨
-     절망 기준(resolveMarchStartDz)·동반 petXp 가 같은 슬라이스를 씀(이중 c·pets 전체 GET 금지).
+     마을 시설·전투력을 미리 읽고, 보상·레벨·알림은 Firestore 트랜잭션 한 번에 씀.
    · 클라: js/march.js xGrant 가 settle(serverPay:true, pay) 만 호출. gain·절망·note("march") 재기록 금지.
    · 알림: 지급 성공 시 applyMarchPay 가 accounts/…/c/nt 에 march 한 줄(서버 권위).
    · 멱등: pay.ok + accounts/…/xpay/{grantKey}. 같은 출정을 두 번 올리지 않는다.
@@ -249,7 +249,7 @@ async function grantMarchCore(db, s, i, doc) {
     /* 계정 지급이 성공한 뒤에는 pay 를 지우지 않는다(영수증 xpay 로 이중 지급 방지, ok:1 만 재시도). */
     let applied = false;
     try {
-      /* boost.c·출정 cache 재사용. 절망·petXp 경로에서 c 를 다시 받지 않는다. */
+      /* boost.c·출정 cache 는 트랜잭션 전 마을 시설·전투력 선조회에 쓴다. */
       applied = !!(await acc.applyMarchPay(db, uid, amt, grantKey, noteText, {
         c: boost && boost.c,
         cache

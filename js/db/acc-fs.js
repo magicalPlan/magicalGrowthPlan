@@ -20,12 +20,12 @@ function accFsNote(e,body){
 function accFsThrow(e,body){
  accFsNote(e,body);
  const m=String(e&&e.message||e),st=(m.match(/^(\d{3})\b/)||[])[1];
- if(st)throw new Error(st);
+ if(st){const err=new Error(st);if(e&&e.fs)err.fs=e.fs;throw err}
  throw e;
 }
-function accFsSnap(id,v){
+function accFsSnap(id,v,ver){
  const missing=v===undefined||v===null;
- return{id:id,exists:!missing,data:()=>missing?undefined:JSON.parse(JSON.stringify(v))}
+ return{id:id,exists:!missing,ver:ver||"",data:()=>missing?undefined:JSON.parse(JSON.stringify(v))}
 }
 function accFsWalk(obj,rest){
  if(!rest)return obj==null?null:obj;
@@ -54,31 +54,34 @@ function accFsMask(rest){
 }
 function accFsInflightKey(uid,mask){return mask?uid+"\0"+mask:uid}
 /* mask: "c.n" 한 칸 또는 ["ts","sid"] 여러 칸. */
-async function accFsReadDoc(uid,mask){
+/* seen 을 주면 문서 updateTime 을 seen.ver 에 담는다. */
+async function accFsReadDoc(uid,mask,seen){
  uid=String(uid||"");
  const fields=(Array.isArray(mask)?mask:[mask]).map(m=>m?String(m):"").filter(Boolean);
  mask=fields.join(",");
  if(!uid)throw new Error("uid");
  const key=accFsInflightKey(uid,mask);
- if(ACC_FS_INFLIGHT[key])return ACC_FS_INFLIGHT[key];
- const p=(async()=>{
-  const fs=accFs();if(!fs)throw new Error("FS");
-  try{
-   const sn=await fs.doc("accounts/"+uid).get(fields.length?{mask:fields}:undefined);
-   return sn.exists?sn.data():null;
-  }catch(e){accFsThrow(e)}
- })();
- ACC_FS_INFLIGHT[key]=p;
- try{return await p}
+ let p=ACC_FS_INFLIGHT[key];
+ if(!p){
+  p=(async()=>{
+   const fs=accFs();if(!fs)throw new Error("FS");
+   try{
+    const sn=await fs.doc("accounts/"+uid).get(fields.length?{mask:fields}:undefined);
+    return{d:sn.exists?sn.data():null,ver:sn.ver||""};
+   }catch(e){accFsThrow(e)}
+  })();
+  ACC_FS_INFLIGHT[key]=p;
+ }
+ try{const r=await p;if(seen)seen.ver=r.ver;return r.d}
  finally{if(ACC_FS_INFLIGHT[key]===p)delete ACC_FS_INFLIGHT[key]}
 }
 /* 저장·동기화 전 확인용 머리 칸. 읽기 횟수는 1회로 같지만 계정 본문(c 전체)은 내려받지 않는다.
    돌려주는 값: {ts, sid, rsv} 또는 문서가 없으면 null. */
 const ACC_HEAD_MASK=["ts","sid","c.rsv"];
 async function accFsHead(uid){
- const d=await accFsReadDoc(uid,ACC_HEAD_MASK);
+ const seen={ver:""},d=await accFsReadDoc(uid,ACC_HEAD_MASK,seen);
  if(!d)return null;
- return{ts:Number(d.ts)||0,sid:d.sid!=null?d.sid:"",rsv:Number(d.c&&d.c.rsv)||0}
+ return{ts:Number(d.ts)||0,sid:d.sid!=null?d.sid:"",rsv:Number(d.c&&d.c.rsv)||0,ver:seen.ver}
 }
 async function accFsGet(path){
  const x=accFsParse(path);
@@ -86,16 +89,16 @@ async function accFsGet(path){
   const bag=await accFsListMap();
   return accFsSnap("accounts",bag);
  }
- const doc=await accFsReadDoc(x.uid,accFsMask(x.rest));
- if(!x.rest)return accFsSnap(x.uid,doc);
- return accFsSnap(x.rest.split("/").pop(),doc?accFsWalk(doc,x.rest):null);
+ const seen={ver:""},doc=await accFsReadDoc(x.uid,accFsMask(x.rest),seen);
+ if(!x.rest)return accFsSnap(x.uid,doc,seen.ver);
+ return accFsSnap(x.rest.split("/").pop(),doc?accFsWalk(doc,x.rest):null,seen.ver);
 }
-async function accFsSet(path,data){
+async function accFsSet(path,data,opt){
  const x=accFsParse(path);
  if(!x.uid||x.rest)throw new Error("acc set");
  const fs=accFs();if(!fs)throw new Error("FS");
  accFsBust(x.uid);
- try{return await fs.doc("accounts/"+x.uid).set(data&&typeof data==="object"?data:{})}
+ try{return await fs.doc("accounts/"+x.uid).set(data&&typeof data==="object"?data:{},opt)}
  catch(e){accFsThrow(e,data)}
 }
 /* c/pets/0 또는 pets/0 아래 칸. 배열 번호 경로는 Firestore 갱신이 거절되거나 pets 를 맵으로 바꾼다. */
@@ -125,7 +128,7 @@ function petsFix(o){
  o.pets=o.pets&&typeof o.pets==="object"?accFsPetsArray(o.pets).filter(q=>q&&typeof q==="object"):[];
  return o.pets;
 }
-async function accFsPatch(path,data){
+async function accFsPatch(path,data,opt){
  const x=accFsParse(path);
  if(!x.uid)throw new Error("acc patch");
  const fs=accFs();if(!fs)throw new Error("FS");
@@ -136,7 +139,7 @@ async function accFsPatch(path,data){
   body[key]=data[k];
  });
  accFsBust(x.uid);
- try{return await fs.doc("accounts/"+x.uid).patch(body)}
+ try{return await fs.doc("accounts/"+x.uid).patch(body,opt)}
  catch(e){accFsThrow(e,body)}
 }
 async function accFsDelete(path){
@@ -184,8 +187,8 @@ async function accIds(){return Object.keys(await accFsListMap())}
 function accFsDoc(path){
  return{
   get:()=>accFsGet(path),
-  set:d=>accFsSet(path,d),
-  patch:d=>accFsPatch(path,d),
+  set:(d,opt)=>accFsSet(path,d,opt),
+  patch:(d,opt)=>accFsPatch(path,d,opt),
   delete:()=>accFsDelete(path),
   peek:()=>accFsPeek(path)
  };

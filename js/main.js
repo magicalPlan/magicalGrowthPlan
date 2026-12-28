@@ -82,6 +82,8 @@ function admApply(data){const before=Object.keys(ADM).sort().join(),next={};
  ADM=next;if(typeof admUI==="function")admUI();if(before!==Object.keys(ADM).sort().join()&&typeof $==="function"&&$("#v-hub")&&!$("#v-hub").hidden&&typeof hub==="function")hub()}
 /* 서버 저장. 실패하면 조용히 넘어가지 않고 화면 위에 경고를 띄운다(저장이 다시 되면 사라진다). */
 let saveErr="";
+/* 저장 충돌 경고가 떠 있는 계정. 버튼을 누를 때까지 saveCloud 를 멈춘다. */
+let saveClashHold="";
 /* 저장이 거절된 이유. 상태 코드, 서버가 돌려준 문장, 다시 시도한 결과(saveDiag)를 나눠 안내 문구를 고른다. */
 function saveCause(c){const raw=String(c||""),msg=String(lastSaveErr&&lastSaveErr.msg||"").replace(/\s+/g," ").trim(),kb=Number(lastSaveErr&&lastSaveErr.kb)||0,diag=String(saveDiag||"");
  const tp=tokProj(),dp=(String(FBU||"").match(/^https:\/\/([^.]+?)(-default-rtdb)?\./)||[])[1]||"";
@@ -113,7 +115,7 @@ function saveWarn(c){let w=$("#savewarn");
  else if(why.id==="gone")say("데이터베이스 주소를 찾지 못해 캐릭터를 저장하지 못했다.","서버 주소가 맞는지 확인해야 한다.");
  else if(why.id==="format")say("서버가 캐릭터 기록의 형식을 거절했다.",(why.msg?"서버가 알린 이유: "+why.msg.slice(0,140)+". ":"")+(why.kb?why.kb+"KB. ":"")+"이름이나 설정에 서버가 받지 않는 문자가 있을 수 있다.");
  else if(why.id==="size")say("캐릭터 기록이 너무 커서 서버가 거절했다.",(why.kb?why.kb+"KB. ":"")+"프로필 사진을 줄인 뒤 다시 저장해 보자.");
- else if(why.id==="clash")say("다른 저장과 겹쳐 이번 저장이 거절되었다.","잠시 뒤에 자동으로 다시 시도한다.");
+ else if(why.id==="clash")say("다른 저장과 겹쳐 이번 저장이 거절되었다.","바뀐 내용은 이 브라우저에 남아 있다. 아래 버튼을 눌러 다시 저장해 보자.");
  else if(why.id==="login")say("로그인이 만료되어 캐릭터를 저장하지 못했다.","다시 로그인해야 서버에 남는다. 바뀐 내용은 이 브라우저에 남아 있다.");
  else if(why.id==="body")say("서버 규칙이 이 캐릭터 기록을 거절했다.","로그인은 정상이다. 기록"+(why.kb?" "+why.kb+"KB":"")+"가 규칙에 맞지 않는다. 운영자에게 이 화면을 보여 주자."+(why.msg?" ("+why.msg.slice(0,120)+")":""));
  else if(why.id==="rule")say("이 계정은 캐릭터를 서버에 쓸 권한이 없다.","데이터베이스 규칙에서 계정 저장이 막혀 있다. 운영자에게 이 화면을 보여 주자.");
@@ -124,7 +126,7 @@ function saveWarn(c){let w=$("#savewarn");
  w.append(title,document.createTextNode(" "),body);
  if(why.id==="code"){const f=elT("form","row");f.style.cssText="margin-top:8px;flex-wrap:nowrap";const i=elT("input");i.type="text";i.lang="ko";i.spellcheck=false;i.autocomplete="off";i.placeholder="비밀 코드";i.setAttribute("aria-label","비밀 코드");i.style.flex="1";const b=elT("button","btn","저장하기");b.type="submit";b.style.cssText="width:auto;margin:0;padding:9px 14px";f.append(i,b);
   f.onsubmit=async e=>{e.preventDefault();const v=i.value.trim().normalize("NFC");let ok=false;try{ok=await codeOk(v)}catch(x){}if(!ok){i.value="";i.placeholder="코드가 맞지 않다";return}AUTH.jc=v;keep("mgr_jc_"+AUTH.uid,v);saveErr="";saveCloud(true)};w.appendChild(f);return}
- const row=elT("div","row");row.style.marginTop="8px";const rb=elT("button","chip","다시 저장해 보기");rb.type="button";rb.onclick=()=>{saveErr="";saveCloud(true)};row.appendChild(rb);
+ const row=elT("div","row");row.style.marginTop="8px";const rb=elT("button","chip","다시 저장해 보기");rb.type="button";rb.onclick=()=>{saveErr="";saveClashHold="";saveCloud(true)};row.appendChild(rb);
  if(why.id==="login"||why.id==="denied"||why.id==="rule"||why.id==="body"){const lb=elT("button","chip","다시 로그인");lb.type="button";lb.onclick=()=>logOut();row.appendChild(lb)}
  w.appendChild(row)}
 // 로그인 토큰이 어느 Firebase 프로젝트 것인지 읽는다(점검용).
@@ -143,6 +145,28 @@ let accBase=null,accReady=false,savePending=false,saveBusy=false,saveAgain=false
 /* 네트워크·타임아웃은 배너 전에 이 횟수만큼 조용히 다시 시도한다.
    탭을 오래 켜 둔 채 방치하면 한두 번 끊기는 일이 많아, 1회만 보면 ⚠ 이 너무 자주 떴다. */
 const SAVE_SOFT_MAX=3;
+/* accVer: 이 탭이 마지막으로 맞춘 계정 문서의 Firestore updateTime.
+   저장은 이 값일 때만 들어가고, 다르면 그 사이 다른 쓰기가 끼었다는 뜻이다.
+   기기 시계(ts)와 무관하므로 서버 지급 뒤 이 탭 저장이 ts 를 덮어도 변경을 알아챈다. */
+let accVer="",accVerUid="";
+function accVerGet(){return accVerUid&&accVerUid===AUTH.uid?accVer:""}
+function accVerSet(v){accVer=v||"";accVerUid=AUTH.uid||""}
+function accVerNewer(a,b){if(!a)return false;if(!b)return true;
+ const norm=s=>{const m=/^(.*?)(?:\.(\d+))?Z$/.exec(s);return m?m[1]+"."+String(m[2]||"").padEnd(9,"0"):s};
+ return norm(a)>norm(b)}
+function accClash(e){return!!(e&&(e.fs==="FAILED_PRECONDITION"||e.fs==="ABORTED"))}
+/* 이 탭의 계정 쓰기를 한 줄로 세워, 같은 탭 쓰기끼리 버전 조건에 걸리지 않게 한다. */
+let accWriteQ=Promise.resolve(),accWriteN=0;
+function accWriteRun(fn){accWriteN++;const p=accWriteQ.then(fn,fn).finally(()=>{accWriteN--});accWriteQ=p.catch(()=>{});return p}
+async function accWriteIdle(){while(accWriteN>0)await accWriteQ}
+/* 이 탭의 부분 쓰기(apiAccountWrite·readProg). 버전이 맞으면 쓰고 accVer 를 올린다.
+   다른 쓰기가 끼었으면 fallback 일 때만 예전처럼 조건 없이 쓰고, accVer 는 그대로 둬 다음 sync 가 본문을 받게 한다. */
+function accSidePatch(body,fallback){const uid=AUTH.uid;
+ return accWriteRun(async()=>{const ref=accDoc("accounts/"+uid),ver=uid===AUTH.uid?accVerGet():"";
+  if(!ver)return ref.patch(body);
+  const opt={ifVer:ver};
+  try{const r=await ref.patch(body,opt);if(uid===AUTH.uid&&accVerGet()===ver&&opt.ver)accVerSet(opt.ver);return r}
+  catch(e){if(!accClash(e)||!fallback)throw e;return ref.patch(body)}})}
 const savePayload=jc=>{const p={c:C,ts:Date.now(),sid:MY_SID,prog:{lv:C.lv||1,ex:C.ex||0,xv:C.xv||2}};if(jc)p.jc=AUTH.jc;lastPut=p.ts;return p};
 function wakeSave(ok){const w=saveWait;saveWait=[];w.forEach(r=>{try{r(!!ok)}catch(e){}})}
 function accMark(sent){try{accBase=JSON.parse(JSON.stringify(sent||C))}catch(e){accBase=null}}
@@ -236,7 +260,7 @@ async function rstAbortStaleSave(){if(!AUTH.uid||!C||!accFsReady())return false;
      알 부화·재고는 0(옛 서버본에 남아 있어도). */
   if(ch&&typeof ch==="object"&&(Number(ch.rsv)||0)>=due){C=JSON.parse(JSON.stringify(ch));petsFix(C);C.lh=null;C.clue=null;C.lhGot={};C.clueGot={};try{lhNtClear()}catch(e){}try{if(typeof clueNtClear==="function")clueNtClear()}catch(e){}
    try{if(typeof eggRstAbort==="function")eggRstAbort(C);else{C.egg=null;C.eggs=0;C.eggsEv=0;C.eggsEv2=0;C.eggsEv3=0}}catch(e){C.egg=null;C.eggs=0;C.eggsEv=0;C.eggsEv2=0;C.eggsEv3=0}
-   accSeen=Number(d.ts)||Date.now();accMark(C);accReady=true;
+   accSeen=Number(d.ts)||Date.now();accVerSet(full.ver);accMark(C);accReady=true;
    try{keep("mgr_rr_"+AUTH.uid,String(due))}catch(e){}
    try{whoLastSent=null;duLastSent=null;if(typeof whoPut==="function")whoPut(true)}catch(e){}}
  }catch(e){}
@@ -310,17 +334,24 @@ async function accSyncIfNewer(full){if(!AUTH.uid||!C||!accFsReady()||accSeen==nu
  /* Firestore 는 문서 한 장이 읽기 단위지만, 내려받는 양은 고른 칸만큼이다.
     평소에는 ts·sid·c.rsv 머리 칸만 받고, ts 가 더 새로울 때만 계정 본문 전체를 받는다.
     영수증 pays 는 이 문서에 없다. prog 는 village readProg 등 별도 경로. */
- let remoteTs=0,rem=null,sidRaw="";
+ let remoteTs=0,rem=null,sidRaw="",remoteVer="";
+ /* 문서 버전을 알면 버전이 바뀌었는지로 판단한다. 강제 sync(accSeen<=0)와 버전을 모를 때는 ts 를 본다. */
+ const changed=(ts,ver)=>{const mineVer=accVerGet();
+  if(mineVer&&ver&&Number(accSeen)>0)return accVerNewer(ver,mineVer);
+  return ts>Number(accSeen)};
  try{
+  await accWriteIdle();
   if(!full&&Number(accSeen)>0){const h=await accFsHead(AUTH.uid);accHeadAt=Date.now();
    remoteTs=h?h.ts:0;accRsvNote(h?h.rsv:0);
-   if(!(remoteTs>Number(accSeen)))return false}
+   if(accWriteN>0)await accWriteIdle();
+   if(!changed(remoteTs,h&&h.ver))return false}
   const sn=await accDoc("accounts/"+AUTH.uid).get();accHeadAt=Date.now();
   const d=sn.exists?sn.data():null;
-  remoteTs=d?Number(d.ts)||0:0;accRsvNote(d&&d.c?d.c.rsv:0);
-  if(!(remoteTs>Number(accSeen)))return false;
+  remoteTs=d?Number(d.ts)||0:0;remoteVer=sn.ver||"";accRsvNote(d&&d.c?d.c.rsv:0);
+  if(accWriteN>0)await accWriteIdle();
+  if(!changed(remoteTs,remoteVer))return false;
   rem=d&&d.c;sidRaw=d&&d.sid!=null?d.sid:""}catch(e){return false}
- if(!rem||typeof rem!=="object"){accSeen=remoteTs;return false}
+ if(!rem||typeof rem!=="object"){accSeen=remoteTs;accVerSet(remoteVer);return false}
  const d={c:rem,sid:sidRaw,ts:remoteTs};
  const mine=JSON.parse(JSON.stringify(C)),base=accBase;
  /* 서버 rsv 가 더 크면 시즌·개인 회귀다. 옛 탭으로 회귀를 되돌리지 않는다. */
@@ -380,7 +411,7 @@ async function accSyncIfNewer(full){if(!AUTH.uid||!C||!accFsReady()||accSeen==nu
  /* 재계약 시험 합격 보상이 저장되기 전이면 서버본 위에 다시 얹는다(js/trial.js trKeepWin). */
  if(!rstNewer&&typeof trKeepWin==="function")try{trKeepWin(C,rem)}catch(e){}
  /* 회귀: accBase=서버본(낮은 b 포함). 일반: accBase=rem, C.b 만 더 크면 rem.b 기준으로 PATCH 되살림. */
- accSeen=Number(d.ts)||remoteTs;accMark(rstNewer?C:rem);accReady=true;
+ accSeen=Number(d.ts)||remoteTs;accVerSet(remoteVer);accMark(rstNewer?C:rem);accReady=true;
  if(!rstNewer&&accBase&&(Number(C.b)||0)>(Number(rem.b)||0)){accBase.b=Math.max(0,Number(rem.b)||0);savePending=true}
  /* 로컬 부화(eggDone·egg=null)를 sync 가 흡수했으면 서버에 바로 밀어 옛 egg 가 권위로 남지 않게 한다. */
  if(!rstNewer&&((!C.egg&&rem.egg)||(Number(C.eggDone)||0)>(Number(rem.eggDone)||0))){savePending=true;try{saveCloud(true)}catch(e){}}
@@ -564,7 +595,7 @@ async function saveRescue(){if(saveFix)return false;saveFix=true;try{
  try{if(await rstAbortStaleSave()){saveDiag="";return true}}catch(e){}
  let tok=true;try{if(AUTH.rt&&AUTH.key)await refresh()}catch(e){tok=false}
  const order=AUTH.jc?(AUTH.nojc?[false,true]:[true,false]):[false];
- for(const jc of order){try{await accDoc("accounts/"+AUTH.uid).set(savePayload(jc));accSeen=lastPut;if(AUTH.jc&&!jc)AUTH.nojc=1;if(jc)AUTH.nojc=0;saveDiag="";return true}catch(e){}}
+ for(const jc of order){try{const opt={};await accDoc("accounts/"+AUTH.uid).set(savePayload(jc),opt);accSeen=lastPut;accVerSet(opt.ver);if(AUTH.jc&&!jc)AUTH.nojc=1;if(jc)AUTH.nojc=0;saveDiag="";return true}catch(e){}}
  /* 코드를 넣어도, 빼도 저장이 안 되면 기억된 코드가 틀린 것일 수 있다. 코드를 비워 화면에 코드 입력칸이 나오게 한다. */
  let accEx=true;try{accEx=!!(await accDoc("accounts/"+AUTH.uid).peek())}catch(e){}
  if(AUTH.jc&&!accEx){AUTH.jc="";AUTH.nojc=0;try{localStorage.removeItem("mgr_jc_"+AUTH.uid)}catch(e){}}
@@ -574,6 +605,7 @@ async function saveRescue(){if(saveFix)return false;saveFix=true;try{
  saveDiag=" [진단: 토큰 "+(tok?"정상":"갱신 실패")+" · 작은 저장 "+(small?"성공 → 저장 내용("+kb+"KB)이 규칙에 걸림":"실패 → 계정 쓰기 권한 자체가 막힘")+"]";return false}finally{saveFix=false}}
 function saveCloud(now){
  return new Promise(resolve=>{saveWait.push(resolve);
+  if(saveClashHold){if(saveClashHold===AUTH.uid&&$("#savewarn")){savePending=true;wakeSave(false);return}saveClashHold=""}
   if(saveBusy){saveAgain=true;savePending=true;return}
   clearTimeout(sct);if(now)clearTimeout(saveRetryT);
   /* 탭이 안 보이면 계정 저장 HTTP 를 시작하지 않는다.
@@ -582,7 +614,7 @@ function saveCloud(now){
      바뀐 칸은 이미 pend(local)에 있고, 다시 보이면 visibility→accSoftSync / 아래 go 가 올린다.
      saveWait 는 풀지 않아, 보이는 뒤 저장이 끝날 때까지 saveNow 호출자가 기다린다. */
   if(document.hidden){savePending=true;return}
-  const go=async()=>{if(!AUTH.uid||!C||!accFsReady()){savePending=false;saveBusy=false;wakeSave(false);return}
+  const go=async clashed=>{if(!AUTH.uid||!C||!accFsReady()){savePending=false;saveBusy=false;wakeSave(false);return}
    if(document.hidden){savePending=true;saveBusy=false;return}
    /* 수상 상자 서버 지급 중: 옛 절대값 PATCH·MY_SID 가 차감/보상을 덮고 '다른 기기' 토스트를 만든다. */
    if(typeof shadyBusy!=="undefined"&&shadyBusy){savePending=true;saveBusy=false;return}
@@ -609,24 +641,36 @@ function saveCloud(now){
    const done=()=>{accReady=true;saveSoft=0;
     if(saveAgain||JSON.stringify(C)!==stamp){savePending=true;saveAgain=false;return go()}
     accBase=JSON.parse(stamp);savePending=false;saveBusy=false;clearPend();wakeSave(true)};
-   const fail=async e=>{const c=String(e&&e.message||e);saveLastCode=c;
+   const fail=async e=>{
+    /* 확인한 뒤 서버나 다른 탭이 계정을 바꿨다. 한 번만 다시 받아 합친 뒤 저장하고, 또 겹치면 버튼으로만 다시 시도한다. */
+    if(accClash(e)){savePending=true;if(clashed!==true)return go(true);
+     saveLastCode="412";saveWarn("412");saveBusy=false;saveAgain=false;clearTimeout(saveRetryT);
+     if($("#savewarn"))saveClashHold=AUTH.uid;wakeSave(false);return}
+    const c=String(e&&e.message||e);saveLastCode=c;
     if((c==="401"||c==="403"||/^40[13]\b/.test(c))&&await saveRescue()){saveWarn("");done();return}
     /* 네트워크·응답 지연은 배너 전에 SAVE_SOFT_MAX 번 조용히 재시도. soft 중에는 saveWait 를 풀지 않는다. */
     const soft=saveCause(c);if((soft.id==="timeout"||soft.id==="offline")&&saveSoft<SAVE_SOFT_MAX){saveSoft++;saveBusy=false;savePending=true;clearTimeout(saveRetryT);saveRetryT=setTimeout(()=>{saveAgain=true;saveCloud(true)},3000);return}
     saveWarn(c);saveBusy=false;wakeSave(false);clearTimeout(saveRetryT);saveRetryT=setTimeout(()=>{saveAgain=true;saveCloud(true)},15000)};
    if(!accReady||!accBase){
     try{if(await rstAbortStaleSave())return finishNoWrite()}catch(e){}
-    return accDoc("accounts/"+AUTH.uid).set(savePayload(AUTH.jc&&!AUTH.nojc)).then(()=>{accSeen=lastPut;saveWarn("");done()}).catch(fail)}
+    const opt={};return accDoc("accounts/"+AUTH.uid).set(savePayload(AUTH.jc&&!AUTH.nojc),opt).then(()=>{accSeen=lastPut;accVerSet(opt.ver);saveWarn("");done()}).catch(fail)}
    /* 직렬화 후 여기 올 때의 sent 가 대기 중 변경의 마지막 상태 → 같은 칸은 마지막 값만 PATCH. */
    let body=accDiff(sent);body=accPwBonusPatch(body,accBase);
    try{if(typeof pexStripPatch==="function")pexStripPatch(body);if(typeof tripStripPatch==="function")tripStripPatch(body);if(typeof shadyStripPatch==="function")shadyStripPatch(body);if(typeof craftStripPatch==="function")craftStripPatch(body);if(typeof calmineStripPatch==="function")calmineStripPatch(body);if(typeof facStripPatch==="function")facStripPatch(body);if(typeof dlvStripPatch==="function")dlvStripPatch(body);if(typeof guildStripPatch==="function")guildStripPatch(body)}catch(e){}
-   if(!Object.keys(body).length){done();return}
+   if(!Object.keys(body).length){if(saveLastCode==="412"){saveLastCode="";saveWarn("")}done();return}
    body.ts=Date.now();body.sid=MY_SID;lastPut=body.ts;
    try{const slim={};Object.keys(body).forEach(k=>{if(k!=="ts"&&k!=="sid")slim[k]=body[k]});if(typeof pexStripPatch==="function")pexStripPatch(slim);if(typeof tripStripPatch==="function")tripStripPatch(slim);if(typeof shadyStripPatch==="function")shadyStripPatch(slim);if(typeof craftStripPatch==="function")craftStripPatch(slim);if(typeof calmineStripPatch==="function")calmineStripPatch(slim);if(typeof facStripPatch==="function")facStripPatch(slim);if(typeof dlvStripPatch==="function")dlvStripPatch(slim);if(typeof guildStripPatch==="function")guildStripPatch(slim);pendWrite(slim)}catch(e){}
    /* sync~PATCH 사이에 납품·시설 등 낙관 반영이 끼면 옛 body 를 보내지 않고 다시 diff. */
    if(JSON.stringify(C)!==stamp){savePending=true;saveAgain=false;return go()}
    if(typeof dlvWriting==="function"&&dlvWriting()){savePending=true;saveBusy=false;return}
-   return accDoc("accounts/"+AUTH.uid).patch(body).then(()=>{accSeen=lastPut;saveWarn("");done()}).catch(fail)};
+   const uid=AUTH.uid,baseVer=accVerGet();
+   return accWriteRun(async()=>{
+    /* 줄 서는 동안 이 탭의 다른 쓰기가 끝났으면 최신 상태로 다시 계산한다. */
+    if(accVerGet()!==baseVer||JSON.stringify(C)!==stamp)return false;
+    const opt={ifVer:baseVer};
+    await accDoc("accounts/"+uid).patch(body,opt);
+    if(uid===AUTH.uid){accSeen=body.ts;lastPut=body.ts;if(accVerGet()===baseVer)accVerSet(opt.ver)}
+    return true}).then(ok=>{if(!ok){savePending=true;saveAgain=false;return go()}saveWarn("");done()}).catch(fail)};
   if(now)go();else sct=setTimeout(()=>go(),600)})}
 /* 자연 회복 켜고 끄기: 꺼 둔 동안에는 절망도가 저절로 내려가지 않는다. 다시 켜면 그때부터 10분을 새로 센다(꺼 둔 시간은 소급되지 않는다). */
 function healToggle(){if(!C)return;C.healOff=!C.healOff;C.dzT=Date.now();save();toast(C.healOff?"절망도 자연 회복을 껐다.":"절망도 자연 회복을 켰다. 10분마다 다시 내려간다.");if(!$("#v-hub").hidden)hub()}
@@ -674,7 +718,7 @@ function rescueBuild(p){const a=String(p.a||"").split(" · ").filter(x=>AT.some(
 async function enterGame(){UID=AUTH.uid;AUTH.jc=AUTH.jc||lget("mgr_jc_"+UID)||"";
  /* 이 브라우저에 기억된 비밀 코드가 지금 코드와 다르면(예전 코드) 버린다. 틀린 코드를 계속 보내면 첫 저장이 영원히 막힌다. */
  if(AUTH.jc){let ok=false;try{ok=await codeOk(AUTH.jc)}catch(e){ok=true}if(!ok){AUTH.jc="";try{localStorage.removeItem("mgr_jc_"+UID)}catch(e){}}}DB=fbdb(FBU);if(typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);LOCAL=false;let d=null;
- try{const s=await accDoc("accounts/"+UID).get();d=s.exists?s.data():null;accSeen=d?Number(d.ts)||null:null;accHeadAt=Date.now();accRsvNote(d&&d.c?d.c.rsv:0)}catch(e){const c=String(e.message||e);throw new Error("서버에서 계정 정보를 읽지 못했다. "+(c==="401"||c==="403"?"데이터베이스 규칙에서 읽기가 막혀 있다. 규칙을 게시했는지 확인해야 한다.":c==="404"?"데이터베이스를 찾지 못했다. Firestore 데이터베이스를 만들었는지 확인해야 한다.":"서버에 접속하지 못했다. 주소와 인터넷 연결을 확인해야 한다.")+" (오류: "+c+")")}
+ try{const s=await accDoc("accounts/"+UID).get();d=s.exists?s.data():null;accSeen=d?Number(d.ts)||null:null;accVerSet(d?s.ver:"");accHeadAt=Date.now();accRsvNote(d&&d.c?d.c.rsv:0)}catch(e){const c=String(e.message||e);throw new Error("서버에서 계정 정보를 읽지 못했다. "+(c==="401"||c==="403"?"데이터베이스 규칙에서 읽기가 막혀 있다. 규칙을 게시했는지 확인해야 한다.":c==="404"?"데이터베이스를 찾지 못했다. Firestore 데이터베이스를 만들었는지 확인해야 한다.":"서버에 접속하지 못했다. 주소와 인터넷 연결을 확인해야 한다.")+" (오류: "+c+")")}
  C=null;if(d&&d.c){C=d.c;accMark();petsFix(C);accReady=true;
   // 개인 회귀가 이 브라우저보다 새로우면, 회귀 전에 남긴 바뀐 칸은 붙이지 않는다.
   try{if(typeof rstFresh==="function")await rstFresh()}catch(e){}

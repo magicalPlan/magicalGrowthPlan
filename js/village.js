@@ -24,7 +24,7 @@ async function readProg(){if(!C||!AUTH.uid||LOCAL||!accFsReady())return;if(progB
   const ex0=C.ex,lv0=C.lv,xv0=C.xv;xpMigrate();C.lv=lvOf(C.ex||0);C.xv=3;
   const needProg=!p||p.ex==null||Number(p.ex)!==Number(C.ex)||(Number(p.lv)||0)!==(C.lv||1)||(Number(p.xv)||0)!==3;
   if(C.ex!==ex0||C.lv!==lv0||C.xv!==xv0)save();
-  else if(needProg){try{await accDoc("accounts/"+UID).patch({"prog/lv":C.lv||1,"prog/ex":C.ex||0,"prog/xv":3,ts:Date.now(),sid:MY_SID})}catch(e){}}}while(progAgain)}
+  else if(needProg){try{await accSidePatch({"prog/lv":C.lv||1,"prog/ex":C.ex||0,"prog/xv":3,ts:Date.now(),sid:MY_SID},false)}catch(e){}}}while(progAgain)}
  finally{progBusy=false}if(!$("#v-hub").hidden){pmCleanup();paintLv()}}
 function pmCleanup(){if(!C)return;xpMigrate();if(C.pl==null&&!C.pmx)return;if(C.pmx>0){C.ex=(C.ex||0)+C.pmx;C.lv=lvOf(C.ex)}["pl","plt","pmk","pmc","pmx"].forEach(k=>delete C[k]);save()}
 function hub(){if(C)xpMigrate();try{if(typeof fallCheck==="function")fallCheck()}catch(e){}const fresh=$("#v-hub").hidden,online=!!(C&&AUTH.uid&&!LOCAL&&DB);show("hub");if(!fresh||!online)pmCleanup();setTimeout(checkComp,800);setTimeout(checkGrant,900);titleProgress();const v=VL[C.v];

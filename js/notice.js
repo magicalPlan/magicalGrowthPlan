@@ -337,7 +337,8 @@ function rstClearTripUI(){
  try{if(typeof drawPets==="function"&&$("#v-growth")&&!$("#v-growth").hidden)drawPets()}catch(e){}
  try{if(typeof titleState==="function")titleState()}catch(e){}}
 async function rstTakeCloud(due){if(!C||!UID||!accFsReady())return false;
- try{const s=await accDoc("accounts/"+UID).get();const ch=s.exists&&s.data()&&s.data().c;if(!ch||typeof ch!=="object"||(Number(ch.rsv)||0)<due)return false;
+ try{const s=await accDoc("accounts/"+UID).get(),doc=s.exists?s.data():null,ch=doc&&doc.c;if(!ch||typeof ch!=="object"||(Number(ch.rsv)||0)<due)return false;
+  if(typeof accVerSet==="function"){accVerSet(s.ver);if(typeof accSeen!=="undefined"&&Number(doc.ts)>0)accSeen=Number(doc.ts)}
   /* 회귀 수령: 장기·단서 강제 취소. 알 부화·재고는 0(옛 서버본에 남아 있어도). */
   C=ch;petsFix(C);C.lh=null;C.clue=null;C.lhGot={};C.clueGot={};
   try{if(typeof eggRstAbort==="function")eggRstAbort(C);else{C.egg=null;C.eggs=0;C.eggsEv=0;C.eggsEv2=0;C.eggsEv3=0}}catch(e){C.egg=null;C.eggs=0;C.eggsEv=0;C.eggsEv2=0;C.eggsEv3=0}
