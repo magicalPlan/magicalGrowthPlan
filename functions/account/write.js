@@ -47,17 +47,62 @@ function normalizeNt(cur) {
   return [];
 }
 /* grantKey 가 있으면 id 로 한 번만 넣는다(병렬 grantMarchCore 이중 알림 방지). */
-async function pushMarchNote(root, text, grantKey) {
+function marchLog(where, info) {
+  const row = Object.assign({where}, info || {});
+  try {
+    require("firebase-functions").logger.debug("march-pay", row);
+  } catch (e) {
+    console.log("march-pay", row);
+  }
+}
+function marchErr(e) {
+  return String(e && e.message || e || "").slice(0, 240);
+}
+async function pushMarchNote(root, text, grantKey, idPrefix) {
   const t = String(text || "").slice(0, 160);
   if (!t) return;
-  const id = grantKey ? ("march:" + String(grantKey).replace(/[^a-zA-Z0-9_]/g, "").slice(0, 64)) : "";
+  const prefix = idPrefix || "march:";
+  const id = grantKey ? (prefix + String(grantKey).replace(/[^a-zA-Z0-9_]/g, "").slice(0, 64)) : "";
   const entry = {k: "march", t, u: "", ts: Date.now(), r: false};
   if (id) entry.id = id;
-  await root.child("c/nt").transaction(cur => {
+  const tx = await root.child("c/nt").transaction(cur => {
     const list = normalizeNt(cur);
     if (id && list.some(n => n && n.id === id)) return;
     return [entry].concat(list).slice(0, 60);
   });
+  return !!(tx && tx.committed);
+}
+/* 지급이 이미 끝난 재시도에서도 보상 알림만은 다시 넣는다. 같은 id 는 한 줄만 남는다. */
+async function ensureMarchNote(db, uid, grantKey, noteText) {
+  if (!uid || !noteText) return false;
+  if (!(await accountExists(db, uid))) return false;
+  const root = accRef(db, "accounts/" + uid);
+  const gk = xpayKey(grantKey);
+  try {
+    const wrote = await pushMarchNote(root, noteText, gk);
+    if (wrote) await root.update({ts: Date.now(), sid: "xpay"});
+    return true;
+  } catch (e) {
+    marchLog("note-retry", {uid, grantKey: gk, err: marchErr(e)});
+    return false;
+  }
+}
+/* 계정 지급이 끝나지 않았을 때 알림함에 한 줄. 같은 출정은 id 로 한 번만 남긴다. */
+async function pushMarchFailNote(db, uid, grantKey, why) {
+  if (!uid) return;
+  try {
+    if (!(await accountExists(db, uid))) {
+      marchLog("fail-note-skip", {uid, grantKey, why: "no-account"});
+      return;
+    }
+    const root = accRef(db, "accounts/" + uid);
+    const gk = xpayKey(grantKey);
+    const text = "출정 보상 정산이 끝나지 않았다. " + String(why || "서버 지급 실패").slice(0, 80);
+    const wrote = await pushMarchNote(root, text, gk, "marchfail:");
+    if (wrote) await root.update({ts: Date.now(), sid: "xpay"});
+  } catch (e) {
+    marchLog("fail-note", {uid, grantKey, err: marchErr(e)});
+  }
 }
 
 /* 절망도 100·미타락이면 대가·c/fall·raid·players.fl 반영.
@@ -195,7 +240,18 @@ async function applyMarchPay(db, uid, pay, grantKey, noteText, opts) {
   const gk = xpayKey(grantKey);
   if (gk) {
     const had = await root.child("xpay/" + gk).get();
-    if (had.exists() && had.val()) return true;
+    if (had.exists() && had.val()) {
+      /* 보상은 이미 들어갔다. 첫 시도에서 알림만 빠졌으면 여기서 다시 넣는다. */
+      if (noteText) {
+        try {
+          const wrote = await pushMarchNote(root, noteText, gk);
+          if (wrote) await root.update({ts: Date.now(), sid: "xpay"});
+        } catch (e) {
+          marchLog("note-after-paid", {uid, grantKey: gk, err: marchErr(e)});
+        }
+      }
+      return true;
+    }
   }
   const bump = {ts: Date.now(), sid: "xpay"};
   let any = false;
@@ -326,9 +382,12 @@ async function applyMarchPay(db, uid, pay, grantKey, noteText, opts) {
 
   if (noteText) {
     try {
-      await pushMarchNote(root, noteText, gk);
-      await root.update({ts: Date.now(), sid: "xpay"});
-    } catch (e) { /* 보상은 이미 반영. 알림만 실패해도 지급은 유지 */ }
+      const wrote = await pushMarchNote(root, noteText, gk);
+      if (wrote) await root.update({ts: Date.now(), sid: "xpay"});
+    } catch (e) {
+      /* 보상은 이미 반영. 알림만 실패해도 지급은 유지하고, 다음 재시도에서 알림을 다시 넣는다. */
+      marchLog("note", {uid, grantKey: gk, err: marchErr(e)});
+    }
   }
   return true;
 }
@@ -355,4 +414,4 @@ async function addClueTally(db, uid, n) {
   });
 }
 
-module.exports = {accountExists, applyMarchPay, applyFallIfNeeded, addClueTally};
+module.exports = {accountExists, applyMarchPay, applyFallIfNeeded, addClueTally, ensureMarchNote, pushMarchFailNote};

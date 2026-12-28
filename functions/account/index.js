@@ -14,6 +14,8 @@ module.exports = {
   lvOf: xp.lvOf,
   xpAt: xp.xpAt,
   applyMarchPay: write.applyMarchPay,
+  ensureMarchNote: write.ensureMarchNote,
+  pushMarchFailNote: write.pushMarchFailNote,
   accountExists: write.accountExists,
   addClueTally: write.addClueTally,
   rollMats: drops.rollMats,

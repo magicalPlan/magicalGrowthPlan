@@ -226,7 +226,18 @@ function xDropAt(doc, now) {
 async function afterExpeditionDone(db, s, i, doc, now) {
   if (!doc || !doc.done) return;
   await scheduleXDrop(db, s, i, xDropAt(doc, now));
-  try { await grantMarchCore(db, s, i, doc); } catch (e) { /* 다음 step/expire 에서 pay 누락분 재시도 */ }
+  try { await grantMarchCore(db, s, i, doc); } catch (e) {
+    /* 다음 step/expire 에서 pay 누락분 재시도 */
+    try {
+      require("firebase-functions").logger.debug("march-pay", {
+        where: "grant",
+        s, i,
+        err: String(e && e.message || e || "").slice(0, 240)
+      });
+    } catch (e2) {
+      console.log("march-pay", "grant", s, i, String(e && e.message || e || ""));
+    }
+  }
 }
 function xDue(doc, now) {
   if (doc && doc.wait && typeof doc.wait.Wd === "number") return doc.wait.Wd + X_VOTE_GRACE;

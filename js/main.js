@@ -377,6 +377,8 @@ async function accSyncIfNewer(full){if(!AUTH.uid||!C||!accFsReady()||accSeen==nu
  /* 받은 선물함은 ginbox 서버 권위. 계정 rg/gs 는 옛 기기 합치기용으로만 정리한다. */
  try{giftBoxMerge(C,mine)}catch(e){}
  try{if(typeof eggFix==="function")eggFix()}catch(e){}
+ /* 재계약 시험 합격 보상이 저장되기 전이면 서버본 위에 다시 얹는다(js/trial.js trKeepWin). */
+ if(!rstNewer&&typeof trKeepWin==="function")try{trKeepWin(C,rem)}catch(e){}
  /* 회귀: accBase=서버본(낮은 b 포함). 일반: accBase=rem, C.b 만 더 크면 rem.b 기준으로 PATCH 되살림. */
  accSeen=Number(d.ts)||remoteTs;accMark(rstNewer?C:rem);accReady=true;
  if(!rstNewer&&accBase&&(Number(C.b)||0)>(Number(rem.b)||0)){accBase.b=Math.max(0,Number(rem.b)||0);savePending=true}
@@ -494,6 +496,9 @@ function keepMerge(dst,src){if(!dst||!src||dst===src)return dst;try{
     로컬 now 를 덮으면 버튼이 다시 켜져 30초 안에 두 번 칠 수 있다. max 로 지킨다.
     wvj(참가)·wvc(보상 수령)도 로컬만 있는 id 가 sync 로 빠지지 않게 합친다. */
  const wva=Math.max(Number(dst.wva)||0,Number(src.wva)||0);if(wva)dst.wva=wva;
+ /* 재계약 시험 시작(C.trT)·보상(C.trW): sync 가 서버 옛 시각으로 덮으면 대기·이중 보상이 다시 열린다. max 로 지킨다. */
+ const trT=Math.max(Number(dst.trT)||0,Number(src.trT)||0);if(trT)dst.trT=trT;
+ const trW=Math.max(Number(dst.trW)||0,Number(src.trW)||0);if(trW)dst.trW=trW;
  if((src.wvj&&typeof src.wvj==="object")||(dst.wvj&&typeof dst.wvj==="object"))dst.wvj=Object.assign({},src.wvj&&typeof src.wvj==="object"?src.wvj:{},dst.wvj&&typeof dst.wvj==="object"?dst.wvj:{});
  if((src.wvc&&typeof src.wvc==="object")||(dst.wvc&&typeof dst.wvc==="object"))dst.wvc=Object.assign({},src.wvc&&typeof src.wvc==="object"?src.wvc:{},dst.wvc&&typeof dst.wvc==="object"?dst.wvc:{});
  /* 보스 레이드 횟수(C.wb.d/w)·이벤트 보스(C.eb.n): sync 가 서버 옛 횟수로 덮으면

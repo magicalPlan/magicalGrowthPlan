@@ -11,6 +11,17 @@
 const acc = require("../account");
 const {traitIs, traitFx} = require("../account/char-traits");
 const {addGuildMarch} = require("../guild-season");
+function marchPayLog(where, info) {
+  const row = Object.assign({where}, info || {});
+  try {
+    require("firebase-functions").logger.debug("march-pay", row);
+  } catch (e) {
+    console.log("march-pay", row);
+  }
+}
+function marchPayErr(e) {
+  return String(e && e.message || e || "").slice(0, 240);
+}
 
 /* ── [임시 · 2026-12-28 삭제] 하모시온 집계 · 매지컬 마치 완료 ──────────────────
    클라 js/crystal/harmotion.js 와 같은 칸(tally/clue/harmotion-2612)·같은 기간(KST 12-21 00:00 ~ 12-27 17:00).
@@ -192,10 +203,32 @@ async function grantMarchCore(db, s, i, doc) {
     let boost = {gMul: 1, exMul: 1, c: {}};
     try {
       boost = await acc.loadMarchBoost(db, uid, seat, now, cache);
-    } catch (e) { /* 배수 없이 기본 지급 */ }
+    } catch (e) {
+      marchPayLog("boost", {s, i, uid, grantKey, err: marchPayErr(e)});
+      /* 배수 없이 기본 지급 */
+    }
     const amt = corePay(doc.r, uid, seedKey, now, boost);
     if (!payHas(amt)) continue;
+    const payBits = [
+      amt.g > 0 ? "골드 +" + Math.floor(amt.g) : "",
+      amt.ex > 0 ? "경험치 +" + Math.floor(amt.ex) : "",
+      amt.dz ? ("절망도 " + (Number(amt.dz) > 0 ? "+" : "") + Math.round(Number(amt.dz) || 0)) : ""
+    ].filter(Boolean).join(" · ");
+    const noteText = (doc.r.ok ? "토벌 성공" : "토벌 실패")
+      + " · 전투 " + (Number(doc.r.total) || 0) + "번 · 파티 " + ids.length + "명"
+      + (payBits ? " · " + payBits : "");
     const payRef = db.ref("rooms/xr" + s + "_" + i + "/pay/" + uid);
+    let already = null;
+    try { already = (await payRef.get()).val(); } catch (e) {
+      marchPayLog("pay-read", {s, i, uid, grantKey, err: marchPayErr(e)});
+    }
+    if (already && (already.ok === 1 || already.ok === true)) {
+      /* 지급은 끝났는데 알림만 빠진 재시도를 여기서 메운다. */
+      try { await acc.ensureMarchNote(db, uid, grantKey, noteText); } catch (e) {
+        marchPayLog("note-ensure", {s, i, uid, grantKey, err: marchPayErr(e)});
+      }
+      continue;
+    }
     let claimed = false;
     const body = Object.assign({}, amt, {at: now, ok: 0});
     try {
@@ -205,17 +238,15 @@ async function grantMarchCore(db, s, i, doc) {
         return body;
       });
       claimed = !!(tx && tx.committed);
-    } catch (e) { continue; }
+    } catch (e) {
+      marchPayLog("pay-claim", {s, i, uid, grantKey, err: marchPayErr(e)});
+      try { await acc.pushMarchFailNote(db, uid, grantKey, "지급 영수증을 잡지 못했다."); } catch (e2) {
+        marchPayLog("fail-note", {s, i, uid, grantKey, err: marchPayErr(e2)});
+      }
+      continue;
+    }
     if (!claimed) continue;
     /* 계정 지급이 성공한 뒤에는 pay 를 지우지 않는다(영수증 xpay 로 이중 지급 방지, ok:1 만 재시도). */
-    const payBits = [
-      amt.g > 0 ? "골드 +" + Math.floor(amt.g) : "",
-      amt.ex > 0 ? "경험치 +" + Math.floor(amt.ex) : "",
-      amt.dz ? ("절망도 " + (Number(amt.dz) > 0 ? "+" : "") + Math.round(Number(amt.dz) || 0)) : ""
-    ].filter(Boolean).join(" · ");
-    const noteText = (doc.r.ok ? "토벌 성공" : "토벌 실패")
-      + " · 전투 " + (Number(doc.r.total) || 0) + "번 · 파티 " + ids.length + "명"
-      + (payBits ? " · " + payBits : "");
     let applied = false;
     try {
       /* boost.c·출정 cache 재사용. 절망·petXp 경로에서 c 를 다시 받지 않는다. */
@@ -223,19 +254,37 @@ async function grantMarchCore(db, s, i, doc) {
         c: boost && boost.c,
         cache
       }));
-      if (!applied) { await payRef.set(null); continue; }
+      if (!applied) {
+        marchPayLog("pay-miss", {s, i, uid, grantKey, why: "apply-false"});
+        try { await acc.pushMarchFailNote(db, uid, grantKey, "계정에 보상을 쓰지 못했다."); } catch (e2) {
+          marchPayLog("fail-note", {s, i, uid, grantKey, err: marchPayErr(e2)});
+        }
+        await payRef.set(null);
+        continue;
+      }
       await payRef.update({ok: 1});
       await addGuildMarch(db, boost && boost.c, now); /* 협회 시즌 목표 */
       await hmAddMarch(db, now); /* [임시] 하모시온 집계 · 2026-12-28 삭제 */
     } catch (e) {
+      marchPayLog("pay-apply", {s, i, uid, grantKey, applied: applied ? 1 : 0, err: marchPayErr(e)});
       if (!applied) {
-        try { await payRef.set(null); } catch (e2) { /* ignore */ }
+        try { await acc.pushMarchFailNote(db, uid, grantKey, "계정 지급 중 오류가 났다."); } catch (e2) {
+          marchPayLog("fail-note", {s, i, uid, grantKey, err: marchPayErr(e2)});
+        }
+        try { await payRef.set(null); } catch (e2) {
+          marchPayLog("pay-clear", {s, i, uid, grantKey, err: marchPayErr(e2)});
+        }
       } else {
         try {
           await payRef.update({ok: 1});
           await addGuildMarch(db, boost && boost.c, now); /* 협회 시즌 목표 */
           await hmAddMarch(db, now); /* [임시] 하모시온 집계 · 2026-12-28 삭제 */
-        } catch (e2) { /* 다음 step 재시도 */ }
+        } catch (e2) {
+          marchPayLog("pay-ok", {s, i, uid, grantKey, err: marchPayErr(e2)});
+        }
+        try { await acc.ensureMarchNote(db, uid, grantKey, noteText); } catch (e3) {
+          marchPayLog("note-ensure", {s, i, uid, grantKey, err: marchPayErr(e3)});
+        }
       }
     }
   }
