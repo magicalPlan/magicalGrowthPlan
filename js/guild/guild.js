@@ -69,6 +69,7 @@ function guildDraw(){
 
 const guildWhy={
  have:"이미 다른 협회에 소속되어 있다.",bad:"그런 협회는 없다.",acc:"계정을 찾지 못했다.",err:"가입을 처리하지 못했다.",
+ gap:"이 협회는 가장 적은 협회보다 10명 이상 많아 지금은 가입할 수 없다.",
  slow:"서버 응답이 늦다. 기록을 맞추는 중…",offline:"온라인에서만 협회에 가입할 수 있다."
 };
 function guildFail(t){const m=$("#gd-msg");if(m){m.style.color="var(--bad)";m.textContent=t}toast(t)}
@@ -104,7 +105,7 @@ async function guildJoin(id){
  if(typeof LOCAL!=="undefined"&&LOCAL){C.guild=id;save();guildJoined(g);return}
  if(!AUTH||!AUTH.uid||!DB||typeof XON==="function"&&!XON()){guildFail(guildWhy.offline);return}
  guildBusy=true;guildDraw();
- try{if(typeof loadingShow==="function")loadingShow("협회에 가입하는 중...")}catch(e){}
+ try{if(typeof loadingShow==="function")loadingShow("협회 가입 신청을 받는 중...")}catch(e){}
  let res=null;
  try{
   const path="guild/go/"+AUTH.uid+"/g"+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36);
@@ -114,7 +115,7 @@ async function guildJoin(id){
  finally{guildBusy=false;try{if(typeof loadingHide==="function")loadingHide()}catch(e){}}
  const accTs=res?Math.floor(Number(res.accTs)||0):0;
  if(!res||!res.done){guildFail(guildWhy.slow);guildSync(0);return}
- if(!res.ok){guildFail(guildWhy[res.why]||guildWhy.err);guildSync(accTs);return}
+ if(!res.ok){guildFail(guildWhy[res.why]||guildWhy.err);if(res.why==="gap")try{await guildCountLoad(true);guildDraw()}catch(e){}guildSync(accTs);return}
  C.guild=id;try{if(typeof accBase!=="undefined"&&accBase)accBase.guild=id}catch(e){}
  if(guildCnt)guildCnt[id]=(Number(guildCnt[id])||0)+1;
  guildJoined(g);guildSync(accTs)}
