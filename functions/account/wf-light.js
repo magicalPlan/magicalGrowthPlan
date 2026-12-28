@@ -3,7 +3,7 @@
    · 하루 1회(KST): c/wfu 트랜잭션으로 오늘 날짜를 먼저 확보(동시 요청 레이스 차단)
    · 조건: wfl>=4 · 비타락 · wfu≠오늘
    · 지급: 절망↓ · 마력석 · 연속일 통계 · flagIndex/wflight/{day}/{uid}
-   · 자정: rfReset → runWfLightDailyReset 이 c/wfu 초기화
+   · 자정: rfReset → runWfLightDailyReset. 오늘 이미 받은 c/wfu 는 그대로 둔다
    · 클라 PATCH 로 c/wfu 금지(규칙 + facStripPatch) */
 "use strict";
 const {accRef, accFlushPatch, accDeleteKind} = require("./acc-io");
