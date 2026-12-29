@@ -96,17 +96,17 @@ function drawPets(){const box=$("#bgpt");if(!box||!C)return;try{if(typeof eggFix
  // 기간 한정: 서리 드래곤의 알. 이벤트 기간이거나 가지고 있을 때만 보인다. 상점에서는 살 수 없다.
  if(petEvOn()||(C.eggsEv||0)>0){const vc=elT("div","card pet-card pet-ev"),vb=elT("div","pet-body"),ids=Array.isArray(PET_EV.ids)?PET_EV.ids.filter(id=>PETS[id]):[],limN=ids.length||Object.values(PETS).filter(x=>x[3]===4).length||1,range=typeof eventRangeTxt==="function"?eventRangeTxt(PET_EV.from,PET_EV.to):"";vc.append(elT("span","pet-ic",PET_EV.ic),vb);
   vb.append(elT("b","pet-r4",PET_EV.nm+" "+(C.eggsEv||0)+"개 · 기간 한정"),elT("small","",PET_EV.ds),
-   elT("small","",(range?range+"에만 ":"")+"나온다. (판매 X)."+(petEvOn()?" (남은 기간 "+cdTxt(Math.max(0,PET_EV.to-now))+")":"")),
+   elT("small","",(range?range+"에만 ":"")+"나온다."+(petEvOn()?" (남은 기간 "+cdTxt(Math.max(0,PET_EV.to-now))+")":"")),
    elT("small","","기간 한정 사역마의 이름과 성능은 깨어난 뒤에 도감에 적힌다."));
   const a=elT("div","pet-act"),b=elT("button","chip",PET_EV.nm+" 품기");b.type="button";b.disabled=!(C.eggsEv>0)||!!C.egg;b.title=C.egg?"지금 품고 있는 알이 깨어나야 품을 수 있다.":"";b.onclick=petIncubateEv;a.appendChild(b);vb.appendChild(a);box.appendChild(vc)}
  if(typeof PET_EV2!=="undefined"&&(petEv2On()||(C.eggsEv2||0)>0)){const vc=elT("div","card pet-card pet-ev"),vb=elT("div","pet-body"),ids=Array.isArray(PET_EV2.ids)?PET_EV2.ids.filter(id=>PETS[id]):[],limN=ids.length||1,limOn=!!ids.length&&(PET_EV2.lim||0)>0,range=typeof eventRangeTxt==="function"?eventRangeTxt(PET_EV2.from,PET_EV2.to):"";vc.append(elT("span","pet-ic",PET_EV2.ic),vb);
   vb.append(elT("b","pet-r4",PET_EV2.nm+" "+(C.eggsEv2||0)+"개 · 기간 한정"),elT("small","",PET_EV2.ds),
-   elT("small","",(range?range+"에만 ":"")+"나온다. (판매 X)."+(petEv2On()?" (남은 기간 "+cdTxt(Math.max(0,PET_EV2.to-now))+")":"")),
+   elT("small","",(range?range+"에만 ":"")+"나온다."+(petEv2On()?" (남은 기간 "+cdTxt(Math.max(0,PET_EV2.to-now))+")":"")),
    elT("small","","기간 한정 사역마의 이름과 성능은 깨어난 뒤에 도감에 적힌다."));
   const a=elT("div","pet-act"),b=elT("button","chip",PET_EV2.nm+" 품기");b.type="button";b.disabled=!(C.eggsEv2>0)||!!C.egg;b.title=C.egg?"지금 품고 있는 알이 깨어나야 품을 수 있다.":"";b.onclick=petIncubateEv2;a.appendChild(b);vb.appendChild(a);box.appendChild(vc)}
  if(typeof PET_EV3!=="undefined"&&(petEv3On()||(C.eggsEv3||0)>0)){const vc=elT("div","card pet-card pet-ev"),vb=elT("div","pet-body"),range=typeof eventRangeTxt==="function"?eventRangeTxt(PET_EV3.from,PET_EV3.to):"";vc.append(elT("span","pet-ic",PET_EV3.ic),vb);
   vb.append(elT("b","pet-r4",PET_EV3.nm+" "+(C.eggsEv3||0)+"개 · 기간 한정"),elT("small","",PET_EV3.ds),
-   elT("small","",(range?range+"에만 ":"")+"나온다. (판매 X)."+(petEv3On()?" (남은 기간 "+cdTxt(Math.max(0,PET_EV3.to-now))+")":"")),
+   elT("small","",(range?range+"에만 ":"")+"나온다."+(petEv3On()?" (남은 기간 "+cdTxt(Math.max(0,PET_EV3.to-now))+")":"")),
    elT("small","","기간 한정 사역마의 이름과 성능은 깨어난 뒤에 도감에 적힌다."));
   const a=elT("div","pet-act"),b=elT("button","chip",PET_EV3.nm+" 품기");b.type="button";b.disabled=!(C.eggsEv3>0)||!!C.egg;b.title=C.egg?"지금 품고 있는 알이 깨어나야 품을 수 있다.":"";b.onclick=petIncubateEv3;a.appendChild(b);vb.appendChild(a);box.appendChild(vc)}
  if(!C.pets.length){box.appendChild(elT("p","hint","아직 사역마가 없다. 알을 품어 보자."));return}
