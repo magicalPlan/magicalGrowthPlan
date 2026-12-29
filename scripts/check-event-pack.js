@@ -3,7 +3,7 @@
 const fs = require("fs");
 const path = require("path");
 const root = path.join(__dirname, "..");
-global.EBOSS_FORM = {nm: "x", list: [], t: 3, hpX: 1.9};
+global.EBOSS_FORM = {nm: "x", list: [], t: 3, hpMul: 2};
 global.CLP_FORM = {
   goal: 10000,
   drop: {x_ok: .35, x_fail: .1, lh: .35, clue: {base: 2}, eb: 3},
