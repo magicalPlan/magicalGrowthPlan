@@ -38,7 +38,6 @@ html[data-theme="light"] .cl-root{--cl-bg:#fbf3ea;--cl-gold:#a8802c;--cl-wine:#e
 .cl-rank-s{color:var(--cl-gold);font-variant-numeric:tabular-nums}
 .cl-rank-me{margin:8px 0 0}
 .cl-save{min-height:1.2em;margin:8px 0 0}
-.cl-debut{margin:4px 0 0}
 .cl-keys{margin:8px 0 0;text-align:center}
 .cl-loading{text-align:center;padding:40px 0}
 /* 플레이 */

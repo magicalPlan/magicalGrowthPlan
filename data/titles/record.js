@@ -22,6 +22,8 @@ const TITLE_RECORD=[
 ["clara_debut","성공적인 데뷔탕트","클라라의 무도회에서 5만 점 이상을 30번 얻었다.",c=>(c.stats&&c.stats.mgClara50k||0)>=30],
 /* 첫 0점. 횟수는 js/act/mini/clara.js stats.mgClaraZero. 칭호가 있으면 nutcracker-middle 플래그를 켠다. */
 ["clara_crash","쨍그랑!","단 건 부수고 쓴 걸 삼키며.",c=>(c.stats&&c.stats.mgClaraZero||0)>=1],
+/* 쨍그랑 이후 한 판 10만 점 이상. js/act/mini/clara.js 가 stats.mgClara100k 를 켠다. 칭호가 있으면 nc_clara_retire 플래그. */
+["clara_knight","한 명을 위한 기사","더 이상의 무례는 용서치 않겠다.",c=>(c.titles||[]).includes("clara_crash")&&(c.stats&&c.stats.mgClara100k||0)>=1,"secret","더 이상의 무례는 용서치 않겠다."],
 /* 이벤트 전용 칭호(pet_snow · pet_flanders 등)는 data/event/pack.js EVENT_PACKS[].titles → EVENT_TITLES. */
 ["pet_dex","사역마 박사","서로 다른 사역마를 3종 이상 만났다.",c=>Object.keys(c.petSeen||{}).length>=3],
 ["boss_read","간파의 눈","보스의 패턴에 맞는 대응으로 20번 공격했다.",c=>((c.stats||{}).bossRead||0)>=20],

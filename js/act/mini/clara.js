@@ -18,13 +18,14 @@
    · 판을 끝까지 마쳐 5만 점 이상이면 stats.mgClara50k 를 1 올린다. 30회가 되면 칭호「성공적인 데뷔탕트」. 중도 그만두기는 세지 않는다.
    · 판을 끝까지 마쳐 0점이면 stats.mgClaraZero 를 1 올린다. 200회가 되면 장기 의뢰 이야기 nutcracker-2 의 추가 잠금이 풀린다.
    · 처음으로 0점이면 칭호「쨍그랑!」을 주고, story_flag nutcracker-middle 을 켠 뒤 그 이야기를 재생한다.
+   · 「쨍그랑!」이 있는 뒤 한 판 10만 점 이상이면 히든 칭호「한 명을 위한 기사」를 주고, nc_clara_retire 를 재생하며 그 플래그를 켠다.
    · 고르기 화면에만 assets/mini_game_preview/clara_intro.png 를 붙인다. 게임 중·결과 화면에는 안 붙인다.
    · 게임이 시작된 뒤에는 판 안 오른쪽 위 금색 아이콘·Esc·P 로 멈출 수 있다. 노래·노트·판정이 그 자리에서 멈추고, 다시 누르면 이어진다. 아이콘은 재생 중 pause.png, 멈춘 뒤 play2.png. 원본은 검정이라 판 금색(--cl-gold)으로 칠한다.
    · 탭을 숨기면 그 판을 버리지 않고 일시정지한다. 화면을 떠나면 그 판은 멈추고 버린다.
    ─────────────────────────────────────────────────────── */
 var SP_MINI = window.SP_MINI || (window.SP_MINI = {});
 (() => {
- const CSS_VER = "1.0.0.16";
+ const CSS_VER = "1.0.0.17";
  const RANK_PATH = "ranking/minigame/clara";
  const RANK_TOP = 10;
  let rankRows = null, rankBest = null;
@@ -393,7 +394,8 @@ var SP_MINI = window.SP_MINI || (window.SP_MINI = {});
   const saveMsg = el("p", "hint cl-save", "");
   box.appendChild(saveMsg);
   noteZero(s.score);
-  noteDebut(s.score, box);
+  noteDebut(s.score);
+  noteKnight(s.score);
   const bt = el("div", "cl-btns");
   const again = el("button", "btn", "한 번 더"); again.type = "button"; again.onclick = () => start(s.song, s.diff);
   const sel = el("button", "btn g", "돌아가기"); sel.type = "button"; sel.onclick = () => mount(root);
@@ -430,26 +432,55 @@ var SP_MINI = window.SP_MINI || (window.SP_MINI = {});
   }
  }
  /* 끝까지 마친 판만. 5만 점 이상이면 횟수를 올리고, 30회면 칭호를 준다. 랭킹 제출과는 따로 센다. */
- function noteDebut(score, box) {
+ function noteDebut(score) {
   score = Math.max(0, Math.floor(Number(score) || 0));
-  if (typeof C === "undefined" || !C) return;
+  if (score < 50000 || typeof C === "undefined" || !C) return;
   C.stats = C.stats || {};
-  if (score >= 50000) {
-   C.stats.mgClara50k = Math.min(1e6, (Number(C.stats.mgClara50k) || 0) + 1);
-   let fresh = [];
-   try { if (typeof checkTitles === "function") fresh = checkTitles() || [] } catch (e) {}
-   if (typeof save === "function") save();
-   const got = fresh.some(t => t && t[0] === "clara_debut");
-   if (got && typeof alertBox === "function") {
-    setTimeout(() => {
-     if (!root || !root.isConnected) return;
-     alertBox("✦ 새 칭호", "「성공적인 데뷔탕트」\n클라라의 무도회에서 5만 점 이상을 30번 얻었다.\n\n칭호 보관함에서 장착할 수 있다.");
-     try { ding() } catch (e) {}
-    }, 300)
-   }
+  C.stats.mgClara50k = Math.min(1e6, (Number(C.stats.mgClara50k) || 0) + 1);
+  let fresh = [];
+  try { if (typeof checkTitles === "function") fresh = checkTitles() || [] } catch (e) {}
+  if (typeof save === "function") save();
+  const got = fresh.some(t => t && t[0] === "clara_debut");
+  if (got && typeof alertBox === "function") {
+   setTimeout(() => {
+    if (!root || !root.isConnected) return;
+    alertBox("✦ 새 칭호", "「성공적인 데뷔탕트」\n클라라의 무도회에서 5만 점 이상을 30번 얻었다.\n\n칭호 보관함에서 장착할 수 있다.");
+    try { ding() } catch (e) {}
+   }, 300)
   }
-  const n = Math.max(0, Math.floor(Number(C.stats.mgClara50k) || 0));
-  if (box) box.appendChild(el("p", "hint cl-debut", "5만 점 이상 " + Math.min(n, 30) + "/30"))
+ }
+ /* 쨍그랑이 있는 뒤의 10만 점 이상만. 히든 칭호 안내가 닫히면 nc_clara_retire 를 재생한다. */
+ function noteKnight(score) {
+  score = Math.max(0, Math.floor(Number(score) || 0));
+  if (score < 100000 || typeof C === "undefined" || !C) return;
+  if (!(C.titles || []).includes("clara_crash")) return;
+  C.stats = C.stats || {};
+  const first = !(C.titles || []).includes("clara_knight") && !(Number(C.stats.mgClara100k) || 0);
+  if (!first) {
+   try { if (typeof claraRetireUnlock === "function") claraRetireUnlock(false) } catch (e) {}
+   return
+  }
+  C.stats.mgClara100k = 1;
+  try { if (typeof checkTitles === "function") checkTitles() } catch (e) {}
+  try { if (typeof claraRetireUnlock === "function") claraRetireUnlock(false) } catch (e) {}
+  if (typeof save === "function") save();
+  const play = () => {
+   const goHub = () => { try { if (typeof hub === "function") hub() } catch (e) {} };
+   if (typeof storyLoad !== "function" || typeof vnOpen !== "function") { goHub(); return }
+   storyLoad().then(book => {
+    const list = Array.isArray(book && book.shards) ? book.shards : [];
+    const story = list.find(s => s && s.id === "nc_clara_retire");
+    if (!story || !story.start) { goHub(); return }
+    vnOpen(story, { onClose: goHub })
+   }).catch(goHub)
+  };
+  const wait = () => {
+   const box = document.getElementById("alo");
+   if (box && !box.hidden) { setTimeout(wait, 200); return }
+   if (!root || !root.isConnected) return;
+   play()
+  };
+  setTimeout(wait, 500)
  }
 
  function back() { const b = el("button", "btn g", "돌아가기"); b.type = "button"; b.onclick = () => mount(root); root.appendChild(b) }

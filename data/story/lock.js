@@ -55,7 +55,8 @@ function storyAtTxt (at) {
    CLPN·STORY_LOCK 과 별개. 챕터 소제목·lead 는 chapters/*.json, 에피소드 제목은 shards[].title.
    flanders-side3: 전역 open 은 false. 칭호「플랜더스의」→ flandersSideUnlock 이 story_flag 를 켠다.
    flanders-side: 전역 open 은 false. 칭호「콩쿠르 입상」→ flandersConcoursUnlock 이 story_flag 를 켠다.
-   nutcracker-middle: 전역 open 은 false. 칭호「쨍그랑!」→ claraMiddleUnlock 이 story_flag 를 켠다. */
+   nutcracker-middle: 전역 open 은 false. 칭호「쨍그랑!」→ claraMiddleUnlock 이 story_flag 를 켠다.
+   nc_clara_retire: 전역 open 은 false. 칭호「한 명을 위한 기사」→ claraRetireUnlock 이 story_flag 를 켠다. */
 const WORLD_STORY_OPEN=[
  {id: "shard-1",open:true },
  {id: "shard-2",open:true },
@@ -116,6 +117,20 @@ function claraMiddleUnlock (saveIt) {
   if (typeof sflagHas === "function" && sflagHas("nutcracker-middle")) return false;
   if (typeof sflagSet !== "function") return false;
   sflagSet("nutcracker-middle", 1);
+  if (saveIt !== false && typeof save === "function") {
+    try { save() } catch (e) {}
+  }
+  return true
+}
+
+/* 칭호 clara_knight(한 명을 위한 기사)가 있으면 story_flag["nc_clara_retire"]=1. 이미 켜져 있으면 false.
+   저장은 saveIt!==false 일 때. 반환: 이번에 새로 켰으면 true. */
+function claraRetireUnlock (saveIt) {
+  if (typeof C === "undefined" || !C) return false;
+  if (!(C.titles || []).includes("clara_knight")) return false;
+  if (typeof sflagHas === "function" && sflagHas("nc_clara_retire")) return false;
+  if (typeof sflagSet !== "function") return false;
+  sflagSet("nc_clara_retire", 1);
   if (saveIt !== false && typeof save === "function") {
     try { save() } catch (e) {}
   }
