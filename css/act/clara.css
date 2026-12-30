@@ -60,6 +60,7 @@ html[data-theme="light"] .cl-root{--cl-bg:#fbf3ea;--cl-gold:#a8802c;--cl-wine:#e
 .cl-combo-n{position:absolute;left:0;right:0;top:48%;text-align:center;font-weight:700;color:var(--cl-ink);opacity:.85;pointer-events:none;font-variant-numeric:tabular-nums}
 .cl-pads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;max-width:440px;margin:10px auto 0;padding-bottom:14px}
 .cl-pad{min-height:52px;font-weight:700;font-size:1.45rem;line-height:1;border-radius:12px;cursor:pointer;color:var(--cl-ink);background:color-mix(in srgb,var(--c) 18%,transparent);border:1px solid var(--c);touch-action:none;user-select:none}
+.cl-pad:focus-visible,.cl-diff:focus-visible,.cl-spd:focus-visible,.cl-pause:focus-visible{outline-offset:-2px}
 .cl-pad.l0{--c:var(--cl-l0)}.cl-pad.l1{--c:var(--cl-l1)}.cl-pad.l2{--c:var(--cl-l2)}.cl-pad.l3{--c:var(--cl-l3)}
 .cl-pad.on{background:color-mix(in srgb,var(--c) 55%,transparent)}
 .cl-stage.paused .cl-cv{filter:brightness(.62)}

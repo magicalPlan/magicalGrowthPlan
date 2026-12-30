@@ -35,13 +35,13 @@
             [hidden]{display:none!important}
         </style>
         <!-- APP_VER·includeCss·includeHtml. 배포 시 APP_VER 와 include.js ?v= 를 같이 올린다. -->
-        <script src="js/common/include.js?v=1.0.2.193"></script>
+        <script src="js/common/include.js?v=1.0.2.198"></script>
         <script>
             /* FOUC 방지는 style.css 한 장만 기다린다. (theme·polish·시즌은 병렬 로드, 화면은 막지 않음)
                ?v=파일버전.APP_VER. 나루 /css·/master/css 모두 routes 가 Location 에 ?v= 유지. */
             var _cssPaint=includeCss("css/style.css","1.0.0.173");
             includeCss("css/theme-light.css","1.0.0.16");    /* 라이트 모드. docs/theme.md */
-            includeCss("css/polish.css","1.0.0.159");    /* UI 다듬기: 이 한 줄을 지우면 예전 모습으로 돌아간다 */
+            includeCss("css/polish.css","1.0.0.160");    /* UI 다듬기: 이 한 줄을 지우면 예전 모습으로 돌아간다 */
             includeCss("css/common/info-sheet.css","1.0.0.4");    /* 공용 인포 시트. html/common/info-sheet/ */
             includeCss("css/common/item-dialog.css","1.0.0.9");    /* 공용 아이템 설명 dialog. html/common/item-dialog/ */
             includeCss("css/common/pet-eq-dialog.css","1.0.0.3");  /* 사역마 장비 관리 dialog. html/common/pet-eq-dialog/ */
@@ -50,7 +50,7 @@
             includeCss("css/event/snow.css","1.0.0.1");
             includeCss("css/event/flanders.css","1.0.0.1");
             includeCss("css/event/nutcracker.css","1.0.0.1");
-            includeCss("css/act/calmine.css","1.0.0.2");    /* 칼로웰 채굴 판. js/act/mini/calowell-mine.js 도 mount 때 로드 */
+            includeCss("css/act/calmine.css","1.0.0.3");    /* 칼로웰 채굴 판. js/act/mini/calowell-mine.js 도 mount 때 로드 */
             includeCss("css/guild/guild.css","1.0.0.11");    /* 협회 카드·가입 화면. html/guild/ */
             includeCss("css/crystal/crystal.css","1.0.0.2");    /* 하모시온 화면. html/crystal/ */
             cssPaintWhen([_cssPaint]);
@@ -123,7 +123,7 @@
         <script src="js/board.js?v=1.0.0.11"></script>
         <script src="js/duel.js?v=1.0.0.10"></script>    <!-- 실전 하위 대련. html/duel/arena.html · 이벤트 점수/보상 서버 -->
         <script src="js/act/ord.js?v=1.0.0.30"></script>    <!-- 실전 하위 장기 의뢰. html/act/ord.html · data-event 테마 -->
-        <script src="data/act/special-list.js?v=1.0.0.12"></script>    <!-- 특별 의뢰 목록. js/act/special.js -->
+        <script src="data/act/special-list.js?v=1.0.0.13"></script>    <!-- 특별 의뢰 목록. js/act/special.js -->
         <script src="data/act/calmine.js?v=1.0.0.4"></script>    <!-- 칼로웰 채굴 일일·판 상수. js/act/calmine.js -->
         <script src="js/act/calmine.js?v=1.0.0.2"></script>    <!-- 칼로웰 채굴 cmN strip·claim. special 다음 -->
         <script src="js/act/special.js?v=1.0.0.15"></script>    <!-- 실전 하위 특별 의뢰. html/act/special.html · mini.html -->

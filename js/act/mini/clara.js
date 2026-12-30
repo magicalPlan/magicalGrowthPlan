@@ -1,10 +1,10 @@
-/* 특별 의뢰 › 클라라의 무도회 (4줄 리듬게임, 방향키).
+/* 특별 의뢰 › 클라라의 무도회 (4줄 리듬게임, 방향키·WASD).
    목록: data/act/special-list.js 의 {id:"clara", cat:"mini"} · 데이터: data/act/mini/clara.js(CLARA) · 모양: css/act/clara.css
    이 파일은 미니게임 화면(#v-mini)에 들어온 뒤에만 js/act/special.js 의 spMiniLoad 가 불러온다.
    SP_MINI.clara = {mount(root,g), stop()} 를 등록한다. 화면을 떠나면 special.js 의 spMiniStop() → stop().
 
    ── 규칙 ───────────────────────────────────────────────
-   · 노래와 난이도를 고르고 시작하면, 위에서 내려오는 화살표가 판정선에 닿을 때 같은 방향키(←↓↑→)를 누른다.
+   · 노래와 난이도를 고르고 시작하면, 위에서 내려오는 화살표가 판정선에 닿을 때 같은 방향키(←↓↑→)나 WASD(A← S↓ W↑ D→)를 누른다.
      휴대폰은 판 아래 네 버튼을 누른다.
    · 판정: PERFECT · GREAT · GOOD · MISS (폭은 CLARA.judge). 점수 비율로 S~D 등급.
    · 시간은 노래의 재생 위치(audio.currentTime)를 기준으로 재고, 그 사이는 화면 시계로 메운다(clock).
@@ -21,7 +21,7 @@
    ─────────────────────────────────────────────────────── */
 var SP_MINI = window.SP_MINI || (window.SP_MINI = {});
 (() => {
- const CSS_VER = "1.0.0.18";
+ const CSS_VER = "1.0.0.19";
  const RANK_PATH = "ranking/minigame/clara";
  const RANK_TOP = 10;
  let rankRows = null, rankBest = null;
@@ -35,7 +35,8 @@ var SP_MINI = window.SP_MINI || (window.SP_MINI = {});
  }
  ensureCss();
 
- const D = () => (typeof CLARA !== "undefined" && CLARA) ? CLARA : { judge: { perfect: .05, great: .1, good: .15 }, score: { perfect: 1000, great: 700, good: 300, miss: 0 }, rank: [[0, "D"]], speed: { opts: [1.5], def: 1.5 }, lead: 2, keys: { ArrowLeft: 0, ArrowDown: 1, ArrowUp: 2, ArrowRight: 3 }, songs: [] };
+ const D = () => (typeof CLARA !== "undefined" && CLARA) ? CLARA : { judge: { perfect: .05, great: .1, good: .15 }, score: { perfect: 1000, great: 700, good: 300, miss: 0 }, rank: [[0, "D"]], speed: { opts: [1.5], def: 1.5 }, lead: 2, keys: { ArrowLeft: 0, ArrowDown: 1, ArrowUp: 2, ArrowRight: 3, a: 0, s: 1, w: 2, d: 3 }, songs: [] };
+ const laneKey = key => { const keys = D().keys || {}; if (keys[key] != null) return keys[key]; if (typeof key === "string" && key.length === 1) { const low = key.toLowerCase(); if (keys[low] != null) return keys[low] } return null };
  const LANE_NM = ["←", "↓", "↑", "→"];
  const LANE_CLS = ["l0", "l1", "l2", "l3"];
  const path = p => typeof includeRoot === "function" ? includeRoot(p) : p;
@@ -91,7 +92,7 @@ var SP_MINI = window.SP_MINI || (window.SP_MINI = {});
   const go = el("button", "btn cl-go", "춤추기 시작"); go.type = "button"; go.onclick = () => start(song, pickDiff);
   const rk = el("button", "btn g cl-rk-btn", "랭킹 보기"); rk.type = "button"; rk.onclick = () => toggleRank(root);
   btns.append(go, rk);
-  root.append(btns, el("div", "cl-rank-box"), el("p", "hint cl-keys", "방향키 ← ↓ ↑ →  또는 버튼으로 칩니다."), el("p", "hint cl-keys", "시작한 뒤에는 일시정지·Esc 로 멈출 수 있습니다."))
+  root.append(btns, el("div", "cl-rank-box"), el("p", "hint cl-keys", "방향키 ← ↓ ↑ → 또는 WASD, 버튼으로 칩니다."), el("p", "hint cl-keys", "시작한 뒤에는 일시정지·Esc 로 멈출 수 있습니다."))
  }
  function rankBtn(root) { return root && root.querySelector(".cl-rk-btn") }
  function rankSetBtn(root, open) { const b = rankBtn(root); if (b) b.textContent = open ? "랭킹 닫기" : "랭킹 보기" }
@@ -268,10 +269,10 @@ var SP_MINI = window.SP_MINI || (window.SP_MINI = {});
   st.onKey = ev => {
    if (!st || st.dead) return;
    if (ev.key === "Escape" || ev.key === "p" || ev.key === "P") { if (ev.repeat) return; ev.preventDefault(); ev.stopPropagation(); setPaused(!st.paused); return }
-   if (st.paused) { if (cfg.keys[ev.key] != null) ev.preventDefault(); return }
-   if (ev.repeat) return; const l = cfg.keys[ev.key]; if (l == null) return; ev.preventDefault(); press(l)
+   if (st.paused) { if (laneKey(ev.key) != null) ev.preventDefault(); return }
+   if (ev.repeat) return; const l = laneKey(ev.key); if (l == null) return; ev.preventDefault(); press(l)
   };
-  st.onUp = ev => { const l = cfg.keys[ev.key]; if (l != null && st) st.held[l] = 0 };
+  st.onUp = ev => { const l = laneKey(ev.key); if (l != null && st) st.held[l] = 0 };
   st.onVis = () => { if (document.hidden && st && !st.dead) setPaused(true) };
   window.addEventListener("keydown", st.onKey, { passive: false });
   window.addEventListener("keyup", st.onUp);
