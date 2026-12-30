@@ -1,10 +1,10 @@
-/* 특별 의뢰 › 클라라의 무도회 (4줄 리듬게임, 방향키).
+/* 특별 의뢰 › 클라라의 무도회 (4줄 리듬게임, 방향키·WASD).
    목록: data/act/special-list.js 의 {id:"clara", cat:"mini"} · 데이터: data/act/mini/clara.js(CLARA) · 모양: css/act/clara.css
    이 파일은 미니게임 화면(#v-mini)에 들어온 뒤에만 js/act/special.js 의 spMiniLoad 가 불러온다.
    SP_MINI.clara = {mount(root,g), stop()} 를 등록한다. 화면을 떠나면 special.js 의 spMiniStop() → stop().
 
    ── 규칙 ───────────────────────────────────────────────
-   · 노래와 난이도를 고르고 시작하면, 위에서 내려오는 화살표가 판정선에 닿을 때 같은 방향키(←↓↑→)를 누른다.
+   · 노래와 난이도를 고르고 시작하면, 위에서 내려오는 화살표가 판정선에 닿을 때 같은 방향키(←↓↑→)나 WASD(A← S↓ W↑ D→)를 누른다.
      휴대폰은 판 아래 네 버튼을 누른다.
    · 판정: PERFECT · GREAT · GOOD · MISS (폭은 CLARA.judge). 점수 비율로 S~D 등급.
    · 시간은 노래의 재생 위치(audio.currentTime)를 기준으로 재고, 그 사이는 화면 시계로 메운다(clock).
@@ -21,7 +21,7 @@
    ─────────────────────────────────────────────────────── */
 var SP_MINI = window.SP_MINI || (window.SP_MINI = {});
 (() => {
- const CSS_VER = "1.0.0.17";
+ const CSS_VER = "1.0.0.19";
  const RANK_PATH = "ranking/minigame/clara";
  const RANK_TOP = 10;
  let rankRows = null, rankBest = null;
@@ -35,7 +35,8 @@ var SP_MINI = window.SP_MINI || (window.SP_MINI = {});
  }
  ensureCss();
 
- const D = () => (typeof CLARA !== "undefined" && CLARA) ? CLARA : { judge: { perfect: .05, great: .1, good: .15 }, score: { perfect: 1000, great: 700, good: 300, miss: 0 }, rank: [[0, "D"]], speed: { opts: [1.5], def: 1.5 }, lead: 2, keys: { ArrowLeft: 0, ArrowDown: 1, ArrowUp: 2, ArrowRight: 3 }, songs: [] };
+ const D = () => (typeof CLARA !== "undefined" && CLARA) ? CLARA : { judge: { perfect: .05, great: .1, good: .15 }, score: { perfect: 1000, great: 700, good: 300, miss: 0 }, rank: [[0, "D"]], speed: { opts: [1.5], def: 1.5 }, lead: 2, keys: { ArrowLeft: 0, ArrowDown: 1, ArrowUp: 2, ArrowRight: 3, a: 0, s: 1, w: 2, d: 3 }, songs: [] };
+ const laneKey = key => { const keys = D().keys || {}; if (keys[key] != null) return keys[key]; if (typeof key === "string" && key.length === 1) { const low = key.toLowerCase(); if (keys[low] != null) return keys[low] } return null };
  const LANE_NM = ["←", "↓", "↑", "→"];
  const LANE_CLS = ["l0", "l1", "l2", "l3"];
  const path = p => typeof includeRoot === "function" ? includeRoot(p) : p;
@@ -91,7 +92,7 @@ var SP_MINI = window.SP_MINI || (window.SP_MINI = {});
   const go = el("button", "btn cl-go", "춤추기 시작"); go.type = "button"; go.onclick = () => start(song, pickDiff);
   const rk = el("button", "btn g cl-rk-btn", "랭킹 보기"); rk.type = "button"; rk.onclick = () => toggleRank(root);
   btns.append(go, rk);
-  root.append(btns, el("div", "cl-rank-box"), el("p", "hint cl-keys", "방향키 ← ↓ ↑ →  또는 버튼으로 칩니다."), el("p", "hint cl-keys", "시작한 뒤에는 일시정지·Esc 로 멈출 수 있습니다."))
+  root.append(btns, el("div", "cl-rank-box"), el("p", "hint cl-keys", "방향키 ← ↓ ↑ → 또는 WASD, 버튼으로 칩니다."), el("p", "hint cl-keys", "시작한 뒤에는 일시정지·Esc 로 멈출 수 있습니다."))
  }
  function rankBtn(root) { return root && root.querySelector(".cl-rk-btn") }
  function rankSetBtn(root, open) { const b = rankBtn(root); if (b) b.textContent = open ? "랭킹 닫기" : "랭킹 보기" }
@@ -233,11 +234,34 @@ var SP_MINI = window.SP_MINI || (window.SP_MINI = {});
   }
   root.append(hud, bar, stage, pads);
 
-  /* 캔버스 크기: 보이는 폭에 맞추고 높이는 고정 비율 */
-  const W = Math.min(440, Math.max(260, stage.clientWidth || 360)), H = Math.round(W * 1.35), dpr = Math.min(2, window.devicePixelRatio || 1);
-  cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + "px"; cv.style.height = H + "px"; board.style.width = W + "px";
-  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const laneW = W / 4, hitY = H - 70, travel = 1.6 / speed;     // 노트가 판 위에서 판정선까지 오는 시간(초)
+  /* 캔버스 크기: 보이는 폭과, 아래 버튼이 화면 안에 남는 높이에 맞춘다. */
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const ctx = cv.getContext("2d");
+  let lastW = 0, lastH = 0, lastMaxW = 0, settled = 0;
+  const fitBoard = force => {
+   const viewH = (window.visualViewport && visualViewport.height) || innerHeight;
+   const maxW = Math.min(440, Math.max(200, stage.clientWidth || 320));
+   const top = stage.getBoundingClientRect().top;
+   const room = Math.floor(viewH - top - 88);
+   const W = Math.max(200, Math.min(maxW, Math.floor(Math.max(220, room) / 1.35)));
+   const H = Math.round(W * 1.35);
+   const sized = { W, H, laneW: W / 4, hitY: H - 70 };
+   const keep = { W: lastW, H: lastH, laneW: lastW / 4, hitY: lastH - 70 };
+   /* 시작 직후 한 번은 다시 맞춘다. 그 뒤에는 같은 크기거나, 주소창만 움직이고 버튼이 보이면 판을 유지한다. */
+   if (!force && settled && lastW && lastH && (lastW === W && lastH === H || (st && Math.abs(maxW - lastMaxW) < 2 && pads.getBoundingClientRect().bottom <= viewH + 4))) {
+    if (st) { st.W = lastW; st.H = lastH; st.laneW = lastW / 4; st.hitY = lastH - 70 }
+    return keep
+   }
+   cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + "px"; cv.style.height = H + "px"; board.style.width = W + "px";
+   pads.style.width = W + "px";
+   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+   if (st) { st.W = W; st.H = H; st.laneW = W / 4; st.hitY = H - 70 }
+   lastW = W; lastH = H; lastMaxW = maxW;
+   return sized
+  };
+  const sized = fitBoard(true);
+  requestAnimationFrame(() => { if (!st || !st.dead) { fitBoard(true); settled = 1 } });
+  const W = sized.W, H = sized.H, laneW = sized.laneW, hitY = sized.hitY, travel = 1.6 / speed;     // 노트가 판 위에서 판정선까지 오는 시간(초)
 
   aud.pause(); aud.currentTime = 0; aud.muted = false; aud.volume = typeof volGet === "function" ? volGet() : .9;
 
@@ -245,14 +269,17 @@ var SP_MINI = window.SP_MINI || (window.SP_MINI = {});
   st.onKey = ev => {
    if (!st || st.dead) return;
    if (ev.key === "Escape" || ev.key === "p" || ev.key === "P") { if (ev.repeat) return; ev.preventDefault(); ev.stopPropagation(); setPaused(!st.paused); return }
-   if (st.paused) { if (cfg.keys[ev.key] != null) ev.preventDefault(); return }
-   if (ev.repeat) return; const l = cfg.keys[ev.key]; if (l == null) return; ev.preventDefault(); press(l)
+   if (st.paused) { if (laneKey(ev.key) != null) ev.preventDefault(); return }
+   if (ev.repeat) return; const l = laneKey(ev.key); if (l == null) return; ev.preventDefault(); press(l)
   };
-  st.onUp = ev => { const l = cfg.keys[ev.key]; if (l != null && st) st.held[l] = 0 };
+  st.onUp = ev => { const l = laneKey(ev.key); if (l != null && st) st.held[l] = 0 };
   st.onVis = () => { if (document.hidden && st && !st.dead) setPaused(true) };
   window.addEventListener("keydown", st.onKey, { passive: false });
   window.addEventListener("keyup", st.onUp);
   document.addEventListener("visibilitychange", st.onVis);
+  st.onFit = () => { if (st && !st.dead) fitBoard() };
+  window.addEventListener("resize", st.onFit);
+  if (window.visualViewport) visualViewport.addEventListener("resize", st.onFit);
   st.raf = requestAnimationFrame(frame)
  }
 
@@ -487,6 +514,7 @@ var SP_MINI = window.SP_MINI || (window.SP_MINI = {});
   if (st.onKey) window.removeEventListener("keydown", st.onKey);
   if (st.onUp) window.removeEventListener("keyup", st.onUp);
   if (st.onVis) document.removeEventListener("visibilitychange", st.onVis);
+  if (st.onFit) { window.removeEventListener("resize", st.onFit); if (window.visualViewport) visualViewport.removeEventListener("resize", st.onFit) }
   st = null
  }
  function stop() { detach() }

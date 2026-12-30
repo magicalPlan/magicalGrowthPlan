@@ -8,7 +8,7 @@
    rank    [최소 비율, 등급] 위에서부터 처음 맞는 것.
    speed   노트가 떨어지는 속도(판 높이를 몇 초에 지나는지의 역수 배율). 선택지와 기본값.
    lead    노래가 시작되기 전 기다리는 시간(초). 이 동안 첫 노트가 내려온다.
-   keys    방향키 → 줄 번호(0 ← · 1 ↓ · 2 ↑ · 3 →). 휴대폰은 화면 아래 버튼으로 친다.
+   keys    키 → 줄 번호(0 ← · 1 ↓ · 2 ↑ · 3 →). 방향키와 WASD(A← S↓ W↑ D→). 휴대폰은 화면 아래 버튼으로 친다.
            게임이 시작된 뒤에는 판 안 오른쪽 위 금색 아이콘·Esc·P 로 멈출 수 있다.
 
    ── 노래 추가 (songs) ──────────────────────────────────
@@ -25,7 +25,7 @@ const CLARA={
  rank:[[.95,"S"],[.85,"A"],[.70,"B"],[.50,"C"],[0,"D"]],
  speed:{opts:[1,1.5,2,2.5],def:1.5},
  lead:2,
- keys:{ArrowLeft:0,ArrowDown:1,ArrowUp:2,ArrowRight:3},
+ keys:{ArrowLeft:0,ArrowDown:1,ArrowUp:2,ArrowRight:3,a:0,s:1,w:2,d:3},
  songs:[
   {id:"claras-ballare",nm:"Clara's Ballare",ds:"촛불이 흔들리는 무도회장, 클라라의 첫 번째 춤.",
    file:"/assets/music/claras-ballare.mp3",bpm:120,offset:0.043,

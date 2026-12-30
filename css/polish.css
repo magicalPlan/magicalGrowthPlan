@@ -1088,10 +1088,17 @@ html[data-theme="light"] .vn-sil-name{color:#5c4510}
 .mg-cnt{font-size:1.05rem;color:var(--gold,var(--hi));min-width:3.5em;text-align:right}
 .mg-bar{height:6px;margin:0 0 10px}
 /* 판: 가로·세로 뷰포트 안에 맞게. canvas 비트맵(600×dpr)이 레이아웃을 밀지 않도록 절대배치. */
-.mg-cv-wrap{position:relative;width:min(100%,520px,72dvh);max-width:100%;margin:0 auto;aspect-ratio:1/1;border:1px solid var(--ln);border-radius:var(--r);overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;
+.mg-cv-wrap{position:relative;width:min(100%,520px,72svh);max-width:100%;margin:0 auto;aspect-ratio:1/1;border:1px solid var(--ln);border-radius:var(--r);overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;
  background:linear-gradient(color-mix(in srgb,var(--ink) 4%,transparent) 1px,transparent 1px) 0 0/30px 30px,linear-gradient(90deg,color-mix(in srgb,var(--ink) 4%,transparent) 1px,transparent 1px) 0 0/30px 30px,color-mix(in srgb,var(--pn) 70%,#fff 6%)}
 .mg-cv{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;-webkit-user-select:none;user-select:none;cursor:crosshair}
-.mg-say{margin:8px 0 0;text-align:center;font-size:.88rem;color:var(--mu);min-height:1.3em}
+.mg-say{margin:8px 0 0;text-align:center;font-size:.88rem;color:var(--mu);min-height:2.6em}
+/* 미니게임 판이 떠 있는 동안 페이지 스크롤·주소창 때문에 화면이 흔들리지 않게 한다.
+   높이는 주소창이 오르내려도 잘 안 바뀌는 svh 를 쓴다. 결과 화면에서는 다시 스크롤한다. */
+html.mini-play{overflow:hidden;overscroll-behavior:none;height:100%;height:100svh;touch-action:none}
+html.mini-play body{overflow:hidden;overscroll-behavior:none;position:fixed;left:0;right:0;top:0;width:100%;height:100%;height:100svh;touch-action:none}
+html.mini-play h1,html.mini-play .sub,html.mini-play #mini-title,html.mini-play #mini-ds{display:none}
+/* 좁은 화면에서 초점 테두리가 버튼 밖으로 나가 화면을 옆으로 밀지 않게, 미니 화면 버튼은 안쪽에 그린다. */
+#v-mini :focus-visible,html.mini-play #nav :focus-visible{outline-offset:-2px}
 .mg-result{text-align:center;padding:6px 0 4px}
 .mg-res-k{margin:0;color:var(--mu);font-weight:700}
 .mg-res-n{margin:2px 0;font-size:2.4rem;font-weight:800;color:var(--gold,var(--hi))}

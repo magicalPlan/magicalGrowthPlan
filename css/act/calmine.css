@@ -18,13 +18,13 @@
 #mini-root.cm-root .cm-phase[hidden]{display:none!important}
 #mini-root.cm-root .cm-grid{
  display:grid;grid-template-columns:repeat(var(--cm-w,9),minmax(0,1fr));gap:3px;
- width:min(100%,360px);margin:0 auto;touch-action:manipulation;
+ width:min(100%,360px);margin:0 auto;touch-action:none;
  -webkit-user-select:none;user-select:none
 }
 #mini-root.cm-root .cm-cell{
  aspect-ratio:1;margin:0;padding:0;border:1px solid var(--ln);border-radius:6px;
  background:color-mix(in srgb,var(--ink) 8%,var(--pn));color:var(--ink);
- font:inherit;font-weight:700;font-size:clamp(.75rem,3.6vw,1rem);line-height:1;cursor:pointer
+ font:inherit;font-weight:700;font-size:clamp(.75rem,3.6vw,1rem);line-height:1;cursor:pointer;touch-action:none
 }
 #mini-root.cm-root.cm-flag-mode .cm-cell.hid{cursor:cell}
 #mini-root.cm-root .cm-cell.hid:active{filter:brightness(.96)}
@@ -50,9 +50,9 @@
  display:flex;gap:8px;justify-content:center;flex-wrap:wrap;
  margin:12px auto 0;width:min(100%,360px)
 }
-#mini-root.cm-root .cm-tools .cm-tool{min-width:7.5em}
+#mini-root.cm-root .cm-tools .cm-tool{min-width:7.5em;touch-action:none}
 #mini-root.cm-root .cm-tools .cm-tool.on{
- outline:2px solid var(--gold,var(--hi));outline-offset:1px;font-weight:700
+ outline:2px solid var(--gold,var(--hi));outline-offset:-2px;font-weight:700
 }
 #mini-root.cm-root .cm-tip{margin:10px 0 0;text-align:center}
 #mini-root.cm-root .cm-end{margin-top:12px;text-align:center}

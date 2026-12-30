@@ -22,7 +22,7 @@
 var SP_MINI = window.SP_MINI || (window.SP_MINI = {});
 (() => {
  /* polish 배포 캐시와 무관하게, 이 스크립트가 로드되면 판 CSS 를 직접 붙인다. */
- const CM_CSS_VER = "1.0.0.1";
+ const CM_CSS_VER = "1.0.0.3";
  function ensureCss() {
   if (document.getElementById("cm-mine-css")) return;
   const l = document.createElement("link");
