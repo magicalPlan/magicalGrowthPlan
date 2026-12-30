@@ -239,9 +239,10 @@ const EVENT_PACKS={
   egg:{nm:"태엽 달린 알",ic:"🧸",ds:"선물 상자 속에서 째깍거리는 알. 누군가 태엽을 감아 두었다. 태엽이 멈추기 전에 품어 주어야 한다.",leg:.03,lim:.18,rare:.30,ids:["antiquedolla","antiquedollb"]},
   /* 단계 공통값 → storyLock.n · CLP 목표/단계 (eventBindSteps). 숫자 변경은 여기만. */
   steps:[5000,10000,15000,20000],
+  /* storyLock: zero=클라라의 무도회 0점 횟수(stats.mgClaraZero). wait 는 잠금 때 보이는 문구. n 은 steps. */
   storyLock:[
    {id:"nutcracker-1"},
-   {id:"nutcracker-2"},
+   {id:"nutcracker-2",zero:200,wait:"무도회장에서 소란은 금물입니다!"},
    {id:"nutcracker-3"},
    {id:"nutcracker-4"}
   ],

@@ -657,6 +657,15 @@ img.av:not(#pv):not(#ev){cursor:zoom-in}
 .set-legal-links .set-fold-row{min-height:44px}
 button.set-fold-mark:hover{color:var(--ink)}
 .set-license-content{padding-top:10px}
+.oss-sec{margin:14px 0 0}
+.oss-h{margin:0 0 8px;font-family:"Gowun Batang","Noto Serif KR",serif;font-size:1rem;font-weight:700;color:#d8c79a;letter-spacing:.04em}
+.oss-list{margin:0;padding:0;list-style:none}
+.oss-item,.oss-empty{margin:0;padding:10px 0;border-top:1px solid var(--ln)}
+.oss-item:last-child,.oss-empty:last-child{border-bottom:1px solid var(--ln)}
+.oss-nm{display:block;font-size:.95rem;color:var(--ink)}
+.oss-cr,.oss-lic,.oss-ln,.oss-empty{margin:2px 0 0;font-size:.82rem;line-height:1.5;color:var(--mu)}
+.oss-ln a{color:#d8c79a}
+html[data-theme="light"] .oss-h,html[data-theme="light"] .oss-ln a{color:#6b5216}
 /* 이용약관·개인정보 등 법률 문서 dialog. 본문만 스크롤. */
 .set-dialog{width:min(560px,calc(100% - 32px));max-height:min(80dvh,720px);padding:0;border:1px solid #b89b5e88;border-radius:16px;color:var(--ink);background:var(--pn);box-shadow:0 16px 48px #0009}
 .set-dialog[open]{display:flex;flex-direction:column;overflow:hidden}

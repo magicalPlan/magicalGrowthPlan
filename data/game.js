@@ -38,6 +38,8 @@
    const FB_STORAGE_BUCKET="magical-growth.firebasestorage.app";
    /* 회원 탈퇴 Cloud Function (asia-southeast1). js/setting/setting.js leaveAccount 가 호출. */
    const FB_LEAVE_URL="https://asia-southeast1-magical-growth.cloudfunctions.net/accountLeave";
+   /* 클라라의 무도회 최고 점수. js/act/mini/clara.js 가 판이 끝난 뒤에만 부른다. */
+   const FB_CLARA_URL="https://asia-southeast1-magical-growth.cloudfunctions.net/mgClaraSubmit";
    /* 등록자 미러 강제 맞춤 (운영자). js/notice.js rosterMirrorCall. 캐릭터는 안 바꿈.
       평시: 공개 카드는 저장할 때 클라 pubSync 가 맞춘다. 이름 명부 who 는 검색용 이름·레벨·칭호·전투력만 whoPut 이 맞춘다.
       rosterMirrorSync 는 어긋난 공개 카드·명부를 계정 기준으로 다시 쓸 때만 쓴다. */

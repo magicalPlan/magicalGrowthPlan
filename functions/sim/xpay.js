@@ -29,15 +29,16 @@ function marchPayErr(e) {
    참가자 지급 영수증에 ok:1 이 찍힌 직후에만 +1 → 재시도(applyMarchPay 가 영수증으로 true)에서도 두 번 세지 않는다.
    누가 올렸는지는 남기지 않는다. 실패해도 지급에는 영향 없다.
    삭제할 때: 이 블록, grantMarchCore 안의 hmAddMarch 호출 두 줄, 아래 require 를 지운 뒤 Functions 재배포. */
-const {ServerValue} = require("firebase-admin/database");
-const HM_FROM = Date.UTC(2026, 11, 20, 15);
-const HM_TO = Date.UTC(2026, 11, 27, 8);
-async function hmAddMarch(db, now) {
-  if (now < HM_FROM || now >= HM_TO) return;
-  try {
-    await db.ref("tally/clue/harmotion-2612").update({n: ServerValue.increment(1), march: ServerValue.increment(1)});
-  } catch (e) { /* 집계 실패는 무시 */ }
-}
+// 집계 종료. 합계를 더 올리지 않는다.
+// const {ServerValue} = require("firebase-admin/database");
+// const HM_FROM = Date.UTC(2026, 11, 20, 15);
+// const HM_TO = Date.UTC(2026, 11, 27, 8);
+// async function hmAddMarch(db, now) {
+//   if (now < HM_FROM || now >= HM_TO) return;
+//   try {
+//     await db.ref("tally/clue/harmotion-2612").update({n: ServerValue.increment(1), march: ServerValue.increment(1)});
+//   } catch (e) { /* 집계 실패는 무시 */ }
+// }
 /* ── [임시 · 2026-12-28 삭제] 하모시온 끝. 여기까지 지운다 ─────────────────────────────────────────────────────── */
 
 const SOLO_M = 1, SOLO_RW_G = 40;
@@ -264,7 +265,7 @@ async function grantMarchCore(db, s, i, doc) {
       }
       await payRef.update({ok: 1});
       await addGuildMarch(db, boost && boost.c, now); /* 협회 시즌 목표 */
-      await hmAddMarch(db, now); /* [임시] 하모시온 집계 · 2026-12-28 삭제 */
+      /* await hmAddMarch(db, now); */ /* [임시] 하모시온 집계 · 2026-12-28 삭제 */
     } catch (e) {
       marchPayLog("pay-apply", {s, i, uid, grantKey, applied: applied ? 1 : 0, err: marchPayErr(e)});
       if (!applied) {
@@ -278,7 +279,7 @@ async function grantMarchCore(db, s, i, doc) {
         try {
           await payRef.update({ok: 1});
           await addGuildMarch(db, boost && boost.c, now); /* 협회 시즌 목표 */
-          await hmAddMarch(db, now); /* [임시] 하모시온 집계 · 2026-12-28 삭제 */
+          /* await hmAddMarch(db, now); */ /* [임시] 하모시온 집계 · 2026-12-28 삭제 */
         } catch (e2) {
           marchPayLog("pay-ok", {s, i, uid, grantKey, err: marchPayErr(e2)});
         }

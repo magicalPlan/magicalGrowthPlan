@@ -1,5 +1,6 @@
 /* ─────────────────────────────────────────────────────────────────────────────
    [임시 · 2026-12-28 삭제] 하모시온 집계.
+   집계 종료. 쓰기(hmAdd·HM_FROM·HM_TO·HM_KEYS·hmOn)는 주석 처리했다. 읽기(hmRead)는 화면 합계 표시에 쓴다.
    목적: 2026-12-21 00:00 ~ 12-27 17:00(KST) 동안 활동량을 정량으로 추산하는 일회성 카운터.
    누가 올렸는지는 남기지 않는다. increment 만 한다.
    저장: RTDB tally/clue/harmotion-2612 = {n, march, clue, lh, pex, dlv, dq, boss, wave}.
@@ -25,16 +26,17 @@
      4. 삭제: functions/sim/xpay.js 의 [임시] 블록과 hmAddMarch 호출 두 줄(Functions 재배포).
      5. 보상은 수동 지급. RTDB 칸은 지급과 분석이 끝난 뒤 콘솔에서 지운다.
    ───────────────────────────────────────────────────────────────────────────── */
-const HM_FROM=Date.UTC(2026,11,20,15);   /* 2026-12-21 00:00 KST */
-const HM_TO=Date.UTC(2026,11,27,8);      /* 2026-12-27 17:00 KST */
+// 집계 종료. 합계를 더 올리지 않는다.
+// const HM_FROM=Date.UTC(2026,11,20,15);   /* 2026-12-21 00:00 KST */
+// const HM_TO=Date.UTC(2026,11,27,8);      /* 2026-12-27 17:00 KST */
+// const HM_KEYS=["clue","lh","pex","dlv","dq","boss","wave"];
+// const hmOn=()=>{const t=Date.now();return t>=HM_FROM&&t<HM_TO};
+// function hmAdd(key,n){
+//  n=n==null?1:Math.trunc(Number(n)||0);
+//  if(HM_KEYS.indexOf(key)<0||n<=0||!hmOn()||!DB||!UID||typeof XON==="function"&&!XON())return;
+//  const inc=()=>typeof apiInc==="function"?apiInc(n):{".sv":{"increment":n}};
+//  DB.doc(HM_PATH).patch({n:inc(),[key]:inc()}).catch(()=>{})}
 const HM_PATH="tally/clue/harmotion-2612";
-const HM_KEYS=["clue","lh","pex","dlv","dq","boss","wave"];
-const hmOn=()=>{const t=Date.now();return t>=HM_FROM&&t<HM_TO};
-function hmAdd(key,n){
- n=n==null?1:Math.trunc(Number(n)||0);
- if(HM_KEYS.indexOf(key)<0||n<=0||!hmOn()||!DB||!UID||typeof XON==="function"&&!XON())return;
- const inc=()=>typeof apiInc==="function"?apiInc(n):{".sv":{"increment":n}};
- DB.doc(HM_PATH).patch({n:inc(),[key]:inc()}).catch(()=>{})}
 async function hmRead(){
  if(!DB||typeof XON==="function"&&!XON())return null;
  try{const s=await DB.doc(HM_PATH).get(),v=s.exists?s.data():null;return Math.max(0,Number(v&&v.n)||0)}catch(e){return null}}
