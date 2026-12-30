@@ -14,5 +14,6 @@ const SPECIAL_CATS=[
 ];
 const SPECIAL_GAMES=[
  {id:"calowell_mine",path:"request/minigame2",cat:"daily",nm:"⛏ 칼로웰 채굴 아르바이트",src:(typeof includeRoot==="function"?includeRoot("/js/act/mini/calowell-mine.js"):"/js/act/mini/calowell-mine.js"),ds:"9×9 갱도에서 광석을 피해 주변 돌을 캐보자. 하루 세 번까지 요새 철광석을 받을 수 있다."},
- {id:"flanders",path:"request/minigame1",cat:"mini",nm:"🎨 플랜더스의 밑그림",src:(typeof includeRoot==="function"?includeRoot("/js/act/mini/demo.js"):"/js/act/mini/demo.js"),data:(typeof includeRoot==="function"?includeRoot("/data/act/mini/flanders.js"):"/data/act/mini/flanders.js"),ds:"1분 동안 흐릿한 밑그림 선을 최대한 많이 따라 그린다. 한 판 최고 장수로 랭킹이 매겨진다."}
+ {id:"flanders",path:"request/minigame1",cat:"mini",nm:"🎨 플랜더스의 밑그림",src:(typeof includeRoot==="function"?includeRoot("/js/act/mini/demo.js"):"/js/act/mini/demo.js"),data:(typeof includeRoot==="function"?includeRoot("/data/act/mini/flanders.js"):"/data/act/mini/flanders.js"),ds:"1분 동안 흐릿한 밑그림 선을 최대한 많이 따라 그린다. 한 판 최고 장수로 랭킹이 매겨진다."},
+ {id:"clara",path:"request/minigame3",cat:"mini",nm:"🎻 클라라의 무도회",src:(typeof includeRoot==="function"?includeRoot("/js/act/mini/clara.js"):"/js/act/mini/clara.js"),data:(typeof includeRoot==="function"?includeRoot("/data/act/mini/clara.js"):"/data/act/mini/clara.js"),ds:"음악에 맞춰 내려오는 화살표를 방향키로 밟는 리듬게임. 첫 곡 'Clara's Ballare'."}
 ];

@@ -1,0 +1,55 @@
+/* 특별 의뢰 › 클라라의 무도회(js/act/mini/clara.js). 게임 파일이 불러올 때 스스로 붙인다.
+   무도회장: 깊은 와인빛 바탕, 금빛 판정선, 줄마다 장미·하늘·민트·호박색 화살표. */
+.cl-root{--cl-bg:#1a0f1c;--cl-gold:#e8c878;--cl-wine:#6b1f3a;--cl-ink:#f5ecdc;--cl-mu:#b9a7b8;
+ --cl-l0:#f078a0;--cl-l1:#78aaf0;--cl-l2:#82d2a0;--cl-l3:#ebbe64;
+ border:1px solid color-mix(in srgb,var(--cl-gold) 40%,transparent)!important;border-radius:16px;padding:16px;
+ background:radial-gradient(120% 60% at 50% 0,color-mix(in srgb,var(--cl-wine) 55%,transparent),transparent 70%),var(--cl-bg);color:var(--cl-ink)}
+html[data-theme="light"] .cl-root{--cl-bg:#fbf3ea;--cl-gold:#a8802c;--cl-wine:#e8c4cf;--cl-ink:#3a2030;--cl-mu:#7d6672}
+.cl-hero{text-align:center;padding:4px 0 10px}
+.cl-kicker{margin:0;font-size:.78rem;color:var(--cl-gold);letter-spacing:.04em}
+.cl-title{margin:2px 0 4px;font-family:"Gowun Batang",serif;font-size:1.6rem;color:var(--cl-ink)}
+.cl-lead{margin:0 auto;max-width:34em;font-size:.88rem;color:var(--cl-mu)}
+.cl-sec{margin:14px 0 6px;font-size:.84rem;font-weight:700;color:var(--cl-gold)}
+.cl-songs,.cl-diffs{display:grid;gap:8px}
+.cl-diffs{grid-template-columns:repeat(3,minmax(0,1fr))}
+.cl-song,.cl-diff{display:flex;flex-direction:column;gap:2px;text-align:left;padding:11px 13px;font:inherit;color:var(--cl-ink);cursor:pointer;border-radius:12px;
+ border:1px solid color-mix(in srgb,var(--cl-gold) 30%,transparent);background:color-mix(in srgb,var(--cl-ink) 5%,transparent)}
+.cl-song small,.cl-diff small{color:var(--cl-mu);font-size:.78rem}
+.cl-song.on,.cl-diff.on{border-color:var(--cl-gold);background:color-mix(in srgb,var(--cl-gold) 16%,transparent);box-shadow:0 0 14px color-mix(in srgb,var(--cl-gold) 25%,transparent)}
+.cl-diff{text-align:center;align-items:center}
+.cl-diff.d-easy b{color:var(--cl-l2)}.cl-diff.d-normal b{color:var(--cl-l1)}.cl-diff.d-hard b{color:var(--cl-l0)}
+.cl-speeds{display:flex;gap:6px;flex-wrap:wrap}
+.cl-spd{flex:0 0 auto;min-width:64px}
+.cl-go{margin-top:16px}
+.cl-keys{margin:8px 0 0;text-align:center}
+.cl-loading{text-align:center;padding:40px 0}
+/* 플레이 */
+.cl-hud{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:6px}
+.cl-nm{font-size:.84rem;color:var(--cl-mu);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cl-score{font-size:1.3rem;color:var(--cl-gold);font-variant-numeric:tabular-nums}
+.cl-bar{height:5px;margin:0 0 10px}
+.cl-bar i{background:var(--cl-gold)!important}
+.cl-stage{position:relative;display:flex;justify-content:center}
+.cl-cv{display:block;max-width:100%;border-radius:12px;background:linear-gradient(180deg,#120914,#2a1225 75%,#3a1830);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cl-gold) 35%,transparent);touch-action:none}
+.cl-judge{position:absolute;left:0;right:0;top:38%;text-align:center;font:800 1.5rem/1 "Gowun Batang",serif;letter-spacing:.06em;opacity:0;pointer-events:none;text-shadow:0 0 12px currentColor}
+.cl-judge.pop{animation:cl-pop .45s ease-out}
+.j-perfect{color:#ffe08a}.j-great{color:#8fd3ff}.j-good{color:#9fe0b0}.j-miss{color:#ff8a9a}
+@keyframes cl-pop{0%{opacity:1;transform:scale(1.25)}60%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1)}}
+.cl-combo-n{position:absolute;left:0;right:0;top:48%;text-align:center;font-weight:700;color:var(--cl-ink);opacity:.85;pointer-events:none;font-variant-numeric:tabular-nums}
+.cl-pads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;max-width:440px;margin:10px auto 0}
+.cl-pad{min-height:52px;font-weight:700;font-size:1.45rem;line-height:1;border-radius:12px;cursor:pointer;color:var(--cl-ink);background:color-mix(in srgb,var(--c) 18%,transparent);border:1px solid var(--c);touch-action:none;user-select:none}
+.cl-pad.l0{--c:var(--cl-l0)}.cl-pad.l1{--c:var(--cl-l1)}.cl-pad.l2{--c:var(--cl-l2)}.cl-pad.l3{--c:var(--cl-l3)}
+.cl-pad.on{background:color-mix(in srgb,var(--c) 55%,transparent)}
+.cl-quit{display:block;margin:10px auto 0;flex:0 0 auto;min-width:0;padding:7px 14px}
+/* 결과 */
+.cl-result{text-align:center;padding:8px 0}
+.cl-rank{margin:6px 0 0;font:800 4rem/1 "Gowun Batang",serif;color:var(--cl-gold);text-shadow:0 0 24px color-mix(in srgb,var(--cl-gold) 50%,transparent)}
+.cl-rank.r-S{color:#ffe08a}.cl-rank.r-D{color:var(--cl-mu);text-shadow:none}
+.cl-res-score{margin:4px 0;font-size:1.4rem;font-weight:700}
+.cl-counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px 0}
+.cl-cnt{padding:8px 4px;border-radius:10px;background:color-mix(in srgb,var(--cl-ink) 6%,transparent)}
+.cl-cnt small{display:block;font-size:.72rem;font-weight:700}
+.cl-cnt b{font-size:1.15rem;color:var(--cl-ink)}
+.cl-btns{display:flex;gap:8px;flex-wrap:wrap}.cl-btns .btn{flex:1 1 140px;margin-top:0}
+@media (prefers-reduced-motion:reduce){.cl-judge.pop{animation:none;opacity:1}}
+@media (max-width:420px){.cl-root{padding:12px}.cl-diffs{gap:6px}.cl-title{font-size:1.35rem}}
