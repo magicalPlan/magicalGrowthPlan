@@ -24,6 +24,7 @@ const {createWfLightGo} = require("./wf-light");
 const {createGuildGo} = require("./guild");
 const {createPeqDm} = require("./peq-dm");
 const {createMgFlandersSubmit} = require("./mg-flanders");
+const {createMgClaraSubmit} = require("./mg-clara");
 const {createCalmineGo} = require("./calmine");
 const {createAccountLeave} = require("./leave");
 const {createRosterMirrorSync} = require("./roster-mirror");
@@ -99,6 +100,9 @@ exports.peqDm = createPeqDm(getDatabase);
 
 /* 플랜더스 밑그림: go 제출 → play 세션 확인 후 rank·total_amount increment. 클라는 합계 직접 불가. */
 exports.mgFlandersSubmit = createMgFlandersSubmit(getDatabase);
+
+/* 클라라의 무도회: 판이 끝난 뒤 최고 점수만 Firestore ranking/minigame/clara 에 남긴다. */
+exports.mgClaraSubmit = createMgClaraSubmit();
 
 /* 칼로웰 채굴 아르바이트: calmine/go → cmN++ · 요새 철광석. 자정 리셋은 rfReset·calmine-daily. */
 exports.calmineGo = createCalmineGo(getDatabase);

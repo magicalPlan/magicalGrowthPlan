@@ -220,7 +220,6 @@ function fsdb(projectId,databaseId){
   select:fields=>Q(c,{...o,sel:fields}),
   grab:async()=>{
    const structuredQuery={
-    from:[{collectionId:c}],
     limit:o.l||50
    };
    if(o.sel&&o.sel.length)structuredQuery.select={fields:o.sel.map(f=>({fieldPath:f}))};
@@ -240,13 +239,17 @@ function fsdb(projectId,databaseId){
    if(o.after&&o.after.length&&structuredQuery.orderBy){
     const vals=o.after.map((v,i)=>{
      if(structuredQuery.orderBy[i]&&structuredQuery.orderBy[i].field.fieldPath==="__name__")
-      return{referenceValue:docRes(c+"/"+String(v).split("/").pop())};
+      return{referenceValue:docRes(String(c||"").replace(/\/+$/,"")+"/"+String(v).split("/").pop())};
      return enc(v);
     });
     /* before:false → 커서 값 바로 뒤(startAfter). */
     structuredQuery.startAt={values:vals,before:false};
    }
-   const url=root+":runQuery"+qAuth();
+   const colParts=String(c||"").replace(/^\/+|\/+$/g,"").split("/").filter(Boolean);
+   const colId=colParts.pop()||String(c||"");
+   const colParent=colParts.join("/");
+   structuredQuery.from=[{collectionId:colId}];
+   const url=root+(colParent?"/"+colParent.split("/").map(encodeURIComponent).join("/"):"")+":runQuery"+qAuth();
    const r=await fx(url,{method:"POST",headers:hdr(),body:JSON.stringify({structuredQuery})});
    if(!r.ok){let t="";try{t=await r.text()}catch(e){}throw new Error(r.status+(t?" "+String(t).replace(/\s+/g," ").slice(0,120):""))}
    const rows=await r.json();

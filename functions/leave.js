@@ -138,6 +138,10 @@ async function wipeAccount(db, uid, opt) {
     await whoFsDelete(uid);
     mark("whoFs", true);
   } catch (e) { mark("whoFs", false); }
+  try {
+    await fs().doc("ranking/minigame/clara/" + uid).delete();
+    mark("claraRank", true);
+  } catch (e) { mark("claraRank", false); }
 
   const simple = [
     ["accounts/" + uid, "accounts"],

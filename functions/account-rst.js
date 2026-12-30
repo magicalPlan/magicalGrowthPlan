@@ -160,6 +160,7 @@ async function rstOneAccount(db, uid, rstId, season) {
     delQuiet(db, "rooms/xa" + uid),
     delQuiet(db, "rooms/xr/" + uid),
     delQuiet(db, "event_minigame/flanders/rank/" + uid),
+    (async () => { try { await require("./fs-meta").fs().doc("ranking/minigame/clara/" + uid).delete(); } catch (e) { /* */ } })(),
     delQuiet(db, "shady/go/" + uid),
     accDeleteKind(db, uid, "shadypay"),
     delQuiet(db, "craft/go/" + uid),

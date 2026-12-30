@@ -75,8 +75,8 @@ function clpRwTxt(r){const b=[];if(r.g)b.push("골드 "+r.g);if(r.m)b.push("마�
  Object.entries(r.mat||{}).forEach(([id,k])=>b.push((typeof cfName==="function"?cfName(id):id)+" "+k));
  if(r.evEgg){const egg=typeof EVENT!=="undefined"&&EVENT&&EVENT.egg,E=clpEvEggMeta(egg&&egg.inv);b.push((E?E.nm:"이벤트 알")+" "+r.evEgg)}return b.join(", ")}
 
-/* 잠긴 이야기. 합계(n)가 되면 행을 그리고, storyFlag(합계+날짜+밑그림 mg)가 true 일 때만 '스토리 보기'로 연다.
-   날짜·밑그림만 남았으면 잠금 안내. 글은 STORY_INDEX_URL→chapters/*.json, 합계는 CLPN·MGN.
+/* 잠긴 이야기. 합계(n)가 되면 행을 그리고, storyFlag(합계+날짜+밑그림 mg+0점 횟수)가 true 일 때만 '스토리 보기'로 연다.
+   날짜·밑그림·0점만 남았으면 잠금 안내. lock.wait 가 있으면 그 문구만 보인다. 글은 STORY_INDEX_URL→chapters/*.json, 합계는 CLPN·MGN.
    반환: { chapters:[{id,title,lead,world,shards}], shards:[...평탄...] }. 옛 단일 {shards} 파일도 받는다. */
 let storyBook=null,storyBookP=null,clpStoryGen=0,MGN=0,mgnAt=0,mgnPath="";
 function storyIndexBase(url){const bare=String(url||"").split("?")[0];const i=bare.lastIndexOf("/");const fb=typeof includeRoot==="function"?includeRoot("/data/story/"):"/data/story/";return i>=0?bare.slice(0,i+1):fb}
@@ -102,6 +102,7 @@ function mgTotalLoad(force){const lock=(typeof STORY_LOCK!=="undefined"&&STORY_L
 function clpStoryWaitTxt(lock,now,mg){const bits=[];
  if(lock.at!=null&&(Number(now)||0)<lock.at&&typeof storyAtTxt==="function"){const at=storyAtTxt(lock.at);if(at)bits.push(at+"에 열림")}
  if(lock.mg!=null&&(Number(mg)||0)<(Number(lock.mg)||0)){const need=Math.max(0,(Number(lock.mg)||0)-(Number(mg)||0));bits.push("밑그림 합계 "+need.toLocaleString()+"장 남음")}
+ if(lock.zero!=null){const got=typeof storyZeroGot==="function"?storyZeroGot():0;if(got<(Number(lock.zero)||0)){if(lock.wait)return "🔒 "+String(lock.wait);bits.push("아직 잠겨 있다")}}
  return bits.length?"🔒 "+bits.join(" · "):"🔒 아직 잠겨 있다"}
 function clpStories(host){if(!host||typeof STORY_LOCK==="undefined"||typeof storyReachN!=="function")return;
  const now=Date.now(),rows=STORY_LOCK.filter(lock=>storyReachN(lock,CLPN));if(!rows.length)return;

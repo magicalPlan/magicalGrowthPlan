@@ -11,6 +11,7 @@ const tiName = (id, fb) => {
 /* 설명문 + 진행도.
    · 빛을 읽는(wf_light14): 등대의 빛 최고 연속일 / 14
    · 그림쟁이(flanders_mg100): 플랜더스 밑그림 플레이 횟수 / 100
+   · 성공적인 데뷔탕트(clara_debut): 클라라의 무도회 5만 점 이상 횟수 / 30
    · 대련장의 패왕(du_30): 대련 승리 / 30
    · 희망으로 향하는(wf_light28·히든): 등대의 빛 최고 연속일 / 25 (id 의 28 은 옛 기준. 이미 받은 사람 기록이라 바꾸지 않는다)
    · 찬탈자(s_usurper·히든): 절망의 마인 공격 횟수 / 50
@@ -20,6 +21,7 @@ const TITLE_PROG = {
    wf_light14: ["wfLightMax", 14],
    wf_light28: ["wfLightMax", 25],
    flanders_mg100: ["mgFlanders", 100],
+   clara_debut: ["mgClara50k", 30],
    du_30: ["duW", 30],
    s_usurper: ["witchHits", 50],
    mw_0: ["mw0", 200],

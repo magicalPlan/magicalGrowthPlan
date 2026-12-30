@@ -18,6 +18,10 @@ const TITLE_RECORD=[
 ["march_500","두려움을 모르는","매지컬 마치를 500번 클리어했다.",c=>(c.stats?.huntsWon||0)>=500],
 ["clp_100","단서 수집가","단서 조각을 100개 찾았다.",c=>(c.stats?.clpN||0)>=100],
 ["clp_goal","드러난 진실","모두와 함께 단서 조각을 모아 숨겨진 진실에 닿았다.",c=>!!c.stats?.clpGoal],
+/* 클라라의 무도회: 한 판 5만 점 이상. 횟수는 js/act/mini/clara.js 가 stats.mgClara50k 에 올린다. 진행도 js/titles/titles.js */
+["clara_debut","성공적인 데뷔탕트","클라라의 무도회에서 5만 점 이상을 30번 얻었다.",c=>(c.stats&&c.stats.mgClara50k||0)>=30],
+/* 첫 0점. 횟수는 js/act/mini/clara.js stats.mgClaraZero. 칭호가 있으면 nutcracker-middle 플래그를 켠다. */
+["clara_crash","쨍그랑!","단 건 부수고 쓴 걸 삼키며.",c=>(c.stats&&c.stats.mgClaraZero||0)>=1],
 /* 이벤트 전용 칭호(pet_snow · pet_flanders 등)는 data/event/pack.js EVENT_PACKS[].titles → EVENT_TITLES. */
 ["pet_dex","사역마 박사","서로 다른 사역마를 3종 이상 만났다.",c=>Object.keys(c.petSeen||{}).length>=3],
 ["boss_read","간파의 눈","보스의 패턴에 맞는 대응으로 20번 공격했다.",c=>((c.stats||{}).bossRead||0)>=20],
