@@ -21,7 +21,7 @@
    ─────────────────────────────────────────────────────── */
 var SP_MINI = window.SP_MINI || (window.SP_MINI = {});
 (() => {
- const CSS_VER = "1.0.0.17";
+ const CSS_VER = "1.0.0.18";
  const RANK_PATH = "ranking/minigame/clara";
  const RANK_TOP = 10;
  let rankRows = null, rankBest = null;
@@ -233,11 +233,34 @@ var SP_MINI = window.SP_MINI || (window.SP_MINI = {});
   }
   root.append(hud, bar, stage, pads);
 
-  /* 캔버스 크기: 보이는 폭에 맞추고 높이는 고정 비율 */
-  const W = Math.min(440, Math.max(260, stage.clientWidth || 360)), H = Math.round(W * 1.35), dpr = Math.min(2, window.devicePixelRatio || 1);
-  cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + "px"; cv.style.height = H + "px"; board.style.width = W + "px";
-  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const laneW = W / 4, hitY = H - 70, travel = 1.6 / speed;     // 노트가 판 위에서 판정선까지 오는 시간(초)
+  /* 캔버스 크기: 보이는 폭과, 아래 버튼이 화면 안에 남는 높이에 맞춘다. */
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const ctx = cv.getContext("2d");
+  let lastW = 0, lastH = 0, lastMaxW = 0, settled = 0;
+  const fitBoard = force => {
+   const viewH = (window.visualViewport && visualViewport.height) || innerHeight;
+   const maxW = Math.min(440, Math.max(200, stage.clientWidth || 320));
+   const top = stage.getBoundingClientRect().top;
+   const room = Math.floor(viewH - top - 88);
+   const W = Math.max(200, Math.min(maxW, Math.floor(Math.max(220, room) / 1.35)));
+   const H = Math.round(W * 1.35);
+   const sized = { W, H, laneW: W / 4, hitY: H - 70 };
+   const keep = { W: lastW, H: lastH, laneW: lastW / 4, hitY: lastH - 70 };
+   /* 시작 직후 한 번은 다시 맞춘다. 그 뒤에는 같은 크기거나, 주소창만 움직이고 버튼이 보이면 판을 유지한다. */
+   if (!force && settled && lastW && lastH && (lastW === W && lastH === H || (st && Math.abs(maxW - lastMaxW) < 2 && pads.getBoundingClientRect().bottom <= viewH + 4))) {
+    if (st) { st.W = lastW; st.H = lastH; st.laneW = lastW / 4; st.hitY = lastH - 70 }
+    return keep
+   }
+   cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + "px"; cv.style.height = H + "px"; board.style.width = W + "px";
+   pads.style.width = W + "px";
+   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+   if (st) { st.W = W; st.H = H; st.laneW = W / 4; st.hitY = H - 70 }
+   lastW = W; lastH = H; lastMaxW = maxW;
+   return sized
+  };
+  const sized = fitBoard(true);
+  requestAnimationFrame(() => { if (!st || !st.dead) { fitBoard(true); settled = 1 } });
+  const W = sized.W, H = sized.H, laneW = sized.laneW, hitY = sized.hitY, travel = 1.6 / speed;     // 노트가 판 위에서 판정선까지 오는 시간(초)
 
   aud.pause(); aud.currentTime = 0; aud.muted = false; aud.volume = typeof volGet === "function" ? volGet() : .9;
 
@@ -253,6 +276,9 @@ var SP_MINI = window.SP_MINI || (window.SP_MINI = {});
   window.addEventListener("keydown", st.onKey, { passive: false });
   window.addEventListener("keyup", st.onUp);
   document.addEventListener("visibilitychange", st.onVis);
+  st.onFit = () => { if (st && !st.dead) fitBoard() };
+  window.addEventListener("resize", st.onFit);
+  if (window.visualViewport) visualViewport.addEventListener("resize", st.onFit);
   st.raf = requestAnimationFrame(frame)
  }
 
@@ -487,6 +513,7 @@ var SP_MINI = window.SP_MINI || (window.SP_MINI = {});
   if (st.onKey) window.removeEventListener("keydown", st.onKey);
   if (st.onUp) window.removeEventListener("keyup", st.onUp);
   if (st.onVis) document.removeEventListener("visibilitychange", st.onVis);
+  if (st.onFit) { window.removeEventListener("resize", st.onFit); if (window.visualViewport) visualViewport.removeEventListener("resize", st.onFit) }
   st = null
  }
  function stop() { detach() }

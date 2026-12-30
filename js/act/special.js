@@ -24,6 +24,27 @@ function spMiniStop(){
  const id=spCur&&spCur.id;
  const m=typeof SP_MINI!=="undefined"&&id&&SP_MINI[id];
  if(m&&typeof m.stop==="function"){try{m.stop()}catch(e){}}
+ spMiniPlaySync()
+}
+/* 판이 떠 있으면 mini-play. 결과 화면에서는 풀어 다시 스크롤한다. css/polish.css */
+let spMiniPlayY=0
+function spMiniPlaySync(){
+ const mini=$("#v-mini"), root=$("#mini-root");
+ const on=!!(mini&&!mini.hidden&&root&&(root.querySelector(".cl-stage")||root.querySelector(".mg-cv-wrap")||(root.classList.contains("cm-root")&&root.querySelector(".cm-grid")&&!root.querySelector(".cm-end"))));
+ const html=document.documentElement, was=html.classList.contains("mini-play");
+ if(on&&!was) spMiniPlayY=window.scrollY||window.pageYOffset||0;
+ html.classList.toggle("mini-play", on);
+ if(document.body) document.body.classList.toggle("mini-play", on);
+ if(!on&&was) window.scrollTo(0, spMiniPlayY)
+}
+function spMiniPlayWatch(){
+ const mini=$("#v-mini"), root=$("#mini-root");
+ if(!mini||!root||root._spPlayWatch)return;
+ root._spPlayWatch=1;
+ const obs=new MutationObserver(()=>spMiniPlaySync());
+ obs.observe(root,{childList:true,subtree:true});
+ obs.observe(mini,{attributes:true,attributeFilter:["hidden"]});
+ spMiniPlaySync()
 }
 
 function spGames(){
@@ -163,6 +184,7 @@ function specialPlay(id,push){
    스크립트는 SP_MINI[g.id] = {mount(root,g), stop()} 를 등록한다. 없으면 자리 안내만 보인다. */
 const spMiniJs={}
 function spMiniLoad(g,root){
+ spMiniPlayWatch();
  const go=()=>{
   if(!root.isConnected||!spCur||spCur.id!==g.id)return
   const m=typeof SP_MINI!=="undefined"&&SP_MINI[g.id]
