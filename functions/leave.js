@@ -2,7 +2,7 @@
    POST /accountLeave  Authorization: Bearer <idToken>
    body(JSON, 선택): { id: "로그인아이디" }  — Firestore mail/{id}·elogin 정리용
    · Admin SDK 로 RTDB 관련 칸 + Firestore mail·elogin 을 지운 뒤 Auth deleteUser.
-   · 필수: 친구(상대 fr·fq·fo·fmsg·res), 이메일(mail·elogin).
+   · 필수: 친구(상대 fr·fq·fo·fmsg·res), 이메일(mail·elogin), 협회 명부·인원 수·채팅 권한(gmem).
    · 남김: 게시판/chat 본문, 진행 중 대련 xb, 마을 기여(vfac·vfactop·guard) — 탈퇴 비용 대비 영향 작아 생략.
    배포: firebase deploy --only functions:accountLeave */
 "use strict";
@@ -12,6 +12,7 @@ const {onRequest} = require("firebase-functions/v2/https");
 const {getAuth} = require("firebase-admin/auth");
 const {fs, mailDummy, mailKey, okId, DUMMY_SUF} = require("./fs-meta");
 const {clearUserPics} = require("./pics");
+const {applyGuildWipe, GUILD_IDS} = require("./account/guild-join");
 
 const CHUNK = 80;
 
@@ -65,6 +66,16 @@ async function clearRooms(db, uid) {
   await delPath(db, "rooms/xd" + uid);
 }
 
+/* 협회 명부·인원 수·채팅 권한. 계정 문서를 지우기 전에 끝낸다. 실패하면 계정을 남겨 다시 시도한다. */
+async function clearGuild(db, uid) {
+  await applyGuildWipe(uid);
+  for (let i = 0; i < GUILD_IDS.length; i++) {
+    await db.ref("gmem/" + GUILD_IDS[i] + "/" + uid).remove();
+  }
+  try { await db.ref("guild/go/" + uid).remove(); } catch (e) { /* */ }
+  try { await db.ref("guild/out/" + uid).remove(); } catch (e) { /* */ }
+}
+
 async function clearMail(idHint, authEmail) {
   const fire = fs();
   let id = okId(idHint);
@@ -109,7 +120,14 @@ async function wipeAccount(db, uid, opt) {
     c = sn.exists() ? sn.val() : null;
   } catch (e) { c = null; }
 
-  /* 필수: 친구·이메일 — 실패하면 Auth 삭제 전에 호출측에서 막는다. */
+  let guildOk = false;
+  try {
+    await clearGuild(db, uid);
+    guildOk = true;
+    mark("guild", true);
+  } catch (e) { mark("guild", false); }
+
+  /* 필수: 친구·이메일·협회 — 실패하면 Auth 삭제 전에 호출측에서 막는다. */
   try { await clearFriends(db, uid, c || {}); mark("friends", true); }
   catch (e) { mark("friends", false); }
 
@@ -173,7 +191,10 @@ async function wipeAccount(db, uid, opt) {
     ["event_minigame/flanders/play/" + uid, "flanders/play"],
     ["event_minigame/flanders/go/" + uid, "flanders/go"]
   ];
-  for (const [path, label] of simple) mark(label, await delPath(db, path));
+  for (const [path, label] of simple) {
+    if (label === "accounts" && !guildOk) { mark(label, false); continue; }
+    mark(label, await delPath(db, path));
+  }
 
   try { await clearRooms(db, uid); mark("rooms", true); }
   catch (e) { mark("rooms", false); }
@@ -229,7 +250,7 @@ function createAccountLeave(getDatabase) {
       return;
     }
 
-    const must = ["friends", "mail"];
+    const must = ["friends", "mail", "guild"];
     const mustFail = must.filter(k => wipe.fail.indexOf(k) >= 0);
     if (mustFail.length) {
       /* 필수 정리 실패 시 Auth 는 남겨 재시도 가능하게. */

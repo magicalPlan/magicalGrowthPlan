@@ -216,21 +216,24 @@ html.pf-force-ruin body,html:has(#hc.pf-th-ruin) body,html:has(.profile-modal.pf
  .profile-modal.pf-th-ruin .profile-section p{animation:pfTxtGlitchSoft 4.2s steps(1,end) infinite;animation-delay:.7s}
 }
 @keyframes pfTxtGlitch{
- 0%,86%,100%{text-shadow:none;transform:none;opacity:1;letter-spacing:inherit;filter:none;clip-path:none;font-family:inherit}
- 87%{text-shadow:2px 0 #e0405acc,-2px 0 #3a8ec8cc;transform:translate(1px,0);opacity:.92;font-family:Wingdings,Webdings,"Segoe UI Symbol",fantasy}
- 88%{text-shadow:-3px 0 #e0405aee,3px 0 #3a8ec8aa;transform:translate(-2px,1px) skewX(-2deg);opacity:1;letter-spacing:.04em;font-family:Wingdings,Webdings,fantasy}
- 89%{text-shadow:3px 0 #e0405a99,-1px 0 #3a8ec8ee;transform:translate(2px,-1px);clip-path:inset(20% 0 40% 0);opacity:.85;font-family:inherit}
- 90%{text-shadow:-2px 0 #e0405acc,2px 0 #3a8ec8cc;transform:translate(-1px,0);clip-path:inset(55% 0 10% 0);opacity:1;font-family:Webdings,Wingdings,fantasy}
- 91%{text-shadow:1px 0 #e0405a66,-3px 0 #3a8ec866;transform:none;clip-path:none;filter:contrast(1.3) brightness(1.15);font-family:inherit}
- 92%{text-shadow:none;filter:none;opacity:1;font-family:inherit}
+ 0%,86%,100%{text-shadow:none;transform:none;opacity:1;filter:none;clip-path:none}
+ 87%{text-shadow:2px 0 #e0405acc,-2px 0 #3a8ec8cc;transform:translate(1px,0);opacity:.92}
+ 88%{text-shadow:-3px 0 #e0405aee,3px 0 #3a8ec8aa;transform:translate(-2px,1px) skewX(-2deg);opacity:1}
+ 89%{text-shadow:3px 0 #e0405a99,-1px 0 #3a8ec8ee;transform:translate(2px,-1px);clip-path:inset(20% 0 40% 0);opacity:.85}
+ 90%{text-shadow:-2px 0 #e0405acc,2px 0 #3a8ec8cc;transform:translate(-1px,0);clip-path:inset(55% 0 10% 0);opacity:1}
+ 91%{text-shadow:1px 0 #e0405a66,-3px 0 #3a8ec866;transform:none;clip-path:none;filter:contrast(1.3) brightness(1.15)}
+ 92%{text-shadow:none;filter:none;opacity:1}
 }
 @keyframes pfTxtGlitchSoft{
- 0%,90%,100%{text-shadow:none;transform:none;font-family:inherit}
- 91%{text-shadow:1px 0 #e0405a77,-1px 0 #3a8ec877;transform:translate(1px,0);font-family:Wingdings,Webdings,fantasy}
- 92%{text-shadow:-2px 0 #e0405a99,2px 0 #3a8ec899;transform:translate(-1px,0) skewX(-1deg);font-family:Wingdings,Webdings,fantasy}
- 93%{text-shadow:2px 0 #e0405a66,-1px 0 #3a8ec866;transform:translate(.5px,-.5px);font-family:inherit}
- 94%{text-shadow:none;transform:none;font-family:inherit}
+ 0%,90%,100%{text-shadow:none;transform:none}
+ 91%{text-shadow:1px 0 #e0405a77,-1px 0 #3a8ec877;transform:translate(1px,0)}
+ 92%{text-shadow:-2px 0 #e0405a99,2px 0 #3a8ec899;transform:translate(-1px,0) skewX(-1deg)}
+ 93%{text-shadow:2px 0 #e0405a66,-1px 0 #3a8ec866;transform:translate(.5px,-.5px)}
+ 94%{text-shadow:none;transform:none}
 }
+/* 기호 글리치는 원래 글자 자리 위에만 올려, 카드 높이가 따라 움직이지 않게 한다. */
+.pf-wing-on{position:relative;color:transparent!important;-webkit-text-fill-color:transparent;text-shadow:none!important}
+.pf-wing-fx{position:absolute;inset:0;overflow:hidden;pointer-events:none;white-space:inherit;overflow-wrap:inherit;word-break:inherit;-webkit-text-fill-color:currentColor}
 @media (prefers-reduced-motion:reduce){
  #hc.pf-th-ruin .hc-id h2,#hc.pf-th-ruin .hc-id .hc-ti,#hc.pf-th-ruin .hc-id p,
  #hc.pf-th-ruin .hc-grid b,#hc.pf-th-ruin .hc-grid small,#hc.pf-th-ruin .hc-grade,#hc.pf-th-ruin .hc-rep-g,

@@ -33,7 +33,7 @@ const PETS={rabbit:["rabbit","별토끼","🐇",1,"귀에 별가루가 묻은 �
  magicalhound:["magicalhound","매지컬 하운드","🐺",4,"태어나지 않았어야 할 마수. 당신의 마력을 받아 태어났다. 뿜는 불꽃이 당신의 마력과 같은 색이다.",L=>"몬스터 웨이브 공격 피해 +"+4*L+"%"],
  olberssnake:["olberssnake","올베르스네이크","🐍",4,"몸에 우주를 담은 뱀. 주인은 제대로 인식한다.",L=>"침식(절망도) 60 이상일 때 전투력 +"+1*L+"%"],
  /* 호두까기 인형 · 태엽 달린 알(PET_EV3.ids) */
- antiquedolla:["antiquedolla","앤티크돌 Type-A","🗡",4,"뭉툭한 검을 든 딱딱한 인형. 강렬한 염원에 의해 생명을 얻었다.",L=>"함께하기 시 사역마 원정 특별 아이템 획득 확률 +"+(3*L)+"%"],
+ antiquedolla:["antiquedolla","앤티크돌 Type-A","🗡",4,"뭉툭한 검을 든 딱딱한 인형. 강렬한 염원에 의해 생명을 얻었다.",L=>"함께하기 시 사역마 출정 특별 아이템 획득 확률 +"+(3*L)+"%"],
  antiquedollb:["antiquedollb","앤티크돌 Type-B","💝",4,"당신의 취향을 꼭 닮은 부드러운 인형. 당신의 바람이 곧 아이의 길이, 자유가 된다.",L=>"납품 제작 시 추가 제작 확률 +"+Math.floor(1+L/2)+"%p"]};
 /* 기간 한정 이벤트 알(PET_EV · PET_EV2 · PET_EV3)은 data/event/pack.js EVENT_PACKS[].egg 에서 조립.
    inv eggsEv→PET_EV, eggsEv2→PET_EV2, eggsEv3→PET_EV3. 활성 eventLive / petEvOn·petEv2On·petEv3On. 인수인계: data/event/HANDOFF.md §8 */
