@@ -48,7 +48,7 @@ function petEffSp(k){const q=petCur();if(!q)return 0;const L=petEffLv(q),sp=q.sp
    (기간 한정) lh 북극광 순록 +2% × L, lhmat 순록: 장기 토벌 시간마다 재료 1개 더 10% × L
    boss 거울파편 요정: 보스 레이드 피해 +4% × L · 장비 희귀 boss(pp)
    raid 얼음장미 정령: 타락 레이드 피해 +5% × L · 장비 희귀 raid(pp)
-   pexsp 앤티크돌 Type-A: 사역마 원정 특별(50%) 아이템 확률 +3% × L (서버 pet-raid)
+   pexsp 앤티크돌 Type-A: 사역마 출정 특별(50%) 아이템 확률 +3% × L (서버 pet-raid)
    dlvdup 앤티크돌 Type-B: 납품 제작 추가 제작 floor(1+L/2)%p. 도제 craftDupP 와 합산해 한 번 판정 (delivery.js) */
 function petEff (k) {
    /* peqKeys: 장비 peqEff 를 petEff 에 넣을 효과키 허용 목록.

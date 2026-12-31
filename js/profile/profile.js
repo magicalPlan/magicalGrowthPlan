@@ -81,14 +81,19 @@ async function pfAttrCommit(){if(!C||pfAtBusy)return;const to=pfAtPick,uid=UID,m
  $("#pf-at-ok")&&($("#pf-at-ok").onclick=()=>pfAttrCommit());
  $("#pfato")&&($("#pfato").onclick=e=>{if(e.target===$("#pfato"))pfAttrDlg(false)});
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#pfato")&&!$("#pfato").hidden){e.stopPropagation();pfAttrDlg(false)}})}
-/* 멸망 테마: 글자를 간헐적으로 윙딩·기호로 잠깐 치환(모바일 등 Wingdings 폰트 없어도 보이게). */
+/* 멸망 테마: 글자 위에 기호를 잠깐 올린다. 원래 글자는 자리를 지키므로 카드 높이가 바뀌지 않는다. */
 const PF_WING="✡✠✚✝✞✟☯☢☠♠♣♥♦♪♫☼♂♀☻☺§¶•◘○◙▲▼►◄↑↓→←↔∟⌂■□▪▫◆◇○●◎✗✘✚✱✲✳✴✵✶✷✸✹✺✻✼✽✾✿❀❁❂❃❄❅❆❇❈❉❊❋❌❍❎❏❐❑❒❓❔❕❖❗❘❙❚❛❜❝❞❡❢❣❤❥❦❧❶❷❸❹❺❻❼❽❾❿➀➁➂➃➄➅➆➇➈➉➊➋➌➍➎➏➐➑➒➓➔➕➖➗➘➙➚➛➜➝➞➟➠➡➢➣➤➥➦➧➨➩➪➫➬➭➮➯➱➲➳➴➵➶➷➸➹➺➻➼➽➾➿";
 let pfWingT=null;
 function pfWingReduce(){try{return typeof matchMedia==="function"&&matchMedia("(prefers-reduced-motion:reduce)").matches}catch(e){return false}}
+function pfWingClear(el){if(!el)return;const fx=el.querySelector(".pf-wing-fx");if(fx)fx.remove();el.classList.remove("pf-wing-on");delete el.dataset.pfWing}
 function pfWingScramble(el){if(!el||el.dataset.pfWing||pfWingReduce())return;const orig=el.textContent;if(!orig||!String(orig).trim())return;
- el.dataset.pfWing="1";el.dataset.pfWingOrig=orig;
- el.textContent=Array.from(orig).map(ch=>/\s/.test(ch)?ch:PF_WING.charAt((Math.random()*PF_WING.length)|0)).join("");
- setTimeout(()=>{if(!el.dataset.pfWing)return;if(el.dataset.pfWingOrig!=null)el.textContent=el.dataset.pfWingOrig;delete el.dataset.pfWing;delete el.dataset.pfWingOrig},60+Math.random()*160)}
+ el.dataset.pfWing="1";
+ const cs=getComputedStyle(el),fx=document.createElement("span");
+ fx.className="pf-wing-fx";fx.setAttribute("aria-hidden","true");
+ fx.textContent=Array.from(orig).map(ch=>/\s/.test(ch)?ch:PF_WING.charAt((Math.random()*PF_WING.length)|0)).join("");
+ fx.style.color=cs.color;fx.style.fontFamily=cs.fontFamily;fx.style.fontSize=cs.fontSize;fx.style.fontWeight=cs.fontWeight;fx.style.lineHeight=cs.lineHeight;fx.style.letterSpacing=cs.letterSpacing;
+ el.classList.add("pf-wing-on");el.appendChild(fx);
+ setTimeout(()=>{if(el.dataset.pfWing)pfWingClear(el)},60+Math.random()*160)}
 function pfWingRoots(){const out=[];const hc=$("#hc");if(hc&&hc.classList.contains("pf-th-ruin")&&!$("#v-hub").hidden)out.push(hc);
  const pfo=$("#pfo"),pm=pfo&&pfo.querySelector(".profile-modal");if(pm&&pm.classList.contains("pf-th-ruin")&&pfo&&!pfo.hidden)out.push(pm);
  const ros=$("#v-roster");if(pfThemeForced()==="ruin"&&ros&&!ros.hidden)out.push(ros);return out}
