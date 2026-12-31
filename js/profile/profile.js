@@ -54,7 +54,7 @@ function pfAttrFocus(){const f=$("#pf-at-opts [aria-selected=true]");if(f)f.focu
 function pfAttrDlg(open){const o=$("#pfato");if(!o)return;if(!open||!C){o.hidden=true;return}pfAttrDraw(attrMain());o.hidden=false;pfAttrFocus()}
 /* 대표 속성을 쓰기 직전 회귀 확인. apiAccountWrite 는 회귀 번호를 보지 않아서, 회귀 전 화면이 속성 배열을 통째로 쓰면 지워진 속성이 되살아난다.
    done = 서버가 이미 되돌렸다(C 를 서버본으로 바꿨다). wait = 시즌 초기화가 선포됐고 이 계정은 아직 처리 전이다. "" = 써도 된다.
-   개인 회귀는 서버가 c.rsv 를 먼저 쓰고 선포(rstu)가 나중이라, 담아 둔 값 대신 c.rsv 를 새로 읽는다. 쓰기와 가장 가까운 마지막에 확인한다. */
+   시즌 초기화도 서버가 c.rsv 를 먼저 쓰므로, 담아 둔 값 대신 c.rsv 를 새로 읽는다. 쓰기와 가장 가까운 마지막에 확인한다. */
 async function pfAttrRst(){if(!AUTH.uid||LOCAL||!DB)return "";
  try{await rstLoad()}catch(e){}
  try{accRsvSeen.at=0;if(await rstAbortStaleSave())return "done"}catch(e){}

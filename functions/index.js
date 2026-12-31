@@ -94,7 +94,8 @@ exports.wfLightGo = createWfLightGo(getDatabase);
 
 /* 협회 가입: guild/go → c.guild · meta/guilds 인원 수 · guildm 명부를 한 트랜잭션으로. 클라 c/guild 쓰기 금지. */
 exports.guildGo = createGuildGo(getDatabase);
-/* 협회 탈퇴: guild/out → c.guild 삭제 · 명부 삭제 · 인원 수 -1 · gmem 삭제. */
+/* 협회 탈퇴: guild/out → c.guild 삭제 · 명부 삭제 · 인원 수 -1 · gmem 삭제.
+   직접 탈퇴는 시즌 회귀 번호마다 한 번. 성공하면 c.gq 에 그 번호를 남긴다. */
 exports.guildOut = createGuildOut(getDatabase);
 
 /* 사역마 장비 분해: peqdm/go → 서버 삭제·착용 해제·밤하늘천 굴림. */

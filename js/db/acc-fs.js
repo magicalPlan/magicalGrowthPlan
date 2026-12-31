@@ -76,12 +76,12 @@ async function accFsReadDoc(uid,mask,seen){
  finally{if(ACC_FS_INFLIGHT[key]===p)delete ACC_FS_INFLIGHT[key]}
 }
 /* 저장·동기화 전 확인용 머리 칸. 읽기 횟수는 1회로 같지만 계정 본문(c 전체)은 내려받지 않는다.
-   돌려주는 값: {ts, sid, rsv} 또는 문서가 없으면 null. */
-const ACC_HEAD_MASK=["ts","sid","c.rsv"];
+   돌려주는 값: {ts, rsv} 또는 문서가 없으면 null. */
+const ACC_HEAD_MASK=["ts","c.rsv"];
 async function accFsHead(uid){
  const seen={ver:""},d=await accFsReadDoc(uid,ACC_HEAD_MASK,seen);
  if(!d)return null;
- return{ts:Number(d.ts)||0,sid:d.sid!=null?d.sid:"",rsv:Number(d.c&&d.c.rsv)||0,ver:seen.ver}
+ return{ts:Number(d.ts)||0,rsv:Number(d.c&&d.c.rsv)||0,ver:seen.ver}
 }
 async function accFsGet(path){
  const x=accFsParse(path);

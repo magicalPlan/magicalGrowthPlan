@@ -171,10 +171,10 @@ function drawDoom () {
   off.onclick=()=>{if(confirm("카운트다운을 끌까? 모두의 화면에서 사라진다."))put(null)};
   b.append(set,f)}}
   
-/* ── 시즌 초기화·개인 회귀 ──
+/* ── 시즌 초기화 ──
    본선은 Cloud Function accountRst: 계정당 accounts 되돌림 → 그 UID players/who 반영을 한 흐름으로.
    클라는 공용 wipe·회귀 선포 마커만 쓰고, 계정·명부·rr 는 서버에 맡긴다.
-   시즌: FS meta/rst={id,ts,by}. 개인: FS rstu/{대상}={id,ts,by}. 적용 확인: FS rr/{uid}={id}(서버).
+   시즌: FS meta/rst={id,ts,by}. 적용 확인: FS rr/{uid}={id}(서버).
    캐릭터 C.rsv 가 그 id 이상이면 같은 회귀는 다시 안 돈다.
    접속(boot) 때는 이미 서버에 반영된 기록을 읽고, C.rstn < due 이면 알림만(다시 회귀시키지 않음).
    남기는 것: 이름·마을·대표 속성·특성, 프로필, 칭호·도감·통계(대련 전적 제외), 사역마(친밀도·보유 상한),
@@ -192,20 +192,19 @@ let RST=null;
 /* flags(일반·스토리 플래그 가방)는 시즌 회귀에도 남긴다 — 스토리/해금 진행 유지. */
 /* 친구: fr·fq·fo·fs(워터마크). 대기 중 신청 fq·fo 는 시즌 초기화 때만 비운다(rstShape season). rel(프로필 관계란)도 유지.
    사역마: pets(각 lm=친밀도 상한·eq 착용)·pet·petMax(보유 상한)·peq(장비 인스턴스 맵)·stats(안에 petMax). 알 재고는 비움.
-   guild(소속 협회)도 남긴다. 회원 수·명부·채팅 권한은 회귀 때 건드리지 않으므로 소속만 지우면 어긋난다. */
+   guild(소속 협회)·gq(이번 시즌 직접 탈퇴 번호)도 남긴다. 회원 수·명부·채팅 권한은 회귀 때 건드리지 않으므로 소속만 지우면 어긋난다.
+   gq 를 지우면 같은 시즌에 한 번 더 나갈 수 있다. 다음 시즌은 meta/rst.id 가 바뀌므로 번호가 달라져 다시 나갈 수 있다. */
 const RST_KEEP=["n","v","a","t","img","pf","pth","rel","picSig","titles","ti","dex","stats","pets","pet","petSeen","petGone","petMax","peq",
  "fr","fq","fo","fs","flags","cmp","founder","origin","rescued","tut","healOff","ntcl","doom","rst","born","last",
- "rs","gs","nts","ntcSeen","vcSeen","bdSeen","rsn","pn","drn","drw","wvn1","wvn2","pc","wvc","wbc","wjc","gwc","guild","ncN","ncD"];
+ "rs","gs","nts","ntcSeen","vcSeen","bdSeen","rsn","pn","drn","drw","wvn1","wvn2","pc","wvc","wbc","wjc","gwc","guild","gq","ncN","ncD"];
 /* 회귀해도 남기는 가방 아이템. 나머지 inv 는 비운다. 서버 functions/account-rst.js RST_INV 와 같게. */
 const RST_INV=["ncloth"];
 function rstInv(inv){const out={};RST_INV.forEach(k=>{const n=Math.floor(Number((inv||{})[k])||0);if(n>0)out[k]=n});return out}
-const rstNoteTxt=one=>one?"🌑 운영자가 이 캐릭터만 회귀시켰다. 이름·사역마·친구·소속 협회·밤하늘천·프로필·기록은 남고, 장기 토벌·단서 탐색은 강제 취소되며 알 재고·부화는 비워지고, 레벨·경험치·골드·평판·대련 전적과 대표 속성을 뺀 나머지 속성은 사라지며 등급은 E로 돌아간다.":"🌑 새 시즌이 시작되었다. 이름·사역마·친구·소속 협회·밤하늘천·프로필·기록은 남고, 장기 토벌·단서 탐색은 강제 취소되며 알 재고·부화는 비워지고, 레벨·경험치·골드·평판·대련 전적과 대표 속성을 뺀 나머지 속성은 사라지며 등급은 E로 돌아간다.";
-const rstAlertMsg=one=>(one?"운영자가 이 캐릭터만 회귀시켰다.":"운영자가 시즌을 초기화했다.")+"\n\n남은 것: 이름·마을·대표 속성·특성, 프로필, 칭호·도감·기록, 사역마(친밀도·보유 상한), 친구 목록, 소속 협회, 밤하늘천\n처음으로 돌아간 것: 레벨·경험치·골드·평판, 등급(E)·대표 속성을 뺀 나머지 속성·그 밖의 아이템·무기·각인·절망도·대련 전적 등\n강제 취소: 장기 토벌·단서 탐색(진행 중·완료 미수령 포함, 보상 없음), 알 재고·부화 중 알(전부 0)\n\n"+(one?"다른 사람의 기록은 그대로다.":"새로운 이야기를 시작하자.");
+const rstNoteTxt=()=>"🌑 새 시즌이 시작되었다. 이름·사역마·친구·소속 협회·밤하늘천·프로필·기록은 남고, 장기 토벌·단서 탐색은 강제 취소되며 알 재고·부화는 비워지고, 레벨·경험치·골드·평판·대련 전적과 대표 속성을 뺀 나머지 속성은 사라지며 등급은 E로 돌아간다.";
+const rstAlertMsg=()=>"운영자가 시즌을 초기화했다."+"\n\n남은 것: 이름·마을·대표 속성·특성, 프로필, 칭호·도감·기록, 사역마(친밀도·보유 상한), 친구 목록, 소속 협회, 밤하늘천\n처음으로 돌아간 것: 레벨·경험치·골드·평판, 등급(E)·대표 속성을 뺀 나머지 속성·그 밖의 아이템·무기·각인·절망도·대련 전적 등\n강제 취소: 장기 토벌·단서 탐색(진행 중·완료 미수령 포함, 보상 없음), 알 재고·부화 중 알(전부 0)\n\n"+"새로운 이야기를 시작하자.";
 async function rstLoad(){if(!XON())return RST;const fs=fsNotice();if(!fs)return RST;
  try{const s=await fs.doc("meta/rst").get();const d=s.exists?s.data():null;if(d&&Number(d.id)>0)RST={id:Number(d.id),by:d.by||""};else RST=null}catch(e){}
  return RST}
-async function rstOneLoad(){if(!XON()||!UID)return null;const fs=fsNotice();if(!fs)return null;
- try{const s=await fs.doc("rstu/"+UID).get();const d=s.exists?s.data():null;const id=d&&Number(d.id)||0;return id>0?{id,by:d.by||""}:null}catch(e){return null}}
 async function rstRr(){if(!XON()||!UID)return 0;const fs=fsNotice();if(!fs)return 0;
  try{const s=await fs.doc("rr/"+UID).get();return s.exists?Number((s.data()||{}).id)||0:0}catch(e){return 0}}
 async function rstFresh(){if(!C||!UID||!DB)return;const id=await rstRr();if(!id||id<=(Number(lget("mgr_rr_"+UID))||0))return;try{localStorage.removeItem("mgr_pend_"+UID)}catch(e){}try{keep("mgr_rr_"+UID,String(id))}catch(e){}}
@@ -302,10 +301,9 @@ async function fuForceRun(btn,msg){if(!ADM[UID]||!XON())return;
 function accountRstFailTxt(j){const f=Number(j&&j.fail)||0,e=Number(j&&j.empty)||0,parts=[];
  if(f)parts.push("실패 "+f+"명");if(e)parts.push("기록 없음 "+e+"명");return parts.join(" · ")}
 /* 회귀 본선: 서버가 계정당 accounts 되돌림 → 그 UID players/who 반영. */
-async function accountRstCall(rstId,uids){const url=typeof FB_ACCOUNT_RST_URL==="string"&&FB_ACCOUNT_RST_URL;if(!url)throw new Error("RST_URL");
+async function accountRstCall(rstId){const url=typeof FB_ACCOUNT_RST_URL==="string"&&FB_ACCOUNT_RST_URL;if(!url)throw new Error("RST_URL");
  if(!AUTH.tok)throw new Error("auth");
  const body={id:Number(rstId)||0};
- if(Array.isArray(uids)&&uids.length)body.uids=uids.filter(u=>/^[A-Za-z0-9]{8,128}$/.test(String(u||"")));
  const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+AUTH.tok},body:JSON.stringify(body)});
  let j=null;try{j=await r.json()}catch(e){j=null}
  if(r.status===401||r.status===403)throw rosterMirrorErr(j||{why:String(r.status)},r.status);
@@ -344,16 +342,14 @@ async function rstTakeCloud(due){if(!C||!UID||!accFsReady())return false;
   try{if(typeof eggRstAbort==="function")eggRstAbort(C);else{C.egg=null;C.eggs=0;C.eggsEv=0;C.eggsEv2=0;C.eggsEv3=0}}catch(e){C.egg=null;C.eggs=0;C.eggsEv=0;C.eggsEv2=0;C.eggsEv3=0}
   try{clearPend()}catch(e){}try{if(typeof accMark==="function")accMark()}catch(e){}try{keep("mgr_rr_"+UID,String(due))}catch(e){}
   try{if(typeof raidClear==="function")raidClear()}catch(e){}try{regPlayer()}catch(e){}rstClearTripUI();save();return true}catch(e){return false}}
-async function rstCheck(boot){if(!C||!XON())return;const R=await rstLoad(),one=await rstOneLoad(),rr=await rstRr();if(!C)return;
- const cur=Number(C.rsv)||0,gid=R?R.id:0,oid=Math.max(one?one.id:0,rr),due=Math.max(gid,oid);if(!(due>0))return;
- /* 시즌 초기화도 서버가 모든 계정의 rr 에 시즌과 같은 id 를 쓴다. 같으면 시즌, 더 크면 개인 회귀다. */
- const isOne=oid>gid;
+async function rstCheck(boot){if(!C||!XON())return;const R=await rstLoad(),rr=await rstRr();if(!C)return;
+ const cur=Number(C.rsv)||0,gid=R?R.id:0,due=Math.max(gid,rr);if(!(due>0))return;
  if(Number(C.born)>due){if(cur<due){C.rsv=due;save()}return}
- if(cur<due){const ok=await rstTakeCloud(due);if(!ok){C=rstShape(C,due,!isOne);try{clearPend()}catch(e){}try{keep("mgr_rr_"+UID,String(due))}catch(e){}
+ if(cur<due){const ok=await rstTakeCloud(due);if(!ok){C=rstShape(C,due,true);try{clearPend()}catch(e){}try{keep("mgr_rr_"+UID,String(due))}catch(e){}
   try{saveCloud(true)}catch(e){}try{regPlayer()}catch(e){}try{if(typeof raidClear==="function")raidClear()}catch(e){}rstClearTripUI()}}
  if(!boot||(Number(C.rstn)||0)>=due)return;
- C.rstn=due;note("notice",rstNoteTxt(isOne));save();
- setTimeout(()=>alertBox(isOne?"🌑 개인 회귀":"🌑 새 시즌",rstAlertMsg(isOne)),900)}
+ C.rstn=due;note("notice",rstNoteTxt());save();
+ setTimeout(()=>alertBox("🌑 새 시즌",rstAlertMsg()),900)}
 /* 회귀는 서버에서 캐릭터를 통째로 바꾼 뒤, 로그인·공지 화면의 rstCheck 로만 맞춘다.
    마을에 머무는 동안 rr 실시간 연결은 두지 않는다. */
 /* 게시판(FS board·board_c + Storage 사진)은 서버 boardWipe 가 지운다. 남의 사진은 클라 규칙으로 못 지운다. */
@@ -417,7 +413,7 @@ async function rstRun(btn,msg){if(!ADM[UID]||!XON())return;
   let peak={max:0};try{peak=await rosterPeekMaxLv()}catch(e){}
   const peakTxt=peak.max?" 회귀 후 players 최고 레벨 "+peak.max+".":"";
   const failTxt=accountRstFailTxt(rost);
-  const lateTxt=rstErr||failTxt?"\n\n회귀: "+(failTxt||("서버 처리 실패 ("+rstErr+")"))+". 실패한 UID는 개인 회귀로 다시 돌리거나, 계정만 맞다면 '명부 강제 동기화'를 눌러 보자.":"";
+  const lateTxt=rstErr||failTxt?"\n\n회귀: "+(failTxt||("서버 처리 실패 ("+rstErr+")"))+". 계정만 맞다면 '명부 강제 동기화'를 눌러 보자.":"";
   alertBox("🌑 시즌 초기화 완료","서버에서 캐릭터 "+(rost.total||0)+"명 중 "+(rost.synced||0)+"명을 되돌리고 명부에 반영했다."+(rost.empty?" 기록 없음 "+rost.empty+"명.":"")+(rost.fail?" 실패 "+rost.fail+"명.":"")+peakTxt+lateTxt+"\n플레이어에게는 다음 접속 때 알림이 한 번 뜬다.\n\n지운 것: "+(w.done.join(", ")||"없음")+(w.fail.length?"\n\n지우지 못한 것: "+w.fail.join(", ")+"\n(서버 규칙에서 운영자 쓰기가 막혀 있을 수 있다. Firebase 콘솔에서 직접 지워야 한다.)":""));
   msg.textContent=""}
  catch(e){msg.style.color="var(--bad)";msg.textContent="초기화를 끝내지 못했다. 인터넷 연결·함수 배포를 확인하고 다시 시도해 보자."}btn.disabled=false}
@@ -432,7 +428,7 @@ function rstFoldCard(title,id,extraClass,defOpen){const c=elT("div","card rst-ca
  const h=elT("h2","fold-h");h.append(elT("span","",title),btn);c.append(h,box);
  const open=rstFoldOpen(id,defOpen);rstFoldApply(btn,box,open,id);btn.onclick=()=>rstFoldApply(btn,box,box.hidden,id);
  return{c,box}}
-function drawRst(){const box=$("#rstbox");if(!box)return;if(box.querySelector(".rst-one input:focus,.adm-grant input:focus,.adm-grant select:focus,.adm-grant textarea:focus"))return;box.innerHTML="";box.hidden=!(C&&ADM[UID]&&XON());if(box.hidden)return;
+function drawRst(){const box=$("#rstbox");if(!box)return;if(box.querySelector(".adm-grant input:focus,.adm-grant select:focus,.adm-grant textarea:focus"))return;box.innerHTML="";box.hidden=!(C&&ADM[UID]&&XON());if(box.hidden)return;
  const season=rstFoldCard("🌑 시즌 초기화 (운영자 전용)","season","",false);season.c.style.marginTop="0";
  season.box.append(elT("p","hint","버튼을 누르면 서버가 등록된 모든 캐릭터를 계정당 되돌리고, 같은 흐름에서 등록자(players)·명부(who)까지 맞춘다. 이름·마을·대표 속성·특성, 프로필, 칭호·도감·기록, 사역마(친밀도·보유 상한), 친구 목록, 소속 협회, 밤하늘천은 남고, 장기 토벌·단서 탐색은 강제 취소되며 알 재고·부화는 0이 되고, 레벨·경험치·골드·평판·대련 전적과 대표 속성을 뺀 나머지 속성·등급(E)은 돌아간다."),
   elT("p","hint","함께 지우는 것: 단체·마을·협회·1:1 채팅과 1:1 방 목록, 게시판, 친구 신청(대기 중 포함)·공명·받은 선물함(계정 친구 목록은 유지), 마을 경쟁, 마을 시설 단계·기여 순위, 희망의 등대 합계·기여 카드·재해 진압 합계, 보스·웨이브·타락 레이드 기록, 대련 신청·대련·구인 방, 플랜더스 밑그림 랭킹(모두의 합계는 남는다). 캐릭터의 등대·시설 기여와 대련 전적도 0으로 돌아간다. 공지와 '멸망까지', 출정 방은 남는다."),
@@ -443,11 +439,6 @@ function drawRst(){const box=$("#rstbox");if(!box)return;if(box.querySelector(".
  fuUnlock.box.append(elT("p","hint","자정 시설 리셋이 깨져 전원 '오늘 이용 완료'로 남았을 때 쓴다. flagIndex/fu 인덱스에 있는 계정의 시설 플래그만 지운다(전 계정 스캔 아님). 오늘 이미 쓴 사람도 다시 열린다."),
   elT("p","hint","서버가 flags.flag·옛 fu 를 비우고 계정 ts 를 올린다. 접속 중이면 잠시 뒤·화면을 다시 보이면 맞춰진다."));
  const fub=elT("button","btn","시설 이용 잠금 해제"),fum=elT("p","msg","");fub.type="button";fub.onclick=()=>fuForceRun(fub,fum);fuUnlock.box.append(fub,fum);box.appendChild(fuUnlock.c);
- const one=rstFoldCard("👤 개인 회귀 (운영자 전용)","one","rst-one",false);
- one.box.append(elT("p","hint","UID 한 명을 서버에서 되돌리고, 같은 흐름에서 그 사람 등록자·명부도 맞춘다(시즌과 동일 경로). 이름·마을·대표 속성·특성, 프로필, 칭호·도감·기록, 사역마(친밀도·보유 상한), 친구 목록, 소속 협회, 밤하늘천은 남고, 장기 토벌·단서 탐색은 강제 취소되며 알 재고·부화는 0이 되고, 레벨·경험치·골드·평판·대련 전적과 대표 속성을 뺀 나머지 속성은 사라지며 등급은 E로 돌아간다."),
-  elT("p","hint","접속 중이 아니어도 서버 기록은 바로 바뀐다. 그 사람의 팝업 알림은 다음 접속 때 한 번. 채팅·게시판·선물·마을·보스·공용 대련 방과 다른 사람의 기록은 그대로 둔다."));
- const row=elT("div","row");row.style.marginTop="8px";const inp=elT("input");inp.type="text";inp.maxLength=128;inp.placeholder="계정 UID";inp.setAttribute("aria-label","회귀할 계정 UID");inp.autocomplete="off";inp.spellcheck=false;inp.style.flex="1";
- const pb=elT("button","btn","이 사람만 회귀"),pm=elT("p","msg","");pb.type="button";pb.style.cssText="width:auto;margin:0;padding:9px 14px";pb.onclick=()=>rstOne(pb,inp,pm);row.append(inp,pb);one.box.append(row,pm);box.appendChild(one.c);
  const sync=rstFoldCard("📋 명부 강제 동기화 (운영자 전용)","roster","",false);
  sync.box.append(elT("p","hint","미러만 한다. 서버가 accounts 기준으로 등록자(players)·명부(who)를 다시 쓸 뿐, 캐릭터 본문·회귀는 하지 않는다. 평시에는 저장할 때 클라가 등급·레벨·속성·특성·사역마·이름·마을·칭호·전투력을 맞춘다. 이 버튼은 어긋난 전체를 강제할 때 쓴다."),
   elT("p","hint","이름·등급·특성·속성·레벨·전투력·칭호·사역마 요약을 맞춘다. 휴면·사진(dm/im)·activity.la 는 건드리지 않는다."));
@@ -520,29 +511,6 @@ async function frGhostRun(btn,msg){if(!ADM[UID]||!XON()||!DB||!accFsReady())retu
   msg.style.color="var(--mu)";msg.textContent="정리했다. 검사 "+total+"명 · 친구 칸 "+cleared+"개 · 명부 고아 "+rost.gone+"/"+rost.n+"개"+(fail||rost.fail?" · 실패 "+(fail+(rost.fail||0)):"")+".";
   alertBox("☍ 유령 친구·명부 정리","친구/신청: 검사 "+total+"명 · 손본 "+touched+"명 · 지운 칸 "+cleared+"개\n계약직 명부·카드: 고아 "+rost.n+"명 중 "+rost.gone+"명 삭제"+(unsure?"\n이름 읽기 실패(보존) "+unsure+"명":"")+(fail||rost.fail?"\n실패 "+(fail+(rost.fail||0))+"건":"")+"\n\n접속 중인 사람은 새로고침·재로그인 후 친구 목록이 맞춰진다. 계약직 명부는 다시 열어 보자.")}
  catch(e){msg.style.color="var(--bad)";msg.textContent="정리를 끝내지 못했다. 인터넷 연결을 확인하고 다시 시도해 보자."}
- btn.disabled=false}
-async function rstOne(btn,inp,msg){if(!ADM[UID]||!XON())return;const uid=String(inp.value||"").trim();
- if(!/^[A-Za-z0-9]{8,128}$/.test(uid)){msg.style.color="var(--bad)";msg.textContent="UID는 영문과 숫자 8자 이상이어야 한다.";return}
- let name="";try{const s=await playersGet(uid);const n=s&&s.exists?s.data()&&s.data().n:null;if(typeof n==="string")name=n.replace(/👑/g,"").trim().slice(0,20)}catch(e){}
- const who=name?name+" ("+uid+")":uid;
- const t=prompt(who+" 의 캐릭터를 지금 서버에서 되돌린다. 장기 토벌·단서 탐색은 진행·완료 미수령이어도 강제 취소(보상 없음). 알 재고·부화는 전부 0. 접속 중이 아니어도 적용된다. 채팅·게시판·선물·마을·보스와 다른 사람의 기록은 그대로다. 되돌릴 수 없다.\n\n계속하려면 '회귀'라고 입력해 줘.");
- if((t||"").trim()!=="회귀"){msg.style.color="var(--mu)";msg.textContent="취소했다.";return}
- btn.disabled=true;msg.style.color="var(--mu)";msg.textContent="서버에서 캐릭터·명부를 되돌리는 중이다. 창을 닫지 말자...";
- try{const R={id:Date.now(),ts:Date.now()};
-  let rost=null;
-  try{rost=await accountRstCall(R.id,[uid])}catch(e){const why=String(e&&e.why||e&&e.message||e);const part=e&&e.partial;
-   if(part&&Number(part.synced)>0)rost=part;else{
-    if(why==="401"||why==="403"||why==="admin")throw new Error(why);
-    if(why==="RST_URL")throw new Error("RST_URL");
-    if(part&&Number(part.empty)>0&&!(Number(part.synced)>0))throw new Error("empty");
-    throw e||new Error(why)}}
-  if(!(rost&&Number(rost.synced)>0)){if(rost&&Number(rost.empty)>0)throw new Error("empty");throw new Error("fail")}
-  {const fs=fsNotice();if(!fs)throw new Error("FS");await fs.doc("rstu/"+uid).set({id:R.id,ts:R.ts,by:UID})}
-  rosterCacheClear();
-  if(uid===UID){const self=await rstTakeCloud(R.id);if(!self){C=rstShape(C,R.id);try{clearPend()}catch(e){}try{if(typeof accMark==="function")accMark()}catch(e){}try{keep("mgr_rr_"+UID,String(R.id))}catch(e){}try{regPlayer()}catch(e){}rstClearTripUI()}
-   C.rstn=R.id;note("notice",rstNoteTxt(true));save();try{if(typeof pubScore==="function")pubScore()}catch(e){}try{hub()}catch(e){}try{if(typeof hubFac==="function")hubFac()}catch(e){}msg.textContent="이 계정을 지금 회귀했다.";inp.value=""}
-  else msg.textContent=who+" 의 캐릭터를 서버에서 지금 되돌리고 명부에 반영했다. 알림은 그 사람이 다음에 접속할 때 한 번 뜬다.";inp.value=""}
- catch(e){const c=String(e&&e.why||e&&e.message||e);msg.style.color="var(--bad)";msg.textContent=c==="401"||c==="403"||c==="admin"?"운영자만 서버 회귀를 쓸 수 있다.":c==="RST_URL"?"서버 주소를 찾지 못했다. 배포·캐시를 확인해 보자.":c==="empty"?"그 UID의 캐릭터 기록을 찾지 못했다.":"저장하지 못했다. 인터넷 연결과 함수 배포를 확인하고 다시 시도해 보자."}
  btn.disabled=false}
 
 /* ── 전체·개인 보상 지급 (운영자 전용) ──

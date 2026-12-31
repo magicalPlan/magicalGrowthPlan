@@ -9,6 +9,7 @@
    · 판정: PERFECT · GREAT · GOOD · MISS (폭은 CLARA.judge). 점수 비율로 S~D 등급.
    · 시간은 노래의 재생 위치(audio.currentTime)를 기준으로 재고, 그 사이는 화면 시계로 메운다(clock).
      노래 시작 전 lead 초 동안은 화면 시계로만 세고, 0초가 되는 순간 노래를 튼다.
+     재생 위치가 늦게 따라와도 노트 시계는 뒤로 가지 않는다. 앞으로만 천천히 맞춘다.
    · 소리는 <audio> 로 튼다(나루의 자산 주소가 다른 서버로 넘어가도 재생되도록. fetch·Web Audio 는 쓰지 않는다).
      음량은 설정 화면의 음량(volGet)을 따른다.
    · 음악 파일(정적 파일)만 '시작'을 누른 뒤 받는다. 목록·고르기 화면에서는 서버를 열지 않는다.
@@ -18,10 +19,11 @@
    · 고르기 화면에만 assets/mini_game_preview/clara_intro.png 를 붙인다. 게임 중·결과 화면에는 안 붙인다.
    · 게임이 시작된 뒤에는 판 안 오른쪽 위 금색 아이콘·Esc·P 로 멈출 수 있다. 노래·노트·판정이 그 자리에서 멈추고, 다시 누르면 이어진다. 아이콘은 재생 중 pause.png, 멈춘 뒤 play2.png. 원본은 검정이라 판 금색(--cl-gold)으로 칠한다.
    · 탭을 숨기면 그 판을 버리지 않고 일시정지한다. 화면을 떠나면 그 판은 멈추고 버린다.
+   · 판 높이는 플레이 화면이 자리를 잡은 뒤, 노트가 내려오기 전에 정한다. 준비가 끝나면 READY? · START! 를 보여 주고, 그다음에 시작한다. 시작 뒤에는 판 크기를 바꾸지 않는다.
    ─────────────────────────────────────────────────────── */
 var SP_MINI = window.SP_MINI || (window.SP_MINI = {});
 (() => {
- const CSS_VER = "1.0.0.19";
+ const CSS_VER = "1.0.0.21";
  const RANK_PATH = "ranking/minigame/clara";
  const RANK_TOP = 10;
  let rankRows = null, rankBest = null;
@@ -187,15 +189,23 @@ var SP_MINI = window.SP_MINI || (window.SP_MINI = {});
    a.addEventListener("canplaythrough", done); a.addEventListener("error", fail)
   })
  }
- /* 지금 노래가 몇 초인지. lead 동안은 음수. 노래가 나오면 audio.currentTime 에 맞추고 사이는 화면 시계로 잇는다.
+ /* 지금 노래가 몇 초인지. lead 동안은 음수. 노래가 나오면 화면 시계로 잇고, 재생 위치가 앞서면 그쪽으로 천천히 맞춘다.
+    재생 위치가 잠깐 뒤처져도 시계를 뒤로 돌리지 않는다. 뒤로 돌리면 내려오던 노트가 위로 튄다.
     일시정지 중에는 멈춘 순간의 시각(clockT)을 돌려 노트·판정이 그 자리에 머문다. */
  function clock() {
   if (st.paused) return st.clockT;
   const p = performance.now() / 1000;
   if (!st.playing) return p - st.p0 - st.lead;
+  let t = st.lastA + (p - st.lastP);
   const at = st.aud.currentTime;
-  if (at !== st.lastA) { const est = st.lastA + (p - st.lastP); if (Math.abs(est - at) > .02 || st.lastA < 0) { st.lastA = at; st.lastP = p } else { st.lastA = est; st.lastP = p } }
-  return st.lastA + (p - st.lastP)
+  if (isFinite(at) && at > 0) {
+   const drift = at - t;
+   if (drift > .18) t = at;
+   else if (drift > 0) t += drift * .12
+  }
+  if (st.shown != null && t < st.shown) t = st.shown;
+  st.shown = t; st.lastA = t; st.lastP = p;
+  return t
  }
 
  /* ───── 플레이 ───── */
@@ -234,53 +244,80 @@ var SP_MINI = window.SP_MINI || (window.SP_MINI = {});
   }
   root.append(hud, bar, stage, pads);
 
-  /* 캔버스 크기: 보이는 폭과, 아래 버튼이 화면 안에 남는 높이에 맞춘다. */
+  /* 캔버스 크기: 보이는 폭과, 아래 버튼이 화면 안에 남는 높이에 맞춘다. 시작 전에만 다시 잰다. */
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const ctx = cv.getContext("2d");
-  let lastW = 0, lastH = 0, lastMaxW = 0, settled = 0;
-  const fitBoard = force => {
+  let lastW = 0, lastH = 0;
+  const fitBoard = () => {
+   if (st && st.locked) return { W: lastW, H: lastH, laneW: lastW / 4, hitY: lastH - 70 };
    const viewH = (window.visualViewport && visualViewport.height) || innerHeight;
    const maxW = Math.min(440, Math.max(200, stage.clientWidth || 320));
    const top = stage.getBoundingClientRect().top;
    const room = Math.floor(viewH - top - 88);
    const W = Math.max(200, Math.min(maxW, Math.floor(Math.max(220, room) / 1.35)));
    const H = Math.round(W * 1.35);
-   const sized = { W, H, laneW: W / 4, hitY: H - 70 };
-   const keep = { W: lastW, H: lastH, laneW: lastW / 4, hitY: lastH - 70 };
-   /* 시작 직후 한 번은 다시 맞춘다. 그 뒤에는 같은 크기거나, 주소창만 움직이고 버튼이 보이면 판을 유지한다. */
-   if (!force && settled && lastW && lastH && (lastW === W && lastH === H || (st && Math.abs(maxW - lastMaxW) < 2 && pads.getBoundingClientRect().bottom <= viewH + 4))) {
-    if (st) { st.W = lastW; st.H = lastH; st.laneW = lastW / 4; st.hitY = lastH - 70 }
-    return keep
+   if (lastW === W && lastH === H) {
+    if (st) { st.W = W; st.H = H; st.laneW = W / 4; st.hitY = H - 70 }
+    return { W, H, laneW: W / 4, hitY: H - 70 }
    }
    cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + "px"; cv.style.height = H + "px"; board.style.width = W + "px";
    pads.style.width = W + "px";
    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
    if (st) { st.W = W; st.H = H; st.laneW = W / 4; st.hitY = H - 70 }
-   lastW = W; lastH = H; lastMaxW = maxW;
-   return sized
+   lastW = W; lastH = H;
+   return { W, H, laneW: W / 4, hitY: H - 70 }
   };
-  const sized = fitBoard(true);
-  requestAnimationFrame(() => { if (!st || !st.dead) { fitBoard(true); settled = 1 } });
-  const W = sized.W, H = sized.H, laneW = sized.laneW, hitY = sized.hitY, travel = 1.6 / speed;     // 노트가 판 위에서 판정선까지 오는 시간(초)
+  const ready = el("div", "cl-ready"); ready.hidden = true; ready.setAttribute("aria-live", "polite");
+  const readyTx = el("b", "", ""); ready.appendChild(readyTx); board.appendChild(ready);
+  const travel = 1.6 / speed;     // 노트가 판 위에서 판정선까지 오는 시간(초)
 
   aud.pause(); aud.currentTime = 0; aud.muted = false; aud.volume = typeof volGet === "function" ? volGet() : .9;
 
-  Object.assign(st, { song, diff, chart, notes, aud, lead: cfg.lead || 2, p0: performance.now() / 1000, playing: false, paused: false, clockT: 0, lastA: -1, lastP: 0, songLen, score: 0, combo: 0, maxCombo: 0, cnt: { perfect: 0, great: 0, good: 0, miss: 0 }, next: 0, flash: [0, 0, 0, 0], held: [0, 0, 0, 0], ui: { sc, cb, jd, fill, pads, ov, pauseBtn, pauseIc, stage, ovGo }, ctx, W, H, laneW, hitY, travel, raf: 0 });
+  Object.assign(st, { song, diff, chart, notes, aud, lead: cfg.lead || 2, p0: 0, hold: true, locked: false, playing: false, paused: false, clockT: 0, lastA: -1, lastP: 0, songLen, score: 0, combo: 0, maxCombo: 0, cnt: { perfect: 0, great: 0, good: 0, miss: 0 }, next: 0, flash: [0, 0, 0, 0], held: [0, 0, 0, 0], ui: { sc, cb, jd, fill, pads, ov, pauseBtn, pauseIc, stage, ovGo, ready, readyTx }, ctx, W: 200, H: 270, laneW: 50, hitY: 200, travel, raf: 0 });
   st.onKey = ev => {
    if (!st || st.dead) return;
+   if (st.hold) { if (laneKey(ev.key) != null || ev.key === "Escape" || ev.key === "p" || ev.key === "P") ev.preventDefault(); return }
    if (ev.key === "Escape" || ev.key === "p" || ev.key === "P") { if (ev.repeat) return; ev.preventDefault(); ev.stopPropagation(); setPaused(!st.paused); return }
    if (st.paused) { if (laneKey(ev.key) != null) ev.preventDefault(); return }
    if (ev.repeat) return; const l = laneKey(ev.key); if (l == null) return; ev.preventDefault(); press(l)
   };
   st.onUp = ev => { const l = laneKey(ev.key); if (l != null && st) st.held[l] = 0 };
-  st.onVis = () => { if (document.hidden && st && !st.dead) setPaused(true) };
+  st.onVis = () => { if (document.hidden && st && !st.dead && !st.hold) setPaused(true) };
   window.addEventListener("keydown", st.onKey, { passive: false });
   window.addEventListener("keyup", st.onUp);
   document.addEventListener("visibilitychange", st.onVis);
-  st.onFit = () => { if (st && !st.dead) fitBoard() };
+  st.onFit = () => { if (st && !st.dead && !st.locked) fitBoard() };
   window.addEventListener("resize", st.onFit);
   if (window.visualViewport) visualViewport.addEventListener("resize", st.onFit);
-  st.raf = requestAnimationFrame(frame)
+  st.raf = requestAnimationFrame(frame);
+  const tokenNow = st.token;
+  const alive = () => st && st.token === tokenNow && !st.dead;
+  const waitFrame = () => new Promise(ok => requestAnimationFrame(() => ok()));
+  let stable = 0, prevSig = "";
+  for (let i = 0; i < 24 && alive(); i++) {
+   if (typeof spMiniPlaySync === "function") spMiniPlaySync();
+   fitBoard();
+   await waitFrame();
+   if (!alive()) return;
+   const sig = lastW + "x" + lastH + "@" + Math.round(stage.getBoundingClientRect().top);
+   if (document.documentElement.classList.contains("mini-play") && sig === prevSig && lastW) stable++;
+   else stable = 0;
+   prevSig = sig;
+   if (stable >= 2) break
+  }
+  if (!alive()) return;
+  fitBoard();
+  st.locked = true;
+  const showReady = text => { readyTx.textContent = text; ready.hidden = false };
+  showReady("READY?");
+  await new Promise(ok => setTimeout(ok, 1100));
+  if (!alive()) return;
+  showReady("START!");
+  await new Promise(ok => setTimeout(ok, 800));
+  if (!alive()) return;
+  ready.hidden = true;
+  st.hold = false;
+  st.p0 = performance.now() / 1000
  }
 
  const now = () => clock();
@@ -295,7 +332,7 @@ var SP_MINI = window.SP_MINI || (window.SP_MINI = {});
   jd.textContent = kind.toUpperCase(); jd.className = "cl-judge show j-" + kind; void jd.offsetWidth; jd.classList.add("pop")
  }
  function press(l) {
-  if (!st || !st.aud || st.dead || st.paused) return;
+  if (!st || !st.aud || st.dead || st.paused || st.hold) return;
   st.held[l] = 1; st.flash[l] = performance.now();
   const p = st.ui.pads.children[l]; if (p) { p.classList.add("on"); setTimeout(() => p.classList.remove("on"), 90) }
   const t = now(), good = D().judge.good;
@@ -313,9 +350,24 @@ var SP_MINI = window.SP_MINI || (window.SP_MINI = {});
  function frame() {
   if (!st || st.dead) return;
   if (!here()) { stop(); return }
+  if (st.hold) {
+   const { ctx, W, H, laneW, hitY } = st;
+   if (ctx && W && H) {
+    ctx.clearRect(0, 0, W, H);
+    for (let i = 0; i < 4; i++) {
+     const x = i * laneW;
+     ctx.fillStyle = i % 2 ? "rgba(255,255,255,.025)" : "rgba(255,255,255,.05)"; ctx.fillRect(x, 0, laneW, H)
+    }
+    ctx.strokeStyle = "rgba(232,200,120,.55)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, hitY); ctx.lineTo(W, hitY); ctx.stroke();
+    for (let i = 0; i < 4; i++) arrow(ctx, i * laneW + laneW / 2, hitY, laneW * .36, i, null, .45)
+   }
+   st.raf = requestAnimationFrame(frame);
+   return
+  }
   if (!st.paused && !st.playing && clock() >= 0) {
-   st.playing = true; st.lastA = 0; st.lastP = performance.now() / 1000;
-   try { const p = st.aud.play(); if (p && p.catch) p.catch(() => { if (st) { st.ui.jd.textContent = "소리를 틀 수 없다"; st.ui.jd.className = "cl-judge show j-miss pop" } }) } catch (e) {}
+   const p = performance.now() / 1000;
+   st.playing = true; st.lastA = Math.max(0, p - st.p0 - st.lead); st.lastP = p; st.shown = st.lastA;
+   try { const q = st.aud.play(); if (q && q.catch) q.catch(() => { if (st) { st.ui.jd.textContent = "소리를 틀 수 없다"; st.ui.jd.className = "cl-judge show j-miss pop" } }) } catch (e) {}
   }
   const t = now(), cfg = D(), { ctx, W, H, laneW, hitY, travel } = st;
   /* 지나간 노트는 놓침. 일시정지 중에는 판정·진행을 멈춘다 */
@@ -357,7 +409,7 @@ var SP_MINI = window.SP_MINI || (window.SP_MINI = {});
  }
  /* 게임 시작 뒤 일시정지·재개. 시계·노래를 그 시각에 묶고, 다시 시작하면 lead 또는 노래 위치를 이어 간다. */
  function setPaused(on) {
-  if (!st || st.dead || !st.aud) return;
+  if (!st || st.dead || !st.aud || st.hold) return;
   on = !!on;
   if (!!st.paused === on) { syncPauseUi(); return }
   if (on) {
@@ -371,7 +423,7 @@ var SP_MINI = window.SP_MINI || (window.SP_MINI = {});
   if (!st.playing) st.p0 = p - st.lead - st.clockT;
   else {
    if (st.clockT >= 0 && isFinite(st.aud.currentTime) && Math.abs(st.aud.currentTime - st.clockT) > .05) try { st.aud.currentTime = Math.max(0, st.clockT) } catch (e) {}
-   st.lastA = st.clockT; st.lastP = p;
+   st.lastA = st.clockT; st.lastP = p; st.shown = st.clockT;
    try { const q = st.aud.play(); if (q && q.catch) q.catch(() => { if (st) { st.ui.jd.textContent = "소리를 틀 수 없다"; st.ui.jd.className = "cl-judge show j-miss pop" } }) } catch (e) {}
   }
   st.paused = false; syncPauseUi()

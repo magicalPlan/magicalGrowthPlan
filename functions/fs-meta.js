@@ -86,7 +86,7 @@ async function whoFsDelete(uid) {
 }
 
 /* 공개 카드 Firestore players/{uid} (본선).
-   회귀 마커(meta/rst · rstu · rr)는 카드와 별도 — 카드 merge 시 skip. */
+   회귀 마커(meta/rst · rr, 옛 rstu)는 카드와 별도 — 카드 merge 시 skip. */
 const PLAYERS_SKIP = {rst: 1, rstu: 1, rr: 1};
 function playersClean(data) {
   const o = {};

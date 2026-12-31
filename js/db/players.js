@@ -2,7 +2,7 @@
    who: 사진 없음 · 이름 접두어 검색. players: 프로필·친구·등록자 pw/lv 목록(페이지)·전투력 1위.
    등록자 첫 화면 목록은 dm==0 만, n·im·ts·ti·tn·lv·pw·dm 칸만 받는다. 레벨순은 lv 다음 pw. 휴면(dm==1)은 활성 목록을 다 받은 뒤 20명씩 따로 받는다. 상세는 클릭 때 players/{uid} 전체.
    대련 검색·전적·이벤트 순위는 duel/roster(RTDB).
-   회귀 마커는 카드와 별도: meta/rst · rstu/{uid} · rr/{uid} (js/notice.js · accountRst). */
+   회귀 마커는 카드와 별도: meta/rst · rr/{uid} (js/notice.js · accountRst). */
 const PL_TTL=300000;
 const WHO_PAGE=250;
 function whoFs(){if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);return FS}

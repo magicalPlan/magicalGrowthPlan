@@ -3,15 +3,19 @@
    · 탈퇴 요청: guild/out/{uid}/{reqId} = { ts }
    · Firestore 트랜잭션 하나로 같이 쓴다.
        accounts/{uid}.c.guild = 협회 id (비어 있을 때만 가입, 탈퇴 때 삭제)
+       accounts/{uid}.c.gq = 직접 탈퇴한 시즌의 회귀 번호(meta/rst.id, 선포 전이면 0)
        meta/guilds.{협회 id} += 1 / -= 1   (협회별 인원 수, 클라는 이 문서 하나만 읽는다)
        guildm/{협회 id}/u/{uid} = { n, at }   (회원 명부)
    · 이미 소속: why=have, g=소속 협회. 그 협회 명부가 비어 있으면(옛 클라 기록) 명부·인원 수를 이때 채운다.
    · 모르는 협회: why=bad
    · 인원 균형: 가입 직전 meta/guilds 를 읽는다. 가장 적은 협회보다 GUILD_GAP(10)명 이상 많은 협회는 why=gap.
      그런 협회가 둘 이상이면 해당하는 협회를 모두 막는다. 판정은 이 트랜잭션 안에서만 한다.
+   · 직접 탈퇴는 시즌(meta/rst.id)마다 한 번. c.gq 가 있고 지금 번호와 같으면 why=used. 칸이 없는 것과 0 은 다르다.
+     비교는 c.rsv 가 아니라 meta/rst.id. 휴면·회원 탈퇴는 c.gq 를 쓰지 않는다.
    · 협회 채팅 권한 RTDB gmem/{g}/{uid} 는 트리거(functions/guild.js)가 가입 ok·have 에서 쓰고, 탈퇴에서 지운다.
-   · 클라 PATCH 로 c/guild 금지: Firestore accountServerKeys · js/guild/guild.js guildStripPatch
-   · 휴면 탈퇴 applyGuildLeave · 직접 탈퇴 applyGuildQuit · 회원 탈퇴 applyGuildWipe 는 명부가 있을 때만 인원 수를 내린다. */
+   · 클라 PATCH 로 c/guild · c/gq 금지: Firestore accountServerKeys · js/guild/guild.js guildStripPatch
+   · 휴면 탈퇴 applyGuildLeave · 직접 탈퇴 applyGuildQuit · 회원 탈퇴 applyGuildWipe 는 명부가 있을 때만 인원 수를 내린다.
+   · c.gq 는 회귀해도 남긴다(RST_KEEP). 규칙·함수 guildOut 을 사이트보다 먼저 배포한다. */
 "use strict";
 
 const {FieldValue} = require("firebase-admin/firestore");
@@ -75,14 +79,30 @@ async function applyGuildJoin(uid, gid) {
   });
 }
 
+/* 시즌 회귀 번호. 선포(meta/rst)가 없으면 0. 캐릭터 c.rsv 는 시즌 번호와 따로 오를 수 있어 쓰지 않는다. */
+function guildRstId(sn) {
+  if (!sn || !sn.exists) return 0;
+  const id = Math.floor(Number((sn.data() || {}).id) || 0);
+  return id > 0 ? id : 0;
+}
+
+/* c.gq 가 있으면(0 포함) 그 시즌에 이미 직접 탈퇴했다. 칸이 없으면 아직이다. */
+function guildQuitUsed(c, seasonId) {
+  if (!c || !Object.prototype.hasOwnProperty.call(c, "gq")) return false;
+  return Math.floor(Number(c.gq) || 0) === seasonId;
+}
+
 /* 소속·명부·인원 수. 호출 전에 계정 문서를 읽은 뒤, 명부 읽기는 쓰기보다 먼저 한다.
-   명부에 있던 사람만 명부를 지우고 인원 수를 1 내린다. 두 번 불러도 인원 수는 한 번만 준다. */
-async function dropGuild(tx, db, accRef, uid, c, now) {
+   명부에 있던 사람만 명부를 지우고 인원 수를 1 내린다. 두 번 불러도 인원 수는 한 번만 준다.
+   extra 는 직접 탈퇴의 c.gq 처럼, 같은 계정 쓰기에 같이 넣을 칸. */
+async function dropGuild(tx, db, accRef, uid, c, now, extra) {
   const g = String(c.guild || "");
   const known = GUILD_IDS.indexOf(g) >= 0;
   const memRef = known ? db.doc("guildm/" + g + "/u/" + uid) : null;
   const m = memRef ? await tx.get(memRef) : null;
-  tx.update(accRef, {"c.guild": FieldValue.delete(), ts: now, sid: "guild"});
+  const patch = {"c.guild": FieldValue.delete(), ts: now, sid: "guild"};
+  if (extra) Object.keys(extra).forEach(k => { patch[k] = extra[k]; });
+  tx.update(accRef, patch);
   if (m && m.exists) {
     tx.delete(memRef);
     tx.set(db.doc("meta/guilds"), {[g]: FieldValue.increment(-1)}, {merge: true});
@@ -115,20 +135,24 @@ async function applyGuildLeave(uid, cutoff) {
   });
 }
 
-/* 직접 탈퇴. 소속이 없으면 why=none. */
+/* 직접 탈퇴. 소속이 없으면 why=none. 이번 시즌에 이미 나갔으면 why=used, 소속은 그대로. */
 async function applyGuildQuit(uid) {
   uid = String(uid || "");
   if (!uid) return {ok: 0, why: "bad"};
   const db = fs();
   const accRef = db.doc("accounts/" + uid);
+  const rstRef = db.doc("meta/rst");
   const now = Date.now();
   return db.runTransaction(async tx => {
     const sn = await tx.get(accRef);
+    const rstSn = await tx.get(rstRef);
     const doc = sn.exists ? (sn.data() || {}) : null;
     const c = doc && doc.c && typeof doc.c === "object" ? doc.c : null;
     if (!c) return {ok: 0, why: "acc"};
     if (!c.guild) return {ok: 0, why: "none"};
-    const g = await dropGuild(tx, db, accRef, uid, c, now);
+    const seasonId = guildRstId(rstSn);
+    if (guildQuitUsed(c, seasonId)) return {ok: 0, why: "used", g: String(c.guild)};
+    const g = await dropGuild(tx, db, accRef, uid, c, now, {"c.gq": seasonId});
     return {ok: 1, g: g, accTs: now};
   });
 }

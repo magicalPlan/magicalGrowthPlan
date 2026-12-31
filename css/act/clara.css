@@ -48,7 +48,7 @@ html[data-theme="light"] .cl-root{--cl-bg:#fbf3ea;--cl-gold:#a8802c;--cl-wine:#e
 .cl-bar i{background:var(--cl-gold)!important}
 .cl-stage{display:flex;justify-content:center}
 .cl-board{position:relative;line-height:0}
-.cl-board .cl-judge,.cl-board .cl-combo-n,.cl-board .cl-pause-ov{line-height:normal}
+.cl-board .cl-judge,.cl-board .cl-combo-n,.cl-board .cl-pause-ov,.cl-board .cl-ready{line-height:normal}
 .cl-pause{position:absolute;top:8px;right:8px;z-index:4;display:block;width:28px;height:28px;padding:0;margin:0;border:0;cursor:pointer;appearance:none;-webkit-appearance:none;
  background:var(--cl-gold);-webkit-mask:var(--cl-ico) center/contain no-repeat;mask:var(--cl-ico) center/contain no-repeat}
 .cl-pause img{display:none}
@@ -70,6 +70,9 @@ html[data-theme="light"] .cl-root{--cl-bg:#fbf3ea;--cl-gold:#a8802c;--cl-wine:#e
 .cl-pause-ov .hint{margin:0;max-width:18em}
 .cl-pause-ov .btn{margin-top:4px;min-width:140px}
 .cl-pads.off{pointer-events:none;opacity:.45}
+.cl-ready{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;border-radius:12px;background:color-mix(in srgb,var(--cl-bg) 42%,transparent);pointer-events:none}
+.cl-ready[hidden]{display:none}
+.cl-ready b{font:800 2.15rem/1 "Gowun Batang",serif;letter-spacing:.08em;color:var(--cl-gold);text-shadow:0 0 18px color-mix(in srgb,var(--cl-gold) 55%,transparent)}
 /* 결과 */
 .cl-result{text-align:center;padding:8px 0}
 .cl-rank{margin:6px 0 0;font:800 4rem/1 "Gowun Batang",serif;color:var(--cl-gold);text-shadow:0 0 24px color-mix(in srgb,var(--cl-gold) 50%,transparent)}
