@@ -241,7 +241,7 @@ function companionPetEntry(c) {
    · 절망이 100이 되면 타락 대가도 같은 쓰기에 넣는다. settle(serverPay) 는 gain 을 안 하므로 타락 판정은 서버만.
    · 클라: settle(serverPay) 는 절망을 올리지 않는다. xpay sync 는 서버 절망을 그대로 쓴다(dDz 로 회복 재차감 금지).
    · grantKey: xpay/{key}=1 영수증과 보상을 같은 트랜잭션에 넣어 재시도·이중 호출에도 한 번만.
-   · sid:"xpay": 클라 accSync 가 '다른 기기' 토스트를 생략하고 서버본을 받게 한다.
+   · sid:"xpay": 클라 accSync 가 마치 지급의 서버 절망을 그대로 받게 한다.
    · noteText: c/nt 에 march 알림. 이미 지급된 재시도에서는 빠진 알림만 채운다.
    · opts.c / opts.cache: loadMarchBoost 슬라이스·출정 공용 캐시. 트랜잭션 전에 마을 시설·전투력을 미리 읽는 데 쓴다. */
 async function applyMarchPay(db, uid, pay, grantKey, noteText, opts) {

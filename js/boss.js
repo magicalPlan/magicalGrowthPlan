@@ -20,9 +20,9 @@ async function bossTopPw(){let n=bossTopN;if(DB&&typeof plTop==="function"){try{
 const dHpNow=()=>Math.round(witchHpOf(bossTopShown().pw)*D_HP_X);
 const bFirst=list=>list.slice().sort((a,b)=>(Number(a.t0||a.ts)||0)-(Number(b.t0||b.ts)||0))[0];
 /* 새 보스 HP 공식. 오전·오후 = (레벨 + 전투력 × (전투력 - 레벨)) ÷ ((전투력 ÷ 레벨) ^ (레벨 ÷ 전투력)) + 5000.
-   이벤트 = 2 × (레벨 + 전투력 × (전투력 - 레벨)) ÷ ((전투력 ÷ 레벨) ^ (레벨 ÷ 전투력)) + 10000.
+   이벤트 = 2 × 0.6 × (레벨 + 전투력 × (전투력 - 레벨)) ÷ ((전투력 ÷ 레벨) ^ (레벨 ÷ 전투력)) + 10000.
    주간 = (레벨 + 전투력 × (전투력 - 레벨)) × (전투력 ÷ 레벨) + 50000. 정수 HP로 반올림한다.
-   더하는 상수는 BOSS_HP_ADD(이벤트는 data/event/common.js hpAdd, 배수는 hpMul). 서버 functions/boss/hp.js 와 같게 둔다.
+   더하는 상수는 BOSS_HP_ADD(이벤트는 data/event/common.js hpAdd, 배수는 hpMul·hpScale). 서버 functions/boss/hp.js 와 같게 둔다.
    화면의 '약' 추정만 클라가 같은 식으로 그린다.
    실제 hp0: 자정 rfReset→runBossHpDailySeed 가 FS players 1위로 wboss/{id}/_hp 에 굳힘.
    공격 시 bossHitHp 는 sum 만 더함(_hp 없으면 합산·재시드 없음). */
@@ -34,7 +34,7 @@ function bossHpEst (k) {
    const core = lv + pw * (pw - lv), ratio = pw / lv;
    const add = k === "e" ? Number(EBOSS.hpAdd) || 0 : BOSS_HP_ADD[k] || 0;
    if (k === "d" || k === "e") {
-      const mul = k === "e" ? Number(EBOSS.hpMul) || 2 : 1;
+      const mul = k === "e" ? (Number(EBOSS.hpMul) || 2) * (Number(EBOSS.hpScale) || 1) : 1;
       return Math.round(mul * core / Math.pow(ratio, lv / pw) + add)
    }
    return Math.round(core * ratio + add)

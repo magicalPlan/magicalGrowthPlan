@@ -30,7 +30,7 @@
    /* Firestore 프로젝트 id · DB id. mail·elogin·meta/admins·meta/doom·notice·회귀 마커. js/db/fs.js
       magical-growthplan = asia-northeast3(서울). (default) 는 nam5 라 쓰지 않는다.
       공지 벨: FS notice tip 1문서 + C.nts(inbox·NTC_POLL_MS=5분). RTDB ntin/_pub·noticeDocNtin 폐기.
-      회귀: meta/rst · rstu/{uid} · rr/{uid}. 개인 알람 벨은 RTDB ntin/{uid} live 유지. */
+      회귀: meta/rst · rr/{uid}. 개인 알람 벨은 RTDB ntin/{uid} live 유지. */
    const FB_PROJECT="magical-growth";
    const FB_FS_DB="magical-growthplan";
    /* Storage 버킷 = 프로젝트 id 기준. Firestore DB id(magical-growthplan) 와 다름.
@@ -573,7 +573,7 @@
       · la (last active): Firestore activity/{uid}.la 만(본선). 허브 진입 actTouch. 시각은 서버가 적는다(기기 시계 아님).
         dormantSweep 이 서버 시각으로 la <= now-DM_MS 이면 휴면(dm=1) + activity.la 삭제.
       · dm: 휴면 플래그(who/players/accounts). 등록자 최하단 '화원', 공개 사진 삭제, 협회 자동 탈퇴(서버).
-      · 협회 탈퇴: 협회 화면에서 직접 나갈 수 있다. 회원 탈퇴도 협회 명부·인원 수·채팅 권한을 지운다.
+      · 협회 탈퇴: 협회 화면에서 직접 나갈 수 있다. 직접 탈퇴는 시즌 회귀 번호마다 한 번(c.gq). 회원 탈퇴도 협회 명부·인원 수·채팅 권한을 지운다.
         C.img(Storage URL)는 남기고, 재접속 때 공개본(players.im·Storage pics)만 다시 맞춘다.
       · DM_MS: 약 2개월(60일).
       캐릭터 플래그 가방은 C.flags (js/flags/flags.js). flag / story_flag. 공개 카드·규칙 추가 없음. */

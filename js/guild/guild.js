@@ -2,13 +2,17 @@
    화면: html/guild/guild.html · 목록: data/guild/list.js · 모양: css/guild/guild.css
    가입은 서버 권위: guild/go/{uid}/{reqId}={g,ts} → Functions guildGo(functions/account/guild-join.js)가
    계정 c.guild · 인원 수 meta/guilds · 명부 guildm/{협회}/u/{uid} 를 한 트랜잭션으로 쓴다.
-   클라는 c/guild 를 PATCH 하지 않는다(guildStripPatch). LOCAL 만 로컬 저장. 회귀해도 소속은 남는다(RST_KEEP: js/notice.js · functions/account-rst.js).
-   탈퇴: guild/out/{uid}/{reqId}={ts} → Functions guildOut(applyGuildQuit)이 소속·명부·인원 수·채팅 권한을 지운다.
-   60일 미접속으로 휴면이 되면 서버가 자동으로 탈퇴시킨다(functions/dormant.js → applyGuildLeave). 회원 탈퇴(functions/leave.js)도 명부와 인원 수를 정리한다. 돌아오면 가입 전 상태로 보인다. */
+   클라는 c/guild · c/gq 를 PATCH 하지 않는다(guildStripPatch). LOCAL 만 로컬 저장. 회귀해도 소속과 탈퇴 번호는 남는다(RST_KEEP: js/notice.js · functions/account-rst.js).
+   탈퇴: guild/out/{uid}/{reqId}={ts} → Functions guildOut(applyGuildQuit)이 소속·명부·인원 수·채팅 권한을 지우고 c.gq 에 시즌 회귀 번호(meta/rst.id)를 남긴다.
+   직접 탈퇴는 그 번호마다 한 번. 같은 번호면 서버가 why=used.
+   60일 미접속으로 휴면이 되면 서버가 자동으로 탈퇴시킨다(functions/dormant.js → applyGuildLeave). 회원 탈퇴(functions/leave.js)도 명부와 인원 수를 정리한다. 휴면·회원 탈퇴는 c.gq 를 쓰지 않는다. 돌아오면 가입 전 상태로 보인다. */
 const guildList=()=>typeof GUILDS!=="undefined"&&Array.isArray(GUILDS)?GUILDS:[];
 const guildOf=id=>guildList().find(g=>g.id===id)||null;
 const guildMine=()=>C?guildOf(C.guild):null;
-function guildStripPatch(body){if(!body)return body;Object.keys(body).forEach(k=>{if(k==="c/guild"||k.indexOf("c/guild/")===0)delete body[k]});return body}
+function guildStripPatch(body){if(!body)return body;Object.keys(body).forEach(k=>{if(k==="c/guild"||k.indexOf("c/guild/")===0||k==="c/gq"||k.indexOf("c/gq/")===0)delete body[k]});return body}
+/* 화면 미리 보기용 시즌 번호. 선포가 없으면 0. 최종 판정은 서버가 meta/rst.id 로 한다. */
+const guildRstId=()=>typeof RST!=="undefined"&&RST&&Number(RST.id)>0?Math.floor(Number(RST.id)):0;
+const guildQuitUsed=()=>!!C&&Object.prototype.hasOwnProperty.call(C,"gq")&&Math.floor(Number(C.gq)||0)===guildRstId();
 
 /* 인원 수: meta/guilds 한 문서. 가입 화면을 열 때만 읽고 GUILD_CNT_TTL 동안은 다시 묻지 않는다. */
 const GUILD_CNT_TTL=60000;let guildCnt=null,guildCntAt=0;
@@ -73,7 +77,8 @@ const guildWhy={
  have:"이미 다른 협회에 소속되어 있다.",bad:"그런 협회는 없다.",acc:"계정을 찾지 못했다.",err:"가입을 처리하지 못했다.",
  gap:"이 협회는 가장 적은 협회보다 10명 이상 많아 지금은 가입할 수 없다.",
  slow:"서버 응답이 늦다. 기록을 맞추는 중…",offline:"온라인에서만 협회에 가입할 수 있다.",
- none:"가입한 협회가 없다.",quit:"탈퇴를 처리하지 못했다.",quitOff:"온라인에서만 협회에서 나갈 수 있다."
+ none:"가입한 협회가 없다.",quit:"탈퇴를 처리하지 못했다.",quitOff:"온라인에서만 협회에서 나갈 수 있다.",
+ used:"이번 시간선에서는 이미 협회에서 나갔다."
 };
 function guildFail(t){const m=$("#gd-msg");if(m){m.style.color="var(--bad)";m.textContent=t}toast(t)}
 /* 가입이 끝나면 협회 화면으로 간다. 같은 화면이라 show 가 보던 위치를 지키므로(keepY), 그리기 전에 먼저 맨 위로 올린다. */
@@ -131,13 +136,15 @@ function guildLeft(g){
  try{if(typeof ct!=="undefined"&&ct==="gd"&&typeof setT==="function")setT("v")}catch(e){}
  toast((g?g.nm:"협회")+"에서 나왔다.");
  window.scrollTo(0,0);guildView();
- const m=$("#gd-msg");if(m){m.style.color="var(--mu)";m.textContent=(g?g.nm+"에서 나왔다. ":"")+"다른 협회에 가입할 수 있다."}}
+ const m=$("#gd-msg");if(m){m.style.color="var(--mu)";m.textContent=(g?g.nm+"에서 나왔다. ":"")+"다른 협회에 가입할 수 있다. 이번 시즌에는 다시 나갈 수 없다."}}
 
 async function guildQuit(){
  const g=guildMine();if(!C||!g||guildBusy)return;
- const ok=typeof dmAsk==="function"?await dmAsk({text:g.nm+"에서 나갈까?",yes:"탈퇴",no:"취소"}):true;
+ if(typeof LOCAL==="undefined"||!LOCAL){try{if(typeof rstLoad==="function")await rstLoad()}catch(e){}}
+ if(guildQuitUsed()){guildFail(guildWhy.used);return}
+ const ok=typeof dmAsk==="function"?await dmAsk({text:g.nm+"에서 나갈까?\n한 번 협회에서 탈퇴하면 다음 회귀까지 나갈 수 없다.",yes:"탈퇴",no:"취소"}):true;
  if(ok!==true||!guildMine()||guildBusy)return;
- if(typeof LOCAL!=="undefined"&&LOCAL){guildLeft(g);try{save()}catch(e){}return}
+ if(typeof LOCAL!=="undefined"&&LOCAL){C.gq=guildRstId();guildLeft(g);try{save()}catch(e){}return}
  if(!AUTH||!AUTH.uid||!DB||typeof XON==="function"&&!XON()){guildFail(guildWhy.quitOff);return}
  guildBusy=true;guildDraw();
  try{if(typeof loadingShow==="function")loadingShow("협회장님과 인사하는 중..")}catch(e){}
@@ -151,7 +158,7 @@ async function guildQuit(){
  const accTs=res?Math.floor(Number(res.accTs)||0):0;
  if(!res||!res.done){guildFail(guildWhy.slow);guildSync(0);return}
  if(!res.ok){guildFail(guildWhy[res.why]||guildWhy.quit);guildSync(accTs);return}
- guildLeft(g);guildSync(accTs)}
+ C.gq=guildRstId();guildLeft(g);guildSync(accTs)}
 
 /* 주소는 #/town/guild(js/ui/route.js). 시설 화면은 주소가 없으므로 돌아갈 때 #/town 으로 바꿔 둔다. */
 if($("#gd-back"))$("#gd-back").onclick=()=>{if(typeof routeReplace==="function")routeReplace("town");facView()};

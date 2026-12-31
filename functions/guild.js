@@ -4,6 +4,7 @@
    · 서버: account/guild-join.js applyGuildJoin · applyGuildQuit
      (계정 c.guild · 인원 수 · 회원 명부)
    · 가장 적은 협회보다 10명 이상 많은 협회는 why=gap 으로 가입을 막는다.
+   · 직접 탈퇴는 시즌 회귀 번호(meta/rst.id)마다 한 번. 이미 나갔으면 why=used, 소속·채팅 권한은 그대로.
    · 가입 뒤 RTDB gmem/{협회}/{uid}=1, 탈퇴 뒤 gmem 삭제와 공개 카드 gu 비우기.
    · done.accTs = 계정 ts. 클라는 워터마크 sync.
    · 배포: firebase deploy --only functions:guildGo,functions:guildOut

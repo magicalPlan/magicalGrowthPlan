@@ -140,7 +140,7 @@ function tokProj(){try{const p=JSON.parse(atob(String(AUTH.tok||"").split(".")[1
    전송은 한 번에 하나만(saveBusy). 겹치면 saveAgain 만 남기고, 끝난 뒤 최신 C 로 다시 diff 한다 → 같은 칸은 마지막 값만 나간다.
    PATCH 전에 accounts/.../ts 를 읽어, 내가 아는 accSeen 보다 크면 다른 기기·탭이 쓴 것으로 보고 서버본을 받은 뒤 합친다.
    경험·골드는 더 새 ts 본문에, 이 탭이 accBase 이후로 쌓은 미저장 증감(delta)만 더한다. 옛 절대값으로 덮지 않는다. */
-const MY_SID=Math.random().toString(36).slice(2,10)+Date.now().toString(36);let saveDiag="",saveFix=false,saveLastCode="";let accSeen=null,lastPut=0;
+let saveDiag="",saveFix=false,saveLastCode="";let accSeen=null,lastPut=0;
 let accBase=null,accReady=false,savePending=false,saveBusy=false,saveAgain=false,saveRetryT=null,saveWait=[],saveSoft=0;
 /* 네트워크·타임아웃은 배너 전에 이 횟수만큼 조용히 다시 시도한다.
    탭을 오래 켜 둔 채 방치하면 한두 번 끊기는 일이 많아, 1회만 보면 ⚠ 이 너무 자주 떴다. */
@@ -167,7 +167,7 @@ function accSidePatch(body,fallback){const uid=AUTH.uid;
   const opt={ifVer:ver};
   try{const r=await ref.patch(body,opt);if(uid===AUTH.uid&&accVerGet()===ver&&opt.ver)accVerSet(opt.ver);return r}
   catch(e){if(!accClash(e)||!fallback)throw e;return ref.patch(body)}})}
-const savePayload=jc=>{const p={c:C,ts:Date.now(),sid:MY_SID,prog:{lv:C.lv||1,ex:C.ex||0,xv:C.xv||2}};if(jc)p.jc=AUTH.jc;lastPut=p.ts;return p};
+const savePayload=jc=>{const p={c:C,ts:Date.now(),sid:"client",prog:{lv:C.lv||1,ex:C.ex||0,xv:C.xv||2}};if(jc)p.jc=AUTH.jc;lastPut=p.ts;return p};
 function wakeSave(ok){const w=saveWait;saveWait=[];w.forEach(r=>{try{r(!!ok)}catch(e){}})}
 function accMark(sent){try{accBase=JSON.parse(JSON.stringify(sent||C))}catch(e){accBase=null}}
 function diffFlat(a,b,path,out){if(a===b)return;const ao=a&&typeof a==="object",bo=b&&typeof b==="object";
@@ -194,7 +194,7 @@ function accDiff(sent){const out={},b=accBase||{};diffFlat(b,sent,"c",out);
     · c/ncN·c/ncD(밤하늘천 일일): craftStripPatch (항상). 규칙은 scripts/ncloth-rules-fragment.txt
     · c/cmN·c/cmD(칼로웰 채굴 일일): calmineStripPatch (항상). 규칙 scripts/calmine-rules-fragment.txt
     · c/flags/flag/{facKey}·c/fu·c/wfu(시설·등대 일일): facStripPatch. 규칙 scripts/fu-rules-fragment.txt
-    · c/guild(협회 가입): guildStripPatch. 규칙 scripts/guild-rules-fragment.txt */
+    · c/guild·c/gq(협회 가입·시즌 탈퇴 번호): guildStripPatch. 규칙 scripts/guild-rules-fragment.txt */
  if(typeof pexStripPatch==="function")pexStripPatch(out);else Object.keys(out).forEach(k=>{if(k==="c/pex"||k.indexOf("c/pex/")===0)delete out[k]});
  if(typeof tripStripPatch==="function")tripStripPatch(out);
  if(typeof shadyStripPatch==="function")shadyStripPatch(out);
@@ -241,7 +241,7 @@ function tripClaimed(local,remote,got){return!(local&&typeof local==="object")&&
 /* 서버 회귀 번호(c.rsv · FS rr/{uid})가 이 탭보다 크면, 회귀 전 캐릭터로 PATCH/set 하지 말고 서버본을 받는다.
    ts 레이스로 accSync 를 놓친 옛 탭이 레벨·골드·가방만 되돌리는 것을 막는다.
    c.rsv: accSyncIfNewer 가 방금(RST_RSV_FRESH 안) 읽은 값을 다시 쓴다. 저장 1회에 같은 칸을 또 읽지 않는다.
-   rr/{uid}: 운영자 개인 회귀 때만 바뀐다. 서버가 c.rsv 를 먼저 쓰고 rr 을 나중에 쓰므로 RST_RR_TTL 동안 담아 둔다. */
+   rr/{uid}: 시즌 초기화 때 서버가 계정마다 쓴다. 서버가 c.rsv 를 먼저 쓰고 rr 을 나중에 쓰므로 RST_RR_TTL 동안 담아 둔다. */
 const RST_RSV_FRESH=5000,RST_RR_TTL=300000;
 let accRsvSeen={u:"",v:0,at:0},rrSeen={u:"",v:0,at:0};
 function accRsvNote(v){if(AUTH.uid)accRsvSeen={u:AUTH.uid,v:Math.max(0,Number(v)||0),at:Date.now()}}
@@ -265,9 +265,6 @@ async function rstAbortStaleSave(){if(!AUTH.uid||!C||!accFsReady())return false;
    try{whoLastSent=null;duLastSent=null;if(typeof whoPut==="function")whoPut(true)}catch(e){}}
  }catch(e){}
  return true}
-/* 서버(Functions)·운영 도구가 계정에 쓴 sid. ts 만 올라가도 accSync 는 하되, '다른 기기' 토스트는 띄우지 않는다.
-   클라 MY_SID(랜덤)와 구분. 새 Functions 가 sid 를 쓰면 여기에도 넣는다. */
-const ACC_SID_SERVER={xpay:1,frsync:1,pettr:1,pex:1,shady:1,craft:1,fac:1,wflight:1,calmine:1,dev:1,lh:1,clue:1,"fr-ghost":1,"admin-grant":1,"admin-rst":1};
 /* 서버 Functions(craft/shady/pex) 직후 sync·저장 잠금.
    예전: SyncBg 가 accSeen=0 으로 무조건 계정 전체를 다시 받음 → 다운로드·과금↑.
    지금:
@@ -324,8 +321,7 @@ async function accSyncAfterServer(accTs,after){
      dDz 를 다시 적용하지 않는다(이중 차감 금지). pend 옛 c/dz 도 지운다.
    타락(rem.fall): 서버 절망(100) 유지. dDz 로 71 등으로 내려 보이지 않게 한다.
    이미 정산한 장기/단서(claimed)는 보상 직후 수치(dz·dzT·gd·ex…)를 통째로 이 탭 값을 쓴다(타락 시 제외).
-   토스트: 다른 탭의 MY_SID 일 때만. 서버 sid·이 탭 MY_SID·sid 없음은 생략
-   (서버 지급 직후 이 탭 PATCH 가 sid 를 덮거나, sync 중 자기 쓰기가 끼면 오탐이 났다). */
+   계정이 더 새로우면 서버본으로 맞춘다. 다른 탭 안내는 띄우지 않는다. */
 /* 동기화 확인 시각. accSyncIfStale 이 짧은 간격의 반복 확인을 건너뛸 때 쓴다. */
 let accHeadAt=0;
 /* full=true: 서버 지급 직후처럼 ts 가 거의 확실히 새로운 경우. 머리 칸 확인 없이 본문을 바로 받는다.
@@ -354,7 +350,7 @@ async function accSyncIfNewer(full){if(!AUTH.uid||!C||!accFsReady()||accSeen==nu
  if(!rem||typeof rem!=="object"){accSeen=remoteTs;accVerSet(remoteVer);return false}
  const d={c:rem,sid:sidRaw,ts:remoteTs};
  const mine=JSON.parse(JSON.stringify(C)),base=accBase;
- /* 서버 rsv 가 더 크면 시즌·개인 회귀다. 옛 탭으로 회귀를 되돌리지 않는다. */
+ /* 서버 rsv 가 더 크면 시즌 초기화다. 옛 탭으로 회귀를 되돌리지 않는다. */
  const rstNewer=(Number(rem.rsv)||0)>(Number(mine.rsv)||0);
  C=JSON.parse(JSON.stringify(rem));keepMerge(C,mine);
  /* 반나절이 넘어간 뒤 sync 하면 wb.h 가 옛 오전 id 로 남을 수 있다. bossDay 로 현재 반나절에 맞추고 d 를 리셋.
@@ -415,9 +411,6 @@ async function accSyncIfNewer(full){if(!AUTH.uid||!C||!accFsReady()||accSeen==nu
  if(!rstNewer&&accBase&&(Number(C.b)||0)>(Number(rem.b)||0)){accBase.b=Math.max(0,Number(rem.b)||0);savePending=true}
  /* 로컬 부화(eggDone·egg=null)를 sync 가 흡수했으면 서버에 바로 밀어 옛 egg 가 권위로 남지 않게 한다. */
  if(!rstNewer&&((!C.egg&&rem.egg)||(Number(C.eggDone)||0)>(Number(rem.eggDone)||0))){savePending=true;try{saveCloud(true)}catch(e){}}
- const sid=String(d.sid||"");
- const quiet=!sid||sid===MY_SID||!!ACC_SID_SERVER[sid];
- try{if(!quiet&&typeof toast==="function")toast("다른 기기·탭에서 기록이 바뀌어 맞추었다.")}catch(e){}
  try{lhNtArm()}catch(e){}try{if(typeof clueNtArm==="function")clueNtArm()}catch(e){}
  try{if(typeof hubLH==="function"&&$("#v-hub")&&!$("#v-hub").hidden)hubLH()}catch(e){}
  try{if(typeof drawDQ==="function"&&$("#v-hub")&&!$("#v-hub").hidden)drawDQ()}catch(e){}
@@ -616,7 +609,7 @@ function saveCloud(now){
   if(document.hidden){savePending=true;return}
   const go=async clashed=>{if(!AUTH.uid||!C||!accFsReady()){savePending=false;saveBusy=false;wakeSave(false);return}
    if(document.hidden){savePending=true;saveBusy=false;return}
-   /* 수상 상자 서버 지급 중: 옛 절대값 PATCH·MY_SID 가 차감/보상을 덮고 '다른 기기' 토스트를 만든다. */
+   /* 수상 상자 서버 지급 중: 옛 절대값 PATCH 가 차감·보상을 덮는다. */
    if(typeof shadyBusy!=="undefined"&&shadyBusy){savePending=true;saveBusy=false;return}
    if(typeof craftGoBusy!=="undefined"&&craftGoBusy){savePending=true;saveBusy=false;return}
    if(typeof facUseBusy!=="undefined"&&facUseBusy){savePending=true;saveBusy=false;return}
@@ -658,7 +651,7 @@ function saveCloud(now){
    let body=accDiff(sent);body=accPwBonusPatch(body,accBase);
    try{if(typeof pexStripPatch==="function")pexStripPatch(body);if(typeof tripStripPatch==="function")tripStripPatch(body);if(typeof shadyStripPatch==="function")shadyStripPatch(body);if(typeof craftStripPatch==="function")craftStripPatch(body);if(typeof calmineStripPatch==="function")calmineStripPatch(body);if(typeof facStripPatch==="function")facStripPatch(body);if(typeof dlvStripPatch==="function")dlvStripPatch(body);if(typeof guildStripPatch==="function")guildStripPatch(body)}catch(e){}
    if(!Object.keys(body).length){if(saveLastCode==="412"){saveLastCode="";saveWarn("")}done();return}
-   body.ts=Date.now();body.sid=MY_SID;lastPut=body.ts;
+   body.ts=Date.now();lastPut=body.ts;
    try{const slim={};Object.keys(body).forEach(k=>{if(k!=="ts"&&k!=="sid")slim[k]=body[k]});if(typeof pexStripPatch==="function")pexStripPatch(slim);if(typeof tripStripPatch==="function")tripStripPatch(slim);if(typeof shadyStripPatch==="function")shadyStripPatch(slim);if(typeof craftStripPatch==="function")craftStripPatch(slim);if(typeof calmineStripPatch==="function")calmineStripPatch(slim);if(typeof facStripPatch==="function")facStripPatch(slim);if(typeof dlvStripPatch==="function")dlvStripPatch(slim);if(typeof guildStripPatch==="function")guildStripPatch(slim);pendWrite(slim)}catch(e){}
    /* sync~PATCH 사이에 납품·시설 등 낙관 반영이 끼면 옛 body 를 보내지 않고 다시 diff. */
    if(JSON.stringify(C)!==stamp){savePending=true;saveAgain=false;return go()}
@@ -720,7 +713,7 @@ async function enterGame(){UID=AUTH.uid;AUTH.jc=AUTH.jc||lget("mgr_jc_"+UID)||""
  if(AUTH.jc){let ok=false;try{ok=await codeOk(AUTH.jc)}catch(e){ok=true}if(!ok){AUTH.jc="";try{localStorage.removeItem("mgr_jc_"+UID)}catch(e){}}}DB=fbdb(FBU);if(typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);LOCAL=false;let d=null;
  try{const s=await accDoc("accounts/"+UID).get();d=s.exists?s.data():null;accSeen=d?Number(d.ts)||null:null;accVerSet(d?s.ver:"");accHeadAt=Date.now();accRsvNote(d&&d.c?d.c.rsv:0)}catch(e){const c=String(e.message||e);throw new Error("서버에서 계정 정보를 읽지 못했다. "+(c==="401"||c==="403"?"데이터베이스 규칙에서 읽기가 막혀 있다. 규칙을 게시했는지 확인해야 한다.":c==="404"?"데이터베이스를 찾지 못했다. Firestore 데이터베이스를 만들었는지 확인해야 한다.":"서버에 접속하지 못했다. 주소와 인터넷 연결을 확인해야 한다.")+" (오류: "+c+")")}
  C=null;if(d&&d.c){C=d.c;accMark();petsFix(C);accReady=true;
-  // 개인 회귀가 이 브라우저보다 새로우면, 회귀 전에 남긴 바뀐 칸은 붙이지 않는다.
+  // 시즌 초기화가 이 브라우저보다 새로우면, 회귀 전에 남긴 바뀐 칸은 붙이지 않는다.
   try{if(typeof rstFresh==="function")await rstFresh()}catch(e){}
   /* 서버 저장이 끝나기 전에 닫힌 바뀐 칸만 이어 붙인다.
      서버 ts 가 pend 시각보다 더 새롭면(다른 기기·탭이 이미 저장) 낡은 pend 로 되돌리지 않는다.

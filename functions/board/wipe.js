@@ -2,7 +2,7 @@
    POST /boardWipe  Authorization: Bearer <idToken> (admins/{uid} 만)
    · Firestore board(글)·board_c(댓글) 문서 전부.
    · Storage board/{글id}/{uid}/img.* 전부. 클라 규칙은 본인 사진만 지울 수 있어 서버가 한다.
-   · 클라 rstWipe 가 시즌 초기화 때 부른다. 개인 회귀에서는 부르지 않는다.
+   · 클라 rstWipe 가 시즌 초기화 때 부른다.
    배포: firebase deploy --only functions:boardWipe */
 "use strict";
 

@@ -1,7 +1,7 @@
 /* Firestore REST. remote.js(RTDB) 와 같이 Firebase JS SDK 없이 쓴다.
    mail·elogin·meta·notice·pics·board·board_c·activity·players·who·회귀 마커·accounts.
    notice: 목록(loadNotice·ntcMore NTC_KEEP=10) + 벨 tip 1문서(inbox·5분). meta/doom 은 loadDoom(부트).
-   회귀: meta/rst · rstu/{uid} · rr/{uid} (선포·적용 확인, players 카드와 별도).
+   회귀: meta/rst · rr/{uid} (선포·적용 확인, players 카드와 별도).
    옛 RTDB ntin/_pub 없음.
    문서 값은 객체만 된다. mail 은 {e}, elogin 은 {id}.
    patch: 최상위 키는 통째 교체. "c/gd"·"c.gd" 는 중첩 칸만. null·fsDel() 은 칸 삭제. fsInc(n)·{".sv":{increment:n}} 은 서버 증감. fsNow() 는 서버가 저장한 시각(기기 시계와 무관, 맨 위 칸·patch 전용).

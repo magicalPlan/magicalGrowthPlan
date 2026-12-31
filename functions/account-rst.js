@@ -1,11 +1,11 @@
 /* 계정당 회귀 + 명부 반영 (한 흐름).
    POST /accountRst  Authorization: Bearer <idToken> (admins/{uid} 만)
-   body(JSON): { id: number, uids?: string[] }
-   · id = 회귀 시각(클라 Date.now). uids 없으면 accounts(+players·who) 전원.
+   body(JSON): { id: number }
+   · id = 회귀 시각(클라 Date.now). accounts(+players·who) 전원.
    · 각 UID: accounts/c set(rstShape) → prog/ts → FS rr/{uid} → 부수 삭제 → FS players/who 미러.
-   · 시즌(uids 없음)이면 그 UID 의 친구 신청·소식(fmsg)·받은 선물함(ginbox)과 대기 중 신청(c.fq·c.fo)도 비운다. 개인 회귀는 남긴다.
+   · 그 UID 의 친구 신청·소식(fmsg)·받은 선물함(ginbox)과 대기 중 신청(c.fq·c.fo)도 비운다.
      fmsg·ginbox 는 항목마다 함수가 붙어 있어 통째로 지우면 RTDB 가 400 으로 거절한다. 그래서 받는 사람별로 나눠 지운다.
-   · 시즌·개인 선포 마커(meta/rst · rstu)는 클라가 쓰고, 적용 확인(rr)만 서버가 쓴다.
+   · 시즌 선포 마커(meta/rst)는 클라가 쓰고, 적용 확인(rr)만 서버가 쓴다.
    · 명부만 맞추는 rosterMirrorSync 와 다름. 회귀는 이 함수만 쓴다.
    배포: firebase deploy --only functions:accountRst */
 "use strict";
@@ -22,7 +22,7 @@ const RST_KEEP = [
   "fr", "fq", "fo", "fs", "flags", "cmp", "founder", "origin", "rescued", "tut", "healOff",
   "ntcl", "doom", "rst", "born", "last",
   "rs", "gs", "nts", "ntcSeen", "vcSeen", "bdSeen", "rsn", "pn", "drn", "drw",
-  "wvn1", "wvn2", "pc", "wvc", "wbc", "wjc", "gwc", "guild",
+  "wvn1", "wvn2", "pc", "wvc", "wbc", "wjc", "gwc", "guild", "gq",
   /* 밤하늘천 오늘 만든 횟수·날짜. 천이 남으므로 횟수도 남긴다. 비우면 회귀한 날 하루 상한만큼 더 만든다. */
   "ncN", "ncD"
 ];
@@ -261,20 +261,20 @@ function createAccountRst(getDatabase) {
       res.status(400).json({ok: 0, why: "id"});
       return;
     }
-    const hint = Array.isArray(body.uids) ? body.uids.map(okUid).filter(Boolean) : null;
+    if (Array.isArray(body.uids) && body.uids.length) {
+      res.status(400).json({ok: 0, why: "uids"});
+      return;
+    }
 
     let ids;
     try {
-      ids = await collectUids(db, hint && hint.length ? hint : null);
+      ids = await collectUids(db, null);
     } catch (e) {
       res.status(500).json({ok: 0, why: "list", msg: String(e && e.message || e)});
       return;
     }
-    if (hint && hint.length) {
-      ids = hint.slice();
-    }
 
-    const season = !(hint && hint.length);
+    const season = true;
     let ok = 0, empty = 0, fail = 0, mail = 0, mailFail = 0;
     await runPool(ids, async uid => {
       try {
@@ -284,10 +284,8 @@ function createAccountRst(getDatabase) {
       } catch (e) {
         fail++;
       }
-      if (season) {
-        if (await purgeMail(db, uid)) mail++;
-        else mailFail++;
-      }
+      if (await purgeMail(db, uid)) mail++;
+      else mailFail++;
     });
 
     const total = ids.length;
