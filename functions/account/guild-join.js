@@ -1,15 +1,17 @@
-/* 협회 가입 · 휴면 탈퇴(맨 아래 applyGuildLeave) — 서버 권위.
-   · 요청: guild/go/{uid}/{reqId} = { g, ts }
+/* 협회 가입 · 탈퇴 — 서버 권위.
+   · 가입 요청: guild/go/{uid}/{reqId} = { g, ts }
+   · 탈퇴 요청: guild/out/{uid}/{reqId} = { ts }
    · Firestore 트랜잭션 하나로 같이 쓴다.
-       accounts/{uid}.c.guild = 협회 id (비어 있을 때만)
-       meta/guilds.{협회 id} += 1   (협회별 인원 수, 클라는 이 문서 하나만 읽는다)
+       accounts/{uid}.c.guild = 협회 id (비어 있을 때만 가입, 탈퇴 때 삭제)
+       meta/guilds.{협회 id} += 1 / -= 1   (협회별 인원 수, 클라는 이 문서 하나만 읽는다)
        guildm/{협회 id}/u/{uid} = { n, at }   (회원 명부)
    · 이미 소속: why=have, g=소속 협회. 그 협회 명부가 비어 있으면(옛 클라 기록) 명부·인원 수를 이때 채운다.
    · 모르는 협회: why=bad
    · 인원 균형: 가입 직전 meta/guilds 를 읽는다. 가장 적은 협회보다 GUILD_GAP(10)명 이상 많은 협회는 why=gap.
      그런 협회가 둘 이상이면 해당하는 협회를 모두 막는다. 판정은 이 트랜잭션 안에서만 한다.
-   · 협회 채팅 권한 RTDB gmem/{g}/{uid} 는 트리거(functions/guild.js)가 ok·have 모두에서 다시 쓴다.
-   · 클라 PATCH 로 c/guild 금지: Firestore accountServerKeys · js/guild/guild.js guildStripPatch */
+   · 협회 채팅 권한 RTDB gmem/{g}/{uid} 는 트리거(functions/guild.js)가 가입 ok·have 에서 쓰고, 탈퇴에서 지운다.
+   · 클라 PATCH 로 c/guild 금지: Firestore accountServerKeys · js/guild/guild.js guildStripPatch
+   · 휴면 탈퇴 applyGuildLeave · 직접 탈퇴 applyGuildQuit · 회원 탈퇴 applyGuildWipe 는 명부가 있을 때만 인원 수를 내린다. */
 "use strict";
 
 const {FieldValue} = require("firebase-admin/firestore");
@@ -73,11 +75,25 @@ async function applyGuildJoin(uid, gid) {
   });
 }
 
+/* 소속·명부·인원 수. 호출 전에 계정 문서를 읽은 뒤, 명부 읽기는 쓰기보다 먼저 한다.
+   명부에 있던 사람만 명부를 지우고 인원 수를 1 내린다. 두 번 불러도 인원 수는 한 번만 준다. */
+async function dropGuild(tx, db, accRef, uid, c, now) {
+  const g = String(c.guild || "");
+  const known = GUILD_IDS.indexOf(g) >= 0;
+  const memRef = known ? db.doc("guildm/" + g + "/u/" + uid) : null;
+  const m = memRef ? await tx.get(memRef) : null;
+  tx.update(accRef, {"c.guild": FieldValue.delete(), ts: now, sid: "guild"});
+  if (m && m.exists) {
+    tx.delete(memRef);
+    tx.set(db.doc("meta/guilds"), {[g]: FieldValue.increment(-1)}, {merge: true});
+  }
+  return known ? g : "";
+}
+
 /* 휴면 탈퇴. functions/dormant.js 가 c.dm=1 을 쓴 뒤에 부른다.
-   · 트랜잭션 하나로 c.guild 를 지우고, 명부에 있던 사람이면 명부를 지우면서 인원 수를 1 내린다.
    · 같은 트랜잭션에서 activity.la(서버 시각)를 다시 읽는다. cutoff 뒤에 접속했거나(back) 휴면이 풀렸으면(awake)
      아무것도 하지 않는다.
-   · 두 번 불러도 인원 수는 한 번만 준다. 채팅 권한 RTDB gmem 은 부른 쪽이 g 를 받아 지운다. */
+   · 채팅 권한 RTDB gmem 은 부른 쪽이 g 를 받아 지운다. */
 async function applyGuildLeave(uid, cutoff) {
   uid = String(uid || "");
   if (!uid) return {ok: 0, why: "bad"};
@@ -94,17 +110,55 @@ async function applyGuildLeave(uid, cutoff) {
     if (!c) return {ok: 0, why: "acc"};
     if (Number(c.dm) !== 1) return {ok: 0, why: "awake"};
     if (!c.guild) return {ok: 0, why: "none"};
-    const g = String(c.guild);
-    const known = GUILD_IDS.indexOf(g) >= 0;
-    const memRef = known ? db.doc("guildm/" + g + "/u/" + uid) : null;
-    const m = memRef ? await tx.get(memRef) : null;
-    tx.update(accRef, {"c.guild": FieldValue.delete(), ts: now, sid: "guild"});
-    if (m && m.exists) {
-      tx.delete(memRef);
-      tx.set(db.doc("meta/guilds"), {[g]: FieldValue.increment(-1)}, {merge: true});
-    }
-    return {ok: 1, g: known ? g : ""};
+    const g = await dropGuild(tx, db, accRef, uid, c, now);
+    return {ok: 1, g: g, accTs: now};
   });
 }
 
-module.exports = {applyGuildJoin, applyGuildLeave, GUILD_IDS};
+/* 직접 탈퇴. 소속이 없으면 why=none. */
+async function applyGuildQuit(uid) {
+  uid = String(uid || "");
+  if (!uid) return {ok: 0, why: "bad"};
+  const db = fs();
+  const accRef = db.doc("accounts/" + uid);
+  const now = Date.now();
+  return db.runTransaction(async tx => {
+    const sn = await tx.get(accRef);
+    const doc = sn.exists ? (sn.data() || {}) : null;
+    const c = doc && doc.c && typeof doc.c === "object" ? doc.c : null;
+    if (!c) return {ok: 0, why: "acc"};
+    if (!c.guild) return {ok: 0, why: "none"};
+    const g = await dropGuild(tx, db, accRef, uid, c, now);
+    return {ok: 1, g: g, accTs: now};
+  });
+}
+
+/* 회원 탈퇴. 계정이 남아 있으면 소속을 지우고, 다섯 협회 명부에 남은 칸이 있으면 지운 뒤 그 협회 인원 수를 내린다.
+   계정이 이미 없어도 명부만 정리한다. 채팅 권한 gmem 은 부른 쪽이 지운다. */
+async function applyGuildWipe(uid) {
+  uid = String(uid || "");
+  if (!uid) return {ok: 0, why: "bad"};
+  const db = fs();
+  const accRef = db.doc("accounts/" + uid);
+  const now = Date.now();
+  return db.runTransaction(async tx => {
+    const sn = await tx.get(accRef);
+    const memSn = [];
+    for (let i = 0; i < GUILD_IDS.length; i++) {
+      memSn.push(await tx.get(db.doc("guildm/" + GUILD_IDS[i] + "/u/" + uid)));
+    }
+    const doc = sn.exists ? (sn.data() || {}) : null;
+    const c = doc && doc.c && typeof doc.c === "object" ? doc.c : null;
+    const dec = {};
+    for (let i = 0; i < GUILD_IDS.length; i++) {
+      if (!memSn[i].exists) continue;
+      tx.delete(memSn[i].ref);
+      dec[GUILD_IDS[i]] = FieldValue.increment(-1);
+    }
+    if (Object.keys(dec).length) tx.set(db.doc("meta/guilds"), dec, {merge: true});
+    if (c && c.guild) tx.update(accRef, {"c.guild": FieldValue.delete(), ts: now, sid: "guild"});
+    return {ok: 1};
+  });
+}
+
+module.exports = {applyGuildJoin, applyGuildLeave, applyGuildQuit, applyGuildWipe, GUILD_IDS};

@@ -21,7 +21,7 @@ const {createCraftGo} = require("./craft");
 const {createLhStart, createClueStart, createLhClaim, createClueClaim} = require("./trip");
 const {createFacGo} = require("./fac");
 const {createWfLightGo} = require("./wf-light");
-const {createGuildGo} = require("./guild");
+const {createGuildGo, createGuildOut} = require("./guild");
 const {createPeqDm} = require("./peq-dm");
 const {createMgFlandersSubmit} = require("./mg-flanders");
 const {createMgClaraSubmit} = require("./mg-clara");
@@ -94,6 +94,8 @@ exports.wfLightGo = createWfLightGo(getDatabase);
 
 /* 협회 가입: guild/go → c.guild · meta/guilds 인원 수 · guildm 명부를 한 트랜잭션으로. 클라 c/guild 쓰기 금지. */
 exports.guildGo = createGuildGo(getDatabase);
+/* 협회 탈퇴: guild/out → c.guild 삭제 · 명부 삭제 · 인원 수 -1 · gmem 삭제. */
+exports.guildOut = createGuildOut(getDatabase);
 
 /* 사역마 장비 분해: peqdm/go → 서버 삭제·착용 해제·밤하늘천 굴림. */
 exports.peqDm = createPeqDm(getDatabase);
