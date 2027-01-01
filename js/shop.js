@@ -25,7 +25,7 @@ function shopMatFold(open){const b=$("#mattog"),box=$("#matbox");if(!b||!box)ret
  if(open)shopMats()}
 /* 납품 재료 중 shop 칸이 있는 것만. data/delivery.js DLV_MAT. */
 function shopMatRows(){
- const ids=["d_meat","d_maple","d_tea","d_belief"];
+ const ids=["d_meat","d_maple","d_tea","d_belief","d_mistle","d_petal"];
  if(typeof DLVM==="undefined")return[];
  return ids.map(id=>{const m=DLVM[id],sh=m&&m[5]&&m[5].shop;if(!m||!sh)return null;
   return{id,nm:m[1],ic:m[2],ds:m[3]||"",n:Math.max(1,Math.floor(Number(sh.n)||5)),gold:Math.max(0,Math.floor(Number(sh.gold)||20))}}).filter(Boolean)

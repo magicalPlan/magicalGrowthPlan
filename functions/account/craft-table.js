@@ -497,6 +497,14 @@ const PROD_MAT_DROP = [
   [
     "d_glitter",
     0.5
+  ],
+  [
+    "d_harmotion",
+    0.5
+  ],
+  [
+    "d_bighorn",
+    0.5
   ]
 ];
 const RCP_BY_ID = {

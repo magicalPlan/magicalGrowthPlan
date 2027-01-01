@@ -487,6 +487,31 @@ html[data-theme="light"] .dlv-vil{color:var(--mu);opacity:.75}
 html[data-theme="light"] .dlv-need li{border-color:var(--ln)}
 html[data-theme="light"] .dlv-need li.ok{color:#2e7d3a;border-color:#2e7d3a66}
 html[data-theme="light"] .dlv-need li.no{color:#b8304a;border-color:#b8304a66}
+/* 납품 탭 재료·가공품: 좁은 화면 2열, 제작 화면이 넓어지면 3열. 칩은 공방 재료보다 조금 크다. */
+#cf-delivery #dlvMats,
+#cf-delivery #dlvGoods .cf-mats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#cf-delivery .cf-mat{gap:10px;padding:12px 14px;min-height:60px}
+#cf-delivery .cf-mat b{font-size:1rem;white-space:normal;overflow:visible;text-overflow:unset;line-height:1.3}
+#cf-delivery .cf-mat .cf-n{font-size:1.02rem}
+#cf-delivery .cf-mat .it-ic.sm{width:32px;height:32px}
+#cf-delivery .cf-mat .cf-ic{font-size:1.28rem;width:1.5em}
+@media (max-width:420px){
+ #cf-delivery #dlvMats,
+ #cf-delivery #dlvGoods .cf-mats{grid-template-columns:minmax(0,1fr)}
+}
+@media (min-width:700px){
+ #cf-delivery #dlvMats,
+ #cf-delivery #dlvGoods .cf-mats{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+ #cf-delivery .cf-mat{padding:14px 16px;min-height:68px}
+ #cf-delivery .cf-mat .it-ic.sm{width:36px;height:36px}
+}
+/* 납품 카드도 같은 결로 안쪽 여백과 글자를 조금 키운다. */
+#cf-delivery .dlv-card{gap:10px;padding:16px 16px 18px}
+#cf-delivery .dlv-nm{font-size:1.12rem}
+#cf-delivery .dlv-say{font-size:.94rem}
+#cf-delivery .dlv-need li{font-size:.9rem;padding:6px 10px}
+#cf-delivery .dlv-rw{font-size:.9rem}
+#cf-delivery .dlv-card .btn{padding-top:11px;padding-bottom:11px}
 html[data-theme="light"] .cf-n{color:#7a5f22}
 html[data-theme="light"] .cf-need span{border-color:var(--ln)}
 html[data-theme="light"] .cf-need span.ok{color:#2e7d3a;border-color:#2e7d3a66}
