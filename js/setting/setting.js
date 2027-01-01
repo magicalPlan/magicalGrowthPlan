@@ -8,7 +8,8 @@ function mailErr(e,act){const s=String(e&&e.message||e),pw=act==="pw",leave=act=
  if(s==="401"||s==="403"||/^40[13]\b/.test(s))return leave?"탈퇴 권한이 거부되었다. 다시 로그인한 뒤 시도하자.":"서버 규칙이 이메일 기록을 막았다. Firestore mail·elogin 읽기 규칙을 확인해야 한다.";
  if(s==="LEAVE_URL")return "탈퇴 서버 주소가 없다. 페이지를 새로고침하거나 운영자에게 알려 주자.";
  if(s==="must"||s==="wipe"||s.indexOf("LEAVE_")==0)return "친구·이메일·협회 기록을 지우지 못해 탈퇴를 끝내지 못했다. 잠시 뒤 다시 시도하자.";
- if(s.indexOf("EMAIL_EXISTS")>=0)return "이미 다른 계정에 쓰이는 이메일이다. 다른 주소를 쓰거나, 그 이메일 계정으로 로그인해 보자.";
+ if(s.indexOf("MAIL_TAKEN")>=0||s.indexOf("EMAIL_EXISTS")>=0)return "이미 다른 계정에 쓰이는 이메일이다. 다른 주소를 쓰거나, 그 이메일 계정으로 로그인해 보자.";
+ if(s.indexOf("MAIL_CHECK")>=0)return "이메일 중복을 확인하지 못했다. 잠시 뒤 다시 하자.";
  if(s.indexOf("VERIFY_EMAIL_REQUIRED")>=0||s.indexOf("verify the new email")>=0)return "새 이메일로 확인 메일을 보내지 못했다. 잠시 뒤 다시 시도하거나, Firebase 인증 메일 설정을 확인해야 한다.";
  if(s.indexOf("INVALID_PASSWORD")===0||s.indexOf("INVALID_LOGIN_CREDENTIALS")===0||s.indexOf("EMAIL_NOT_FOUND")===0)return "비밀번호가 맞지 않다.";
  if(s.indexOf("WEAK_PASSWORD")===0)return "새 비밀번호는 8자 이상·영문·숫자가 필요하다.";
@@ -163,7 +164,8 @@ function oddsDraw(){const box=$("#set-odds");if(!box||typeof PETS==="undefined"|
  const id=mailId()||(/^[A-Za-z0-9_]{3,20}$/.test(typed)?typed.toLowerCase():"");
  if(!id){m.textContent="가입할 때 쓴 아이디를 적어야 한다.";$("#set-mail-idbox").hidden=false;return}
  btn.disabled=true;
- try{await mailReauth(id,pw,setLinked||AUTH.mail||"");const r=await mailSave(id,em);
+ try{if(await mailTaken(em,id))throw new Error("MAIL_TAKEN");
+  await mailReauth(id,pw,setLinked||AUTH.mail||"");const r=await mailSave(id,em);
   $("#set-mail-pw").value="";$("#set-mail-box").hidden=true;m.textContent="";
   mailNote();
   if(r&&r.needVerify)alertBox("이메일 연동",em+" 으로 확인 메일을 보냈다.\n\n메일함(스팸함 포함)에서 링크를 누르면 연동이 끝난다.\n그전에는 아이디로 로그인하면 된다.");

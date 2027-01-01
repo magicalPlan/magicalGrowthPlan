@@ -15,6 +15,26 @@ function mailId(){const ok=s=>/^[A-Za-z0-9_]{3,20}$/.test(s)?String(s).toLowerCa
 async function fsEnsure(){if(!FS&&typeof FB_PROJECT==="string"&&FB_PROJECT&&typeof fsdb==="function")FS=fsdb(FB_PROJECT);return FS}
 async function fsMailGet(id){const fs=await fsEnsure();if(!fs)return"";try{const d=await fs.peek("mail/"+String(id||"").toLowerCase());return fsMailE(d)}catch(e){return""}}
 async function fsEloginGet(em){const fs=await fsEnsure();if(!fs)return"";try{const d=await fs.peek("elogin/"+mailKey(em));return fsEloginId(d)}catch(e){return""}}
+/* mail 컬렉션에서 이메일 칸 e 만 읽는다. 가입·연동 때 중복을 가릴 때 쓴다. */
+async function fsMailEmails(){const fs=await fsEnsure();if(!fs)throw new Error("MAIL_CHECK");
+ const out=[];let after="";
+ for(let i=0;i<30;i++){
+  let q=fs.collection("mail").select(["e"]).by("__name__","ASC").limit(100);
+  if(after)q=q.after([after]);
+  const docs=((await q.grab())||{}).docs||[];
+  docs.forEach(d=>{const e=String(fsMailE(d.data())||"").trim().toLowerCase();if(e)out.push({id:String(d.id||"").toLowerCase(),e})});
+  if(docs.length<100)return out;
+  after=String(docs[docs.length-1]&&docs[docs.length-1].id||"");
+  if(!after)return out}
+ throw new Error("MAIL_CHECK")}
+async function mailTaken(em,myId){em=String(em||"").trim().toLowerCase();myId=String(myId||"").toLowerCase();
+ if(!em)return false;
+ let rows;try{rows=await fsMailEmails()}catch(e){throw new Error("MAIL_CHECK")}
+ if(rows.some(r=>r.e===em&&r.id!==myId))return true;
+ try{const fs=await fsEnsure();if(!fs)throw new Error("MAIL_CHECK");
+  const owner=fsEloginId(await fs.peek("elogin/"+mailKey(em)));
+  return !!(owner&&owner!==myId)}
+ catch(e){if(String(e&&e.message||e)==="MAIL_CHECK")throw e;throw new Error("MAIL_CHECK")}}
 async function signInName(id,pw){const dummy=EM(id);
  try{return await idtWithPw("signInWithPassword",{email:dummy,returnSecureToken:true},pw)}
  catch(e){if(!pwBadCred(e))throw e;
@@ -31,10 +51,15 @@ async function signInMail(em,pw){const id=await fsEloginGet(em);
 /* 연동: displayName → FS mail/elogin → Auth 는 VERIFY_AND_CHANGE_EMAIL(확인 메일).
    프로젝트 설정이「새 이메일 확인 후 변경」을 요구함. 반환 {needVerify, em}. */
 async function mailSave(id,em){id=id.toLowerCase();em=em.toLowerCase();const fs=await fsEnsure();if(!fs)throw new Error("서버에 연결되지 않아 이메일을 남기지 못했다.");
+ if(await mailTaken(em,id))throw new Error("MAIL_TAKEN");
  let prev="";try{const s=await fs.doc("mail/"+id).get();if(s.exists)prev=fsMailE(s.data())}catch(x){}
  try{const j=await idt("update",{idToken:AUTH.tok,displayName:id,returnSecureToken:true});if(j.idToken){AUTH.tok=j.idToken;if(j.refreshToken){AUTH.rt=j.refreshToken;keep("mgr_rt",AUTH.rt)}}}catch(x){}
- await fs.doc("mail/"+id).set({e:em});await fs.doc("elogin/"+mailKey(em)).set({id});
- if(prev&&prev!==em){try{await fs.doc("elogin/"+mailKey(prev)).delete()}catch(x){}}
+ /* elogin 문서를 먼저 읽어, 그사이 다른 계정이 같은 주소를 쓰면 덮어쓰지 않는다. */
+ await fs.runTransaction(async tx=>{
+  const key="elogin/"+mailKey(em),el=await tx.get(key),owner=el.exists?fsEloginId(el.data()):"";
+  if(owner&&owner!==id)throw new Error("MAIL_TAKEN");
+  tx.set("mail/"+id,{e:em});tx.set(key,{id});
+  if(prev&&prev!==em)tx.delete("elogin/"+mailKey(prev))});
  AUTH.name=id;keep("mgr_id",id);
  if(String(AUTH.mail||"").toLowerCase()===em)return{needVerify:false,em};
  try{await idt("sendOobCode",{requestType:"VERIFY_AND_CHANGE_EMAIL",idToken:AUTH.tok,newEmail:em});return{needVerify:true,em}}
@@ -57,11 +82,12 @@ async function doLogin(){const id=$("#lid").value.trim(),pw=$("#lpw").value,pw2=
  const k=AUTH.key||($("#lkey")&&$("#lkey").value.trim())||"";if(!k)return m.textContent="Firebase 웹 API 키가 없다. 페이지를 새로고침하거나 서버 설정을 확인해야 한다.";AUTH.key=k;
  const jc=signup?String(code||"").trim().normalize("NFC"):"";
  $("#lgo").disabled=true;
- try{const j=signup?await idtWithPw("signUp",{email:EM(id),returnSecureToken:true},pw,{noLegacy:true}):useMail?await signInMail(emLogin,pw):await signInName(id,pw);
+ try{if(signup&&em&&await mailTaken(em,""))throw new Error("MAIL_TAKEN");
+  const j=signup?await idtWithPw("signUp",{email:EM(id),returnSecureToken:true},pw,{noLegacy:true}):useMail?await signInMail(emLogin,pw):await signInName(id,pw);
   const hinted=!useMail&&/^[A-Za-z0-9_]{3,20}$/.test(id)?id.toLowerCase():(/^[A-Za-z0-9_]{3,20}$/.test(j.displayName||"")?String(j.displayName).toLowerCase():mailId());
   AUTH.uid=j.localId;AUTH.tok=j.idToken;AUTH.rt=j.refreshToken;AUTH.mail=j.email||(useMail?emLogin:"");AUTH.name=hinted||(useMail?emLogin:id);if(jc){AUTH.jc=jc;keep("mgr_jc_"+j.localId,jc)}keep("mgr_key",k);keep("mgr_rt",AUTH.rt);if(hinted)keep("mgr_id",hinted);$("#lpw").value="";if($("#lpw2"))$("#lpw2").value="";if($("#lcode"))$("#lcode").value="";
   let noted="";if(signup&&hinted){try{await idt("update",{idToken:AUTH.tok,displayName:hinted,returnSecureToken:true})}catch(x){}}
-  if(em&&hinted){try{const r=await mailSave(hinted,em);noted=r&&r.needVerify?em+" 으로 확인 메일을 보냈다. 링크를 누르면 그 주소로도 로그인할 수 있다.":em+" 으로도 로그인할 수 있다. 아이디 로그인은 그대로다."}catch(err){noted="계정은 만들어졌다. 이메일 연동은 설정에서 다시 하자."}}
+  if(em&&hinted){try{const r=await mailSave(hinted,em);noted=r&&r.needVerify?em+" 으로 확인 메일을 보냈다. 링크를 누르면 그 주소로도 로그인할 수 있다.":em+" 으로도 로그인할 수 있다. 아이디 로그인은 그대로다."}catch(err){noted=String(err&&err.message||err).indexOf("MAIL_TAKEN")>=0?"계정은 만들어졌다. 그 이메일은 이미 다른 계정에 쓰여 연동하지 못했다.":"계정은 만들어졌다. 이메일 연동은 설정에서 다시 하자."}}
   else if(useMail&&hinted&&AUTH.mail&&!mailDummy(AUTH.mail)){try{await mailSave(hinted,emLogin)}catch(err){}}
   if($("#lem-in"))$("#lem-in").value="";
   /* 인증은 됐는데 마을 진입만 실패하면 유지 토큰(mgr_rt)은 남긴다. 지우면 새로고침마다 로그인 화면만 나온다.

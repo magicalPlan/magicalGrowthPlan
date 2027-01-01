@@ -19,8 +19,8 @@ const RCP = [
     "out": "charm",
     "n": 1,
     "need": {
-      "m_herb": 2,
-      "m_shard": 1
+      "m_herb": 1,
+      "m_shard": 3
     },
     "gold": 0,
     "workshop": 0,
@@ -55,11 +55,11 @@ const RCP = [
     "out": "g4",
     "n": 1,
     "need": {
-      "m_dew": 2,
+      "m_dew": 5,
       "m_herb": 2,
-      "m_ore": 1
+      "m_ore": 2
     },
-    "gold": 20,
+    "gold": 18,
     "workshop": 0,
     "note": ""
   },
@@ -201,6 +201,19 @@ const RCP = [
     "note": ""
   },
   {
+    "id": "r_crown",
+    "out": "m_crown",
+    "n": 1,
+    "need": {
+      "pfcandy": 5,
+      "m_shard": 30,
+      "m_ash": 100
+    },
+    "gold": 500,
+    "workshop": 0,
+    "note": ""
+  },
+  {
     "id": "r_aspire",
     "out": "m_aspire",
     "n": 1,
@@ -208,7 +221,8 @@ const RCP = [
       "m_shard": 50,
       "m_ore": 50,
       "m_ash": 100,
-      "m_dew": 100
+      "m_dew": 100,
+      "candle": 10
     },
     "gold": 20000,
     "workshop": 0,
@@ -221,7 +235,8 @@ const RCP = [
     "need": {
       "m_world": 1,
       "m_aspire": 1,
-      "seal": 20
+      "seal": 20,
+      "candle": 10
     },
     "gold": 10000,
     "workshop": 0,
@@ -304,11 +319,11 @@ const RCP = [
     "out": "hope",
     "n": 1,
     "need": {
-      "m_dew": 3,
+      "m_dew": 5,
       "m_herb": 2,
       "m_shard": 2
     },
-    "gold": 50,
+    "gold": 45,
     "workshop": 4,
     "note": "모은 꿈과 희망을 한 알의 결정으로 빚는다."
   }
@@ -501,8 +516,8 @@ const RCP_BY_ID = {
     "out": "charm",
     "n": 1,
     "need": {
-      "m_herb": 2,
-      "m_shard": 1
+      "m_herb": 1,
+      "m_shard": 3
     },
     "gold": 0,
     "workshop": 0,
@@ -537,11 +552,11 @@ const RCP_BY_ID = {
     "out": "g4",
     "n": 1,
     "need": {
-      "m_dew": 2,
+      "m_dew": 5,
       "m_herb": 2,
-      "m_ore": 1
+      "m_ore": 2
     },
-    "gold": 20,
+    "gold": 18,
     "workshop": 0,
     "note": ""
   },
@@ -682,6 +697,19 @@ const RCP_BY_ID = {
     "workshop": 0,
     "note": ""
   },
+  "r_crown": {
+    "id": "r_crown",
+    "out": "m_crown",
+    "n": 1,
+    "need": {
+      "pfcandy": 5,
+      "m_shard": 30,
+      "m_ash": 100
+    },
+    "gold": 500,
+    "workshop": 0,
+    "note": ""
+  },
   "r_aspire": {
     "id": "r_aspire",
     "out": "m_aspire",
@@ -690,7 +718,8 @@ const RCP_BY_ID = {
       "m_shard": 50,
       "m_ore": 50,
       "m_ash": 100,
-      "m_dew": 100
+      "m_dew": 100,
+      "candle": 10
     },
     "gold": 20000,
     "workshop": 0,
@@ -703,7 +732,8 @@ const RCP_BY_ID = {
     "need": {
       "m_world": 1,
       "m_aspire": 1,
-      "seal": 20
+      "seal": 20,
+      "candle": 10
     },
     "gold": 10000,
     "workshop": 0,
@@ -786,11 +816,11 @@ const RCP_BY_ID = {
     "out": "hope",
     "n": 1,
     "need": {
-      "m_dew": 3,
+      "m_dew": 5,
       "m_herb": 2,
       "m_shard": 2
     },
-    "gold": 50,
+    "gold": 45,
     "workshop": 4,
     "note": "모은 꿈과 희망을 한 알의 결정으로 빚는다."
   }

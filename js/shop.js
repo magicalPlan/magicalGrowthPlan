@@ -10,7 +10,7 @@ let shopQ=1,shopMQ=1,shopBusy=false;
 function shopWrite(fields,inc){return apiAccountWrite(fields,inc).catch(()=>{try{save()}catch(e){}})}
 /* 시장 할인(pr·facLv market)용 sum 한 칸만. 마을 시설 전체 loadFac 는 하지 않는다. */
 async function shopRead(){if(shopBusy||!C||!XON())return;shopBusy=true;try{if(typeof facTouchKey==="function")await facTouchKey("market")}catch(e){}finally{shopBusy=false}if(!$("#v-shop").hidden)shop()}
-function itemMax(id){C.inv=C.inv||{};if(id==="charm")return Math.max(0,CHARM_MAX-charmToday());if(id==="candle")return (C.inv.candle||0)>=1?0:1;return 99}
+function itemMax(id){C.inv=C.inv||{};if(id==="charm")return Math.max(0,CHARM_MAX-charmToday());return 99}
 /* 상점 무기 접기. open=true 면 #wpbox 를 보이고 목록을 채운다. 기본·기억 없음이면 접힌다(mgr_shop_wp). */
 function shopWpOpen(){try{return localStorage.getItem("mgr_shop_wp")==="1"}catch(e){return false}}
 function shopWpFold(open){const b=$("#wptog"),box=$("#wpbox");if(!b||!box)return;box.hidden=!open;b.textContent=open?"접기 ▲":"펼치기 ▼";b.setAttribute("aria-expanded",open?"true":"false");try{localStorage.setItem("mgr_shop_wp",open?"1":"0")}catch(e){}
@@ -38,8 +38,8 @@ function shopItems(){const qb=$("#shopq"),il=$("#il");if(!qb||!il||!C)return;
  qb.append(mkB("−",()=>set(shopQ-1),"하나 줄이기"),inp,mkB("+",()=>set(shopQ+1),"하나 늘리기"));[1,5,10].forEach(n=>{const b=mkB(n+"개",()=>set(n));b.setAttribute("aria-pressed",shopQ===n?"true":"false");qb.appendChild(b)});
  il.innerHTML="";C.inv=C.inv||{};ITM.filter(x=>!CRAFT_ONLY[x[0]]&&!(typeof MERCHANT_ONLY!=="undefined"&&MERCHANT_ONLY[x[0]])&&!(typeof PET_ONLY!=="undefined"&&PET_ONLY[x[0]])).forEach(x=>{const id=x[0],pc=pr(x[3]),b=document.createElement("button");b.type="button";b.className="chip sq";
   const mx=itemMax(id),n=Math.min(shopQ,mx),cost=pc*n,lim=id==="charm",ct2=lim?charmToday():0;
-  const cnt="보유 "+(C.inv[id]||0)+(lim?" · 오늘 "+ct2+"/"+CHARM_MAX:"")+(id==="candle"?" · 최대 1개":"");
-  const st=mx<=0?(id==="candle"?"이미 가지고 있다":"오늘은 품절"):n>1?pc+"골드 × "+n+" = "+cost+"골드":pc+"골드"+(shopQ>1&&n<shopQ?" (1개만 살 수 있다)":"");
+  const cnt="보유 "+(C.inv[id]||0)+(lim?" · 오늘 "+ct2+"/"+CHARM_MAX:"");
+  const st=mx<=0?"오늘은 품절":n>1?pc+"골드 × "+n+" = "+cost+"골드":pc+"골드"+(shopQ>1&&n<shopQ?" (1개만 살 수 있다)":"");
   b.innerHTML="<b></b><small class='item-feature'></small><small></small><small></small>";const bs=b.querySelectorAll("small");b.querySelector("b").textContent=x[1];bs[0].textContent=x[2];bs[1].textContent=st;bs[2].textContent=cnt;
   {const ic=itIc(id,"lg");if(ic)b.prepend(ic)}b.title=x[2];b.setAttribute("aria-label",x[1]+", "+st+", "+cnt+". "+x[2]);b.disabled=mx<=0||(C.gd||0)<cost;
   b.onclick=()=>{const k=Math.min(shopQ,itemMax(id)),c=pc*k;if(k<=0||(C.gd||0)<c)return;if(lim){const day=today();C.daily=Object.assign({},C.daily&&C.daily.d===day?C.daily:{},{d:day,charm:charmToday()+k})}

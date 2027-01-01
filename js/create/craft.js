@@ -45,7 +45,7 @@ function craftStripPatch(body){if(!body)return body;Object.keys(body).forEach(k=
   ||k.indexOf("c/scf/")===0)delete body[k]});return body}
 const craftWhy={
  mat:"재료가 모자라다.",gold:"골드가 부족하다.",ws:"마을 공방 단계가 모자라다.",
- season:"이번 시즌에는 이미 만들었다.",cap:"계약의 촛불은 1개까지만 가질 수 있다.",
+ season:"이번 시즌에는 이미 만들었다.",
  ncloth:"오늘은 밤하늘천을 더 만들 수 없다. (하루 "+(typeof NCLOTH_DAY_MAX==="number"?NCLOTH_DAY_MAX:3)+"개)",
  acc:"계정을 찾지 못했다.",bad:"요청이 올바르지 않다.",dup:"이미 처리된 요청이다.",err:"서버에서 만들지 못했다."
 };
@@ -151,12 +151,12 @@ function matGain(tables,times,pMul,pAdjOpt){if(!C)return "";C.inv=C.inv||{};cons
  ks.forEach(id=>{C.inv[id]=(C.inv[id]||0)+got[id]});C.stats=C.stats||{};C.stats.mats=(C.stats.mats||0)+ks.reduce((s,id)=>s+got[id],0);
  return "공방 재료: "+ks.map(id=>cfName(id)+" +"+got[id]).join(", ")}
 
-// 이 제작법으로 지금 몇 개까지 만들 수 있는지. 재료, 골드, 들고 있을 수 있는 수(계약의 촛불은 1개), 시즌 1회 제한을 모두 본다.
+// 이 제작법으로 지금 몇 개까지 만들 수 있는지. 재료, 골드, 시즌 1회 제한, 밤하늘천 하루 상한을 모두 본다.
 /* 제작 골드: 표(RCP) 정가만. 상점 pr(A마을·시장·사역마 shop·재해)과 무관. */
 const cfGold=r=>Math.max(0,Math.floor(Number(r[4])||0));
 const cfSeason=r=>!!(typeof CRAFT_SEASON!=="undefined"&&CRAFT_SEASON[r[1]]);
 const cfSeasonDone=r=>cfSeason(r)&&!!((C.scf||{})[r[1]]);
-const cfCap=r=>{if(cfSeason(r))return cfSeasonDone(r)?0:1;if(r[1]==="candle")return Math.max(0,1-cfHave("candle"));if(r[1]==="ncloth")return ncLeft();return 99};
+const cfCap=r=>{if(cfSeason(r))return cfSeasonDone(r)?0:1;if(r[1]==="ncloth")return ncLeft();return 99};
 function cfMax(r){let n=cfCap(r);Object.entries(r[3]).forEach(([id,k])=>{n=Math.min(n,Math.floor(cfHave(id)/k))});const g=cfGold(r);if(g)n=Math.min(n,Math.floor((C.gd||0)/g));return Math.max(0,n)}
 
 /* 공방 단계(facLv workshop)용 sum 한 칸만. 마을 시설 전체 loadFac 는 하지 않는다. */
@@ -193,7 +193,7 @@ function cfArt(id){const raw=CF_ART[id];if(!raw)return null;const src=typeof inc
   const it=ITM.find(t=>t[0]===r[1]),ds=it?it[2]:(MATM[r[1]]||[])[3]||"";
   {const ic=cfArt(r[1])||itIc(r[1],"lg");if(ic)b.appendChild(ic)}b.appendChild(elT("b",null,(r[0]==="r_purify"?"정화 → ":"")+cfNm(r[1])+(r[2]>1?" ×"+r[2]:"")));b.appendChild(elT("small","item-feature",r[6]+" "+ds));
   const need=elT("small","cf-need");Object.entries(r[3]).forEach(([id,n])=>{const s=elT("span",cfHave(id)>=n?"ok":"no",cfNm(id)+" "+cfHave(id)+"/"+n);{const ic=itIc(id,"xs");if(ic)s.prepend(ic)}need.appendChild(s)});if(g)need.appendChild(elT("span",(C.gd||0)>=g?"ok":"no","골드 "+g));b.appendChild(need);
-  const st=lock?"🔒 마을 공방 "+r[5]+"단계에 열린다":cfSeasonDone(r)?"이번 시간선에서는 이미 만들었다":mx<=0?(r[1]==="candle"&&cfHave("candle")>=1?"계약의 촛불은 1개까지만 가질 수 있다":r[1]==="ncloth"&&ncLeft()<=0?"오늘은 밤하늘천을 더 만들 수 없다. (하루 "+ncMax()+"개 · "+ncUsed()+"/"+ncMax()+")":"재료가 모자라다"):(r[1]==="ncloth"?"오늘 "+ncUsed()+"/"+ncMax()+" · 지금 "+mx+"개까지"+(k>1?" · "+k+"개 만들기":""):(cfSeason(r)?"시즌마다 1개 · 지금 만들 수 있다":"지금 "+mx+"개까지 만들 수 있다"+(k>1?" · "+k+"개 만들기":"")));
+  const st=lock?"🔒 마을 공방 "+r[5]+"단계에 열린다":cfSeasonDone(r)?"이번 시간선에서는 이미 만들었다":mx<=0?(r[1]==="ncloth"&&ncLeft()<=0?"오늘은 밤하늘천을 더 만들 수 없다. (하루 "+ncMax()+"개 · "+ncUsed()+"/"+ncMax()+")":"재료가 모자라다"):(r[1]==="ncloth"?"오늘 "+ncUsed()+"/"+ncMax()+" · 지금 "+mx+"개까지"+(k>1?" · "+k+"개 만들기":""):(cfSeason(r)?"시즌마다 1개 · 지금 만들 수 있다":"지금 "+mx+"개까지 만들 수 있다"+(k>1?" · "+k+"개 만들기":"")));
   b.appendChild(elT("small",null,st));b.appendChild(elT("small",null,"보유 "+cfHave(r[1])));
   b.setAttribute("aria-label",cfName(r[1])+" 만들기. "+st+". "+r[6]);b.disabled=lock||mx<=0||craftGoBusy;b.onclick=()=>doCraft(r[0]);rl.appendChild(b)});
  if(fresh)craftRead()}

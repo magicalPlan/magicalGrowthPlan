@@ -13,7 +13,7 @@
 
    ── 노래 추가 (songs) ──────────────────────────────────
    id      영어·숫자·하이픈 이름(겹치면 안 됨) · nm 노래 이름 · ds 한 줄 소개
-   file    음악 파일 주소(assets/music/ 아래). mp3 권장.
+   file    음악 파일 주소(assets/raw/ 아래). mp3 권장.
    bpm     빠르기. offset: 노래 시작부터 첫 박(0번 칸)까지의 초.
    charts  난이도별 보표. notes 는 [칸, 줄] 목록이고, 칸은 8분음표 단위(0번 칸 = offset 초, 1칸 = 60/bpm/2 초).
            같은 칸에 줄이 둘이면 동시에 친다. 줄: 0 ← · 1 ↓ · 2 ↑ · 3 →
@@ -28,7 +28,7 @@ const CLARA={
  keys:{ArrowLeft:0,ArrowDown:1,ArrowUp:2,ArrowRight:3,a:0,s:1,w:2,d:3},
  songs:[
   {id:"claras-ballare",nm:"Clara's Ballare",ds:"촛불이 흔들리는 무도회장, 클라라의 첫 번째 춤.",
-   file:"/assets/music/claras-ballare.mp3",bpm:120,offset:0.043,
+   file:"/assets/raw/claras-ballare.mp3",bpm:120,offset:0.043,
    charts:{
     easy:{nm:"쉬움",lv:2,notes:[
      [4,3],[6,2],[8,1],[10,1],[12,0],[14,0],[16,1],[18,1],[20,0],[22,0],[24,1],[26,2],[28,0],[30,3],[32,2],[34,0],

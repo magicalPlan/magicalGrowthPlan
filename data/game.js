@@ -69,7 +69,7 @@
    const FB_KEY=(p=>{try{return atob(p.join("")).split("").reverse().join("")}catch(e){return ""}})(["Z0k2NDk4S0xGeD","U4ay1CLWJtQjFq","YnRQVG1pUEg3ZD","NEeVNheklB"] );
 
 
-   const ERR={EMAIL_EXISTS:"이미 있는 아이디다.",INVALID_LOGIN_CREDENTIALS:"아이디나 비밀번호가 맞지 않다.",EMAIL_NOT_FOUND:"아이디나 비밀번호가 맞지 않다.",INVALID_PASSWORD:"아이디나 비밀번호가 맞지 않다.",WEAK_PASSWORD:"비밀번호가 너무 약하다. 가입은 8자 이상·영문·숫자가 필요하다.",CRYPTO_UNAVAILABLE:"이 브라우저에서는 비밀번호를 안전하게 실을 수 없다. 최신 브라우저로 다시 하자.",MISSING_PASSWORD:"비밀번호를 적어야 한다.",OPERATION_NOT_ALLOWED:"Firebase에서 이메일/비밀번호 로그인이 켜져 있지 않다.",TOO_MANY_ATTEMPTS_TRY_LATER:"시도가 너무 많다. 잠시 뒤에 다시 해야 한다.",REFRESH:"로그인이 만료되었다. 아이디와 비밀번호로 다시 로그인하자.",INVALID_EMAIL:"이메일 형식이 아니다.",RESET_PASSWORD_EXCEED_LIMIT:"재설정 메일을 너무 자주 보냈다. 잠시 뒤에 다시 해야 한다."};
+   const ERR={EMAIL_EXISTS:"이미 있는 아이디다.",MAIL_TAKEN:"이미 다른 계정에 쓰이는 이메일이다.",MAIL_CHECK:"이메일 중복을 확인하지 못했다. 잠시 뒤 다시 하자.",INVALID_LOGIN_CREDENTIALS:"아이디나 비밀번호가 맞지 않다.",EMAIL_NOT_FOUND:"아이디나 비밀번호가 맞지 않다.",INVALID_PASSWORD:"아이디나 비밀번호가 맞지 않다.",WEAK_PASSWORD:"비밀번호가 너무 약하다. 가입은 8자 이상·영문·숫자가 필요하다.",CRYPTO_UNAVAILABLE:"이 브라우저에서는 비밀번호를 안전하게 실을 수 없다. 최신 브라우저로 다시 하자.",MISSING_PASSWORD:"비밀번호를 적어야 한다.",OPERATION_NOT_ALLOWED:"Firebase에서 이메일/비밀번호 로그인이 켜져 있지 않다.",TOO_MANY_ATTEMPTS_TRY_LATER:"시도가 너무 많다. 잠시 뒤에 다시 해야 한다.",REFRESH:"로그인이 만료되었다. 아이디와 비밀번호로 다시 로그인하자.",INVALID_EMAIL:"이메일 형식이 아니다.",RESET_PASSWORD_EXCEED_LIMIT:"재설정 메일을 너무 자주 보냈다. 잠시 뒤에 다시 해야 한다."};
    
 
    /* 최초의 구세주: Firebase 계정이 FOUNDER_CUTOFF(한국 시각) 전에 만들어졌으면 칭호를 준다.
@@ -162,7 +162,7 @@
       ["map","마수 사냥 지도","다음 출정의 전투 횟수가 3번으로 고정된다. 보상은 원래 정해진 횟수대로 받는다.",70],
       ["flag","용기의 깃발","다음 출정에서 파티 전원의 전투력이 5 오른다.",60],
       ["seal","여왕의 인장","재계약 시험에서 한 번 실패해도 절망도가 오르지 않는다.",120],
-      ["candle","계약의 촛불","다음 재계약 시험의 판정에 +5를 더한다. 한 번에 1개까지만 가질 수 있다.",90],
+      ["candle","계약의 촛불","다음 재계약 시험의 판정에 +5를 더한다. 공방 제작 재료로도 쓴다.",90],
       ["whet","보호의 숫돌","준비해 두면 강화에 실패했을 때 마력석 대신 숫돌이 깨진다(마력석을 돌려받는다). 실패했을 때만 사라진다.",100],
       ["hope","희망의 결정","가방에서 사용하면 내 절망도가 바로 30 내려간다. 타락 중에는 쓸 수 없다.",300],
       ["pfcandy","보라 꽃 설탕 절임","사용하면 절망도 +10, 오늘 하루 절망도 하한 +10 및 전투력 +25. 하루 최대 2개. 조금 더 강해진 듯한 기분이 든다. 「무슨 꽃잎이냐고? 후후...궁금하니?」",0],

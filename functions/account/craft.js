@@ -74,15 +74,14 @@ async function applyCraft(db, uid, reqId, body) {
     try { await root.child("craftpay/" + gk).set(null); } catch (e) { /* ignore */ }
   };
 
-  let village = "", trait = "", gd = 0, haveOut = 0, scfOn = 0, ncN = 0, ncD = "";
+  let village = "", trait = "", gd = 0, scfOn = 0, ncN = 0, ncD = "";
   const have = {};
   const day = ymdKst(Date.now());
   try {
-    const [vSn, tSn, gSn, oSn, sSn, ncNSn, ncDSn] = await Promise.all([
+    const [vSn, tSn, gSn, sSn, ncNSn, ncDSn] = await Promise.all([
       root.child("c/v").get(),
       root.child("c/t").get(),
       root.child("c/gd").get(),
-      root.child("c/inv/" + r.out).get(),
       root.child("c/scf/" + r.out).get(),
       root.child("c/ncN").get(),
       root.child("c/ncD").get()
@@ -90,7 +89,6 @@ async function applyCraft(db, uid, reqId, body) {
     village = String(vSn.val() || "");
     trait = String(tSn.val() || "");
     gd = readN(gSn.val());
-    haveOut = readN(oSn.val());
     scfOn = sSn.exists() && sSn.val() ? 1 : 0;
     ncD = String(ncDSn.val() || "");
     ncN = ncD === day ? readN(ncNSn.val()) : 0;
@@ -118,7 +116,6 @@ async function applyCraft(db, uid, reqId, body) {
 
   let k = kWant;
   if (season) k = 1;
-  if (r.out === "candle") k = Math.min(k, Math.max(0, 1 - haveOut));
   /* 밤하늘천: 오늘(ncD===day) 이미 만든 횟수 ncN 기준으로 남은 칸만 허용. */
   if (r.out === "ncloth") k = Math.min(k, Math.max(0, NCLOTH_DAY_MAX - ncN));
   Object.keys(r.need || {}).forEach(id => {
@@ -131,7 +128,6 @@ async function applyCraft(db, uid, reqId, body) {
   if (k < 1) {
     await unlock();
     if (r.out === "ncloth" && ncN >= NCLOTH_DAY_MAX) return {ok: 0, why: "ncloth", rid, out: r.out};
-    if (r.out === "candle" && haveOut >= 1) return {ok: 0, why: "cap", rid, out: r.out};
     if (season && scfOn) return {ok: 0, why: "season", rid, out: r.out};
     if (goldUnit && gd < goldUnit) return {ok: 0, why: "gold", gold: goldUnit, rid, out: r.out};
     return {ok: 0, why: "mat", rid, out: r.out};
