@@ -12,7 +12,10 @@ const {ymdKst} = require("../dlv-rf");
 const WITCH_HP = 3;
 const D_HP_X = 2;
 const EBOSS_HP_MUL = 2;
-const EBOSS_HP_SCALE = 0.6;
+const EBOSS_HP_SCALE = 0.4;
+/* 오전·오후(낮/밤)·주간 배수. 클라 js/boss.js BOSS_HP_SCALE 와 같게. */
+const D_HP_SCALE = 0.6;
+const W_HP_SCALE = 0.6;
 /* 공식 결과에 더하는 상수. d 오전·오후, w 주간, e 이벤트. 클라 js/boss.js BOSS_HP_ADD · data/event/common.js hpAdd 와 같게. */
 const BOSS_HP_ADD = {d: 5000, w: 50000, e: 10000};
 const BOSS_SCALE_FROM = {d: "d-2026-10-27a", w: "w-2026-10-26"};
@@ -44,12 +47,12 @@ function scaleHp(k, lv, pw) {
   const core = lv + pw * (pw - lv);
   const ratio = pw / lv;
   const add = BOSS_HP_ADD[k] || 0;
-  /* 오전·오후·이벤트: ÷ ((전투력 ÷ 레벨) ^ (레벨 ÷ 전투력)). 이벤트는 그 앞에 ×2×0.6. 클라 js/boss.js bossHpEst 와 같게. */
+  /* 오전·오후·이벤트: ÷ ((전투력 ÷ 레벨) ^ (레벨 ÷ 전투력)). 오전·오후는 ×0.6, 이벤트는 ×2×0.4. 클라 js/boss.js bossHpEst 와 같게. */
   if (k === "d" || k === "e") {
-    const mul = k === "e" ? EBOSS_HP_MUL * EBOSS_HP_SCALE : 1;
+    const mul = k === "e" ? EBOSS_HP_MUL * EBOSS_HP_SCALE : D_HP_SCALE;
     return Math.round(mul * core / Math.pow(ratio, lv / pw) + add);
   }
-  return Math.round(core * ratio + add);
+  return Math.round(W_HP_SCALE * core * ratio + add);
 }
 
 function witchHp(p) {

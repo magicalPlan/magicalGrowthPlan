@@ -22,7 +22,7 @@ const EBOSS_FORM={
  until:"내일 0시까지",
  t:3,
  hpMul:2,
- hpScale:0.6,
+ hpScale:0.4,
  hpAdd:10000,
  dz:2,
  hit:15,
